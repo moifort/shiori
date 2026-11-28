@@ -54,6 +54,9 @@ struct PlayerPage: View {
     /// Whether the queue's list is scrolled to its top, where pulling it down
     /// folds the queue away.
     @State private var isListAtTop = true
+    /// Where the moon travels between the sleep choices and the countdown.
+    @Namespace private var sleepSpace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(item: Item, isQueueOpen: Bool = false, onAction: @escaping (PlayerAction) -> Void) {
         self.init(item: item, queueProgress: isQueueOpen ? 1 : 0, onAction: onAction)
@@ -98,9 +101,11 @@ struct PlayerPage: View {
                 VStack(spacing: 22) {
                     if item.failure != nil {
                         summary
+                            .transition(.opacity)
                     }
                     sleepTimer
                 }
+                .animation(.smooth, value: item.failure)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .opacity(ramp(progress, from: 0.3, to: 0))
@@ -230,6 +235,7 @@ struct PlayerPage: View {
                 }
                 bookLeft
             }
+            .animation(.smooth, value: item.failure == nil && item.progress.duration > 0)
             .frame(maxWidth: .infinity, alignment: .leading)
             bookButton
         }
@@ -245,6 +251,7 @@ struct PlayerPage: View {
                 .font(.footnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.7))
                 .lineLimit(1)
+                .transition(.opacity)
         }
     }
 
@@ -453,12 +460,16 @@ struct PlayerPage: View {
                 Group {
                     if item.isLoading {
                         ProgressView().controlSize(.large).tint(.white)
+                            .transition(.opacity)
                     } else {
                         Image(systemName: item.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 50))
                             .contentTransition(.symbolEffect(.replace))
+                            .transition(.opacity)
                     }
                 }
+                .animation(.smooth(duration: 0.3), value: item.isLoading)
+                .animation(.smooth(duration: 0.3), value: item.isPlaying)
                 .frame(width: 80, height: 80)
                 .contentShape(.rect)
             }
@@ -496,56 +507,96 @@ struct PlayerPage: View {
     }
 
     /// Off, the moon and the three choices; on, one white capsule counting
-    /// down to the pause, which turns the timer off when touched.
-    @ViewBuilder
+    /// down to the pause, which turns the timer off when touched. The choice
+    /// touched grows into the capsule, the moon slides into it and the other
+    /// choices fade where they stand; turned off, the capsule shrinks back
+    /// into its choice. Under "Reduce Motion", a plain fade.
     private var sleepTimer: some View {
-        Group {
-            if let minutes = item.sleepMinutes, let endsAt = item.sleepEndsAt {
-                sleepCountdown(minutes: minutes, endsAt: endsAt)
-                    .transition(.blurReplace)
-            } else {
-                sleepChoices
-                    .transition(.blurReplace)
-            }
-        }
-        .animation(.snappy, value: item.sleepMinutes)
-    }
-
-    private var sleepChoices: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "moon")
-                .font(.system(size: 20, weight: .medium))
-                .iconGesture(.rock, trigger: item.sleepMinutes)
-                .padding(.trailing, 4)
-                .accessibilityHidden(true)
-            ForEach(AudiblePlayer.sleepChoices, id: \.self) { minutes in
-                Button { onAction(.sleep(minutes: minutes)) } label: {
-                    Text("\(minutes) min")
-                        .font(.subheadline.weight(.semibold))
+        let running: (minutes: Int, endsAt: Date)? = if let minutes = item.sleepMinutes,
+            let endsAt = item.sleepEndsAt { (minutes, endsAt) } else { nil }
+        return Group {
+            if reduceMotion {
+                Group {
+                    if let running {
+                        sleepChoice(running.minutes, endsAt: running.endsAt)
+                    } else {
+                        sleepChoices(running: nil)
+                    }
                 }
-                .buttonStyle(.action(.glass, height: 40))
-                .accessibilityLabel(Text("Arrêter dans \(minutes) minutes"))
+                .transition(.opacity)
+            } else {
+                sleepChoices(running: running)
+            }
+        }
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: item.sleepMinutes)
+    }
+
+    /// The moon and the choices, or only the running one once set.
+    private func sleepChoices(running: (minutes: Int, endsAt: Date)?) -> some View {
+        HStack(spacing: 12) {
+            if running == nil {
+                Image(systemName: "moon")
+                    .font(.system(size: 20, weight: .medium))
+                    .iconGesture(.rock, trigger: item.sleepMinutes)
+                    .modifier(SleepMoonTravel(space: sleepSpace, isOn: !reduceMotion))
+                    .padding(.trailing, 4)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+            ForEach(AudiblePlayer.sleepChoices, id: \.self) { minutes in
+                if running == nil || running?.minutes == minutes {
+                    sleepChoice(minutes, endsAt: running?.endsAt)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                }
             }
         }
     }
 
-    private func sleepCountdown(minutes: Int, endsAt: Date) -> some View {
-        // Counts itself down: no timer drives the page.
-        let left = Text(timerInterval: Date.now...max(Date.now, endsAt), countsDown: true)
-        return Button { onAction(.sleep(minutes: minutes)) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "moon.fill")
-                Text("Arrêt dans \(left)")
-                    .monospacedDigit()
-                Image(systemName: "xmark")
-                    .font(.caption.weight(.bold))
+    /// One choice: glass "20 min" while off; once it runs, the white capsule
+    /// that counts itself down, with no timer driving the page.
+    private func sleepChoice(_ minutes: Int, endsAt: Date?) -> some View {
+        Button { onAction(.sleep(minutes: minutes)) } label: {
+            Group {
+                if let endsAt {
+                    let left = Text(timerInterval: Date.now...max(Date.now, endsAt), countsDown: true)
+                    HStack(spacing: 8) {
+                        Image(systemName: "moon.fill")
+                            .iconGesture(.rock, trigger: item.sleepMinutes)
+                            .modifier(SleepMoonTravel(space: sleepSpace, isOn: !reduceMotion))
+                        Text("Arrêt dans \(left)")
+                            .monospacedDigit()
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                    }
+                    .padding(.horizontal, 4)
+                    .transition(.opacity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Éteindre le minuteur"))
+                    .accessibilityValue(left)
+                } else {
+                    Text("\(minutes) min")
+                        .transition(.opacity)
+                        .accessibilityLabel(Text("Arrêter dans \(minutes) minutes"))
+                }
             }
             .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 4)
         }
-        .buttonStyle(.action(.white, height: 40))
-        .accessibilityLabel(Text("Éteindre le minuteur"))
-        .accessibilityValue(left)
+        .buttonStyle(.action(endsAt == nil ? .glass : .white, height: 40))
+    }
+}
+
+/// The moon between the sleep choices and the countdown: it travels from one
+/// to the other, except under "Reduce Motion", where the two only fade.
+private struct SleepMoonTravel: ViewModifier {
+    let space: Namespace.ID
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.matchedGeometryEffect(id: "moon", in: space)
+        } else {
+            content
+        }
     }
 }
 

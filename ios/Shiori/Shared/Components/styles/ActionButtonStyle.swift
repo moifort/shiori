@@ -110,19 +110,24 @@ private struct ActionButtonBody<Label: View>: View {
 /// as if it had been tapped. The press is drawn by the style, for a touch the
 /// button really takes. The glass holds the label, rather than lying behind
 /// it: in a GlassEffectContainer a glass background is drawn over its label.
+///
+/// Both fills are always in place, one of them faded out, so a button that
+/// turns from glass to white (or back) keeps its identity: the change is
+/// animated, and a button that changes size on the way morphs its shape
+/// rather than swapping one capsule for another.
 private struct ActionFill<S: Shape>: ViewModifier {
     let fill: ActionButtonStyle.Fill
     let isRaised: Bool
     let shape: S
 
     func body(content: Content) -> some View {
-        switch fill {
-        case .white:
-            content.background {
-                shape.fill(.white).shadow(color: .black.opacity(isRaised ? 0.45 : 0), radius: 11, y: 8)
+        content
+            .glassEffect(fill == .glass ? .regular : .identity, in: shape)
+            .background {
+                shape.fill(.white)
+                    .shadow(color: .black.opacity(isRaised ? 0.45 : 0), radius: 11, y: 8)
+                    .opacity(fill == .white ? 1 : 0)
             }
-        case .glass: content.glassEffect(.regular, in: shape)
-        }
     }
 }
 
