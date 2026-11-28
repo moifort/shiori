@@ -7,19 +7,24 @@ import SwiftUI
 /// announced page, the name the saga's screen.
 ///
 /// The saga is the one the server names on the release, in the edition shown,
-/// or the one of the reader's copy when the page has one. The row reads a
-/// catalogue already built and never builds one: for a saga nobody catalogued
-/// it draws this book alone, and the saga's screen, asked with the saga's name
-/// and author, builds the catalogue on first sight — the one model call, paid
-/// once for every reader.
+/// or the one of the reader's copy when the page has one. The row reads the
+/// stored catalogue at once, this book alone for a saga nobody catalogued, and
+/// then has the catalogue built, asked with the saga's name and author: the one
+/// model call, paid once for every reader, so every volume shows at the foot
+/// of the page rather than on the saga's screen only.
 @MainActor
 @Observable
 final class ReleaseSaga {
-    init(sagaVolumes: @escaping @Sendable (String, BookLanguage?) async throws -> [SeriesStripItem]) {
+    init(
+        sagaVolumes: @escaping @Sendable (String, BookLanguage?) async throws -> [SeriesStripItem],
+        cataloguedSagaVolumes: @escaping @Sendable (String, BookLanguage?, SeriesProposal?) async throws -> [SeriesStripItem] = { _, _, _ in [] }
+    ) {
         self.sagaVolumes = sagaVolumes
+        self.cataloguedSagaVolumes = cataloguedSagaVolumes
     }
 
     private let sagaVolumes: @Sendable (String, BookLanguage?) async throws -> [SeriesStripItem]
+    private let cataloguedSagaVolumes: @Sendable (String, BookLanguage?, SeriesProposal?) async throws -> [SeriesStripItem]
 
     /// The saga drawn, nil until read and for a book on its own.
     private(set) var series: SeriesMembership?
@@ -60,13 +65,27 @@ final class ReleaseSaga {
         guard let read = try? await sagaVolumes(series.id, edition) else { return }
         var holder = held ?? shown
         holder.language = edition
-        let row = held.map { (volumes: read, currentId: $0.id) } ?? Self.row(read, placing: shown)
+        let drawn = { (read: [SeriesStripItem]) in
+            held.map { (volumes: read, currentId: $0.id) } ?? Self.row(read, placing: shown)
+        }
+        let row = drawn(read)
         withAnimation(.snappy) {
             self.series = series
             self.holder = holder
             volumes = row.volumes
             currentId = row.currentId
             placedId = held == nil ? shown.id : nil
+        }
+        // A saga nobody catalogued has its catalogue built, then drawn whole.
+        let proposal = holder.authors.first.map { SeriesProposal(name: series.name, author: $0) }
+        guard !read.listsLackingVolume,
+              let built = try? await cataloguedSagaVolumes(series.id, edition, proposal),
+              built.listsLackingVolume, self.series?.id == series.id
+        else { return }
+        let whole = drawn(built)
+        withAnimation(.snappy) {
+            volumes = whole.volumes
+            currentId = whole.currentId
         }
     }
 

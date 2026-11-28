@@ -477,6 +477,15 @@ struct Book: Identifiable, Hashable, Codable, Sendable {
     }
 }
 
+extension [SeriesStripItem] {
+    /// Whether the row lists a volume the reader lacks, which only a catalogue
+    /// knows of. Held volumes alone are a saga nobody catalogued yet, or one
+    /// held whole, whose stored catalogue then answers at once.
+    var listsLackingVolume: Bool {
+        contains { if case .missing = $0 { true } else { false } }
+    }
+}
+
 /// One place in a saga's cover strip: a volume the reader owns, or one of the
 /// cycle they do not, drawn as a dimmed placeholder.
 enum SeriesStripItem: Identifiable, Hashable, Codable, Sendable {

@@ -9,7 +9,7 @@ final class SuggestionViewModel {
         self.suggestion = suggestion
         self.client = client
         let item = ReleaseItem.suggestion(id: suggestion.id, format: suggestion.format)
-        saga = ReleaseSaga(sagaVolumes: client.sagaVolumes)
+        saga = ReleaseSaga(sagaVolumes: client.sagaVolumes, cataloguedSagaVolumes: client.cataloguedSagaVolumes)
         describer = ReleaseDescriber(release: suggestion.release) { try await client.describe(item) }
     }
 

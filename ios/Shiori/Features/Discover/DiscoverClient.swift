@@ -38,6 +38,9 @@ struct DiscoverClient: Sendable {
     /// The volumes of a saga, held or lacking, for the row on a book to
     /// come's page. None by default: a preview that draws no saga leaves it.
     var sagaVolumes: @Sendable (_ seriesId: String, BookLanguage?) async throws -> [SeriesStripItem] = { _, _ in [] }
+    /// The same row with the saga's catalogue built when nobody had: one
+    /// grounded model call, paid once for every reader. None by default.
+    var cataloguedSagaVolumes: @Sendable (_ seriesId: String, BookLanguage?, SeriesProposal?) async throws -> [SeriesStripItem] = { _, _, _ in [] }
     /// A saga's alerts on or off: the bell on its volume announced.
     var setSagaFollowed: @Sendable (_ seriesId: String, Bool) async throws -> Void = { _, _ in }
     /// The reader's own copy an edition is awaited of, for its saga.
@@ -71,6 +74,7 @@ extension DiscoverClient {
             return denied || (settings?.enabled.isEmpty ?? false)
         },
         sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) },
+        cataloguedSagaVolumes: { try await BookAPI.cataloguedSagaVolumes(seriesId: $0, language: $1, proposal: $2) },
         setSagaFollowed: { _ = try await SeriesAPI.setFollowed(seriesId: $0, followed: $1) },
         book: { try await BookAPI.book(id: $0) }
     )

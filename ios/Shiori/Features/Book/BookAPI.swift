@@ -40,11 +40,55 @@ enum BookAPI {
             GraphQLClient.shared.apollo,
             query: ShioriGraphQL.BookSagaVolumesQuery(seriesId: seriesId)
         )
-        // A saga nobody catalogued answers with the reader's own volumes as
-        // its spine: nothing to add to them.
-        let catalogue = data.series.flatMap { $0.awaitingCatalogue ? nil : $0.fragments.catalogueSpine }
-        return SeriesStripItem.sagaRow(
+        return row(
             owned: data.mySeriesVolumes.map { $0.fragments.bookSummary.asBook },
+            series: data.series.map { ($0.awaitingCatalogue, $0.fragments.catalogueSpine) },
+            language: language
+        )
+    }
+
+    /// The same row with the saga's catalogue built when nobody had built it:
+    /// asked once the stored read listed nothing the reader lacks. A stored
+    /// catalogue answers at once; otherwise this is the one grounded model
+    /// call, paid once for every reader of the edition, named after the
+    /// reader's own volume or, for a saga they hold nothing of, `proposal`.
+    static func cataloguedSagaVolumes(
+        seriesId: String,
+        language: BookLanguage?,
+        proposal: SeriesProposal?
+    ) async throws -> [SeriesStripItem] {
+        #if DEBUG
+        if Showcase.isOn {
+            return try await sagaVolumes(seriesId: seriesId, language: language)
+        }
+        #endif
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: ShioriGraphQL.BookSagaCatalogueQuery(
+                seriesId: seriesId,
+                proposed: proposal.map {
+                    .some(ShioriGraphQL.ProposedSagaInput(author: $0.author, name: $0.name))
+                } ?? .none
+            ),
+            requestTimeout: SeriesAPI.firstOpeningTimeout
+        )
+        return row(
+            owned: data.mySeriesVolumes.map { $0.fragments.bookSummary.asBook },
+            series: data.series.map { ($0.awaitingCatalogue, $0.fragments.catalogueSpine) },
+            language: language
+        )
+    }
+
+    /// A saga nobody catalogued answers with the reader's own volumes as its
+    /// spine: nothing to add to them.
+    private static func row(
+        owned: [Book],
+        series: (awaiting: Bool, spine: ShioriGraphQL.CatalogueSpine)?,
+        language: BookLanguage?
+    ) -> [SeriesStripItem] {
+        let catalogue = series.flatMap { $0.awaiting ? nil : $0.spine }
+        return SeriesStripItem.sagaRow(
+            owned: owned,
             spine: catalogue?.spine.map(\.fragments.volumeEntry.asVolume) ?? [],
             currentYear: Calendar.current.component(.year, from: .now),
             language: language,

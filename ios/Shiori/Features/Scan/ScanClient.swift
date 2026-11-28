@@ -28,6 +28,9 @@ struct ScanClient: Sendable {
     /// The volumes of the scanned book's saga, held or lacking, for the row
     /// the review draws as a book's page does. None by default.
     var sagaVolumes: @Sendable (_ seriesId: String, BookLanguage?) async throws -> [SeriesStripItem] = { _, _ in [] }
+    /// The same row with the saga's catalogue built when nobody had: one
+    /// grounded model call, paid once for every reader. None by default.
+    var cataloguedSagaVolumes: @Sendable (_ seriesId: String, BookLanguage?, SeriesProposal?) async throws -> [SeriesStripItem] = { _, _, _ in [] }
 }
 
 extension ScanClient {
@@ -47,7 +50,8 @@ extension ScanClient {
         addDetected: { try await ShelfAPI.add($0) },
         remainingScans: { (try? await SubscriptionAPI.quota())?.totalRemaining },
         wish: { try await WishlistAPI.wish($0, origin: .scan) },
-        sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) }
+        sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) },
+        cataloguedSagaVolumes: { try await BookAPI.cataloguedSagaVolumes(seriesId: $0, language: $1, proposal: $2) }
     )
 }
 

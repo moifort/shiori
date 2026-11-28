@@ -54,6 +54,8 @@ struct ScanScreen: View {
     @State private var shouldCapture = false
     /// What was just done, said over the screen whose button did it.
     @State private var confirmation: Confirmation?
+    /// A volume of the scanned book's saga the reader lacks, opened from the row.
+    @State private var openLacking: DiscoveryVolume?
 
     init(
         start: Start = .camera,
@@ -153,7 +155,12 @@ struct ScanScreen: View {
                         async let awaitable: Void = viewModel.loadAwaitable(language: language, format: format)
                         async let saga: Void = viewModel.loadSagaVolumes(language: language)
                         _ = await (awaitable, saga)
+                    case let .openLacking(volume):
+                        openLacking = volume
                     }
+                }
+                .pushesDetail(item: $openLacking) { lacking in
+                    AnnouncedVolumeScreen(saga: lacking.saga, volume: lacking.volume, linksToSaga: false)
                 }
             }
         case .noResult:

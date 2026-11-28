@@ -101,16 +101,23 @@ final class BookViewModel {
     }
 
     /// The volumes of the book's saga, after the book: the page draws without
-    /// them, and a failure leaves the row out rather than the page. The ones
-    /// the reader lacks come from a catalogue already built, never from a
-    /// first build, which is a model call.
+    /// them, and a failure leaves the row out rather than the page. The stored
+    /// catalogue at once; when it lists nothing the reader lacks, the
+    /// catalogue built next, named after this book — one grounded call for a
+    /// saga nobody catalogued, paid once for every reader.
     func loadSagaVolumes() async {
         guard let series = book?.series else {
             sagaVolumes = []
             return
         }
-        guard let volumes = try? await client.sagaVolumes(series.id, book?.language) else { return }
+        let language = book?.language
+        guard let volumes = try? await client.sagaVolumes(series.id, language) else { return }
         withAnimation(.snappy) { sagaVolumes = volumes }
+        guard !volumes.listsLackingVolume,
+              let built = try? await client.cataloguedSagaVolumes(series.id, language, nil),
+              built.listsLackingVolume, book?.series?.id == series.id
+        else { return }
+        withAnimation(.snappy) { sagaVolumes = built }
     }
 
     /// Describes a book added from a shelf photo, the first time its page

@@ -10,7 +10,7 @@ final class WishViewModel {
         self.wish = wish
         self.client = client
         let item = ReleaseItem.wish(id: wish.id)
-        saga = ReleaseSaga(sagaVolumes: discover.sagaVolumes)
+        saga = ReleaseSaga(sagaVolumes: discover.sagaVolumes, cataloguedSagaVolumes: discover.cataloguedSagaVolumes)
         describer = ReleaseDescriber(release: wish.release) { try await discover.describe(item) }
     }
 

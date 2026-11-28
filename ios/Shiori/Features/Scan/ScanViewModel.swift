@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Drives one pass through the camera: capture, scan, review, save.
 ///
@@ -252,15 +253,26 @@ final class ScanViewModel {
         }
     }
 
-    /// The saga's volumes in the edition reviewed, from the catalogue the scan
-    /// built: the same row a book's page draws, never a catalogue built here.
+    /// The saga's volumes in the edition reviewed: the same row a book's page
+    /// draws. The stored catalogue at once; when none lists a volume the
+    /// reader lacks, the catalogue built next — a saga nobody opened yet has
+    /// none, and its row would be the scanned book alone, with nothing for
+    /// "Ajouter la série" to add. One grounded call, paid once for every
+    /// reader of the edition, named after the saga as the cover gave it.
     func loadSagaVolumes(language: BookLanguage?) async {
-        guard let seriesId = draft?.series?.id, !seriesId.isEmpty else {
+        guard let series = draft?.series, !series.id.isEmpty else {
             sagaVolumes = []
             return
         }
         do {
-            sagaVolumes = try await client.sagaVolumes(seriesId, language)
+            let stored = try await client.sagaVolumes(series.id, language)
+            withAnimation(.snappy) { sagaVolumes = stored }
+            guard !stored.listsLackingVolume else { return }
+            let proposal = draft?.authors.first.map { SeriesProposal(name: series.name, author: $0) }
+            let built = try await client.cataloguedSagaVolumes(series.id, language, proposal)
+            // The reader may have renamed the saga or retaken the photo since.
+            guard built.listsLackingVolume, draft?.series?.id == series.id else { return }
+            withAnimation(.snappy) { sagaVolumes = built }
         } catch {
             _ = reportError(error)
         }

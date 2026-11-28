@@ -47,12 +47,20 @@ final class AnnouncedVolumeViewModel {
 
     func describe() async { await describer.describe() }
 
-    /// The saga's row, read off the catalogue already built: it never pays
-    /// for one. Nothing when it fails, the page whole without it.
+    /// The saga's row: the stored catalogue at once, then the catalogue built
+    /// when none lists a volume the reader lacks — one grounded call for a
+    /// saga nobody catalogued, paid once for every reader. Nothing when it
+    /// fails, the page whole without it.
     func loadSaga() async {
         let series = opened.saga.series
         guard let volumes = try? await client.sagaVolumes(series.seriesId, series.language) else { return }
         withAnimation(.snappy) { sagaVolumes = volumes }
+        let proposal = series.author.map { SeriesProposal(name: series.name, author: $0) }
+        guard !volumes.listsLackingVolume,
+              let built = try? await client.cataloguedSagaVolumes(series.seriesId, series.language, proposal),
+              built.listsLackingVolume
+        else { return }
+        withAnimation(.snappy) { sagaVolumes = built }
     }
 
     /// The bell turns at once; a refusal turns it back.

@@ -127,6 +127,54 @@ struct ScanViewModelTests {
         #expect(calls.all == ["add Tome 2 #2 fr", "add Tome 1 #1 fr", "add Tome 3 #3 fr"])
     }
 
+    @Test func aSagaNobodyCataloguedIsCataloguedForTheReview() async throws {
+        let calls = Calls()
+        var client = ScanClient.preview
+        // Nobody opened the saga yet: the stored read knows no volume.
+        client.sagaVolumes = { _, _ in [] }
+        client.cataloguedSagaVolumes = { id, language, proposal in
+            calls.record("build \(id) \(language?.rawValue ?? "-") \(proposal?.name ?? "-") / \(proposal?.author ?? "-")")
+            return [
+                .missing(key: "1", number: 1, title: "Empire of Silence", forthcoming: false),
+                .missing(key: "4", number: 4, title: "Kingdoms of Death", forthcoming: false),
+            ]
+        }
+        client.scan = { _ in
+            ScannedBook(
+                recognized: true, title: "Kingdoms of Death", authors: ["Christopher Ruocchio"],
+                series: SeriesMembership(id: "sun-eater~en", name: "The Sun Eater", volume: 4, kind: .main)
+            )
+        }
+        let viewModel = ScanViewModel(client: client)
+        await viewModel.capture(Data([1]))
+        await viewModel.loadSagaVolumes(language: .en)
+
+        #expect(calls.all == ["build sun-eater~en en The Sun Eater / Christopher Ruocchio"])
+        #expect(viewModel.sagaVolumes.volumesToComplete(besides: 4).map(\.number) == [1])
+    }
+
+    @Test func aCatalogueAlreadyStoredIsNotAskedAgain() async throws {
+        let calls = Calls()
+        var client = ScanClient.preview
+        client.sagaVolumes = { _, _ in [.missing(key: "1", number: 1, title: "Tome 1", forthcoming: false)] }
+        client.cataloguedSagaVolumes = { _, _, _ in
+            calls.record("build")
+            return []
+        }
+        client.scan = { _ in
+            ScannedBook(
+                recognized: true, title: "Tome 2", authors: ["A"],
+                series: SeriesMembership(id: "s", name: "Saga", volume: 2, kind: .main)
+            )
+        }
+        let viewModel = ScanViewModel(client: client)
+        await viewModel.capture(Data([1]))
+        await viewModel.loadSagaVolumes(language: nil)
+
+        #expect(calls.all.isEmpty)
+        #expect(viewModel.sagaVolumes.count == 1)
+    }
+
     @Test func aSagaAlreadyInTheLibraryIsNotCompletedFromTheScan() {
         let row: [SeriesStripItem] = [
             .owned(Book(id: "t1", title: "Tome 1", authors: [], series: SeriesMembership(id: "s", name: "Saga", volume: 1, kind: .main), status: .read)),

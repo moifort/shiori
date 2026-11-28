@@ -41,6 +41,9 @@ enum ScanReviewAction {
     case wish(BookDraft)
     /// The language or the format was corrected: what may be awaited is asked again.
     case languageOrFormatChanged(BookLanguage?, BookFormat)
+    /// A volume of the saga the reader lacks, tapped in the row: its own page,
+    /// where it is added alone.
+    case openLacking(DiscoveryVolume)
 }
 
 struct ScanReviewPage: View {
@@ -157,6 +160,13 @@ struct ScanReviewPage: View {
         return sagaVolumes.volumesToComplete(besides: book.series?.volume)
     }
 
+    /// The page of a volume the reader lacks, the saga read as this edition's.
+    private func openLacking(_ volume: DiscoveredVolume, in series: SeriesMembership) {
+        let owned = sagaVolumes.count { if case .owned = $0 { true } else { false } }
+        let saga = SagaDiscovery(holding: book, in: series, ownedCount: owned)
+        Task { await onAction(.openLacking(DiscoveryVolume(saga: saga, volume: volume))) }
+    }
+
     private func saveSeries() {
         Task { await onAction(.saveSeries(approved(as: .toRead, on: nil))) }
     }
@@ -262,7 +272,10 @@ struct ScanReviewPage: View {
                             volumes: rowVolumes,
                             currentId: book.id,
                             onOpenSeries: { editsSeries = true },
-                            onOpenVolume: { _ in }
+                            onOpenVolume: { _ in },
+                            onOpenLacking: renamedSeries == nil ? { volume in
+                                openLacking(volume, in: membership)
+                            } : nil
                         )
                     }
                     facts

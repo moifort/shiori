@@ -9,7 +9,7 @@ final class AwaitedEditionViewModel {
         self.edition = edition
         self.client = client
         let item = ReleaseItem.awaitedEdition(id: edition.id)
-        saga = ReleaseSaga(sagaVolumes: client.sagaVolumes)
+        saga = ReleaseSaga(sagaVolumes: client.sagaVolumes, cataloguedSagaVolumes: client.cataloguedSagaVolumes)
         describer = ReleaseDescriber(release: edition.release) { try await client.describe(item) }
     }
 

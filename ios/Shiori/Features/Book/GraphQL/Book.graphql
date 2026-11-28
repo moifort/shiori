@@ -194,3 +194,18 @@ query BookSagaVolumes($seriesId: SeriesId!) {
     ...CatalogueSpine
   }
 }
+
+# The same row once the saga's catalogue is built: asked only when the stored
+# read listed no volume the reader lacks. A stored catalogue answers at once;
+# a saga nobody catalogued is catalogued on this call — one grounded model call,
+# paid once for every reader of that edition — named after the reader's own
+# volume, or after `proposed` for a saga they hold nothing of.
+query BookSagaCatalogue($seriesId: SeriesId!, $proposed: ProposedSagaInput) {
+  mySeriesVolumes(seriesId: $seriesId) {
+    ...BookSummary
+  }
+  series(id: $seriesId, proposed: $proposed) {
+    awaitingCatalogue
+    ...CatalogueSpine
+  }
+}

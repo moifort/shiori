@@ -13,7 +13,7 @@ final class AwardWinnerViewModel {
         let item = winner.key.map { ReleaseItem.awardWinner(key: $0, format: winner.format) }
         var release = winner.release
         if item == nil { release.described = true }
-        saga = ReleaseSaga(sagaVolumes: client.sagaVolumes)
+        saga = ReleaseSaga(sagaVolumes: client.sagaVolumes, cataloguedSagaVolumes: client.cataloguedSagaVolumes)
         describer = ReleaseDescriber(release: release) {
             guard let item else { throw CancellationError() }
             return try await client.describe(item)

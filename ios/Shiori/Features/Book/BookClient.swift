@@ -33,6 +33,9 @@ struct BookClient: Sendable {
     /// The volumes of the book's saga, held or lacking, for the row under its
     /// facts. None by default: a test or a preview that draws no saga leaves it.
     var sagaVolumes: @Sendable (_ seriesId: String, BookLanguage?) async throws -> [SeriesStripItem] = { _, _ in [] }
+    /// The same row with the saga's catalogue built when nobody had: one
+    /// grounded model call, paid once for every reader. None by default.
+    var cataloguedSagaVolumes: @Sendable (_ seriesId: String, BookLanguage?, SeriesProposal?) async throws -> [SeriesStripItem] = { _, _, _ in [] }
 }
 
 extension BookClient {
@@ -56,7 +59,8 @@ extension BookClient {
         offer: { try await AwaitedAPI.offer(bookId: $0) },
         awaitEdition: { try await AwaitedAPI.awaitEdition(bookId: $0, format: $1) },
         stopAwaiting: { try await AwaitedAPI.stop(id: $0) },
-        sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) }
+        sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) },
+        cataloguedSagaVolumes: { try await BookAPI.cataloguedSagaVolumes(seriesId: $0, language: $1, proposal: $2) }
     )
 
     /// Answers with `Book.preview`, the write applied, and accepts every call.
