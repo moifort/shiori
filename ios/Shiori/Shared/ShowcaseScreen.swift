@@ -552,7 +552,7 @@ struct ShowcaseScreen: View {
                 ) { _ in }
             }
         case "player":
-            PlayerPage(item: .preview) { _ in }
+            ShowcasePlayer()
         case "wishlist":
             inTab(.library) { NavigationStack {
                 WishlistPage(
@@ -667,3 +667,26 @@ extension ShowcaseScreen {
     }
 }
 #endif
+
+/// The player of the showcase, answering its sleep timer and its play button
+/// on its own, so its animations can be tried on a phone with no title
+/// playing.
+private struct ShowcasePlayer: View {
+    @State private var item = PlayerPage.Item.preview
+
+    var body: some View {
+        PlayerPage(item: item) { action in
+            switch action {
+            case let .sleep(minutes):
+                item = item.withSleep(item.sleepMinutes == minutes ? nil : minutes, left: TimeInterval(minutes * 60))
+            case .togglePlay:
+                item = PlayerPage.Item(
+                    title: item.title, subtitle: item.subtitle, coverURL: item.coverURL,
+                    progress: item.progress, isPlaying: !item.isPlaying, isLoading: false,
+                    failure: nil, sleepMinutes: item.sleepMinutes, sleepEndsAt: item.sleepEndsAt
+                )
+            default: break
+            }
+        }
+    }
+}
