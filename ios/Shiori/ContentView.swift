@@ -127,6 +127,10 @@ struct ContentView: View {
                         scanStart = nil
                         showAdded(book)
                     },
+                    onAddedSeries: { seriesId in
+                        scanStart = nil
+                        showSeries(seriesId)
+                    },
                     onWished: {
                         scanStart = nil
                         showWishlist()
@@ -169,6 +173,10 @@ struct ContentView: View {
                     onAdded: { book in
                         sharedStart = nil
                         showAdded(book)
+                    },
+                    onAddedSeries: { seriesId in
+                        sharedStart = nil
+                        showSeries(seriesId)
                     },
                     onWished: {
                         sharedStart = nil
@@ -459,6 +467,12 @@ struct ContentView: View {
         // The tab comes forward once the list has taken the request, so it
         // opens on the list by date rather than flashing the mosaic it was
         // left on.
+        Task { @MainActor in selectedTab = .library }
+    }
+
+    /// A saga added whole from a scan: its page in the Library.
+    private func showSeries(_ seriesId: String) {
+        libraryMode = LibraryRequest(opensSeries: seriesId)
         Task { @MainActor in selectedTab = .library }
     }
 

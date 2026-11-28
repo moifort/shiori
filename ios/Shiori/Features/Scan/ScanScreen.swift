@@ -46,6 +46,8 @@ struct ScanScreen: View {
     /// The book went into the library: once the scan has said so over the
     /// review, it closes and the Library shows the reader where it was shelved.
     var onAdded: (Book) -> Void
+    /// A saga added whole from the review: its page, by the saga's id.
+    var onAddedSeries: (String) -> Void
     /// The book went onto the wishlist: once the scan has said so over the
     /// review, it closes.
     var onWished: () -> Void
@@ -62,6 +64,7 @@ struct ScanScreen: View {
         onDismiss: @escaping () -> Void,
         onAwait: @escaping (BookDraft, ReleaseFormat) -> Void,
         onAdded: @escaping (Book) -> Void,
+        onAddedSeries: ((String) -> Void)? = nil,
         onWished: @escaping () -> Void,
         origin: BookOrigin.Kind? = nil,
         client: ScanClient = .live
@@ -70,6 +73,7 @@ struct ScanScreen: View {
         self.onDismiss = onDismiss
         self.onAwait = onAwait
         self.onAdded = onAdded
+        self.onAddedSeries = onAddedSeries ?? { _ in }
         self.onWished = onWished
         _viewModel = State(initialValue: ScanViewModel(origin: origin ?? start.origin, client: client))
     }
@@ -134,6 +138,7 @@ struct ScanScreen: View {
                     isSaving: viewModel.isSaving,
                     awaitable: viewModel.awaitable,
                     sagaVolumes: viewModel.sagaVolumes,
+                    isCataloguingSaga: viewModel.isCataloguingSaga,
                     loadSubgenres: viewModel.subgenres,
                     loadVocabulary: viewModel.vocabulary
                 ) { action in
@@ -144,7 +149,11 @@ struct ScanScreen: View {
                         }
                     case let .saveSeries(approved):
                         if let book = await viewModel.saveSeries(approved) {
-                            await confirm(.addedToLibrary) { onAdded(book) }
+                            if let seriesId = book.series?.id ?? approved.series?.id, !seriesId.isEmpty {
+                                await confirm(.addedSeries) { onAddedSeries(seriesId) }
+                            } else {
+                                await confirm(.addedToLibrary) { onAdded(book) }
+                            }
                         }
                     case .retake: viewModel.retake()
                     case let .awaitEdition(draft, format):

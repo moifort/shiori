@@ -244,6 +244,15 @@ struct ShowcaseScreen: View {
         "review", "scan-no-result", "scan-failed", "shelf-checklist",
     ]
 
+    /// The review's saga, after `-showcase-review cataloguing|held`: its
+    /// catalogue being built, or a book the reader holds already.
+    private static var reviewState: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-showcase-review"), index + 1 < arguments.count
+        else { return nil }
+        return arguments[index + 1]
+    }
+
     /// Where a long page opens, after `-showcase-anchor top|center|bottom`:
     /// three captures of one page, stitched into the board's full-length artboard.
     private static var anchor: UnitPoint? {
@@ -471,15 +480,20 @@ struct ShowcaseScreen: View {
                         coverURL: Showcase.cover("nom-du-vent"),
                         series: SeriesMembership(id: "kkc", name: "Chronique du tueur de roi", volume: 1, kind: .main)
                     ),
+                    ownedCopy: Self.reviewState == "held"
+                        ? Book(id: "kkc-1", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], status: .read)
+                        : nil,
                     isSaving: false, awaitable: [.audiobook],
                     // A volume out that the reader lacks: "Ajouter la série" shows.
-                    sagaVolumes: [
+                    // While the catalogue is built, the scanned book alone.
+                    sagaVolumes: Self.reviewState == "cataloguing" ? [] : [
                         .missing(key: "kkc-1", number: 1, title: "Le Nom du vent", forthcoming: false),
                         .missing(
                             key: "kkc-2", number: 2, title: "La Peur du sage", forthcoming: false,
                             coverURL: Showcase.cover("peur-du-sage")
                         ),
-                    ]
+                    ],
+                    isCataloguingSaga: Self.reviewState == "cataloguing"
                 ) { _ in }
             }
         case "book":

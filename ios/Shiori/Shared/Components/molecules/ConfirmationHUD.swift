@@ -74,6 +74,11 @@ struct Confirmation: Identifiable, Equatable {
         Confirmation(symbol: "book", label: "Ajouté à la bibliothèque")
     }
 
+    /// The book and the volumes of its saga it lacked went onto the shelf.
+    static var addedSeries: Confirmation {
+        Confirmation(symbol: "books.vertical", label: "Série ajoutée")
+    }
+
     /// The book went onto the wishlist.
     static var addedToWishlist: Confirmation {
         Confirmation(symbol: "bookmark", label: "Ajouté à la liste d'envies")

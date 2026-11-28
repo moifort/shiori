@@ -83,4 +83,7 @@ struct LibraryRequest: Equatable {
     /// The wishlist, opened over the shelves: where a scan's book goes when it
     /// is wished for or its edition awaited.
     var opensWishlist = false
+    /// A saga just added from a scan, its volumes on the pile: its page,
+    /// opened over the shelves.
+    var opensSeries: String?
 }

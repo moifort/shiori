@@ -36,6 +36,10 @@ enum LibraryDestination: Identifiable, Hashable {
     /// A view another tab asked for, as the destination it opens: the pile,
     /// the books read or being read, the favourites.
     init?(_ request: LibraryRequest) {
+        if let seriesId = request.opensSeries {
+            self = .series(seriesId)
+            return
+        }
         if request.opensWishlist {
             self = .wishlist
             return

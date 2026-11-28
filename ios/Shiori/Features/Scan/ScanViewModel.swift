@@ -42,6 +42,9 @@ final class ScanViewModel {
     private(set) var awaitable: [ReleaseFormat] = []
     /// The scanned book's saga, every volume of it, as its page will list them.
     private(set) var sagaVolumes: [SeriesStripItem] = []
+    /// Whether the saga's catalogue is being built, the first time anyone
+    /// opens it: "Ajouter la série" waits on it, a few seconds.
+    private(set) var isCataloguingSaga = false
 
     private let client: ScanClient
     /// How a book saved here reached the library: a scan, a typed title, a share.
@@ -269,6 +272,8 @@ final class ScanViewModel {
             withAnimation(.snappy) { sagaVolumes = stored }
             guard !stored.listsLackingVolume else { return }
             let proposal = draft?.authors.first.map { SeriesProposal(name: series.name, author: $0) }
+            withAnimation(.snappy) { isCataloguingSaga = true }
+            defer { withAnimation(.snappy) { isCataloguingSaga = false } }
             let built = try await client.cataloguedSagaVolumes(series.id, language, proposal)
             // The reader may have renamed the saga or retaken the photo since.
             guard built.listsLackingVolume, draft?.series?.id == series.id else { return }
@@ -294,6 +299,7 @@ final class ScanViewModel {
         failure = nil
         draft = nil
         ownedCopy = nil
+        sagaVolumes = []
         step = .camera
     }
 }

@@ -16,14 +16,17 @@ import SwiftUI
 /// A book the reader already keeps is flagged over the summary, with the way
 /// to their copy: a second edition stays theirs to add, so nothing is refused.
 ///
-/// Where the book goes is the hero's to say, in one button: "Ajouter" puts it
-/// on the pile on a tap, and its menu offers every way in — "En cours" and
+/// Where the book goes is the hero's to say, in one button: "Ajouter" opens,
+/// on a tap, its menu of every way in — "À lire", "En cours" and
 /// "Déjà lu", each asking for its day, the wishlist, and, when its edition in
 /// the app's language may be awaited, translated or recorded, awaiting it
 /// instead. The last two close the scan at once, the server told behind it: a
 /// reader who scanned it in a shop only wants to know when it comes out.
-/// "Ajouter la série" beside it, when the saga has volumes out that the reader
-/// lacks, puts them on the pile with this one. The "+" of the bar offers the
+/// "Ajouter la série" beside it whenever the book names a saga: it puts the
+/// volumes out that the reader lacks on the pile with this one. It waits,
+/// dimmed under a spinner, while the saga's catalogue is built the first time
+/// anyone opens it, and says "Déjà chez vous", disabled, once the reader
+/// holds this book or a volume of the saga. The "+" of the bar offers the
 /// same menu, within reach once the hero has scrolled away. What may be
 /// awaited follows the language and the format as they are corrected.
 /// Everything the review can ask for.
@@ -55,6 +58,8 @@ struct ScanReviewPage: View {
     let awaitable: [ReleaseFormat]
     /// The saga's volumes, held or lacking, as the book's page will list them.
     let sagaVolumes: [SeriesStripItem]
+    /// Whether the saga's catalogue is being built: "Ajouter la série" waits.
+    let isCataloguingSaga: Bool
     /// The proposals under the genre and saga sheets.
     let loadSubgenres: () async -> [String]
     let loadVocabulary: () async -> BookVocabulary?
@@ -75,6 +80,7 @@ struct ScanReviewPage: View {
         isSaving: Bool,
         awaitable: [ReleaseFormat] = [],
         sagaVolumes: [SeriesStripItem] = [],
+        isCataloguingSaga: Bool = false,
         loadSubgenres: @escaping () async -> [String] = { [] },
         loadVocabulary: @escaping () async -> BookVocabulary? = { nil },
         onAction: @escaping (ScanReviewAction) async -> Void
@@ -84,6 +90,7 @@ struct ScanReviewPage: View {
         self.isSaving = isSaving
         self.awaitable = awaitable
         self.sagaVolumes = sagaVolumes
+        self.isCataloguingSaga = isCataloguingSaga
         self.loadSubgenres = loadSubgenres
         self.loadVocabulary = loadVocabulary
         self.onAction = onAction
@@ -153,11 +160,14 @@ struct ScanReviewPage: View {
         }
     }
 
-    /// The volumes "Ajouter la série" adds beside this one. None once the
-    /// saga was renamed here: the catalogue read is no longer its own.
-    private var lackingVolumes: [LackingVolume] {
-        guard renamedSeries == nil, book.series != nil else { return [] }
-        return sagaVolumes.volumesToComplete(besides: book.series?.volume)
+    /// What "Ajouter la série" says: nothing once the saga was renamed here,
+    /// the catalogue read no longer its own, or for a book of no saga.
+    private var seriesAddition: SeriesAddition? {
+        guard renamedSeries == nil, book.series != nil else { return nil }
+        if ownedCopy != nil || sagaVolumes.contains(where: { if case .owned = $0 { true } else { false } }) {
+            return .held
+        }
+        return isCataloguingSaga ? .cataloguing : .add
     }
 
     /// The page of a volume the reader lacks, the saga read as this edition's.
@@ -357,23 +367,23 @@ struct ScanReviewPage: View {
                 addChoices
             } label: {
                 ReviewButtonLabel(title: "Ajouter", systemImage: "plus", showsMenu: true)
-            } primaryAction: {
-                add(as: .toRead)
             }
             .menuStyle(.button)
             .buttonStyle(.actionPrimary)
             .disabled(!canSave)
             .accessibilityIdentifier("review-hero-add")
 
-            if !lackingVolumes.isEmpty {
+            if let seriesAddition {
                 Button(action: saveSeries) {
-                    ReviewButtonLabel(title: "Ajouter la série", systemImage: "books.vertical")
+                    SeriesAdditionLabel(state: seriesAddition)
                 }
                 .buttonStyle(.actionGlass)
-                .disabled(!canSave)
+                .disabled(!canSave || seriesAddition != .add)
                 .accessibilityIdentifier("review-hero-add-series")
+                .transition(.blurReplace)
             }
         }
+        .animation(.snappy, value: seriesAddition)
         .font(.subheadline.weight(.semibold))
         .controlSize(.regular)
         .fixedSize()
@@ -467,6 +477,45 @@ struct ScanReviewPage: View {
 /// A hero button's label, as the book's page sets its own: the symbol at the
 /// text's size six points from it, a small chevron after the words where the
 /// button opens a menu, one height whatever the symbol.
+/// Where "Ajouter la série" stands for the saga scanned.
+private enum SeriesAddition: Equatable {
+    /// The volumes out that the reader lacks can go on the pile with this one.
+    case add
+    /// The saga's catalogue is being built: what to add is not known yet.
+    case cataloguing
+    /// The reader holds this book or a volume of the saga already.
+    case held
+}
+
+/// "Ajouter la série", its spinner while the catalogue is built, or "Déjà
+/// chez vous" with a tick, each turning into the next in place.
+private struct SeriesAdditionLabel: View {
+    let state: SeriesAddition
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Group {
+                if state == .cataloguing {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: state == .held ? "checkmark" : "books.vertical")
+                        .imageScale(.medium)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+            }
+            .frame(width: 20)
+            .accessibilityHidden(true)
+            Text(state == .held ? "Déjà chez vous" : "Ajouter la série")
+                .contentTransition(.interpolate)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 2)
+        .frame(height: 24)
+    }
+}
+
 private struct ReviewButtonLabel: View {
     let title: LocalizedStringKey
     let systemImage: String

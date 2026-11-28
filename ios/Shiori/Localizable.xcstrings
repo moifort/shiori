@@ -15957,6 +15957,22 @@
         }
       }
     },
+    "Série ajoutée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series added"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Série ajoutée"
+          }
+        }
+      }
+    },
     "Série en coup de cœur" : {
       "localizations" : {
         "en" : {

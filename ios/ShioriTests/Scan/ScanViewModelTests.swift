@@ -153,6 +153,32 @@ struct ScanViewModelTests {
         #expect(viewModel.sagaVolumes.volumesToComplete(besides: 4).map(\.number) == [1])
     }
 
+    @Test func theReviewSaysTheCatalogueIsBeingBuilt() async throws {
+        final class Watched: @unchecked Sendable { var viewModel: ScanViewModel? }
+        let watched = Watched()
+        let calls = Calls()
+        var client = ScanClient.preview
+        client.sagaVolumes = { _, _ in [] }
+        client.cataloguedSagaVolumes = { _, _, _ in
+            let building = await MainActor.run { watched.viewModel?.isCataloguingSaga ?? false }
+            calls.record("building \(building)")
+            return [.missing(key: "1", number: 1, title: "Tome 1", forthcoming: false)]
+        }
+        client.scan = { _ in
+            ScannedBook(
+                recognized: true, title: "Tome 2", authors: ["A"],
+                series: SeriesMembership(id: "s", name: "Saga", volume: 2, kind: .main)
+            )
+        }
+        let viewModel = ScanViewModel(client: client)
+        watched.viewModel = viewModel
+        await viewModel.capture(Data([1]))
+        await viewModel.loadSagaVolumes(language: nil)
+
+        #expect(calls.all == ["building true"])
+        #expect(!viewModel.isCataloguingSaga)
+    }
+
     @Test func aCatalogueAlreadyStoredIsNotAskedAgain() async throws {
         let calls = Calls()
         var client = ScanClient.preview
