@@ -15,6 +15,8 @@ enum SeriesAction {
     case retry
     /// The reader counts the volumes of a saga nobody catalogued.
     case declareVolumeCount
+    /// A recording with nothing out: the same saga, read.
+    case openPrinted
 }
 
 /// One saga in the TV app's grammar, as the book page is drawn: a hero of
@@ -50,9 +52,24 @@ struct SeriesPage: View {
     let announcedVolume: (Volume) -> DiscoveredVolume?
     /// The page of a volume out the reader lacks; nil for an annex.
     var unownedVolume: (Volume) -> DiscoveredVolume? = { _ in nil }
+    /// The recording of the saga rather than the saga read: when nothing of
+    /// it is out, the page says so and leads to the saga read.
+    var isHeardEdition = false
+    /// The saga's name as the screen knows it before any catalogue.
+    var name = ""
     let onAction: (SeriesAction) async -> Void
 
     /// Bumped on each tap of the bell, which swings as it changes.
+
+    /// "Aucun tome de Firefall n'est encore sorti en livre audio en français."
+    private var notYetHeardMessage: String {
+        let saga = name.isEmpty ? String(localized: "cette série") : name
+        return switch language {
+        case .fr: String(localized: "Aucun tome de \(saga) n'est encore sorti en livre audio en français.")
+        case .en: String(localized: "Aucun tome de \(saga) n'est encore sorti en livre audio en anglais.")
+        default: String(localized: "Aucun tome de \(saga) n'est encore sorti en livre audio.")
+        }
+    }
 
     private var currentYear: Int { Calendar.current.component(.year, from: .now) }
 
@@ -70,6 +87,18 @@ struct SeriesPage: View {
             catalogue(series)
                 .navigationBarTitleDisplayMode(.inline)
                 .modifier(FriendSubtitle(name: friend?.name))
+        } else if isHeardEdition && owned.isEmpty {
+            // A recording with nothing out yet — the audiobook awaited — is
+            // not a failure: the saga read is a tap away.
+            EmptyState(
+                systemImage: "headphones",
+                title: "Pas encore en audio",
+                verbatim: notYetHeardMessage,
+                primary: .init("Voir la série papier", systemImage: "book.closed") { await onAction(.openPrinted) }
+            )
+            .navigationTitle(name.isEmpty ? String(localized: "Série") : name)
+            .navigationBarTitleDisplayMode(.inline)
+            .transition(.blurReplace)
         } else {
             // The world could not describe the saga: the reader can count
             // its volumes themselves and have their screen drawn from that.
@@ -711,6 +740,16 @@ private struct FriendSubtitle: ViewModifier {
             series: screen.series, owned: screen.owned, opinion: screen.opinion,
             isLoading: false, errorMessage: nil, language: .fr, friend: nil, isFollowed: false,
             addingTitle: nil, releases: nil, takenFormat: .book, announcedVolume: { _ in nil }
+        ) { _ in }
+    }
+}
+
+#Preview("Not yet heard") {
+    NavigationStack {
+        SeriesPage(
+            series: nil, owned: [], opinion: nil, isLoading: false, errorMessage: nil,
+            language: .fr, friend: nil, isFollowed: true, addingTitle: nil, releases: nil,
+            takenFormat: .audiobook, announcedVolume: { _ in nil }, isHeardEdition: true, name: "Firefall"
         ) { _ in }
     }
 }

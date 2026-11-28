@@ -42,7 +42,7 @@ final class SeriesViewModel {
         didSet { keepSnapshot() }
     }
 
-    private let proposal: SeriesProposal?
+    let proposal: SeriesProposal?
     private let client: SeriesClient
 
     init(
@@ -90,7 +90,12 @@ final class SeriesViewModel {
 
     /// The language of the edition opened, as its catalogue or a volume held
     /// says it; nil until the screen has loaded.
-    var language: BookLanguage? { series?.language ?? owned.first?.language }
+    var language: BookLanguage? { series?.language ?? owned.first?.language ?? idLanguage }
+
+    /// The edition's language as the id names it after its `~`.
+    private var idLanguage: BookLanguage? {
+        seriesId.lastIndex(of: "~").flatMap { BookLanguage(rawValue: String(seriesId[seriesId.index(after: $0)...])) }
+    }
 
     var isFavorite: Bool { opinion?.favorite == true }
     var isFollowed: Bool { followedAhead ?? opinion?.follows(language) ?? true }
@@ -125,7 +130,18 @@ final class SeriesViewModel {
     var isGenerating: Bool { isCataloguing || isLookingUpReleases }
 
     /// The saga's name, from the catalogue or else from a volume held.
-    var name: String { series?.name ?? owned.first?.series?.name ?? "" }
+    var name: String { series?.name ?? owned.first?.series?.name ?? proposal?.name ?? "" }
+
+    /// The recording of a saga, by its id: a key ending in `--audio`.
+    var isHeardEdition: Bool { seriesId.heardSaga }
+
+    /// The same saga read rather than heard, in the same language: where a
+    /// recording with nothing out yet sends the reader.
+    var printedEdition: SeriesDestination {
+        let printed = SeriesEdition(language: idLanguage, format: .book).seriesId(from: seriesId)
+        let author = series?.author ?? owned.first?.authors.first ?? proposal?.author
+        return SeriesDestination(seriesId: printed, proposal: author.map { SeriesProposal(name: name, author: $0) })
+    }
 
     // MARK: - Loading
 

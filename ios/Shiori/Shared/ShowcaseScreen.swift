@@ -18,7 +18,7 @@ struct ShowcaseScreen: View {
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "premium-spent",
         "book", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -549,6 +549,14 @@ struct ShowcaseScreen: View {
                     takenFormat: .book, announcedVolume: { _ in nil }
                 ) { _ in }
             } }
+        case "series-not-heard":
+            NavigationStack {
+                SeriesPage(
+                    series: nil, owned: [], opinion: nil, isLoading: false, errorMessage: nil,
+                    language: .fr, friend: nil, isFollowed: true, addingTitle: nil, releases: nil,
+                    takenFormat: .audiobook, announcedVolume: { _ in nil }, isHeardEdition: true, name: "Firefall"
+                ) { _ in }
+            }
         case "shelf":
             NavigationStack {
                 ShelfChecklistPage(

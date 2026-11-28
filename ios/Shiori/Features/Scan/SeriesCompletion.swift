@@ -103,3 +103,12 @@ extension BookDraft {
         return draft
     }
 }
+
+extension String {
+    /// Whether this series id names the recording of a saga: its key ends in
+    /// `--audio`, before the language.
+    var heardSaga: Bool {
+        let key = lastIndex(of: "~").map { String(self[..<$0]) } ?? self
+        return key.hasSuffix("--audio")
+    }
+}

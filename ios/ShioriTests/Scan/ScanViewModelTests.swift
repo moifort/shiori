@@ -205,6 +205,9 @@ struct ScanViewModelTests {
         ])
         #expect(SeriesEdition(language: .fr, format: .book).seriesId(from: "saga--a--audio~en") == "saga--a~fr")
         #expect(SeriesEdition(language: nil, format: .audiobook).seriesId(from: "saga--a") == "saga--a--audio")
+        #expect("firefall--peter-watts--audio~fr".heardSaga)
+        #expect(!"firefall--peter-watts~fr".heardSaga)
+        #expect(SeriesEdition(language: .fr, format: .book).seriesId(from: "firefall--peter-watts--audio~fr") == "firefall--peter-watts~fr")
     }
 
     @Test func aSagaNobodyCataloguedIsCataloguedForTheReview() async throws {

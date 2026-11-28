@@ -3305,6 +3305,54 @@
         }
       }
     },
+    "Aucun tome de %@ n'est encore sorti en livre audio en anglais." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volume of %@ is out as an audiobook in English yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun tome de %@ n'est encore sorti en livre audio en anglais."
+          }
+        }
+      }
+    },
+    "Aucun tome de %@ n'est encore sorti en livre audio en français." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volume of %@ is out as an audiobook in French yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun tome de %@ n'est encore sorti en livre audio en français."
+          }
+        }
+      }
+    },
+    "Aucun tome de %@ n'est encore sorti en livre audio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volume of %@ is out as an audiobook yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun tome de %@ n'est encore sorti en livre audio."
+          }
+        }
+      }
+    },
     "Aucun tome n'est encore paru dans cette édition." : {
       "localizations" : {
         "en" : {
@@ -17557,6 +17605,22 @@
         }
       }
     },
+    "Voir la série papier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the print series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la série papier"
+          }
+        }
+      }
+    },
     "Voir ma bibliothèque" : {
       "localizations" : {
         "en" : {
@@ -18689,6 +18753,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "aujourd'hui"
+          }
+        }
+      }
+    },
+    "cette série" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this series"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette série"
           }
         }
       }

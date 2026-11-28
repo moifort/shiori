@@ -33,6 +33,8 @@ struct SeriesScreen: View {
     /// Whether the saga is laid out as two pages, on an unfolded iPhone Duo:
     /// a volume then opens on the second page rather than over the list.
     @State private var isSpread = false
+    /// The saga read, opened from a recording with nothing out yet.
+    @State private var printed: SeriesDestination?
 
     /// - Parameters:
     ///   - seriesId: the edition to open, as the server named it on the book,
@@ -96,6 +98,9 @@ struct SeriesScreen: View {
         }
         .pushesDetail(item: $openAuthor) { author in
             AuthorScreen(key: author.key, name: author.name)
+        }
+        .pushesDetail(item: $printed) { edition in
+            SeriesScreen(seriesId: edition.seriesId, proposal: edition.proposal)
         }
         .sheet(isPresented: $isRating) {
             RatingPromptSheet(
@@ -232,7 +237,9 @@ struct SeriesScreen: View {
             releases: viewModel.releases,
             takenFormat: viewModel.takenFormat,
             announcedVolume: viewModel.announcedVolume,
-            unownedVolume: viewModel.unownedVolume
+            unownedVolume: viewModel.unownedVolume,
+            isHeardEdition: viewModel.isHeardEdition,
+            name: viewModel.name
         ) { action in
             switch action {
             case let .openBook(book):
@@ -249,6 +256,7 @@ struct SeriesScreen: View {
                 await viewModel.add(volume, author: author, as: format, status: status)
             case .retry: await viewModel.load()
             case .declareVolumeCount: isDeclaringVolumeCount = true
+            case .openPrinted: printed = viewModel.printedEdition
             }
         }
     }
