@@ -524,6 +524,12 @@ Previews check how a view looks; unit tests check what the app decides. They do 
   once refused. A two-state button is an `ActionToggle`: it shows the state, not the action —
   on, its symbol on white; off, the same symbol slashed, on glass — turns over at once, and
   shakes back if the server refuses. VoiceOver says the action.
+- **Every change of state is animated, Apple-like.** Nothing jumps: a control that turns into
+  another (the sleep timer into its countdown pill), a row or pill that appears or leaves, a
+  figure that changes. Use a spring (`.smooth`, `.snappy`), `matchedGeometryEffect` for a shape
+  that becomes another, `contentTransition(.numericText())` for figures, `.transition` for
+  what comes and goes; both directions, short (≈0.3 s), plainer under "Reduce Motion". Any new
+  UI ships with its animations, unasked; Android follows with the same motion.
 - **A tappable row answers on its whole width**: a `.plain` `Button` whose label carries
   `.contentShape(.rect)`, set in the row view so every caller inherits it. Never
   `onTapGesture` in place of a button.
