@@ -33,9 +33,10 @@ import SwiftUI
 enum ScanReviewAction {
     /// The draft, and the saga as the reader renamed it, if they did.
     case save(BookDraft, SeriesPlacement?)
-    /// The book on the pile, with every volume of its saga out already that
-    /// the reader lacks.
-    case saveSeries(BookDraft)
+    /// The saga on the pile in the edition picked: the book with every
+    /// volume out already that the reader lacks, or, in another edition,
+    /// every volume out in it.
+    case saveSeries(BookDraft, SeriesEdition)
     case retake
     /// The edition in the app's language awaited instead of the book added:
     /// the scan is then over.
@@ -63,8 +64,13 @@ struct ScanReviewPage: View {
     /// The proposals under the genre and saga sheets.
     let loadSubgenres: () async -> [String]
     let loadVocabulary: () async -> BookVocabulary?
+    /// Pushed over another review — a volume opened from the saga's row —:
+    /// the bar goes back rather than offering to retake the photo.
+    let isPushed: Bool
     let onAction: (ScanReviewAction) async -> Void
 
+    /// The hero button whose work is under way, under its spinner.
+    @State private var working: HeroWork?
     @State private var editsIdentity = false
     @State private var editsSeries = false
     @State private var editsGenre = false
@@ -83,6 +89,7 @@ struct ScanReviewPage: View {
         isCataloguingSaga: Bool = false,
         loadSubgenres: @escaping () async -> [String] = { [] },
         loadVocabulary: @escaping () async -> BookVocabulary? = { nil },
+        isPushed: Bool = false,
         onAction: @escaping (ScanReviewAction) async -> Void
     ) {
         _draft = State(initialValue: draft)
@@ -93,6 +100,7 @@ struct ScanReviewPage: View {
         self.isCataloguingSaga = isCataloguingSaga
         self.loadSubgenres = loadSubgenres
         self.loadVocabulary = loadVocabulary
+        self.isPushed = isPushed
         self.onAction = onAction
     }
 
@@ -148,7 +156,17 @@ struct ScanReviewPage: View {
     }
 
     private var canSave: Bool {
-        !draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isSaving
+        !draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isSaving && working == nil
+    }
+
+    /// Runs a hero action under the spinner of the button that asked it, so
+    /// the page never looks frozen while the server works.
+    private func run(_ work: HeroWork, _ action: ScanReviewAction) {
+        withAnimation(.snappy) { working = work }
+        Task {
+            await onAction(action)
+            withAnimation(.snappy) { working = nil }
+        }
     }
 
     /// On the pile at once; under way or read once its day is picked.
@@ -167,8 +185,12 @@ struct ScanReviewPage: View {
         if ownedCopy != nil || sagaVolumes.contains(where: { if case .owned = $0 { true } else { false } }) {
             return .held
         }
+        if working == .series { return .adding }
         return isCataloguingSaga ? .cataloguing : .add
     }
+
+    /// The editions "Ajouter la série" offers, the one reviewed first.
+    private var seriesEditions: [SeriesEdition] { SeriesEdition.offered(for: draft) }
 
     /// The page of a volume the reader lacks, the saga read as this edition's.
     private func openLacking(_ volume: DiscoveredVolume, in series: SeriesMembership) {
@@ -177,8 +199,8 @@ struct ScanReviewPage: View {
         Task { await onAction(.openLacking(DiscoveryVolume(saga: saga, volume: volume))) }
     }
 
-    private func saveSeries() {
-        Task { await onAction(.saveSeries(approved(as: .toRead, on: nil))) }
+    private func saveSeries(in edition: SeriesEdition) {
+        run(.series, .saveSeries(approved(as: .toRead, on: nil), edition))
     }
 
     /// The draft as the reader approves it, in the status picked.
@@ -197,15 +219,15 @@ struct ScanReviewPage: View {
     /// stamps the start of a read book on its finish.
     private func save(as status: ReadingStatus, on day: Date?) {
         let approved = approved(as: status, on: day)
-        Task { await onAction(.save(approved, renamedSeries)) }
+        run(.book, .save(approved, renamedSeries))
     }
 
     private func wish() {
-        Task { await onAction(.wish(draft)) }
+        run(.book, .wish(draft))
     }
 
     private func awaitEdition(_ format: ReleaseFormat) {
-        Task { await onAction(.awaitEdition(draft, format)) }
+        run(.book, .awaitEdition(draft, format))
     }
 
     /// The three ways onto the shelf, in the order a book goes through them.
@@ -252,7 +274,7 @@ struct ScanReviewPage: View {
             Label("Ajouter", systemImage: "plus")
                 .labelStyle(.iconOnly)
         }
-        .disabled(isSaving)
+        .disabled(isSaving || working != nil)
         .accessibilityIdentifier("review-add")
     }
 
@@ -300,8 +322,10 @@ struct ScanReviewPage: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Vérifier")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
-        .disabled(isSaving)
+        .navigationBarBackButtonHidden(!isPushed)
+        // Untouchable while the server works, the button at work still bright
+        // under its spinner, as the board draws it.
+        .allowsHitTesting(!isSaving && working == nil)
         .task(id: [draft.language?.rawValue, draft.format.rawValue]) {
             await onAction(.languageOrFormatChanged(draft.language, draft.format))
         }
@@ -341,13 +365,15 @@ struct ScanReviewPage: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                ToolbarIconButton(
-                    title: "Reprendre",
-                    systemImage: "arrow.counterclockwise",
-                    role: .cancel,
-                    action: { Task { await onAction(.retake) } }
-                )
+            if !isPushed {
+                ToolbarItem(placement: .cancellationAction) {
+                    ToolbarIconButton(
+                        title: "Reprendre",
+                        systemImage: "arrow.counterclockwise",
+                        role: .cancel,
+                        action: { Task { await onAction(.retake) } }
+                    )
+                }
             }
             ToolbarItem(placement: .confirmingAction) {
                 addMenu
@@ -366,7 +392,7 @@ struct ScanReviewPage: View {
             Menu {
                 addChoices
             } label: {
-                ReviewButtonLabel(title: "Ajouter", systemImage: "plus", showsMenu: true)
+                ReviewButtonLabel(title: "Ajouter", systemImage: "plus", showsMenu: true, isWorking: working == .book)
             }
             .menuStyle(.button)
             .buttonStyle(.actionPrimary)
@@ -374,11 +400,23 @@ struct ScanReviewPage: View {
             .accessibilityIdentifier("review-hero-add")
 
             if let seriesAddition {
-                Button(action: saveSeries) {
+                Menu {
+                    Section("Les tomes parus, sur la pile") {
+                        ForEach(seriesEditions) { edition in
+                            Button { saveSeries(in: edition) } label: {
+                                Text(edition.title(scanned: edition == seriesEditions.first))
+                                Text(edition.subtitle)
+                                Image(systemName: edition.symbol(scanned: edition == seriesEditions.first))
+                            }
+                            .accessibilityIdentifier("review-series-\(edition.id)")
+                        }
+                    }
+                } label: {
                     SeriesAdditionLabel(state: seriesAddition)
                 }
+                .menuStyle(.button)
                 .buttonStyle(.actionGlass)
-                .disabled(!canSave || seriesAddition != .add)
+                .disabled(seriesAddition == .held || seriesAddition == .cataloguing || (!canSave && seriesAddition != .adding))
                 .accessibilityIdentifier("review-hero-add-series")
                 .transition(.blurReplace)
             }
@@ -485,6 +523,14 @@ private enum SeriesAddition: Equatable {
     case cataloguing
     /// The reader holds this book or a volume of the saga already.
     case held
+    /// The volumes are being added, in the edition picked.
+    case adding
+}
+
+/// Which hero button is at work, drawn under its spinner.
+private enum HeroWork: Equatable {
+    case book
+    case series
 }
 
 /// "Ajouter la série", its spinner while the catalogue is built, or "Déjà
@@ -495,7 +541,7 @@ private struct SeriesAdditionLabel: View {
     var body: some View {
         HStack(spacing: 6) {
             Group {
-                if state == .cataloguing {
+                if state == .cataloguing || state == .adding {
                     ProgressView()
                         .controlSize(.small)
                 } else {
@@ -508,6 +554,11 @@ private struct SeriesAdditionLabel: View {
             .accessibilityHidden(true)
             Text(state == .held ? "Déjà chez vous" : "Ajouter la série")
                 .contentTransition(.interpolate)
+            if state != .held {
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .accessibilityHidden(true)
+            }
         }
         .lineLimit(1)
         .fixedSize()
@@ -520,12 +571,21 @@ private struct ReviewButtonLabel: View {
     let title: LocalizedStringKey
     let systemImage: String
     var showsMenu = false
+    var isWorking = false
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: systemImage)
-                .imageScale(.medium)
-                .accessibilityHidden(true)
+            Group {
+                if isWorking {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: systemImage)
+                        .imageScale(.medium)
+                }
+            }
+            .frame(width: 20)
+            .accessibilityHidden(true)
             Text(title)
             if showsMenu {
                 Image(systemName: "chevron.down")
@@ -676,5 +736,38 @@ private extension BookCorrection.Change {
                 .missing(key: "kkc-2", number: 2, title: "La Peur du sage", forthcoming: false),
             ]
         ) { _ in }
+    }
+}
+
+private extension SeriesEdition {
+    /// "Cette édition" for the one reviewed; otherwise the language, or the
+    /// recording.
+    func title(scanned: Bool) -> String {
+        if scanned { return String(localized: "Cette édition") }
+        if isAudio { return String(localized: "En audio") }
+        return switch language {
+        case .fr: String(localized: "En français")
+        case .en: String(localized: "En anglais")
+        default: language?.label ?? format.label
+        }
+    }
+
+    /// Its language and what it is: "Français · papier", "Livre audio, en français".
+    var subtitle: String {
+        let languageName = language?.label ?? ""
+        if isAudio {
+            return switch language {
+            case .fr: String(localized: "Livre audio, en français")
+            case .en: String(localized: "Livre audio, en anglais")
+            default: [format.label, languageName].filter { !$0.isEmpty }.joined(separator: " · ")
+            }
+        }
+        let kind = format == .book ? String(localized: "papier") : format.label
+        return [languageName, kind].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    func symbol(scanned: Bool) -> String {
+        if scanned { return "bookmark.fill" }
+        return isAudio ? "headphones" : "globe"
     }
 }

@@ -204,11 +204,63 @@ final class ScanViewModel {
         }
     }
 
-    /// Adds the scanned volume, then every volume of its saga the reader
-    /// lacks that is out already, on the pile beside it: the catalogue's
-    /// title and cover, filed at their numbers, nothing looked up. A volume
-    /// that fails is said and the others go on: the saga's page adds it later.
-    func saveSeries(_ draft: BookDraft) async -> Book? {
+    /// What "Ajouter la série" leaves to open: the saga's page, or the book
+    /// alone when the saga has no id to open it by.
+    enum SeriesSaved: Equatable {
+        case series(String)
+        case book(Book)
+    }
+
+    /// Adds the saga in the edition picked. The one scanned: the scanned
+    /// volume, then every volume of the saga out already that the reader
+    /// lacks, on the pile beside it — the catalogue's title and cover, filed
+    /// at their numbers, nothing looked up. Another edition — the app's
+    /// language, the recording —: every volume out in it, the scanned one
+    /// included, read from that edition's catalogue, built first when nobody
+    /// had (one grounded call, paid once for every reader). A volume that
+    /// fails is said and the others go on: the saga's page adds it later.
+    func saveSeries(_ draft: BookDraft, in edition: SeriesEdition? = nil) async -> SeriesSaved? {
+        let scanned = SeriesEdition(language: draft.language, format: draft.format)
+        guard let edition, edition != scanned else { return await saveScannedSeries(draft) }
+        guard let series = draft.series, !series.id.isEmpty else { return nil }
+        isSaving = true
+        defer { isSaving = false }
+        var base = draft.inEdition(edition)
+        base.origin = BookOrigin(origin)
+        guard let seriesId = base.series?.id else { return nil }
+        do {
+            var row = try await client.sagaVolumes(seriesId, edition.language)
+            if !row.listsLackingVolume {
+                let proposal = draft.authors.first.map { SeriesProposal(name: series.name, author: $0) }
+                row = try await client.cataloguedSagaVolumes(seriesId, edition.language, proposal)
+            }
+            let volumes = row.volumesToComplete(besides: nil)
+            guard !volumes.isEmpty else {
+                let holds = row.contains { if case .owned = $0 { true } else { false } }
+                error = holds
+                    ? String(localized: "Cette série est déjà chez vous dans cette édition.")
+                    : String(localized: "Aucun tome n'est encore paru dans cette édition.")
+                return nil
+            }
+            var added = 0
+            for volume in volumes {
+                guard let sibling = base.sibling(volume) else { break }
+                do {
+                    _ = try await client.add(sibling)
+                    added += 1
+                    track(.bookAdded(source: .scan))
+                } catch {
+                    self.error = reportError(error)
+                }
+            }
+            return added > 0 ? .series(seriesId) : nil
+        } catch {
+            self.error = reportError(error)
+            return nil
+        }
+    }
+
+    private func saveScannedSeries(_ draft: BookDraft) async -> SeriesSaved? {
         let volumes = sagaVolumes.volumesToComplete(besides: draft.series?.volume)
         guard let book = await save(draft) else { return nil }
         isSaving = true
@@ -224,7 +276,8 @@ final class ScanViewModel {
                 self.error = reportError(error)
             }
         }
-        return book
+        if let seriesId = book.series?.id ?? draft.series?.id, !seriesId.isEmpty { return .series(seriesId) }
+        return .book(book)
     }
 
     /// Puts the book on the wishlist rather than the shelf. Says whether the
@@ -290,6 +343,14 @@ final class ScanViewModel {
 
     func subgenres() async -> [String] {
         (try? await client.subgenres()) ?? []
+    }
+
+    /// Reviews a volume of the saga opened from the row: no scan, the draft
+    /// and the row given.
+    func review(_ draft: BookDraft, sagaVolumes: [SeriesStripItem]) {
+        self.draft = draft
+        self.sagaVolumes = sagaVolumes
+        step = .review
     }
 
     func retake() {

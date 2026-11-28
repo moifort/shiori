@@ -127,6 +127,86 @@ struct ScanViewModelTests {
         #expect(calls.all == ["add Tome 2 #2 fr", "add Tome 1 #1 fr", "add Tome 3 #3 fr"])
     }
 
+    @Test func anotherEditionAddsEveryVolumeOutInIt() async throws {
+        let calls = Calls()
+        var client = ScanClient.preview
+        client.add = { draft in
+            calls.record("add \(draft.title) #\(draft.series?.volume ?? 0) \(draft.language?.rawValue ?? "-") \(draft.format.rawValue) \(draft.series?.id ?? "-")")
+            return .preview
+        }
+        client.sagaVolumes = { id, _ in
+            calls.record("read \(id)")
+            return []
+        }
+        client.cataloguedSagaVolumes = { id, language, proposal in
+            calls.record("build \(id) \(language?.rawValue ?? "-") \(proposal?.name ?? "-")")
+            return [
+                .missing(key: "1", number: 1, title: "L'Empire du silence", forthcoming: false),
+                .missing(key: "2", number: 2, title: "La Marche des hurleurs", forthcoming: false),
+                .missing(key: "3", number: 3, title: "Tome 3", forthcoming: true),
+            ]
+        }
+        client.scan = { _ in
+            ScannedBook(
+                recognized: true, title: "Kingdoms of Death", authors: ["Christopher Ruocchio"],
+                series: SeriesMembership(id: "sun-eater--christopher-ruocchio~en", name: "The Sun Eater", volume: 4, kind: .main)
+            )
+        }
+        let viewModel = ScanViewModel(client: client)
+        await viewModel.capture(Data([1]))
+        var draft = try #require(viewModel.draft)
+        draft.language = .en
+
+        let saved = await viewModel.saveSeries(draft, in: SeriesEdition(language: .fr, format: .audiobook))
+
+        let id = "sun-eater--christopher-ruocchio--audio~fr"
+        #expect(saved == .series(id))
+        #expect(calls.all == [
+            "read \(id)",
+            "build \(id) fr The Sun Eater",
+            "add L'Empire du silence #1 fr audiobook \(id)",
+            "add La Marche des hurleurs #2 fr audiobook \(id)",
+        ])
+    }
+
+    @Test func anEditionWithNothingOutIsSaid() async throws {
+        var client = ScanClient.preview
+        client.add = { _ in Issue.record("nothing to add"); return .preview }
+        client.scan = { _ in
+            ScannedBook(
+                recognized: true, title: "Tome 1", authors: ["A"],
+                series: SeriesMembership(id: "s~en", name: "Saga", volume: 1, kind: .main)
+            )
+        }
+        let viewModel = ScanViewModel(client: client)
+        await viewModel.capture(Data([1]))
+        var draft = try #require(viewModel.draft)
+        draft.language = .en
+
+        let saved = await viewModel.saveSeries(draft, in: SeriesEdition(language: .fr, format: .book))
+
+        #expect(saved == nil)
+        #expect(viewModel.error != nil)
+    }
+
+    @Test func theEditionsOfferedFollowTheScan() {
+        var english = BookDraft(title: "T")
+        english.language = .en
+        #expect(SeriesEdition.offered(for: english, appLanguage: .fr) == [
+            SeriesEdition(language: .en, format: .book),
+            SeriesEdition(language: .fr, format: .book),
+            SeriesEdition(language: .fr, format: .audiobook),
+        ])
+        var french = BookDraft(title: "T")
+        french.language = .fr
+        #expect(SeriesEdition.offered(for: french, appLanguage: .fr) == [
+            SeriesEdition(language: .fr, format: .book),
+            SeriesEdition(language: .fr, format: .audiobook),
+        ])
+        #expect(SeriesEdition(language: .fr, format: .book).seriesId(from: "saga--a--audio~en") == "saga--a~fr")
+        #expect(SeriesEdition(language: nil, format: .audiobook).seriesId(from: "saga--a") == "saga--a--audio")
+    }
+
     @Test func aSagaNobodyCataloguedIsCataloguedForTheReview() async throws {
         let calls = Calls()
         var client = ScanClient.preview

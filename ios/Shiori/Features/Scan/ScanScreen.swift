@@ -53,6 +53,7 @@ struct ScanScreen: View {
     var onWished: () -> Void
 
     @State private var viewModel: ScanViewModel
+    private let client: ScanClient
     @State private var shouldCapture = false
     /// What was just done, said over the screen whose button did it.
     @State private var confirmation: Confirmation?
@@ -75,6 +76,7 @@ struct ScanScreen: View {
         self.onAdded = onAdded
         self.onAddedSeries = onAddedSeries ?? { _ in }
         self.onWished = onWished
+        self.client = client
         _viewModel = State(initialValue: ScanViewModel(origin: origin ?? start.origin, client: client))
     }
 
@@ -115,6 +117,38 @@ struct ScanScreen: View {
         .preferredColorScheme(.dark)
     }
 
+    /// What a review asks — the scanned book's, or a volume's opened from its
+    /// row —, carried out on its own model and said over the screen.
+    private func perform(
+        _ action: ScanReviewAction,
+        on viewModel: ScanViewModel,
+        open: @escaping @MainActor (DiscoveryVolume) -> Void
+    ) async {
+        switch action {
+        case let .save(approved, series):
+            if let book = await viewModel.save(approved, series: series) {
+                await confirm(.addedToLibrary) { onAdded(book) }
+            }
+        case let .saveSeries(approved, edition):
+            switch await viewModel.saveSeries(approved, in: edition) {
+            case let .series(seriesId): await confirm(.addedSeries) { onAddedSeries(seriesId) }
+            case let .book(book): await confirm(.addedToLibrary) { onAdded(book) }
+            case nil: break
+            }
+        case .retake: viewModel.retake()
+        case let .awaitEdition(draft, format):
+            await confirm(.awaited) { onAwait(draft, format) }
+        case let .wish(draft):
+            if await viewModel.wish(draft) { await confirm(.addedToWishlist, then: onWished) }
+        case let .languageOrFormatChanged(language, format):
+            async let awaitable: Void = viewModel.loadAwaitable(language: language, format: format)
+            async let saga: Void = viewModel.loadSagaVolumes(language: language)
+            _ = await (awaitable, saga)
+        case let .openLacking(volume):
+            open(volume)
+        }
+    }
+
     /// Says what was done over the review, where its button was, and moves on
     /// only once the word has been read.
     private func confirm(_ done: Confirmation, then next: () -> Void) async {
@@ -142,34 +176,12 @@ struct ScanScreen: View {
                     loadSubgenres: viewModel.subgenres,
                     loadVocabulary: viewModel.vocabulary
                 ) { action in
-                    switch action {
-                    case let .save(approved, series):
-                        if let book = await viewModel.save(approved, series: series) {
-                            await confirm(.addedToLibrary) { onAdded(book) }
-                        }
-                    case let .saveSeries(approved):
-                        if let book = await viewModel.saveSeries(approved) {
-                            if let seriesId = book.series?.id ?? approved.series?.id, !seriesId.isEmpty {
-                                await confirm(.addedSeries) { onAddedSeries(seriesId) }
-                            } else {
-                                await confirm(.addedToLibrary) { onAdded(book) }
-                            }
-                        }
-                    case .retake: viewModel.retake()
-                    case let .awaitEdition(draft, format):
-                        await confirm(.awaited) { onAwait(draft, format) }
-                    case let .wish(draft):
-                        if await viewModel.wish(draft) { await confirm(.addedToWishlist, then: onWished) }
-                    case let .languageOrFormatChanged(language, format):
-                        async let awaitable: Void = viewModel.loadAwaitable(language: language, format: format)
-                        async let saga: Void = viewModel.loadSagaVolumes(language: language)
-                        _ = await (awaitable, saga)
-                    case let .openLacking(volume):
-                        openLacking = volume
-                    }
+                    await perform(action, on: viewModel) { openLacking = $0 }
                 }
                 .pushesDetail(item: $openLacking) { lacking in
-                    AnnouncedVolumeScreen(saga: lacking.saga, volume: lacking.volume, linksToSaga: false)
+                    ScanVolumeScreen(lacking: lacking, of: draft, client: client) { action, volumeModel, open in
+                        await perform(action, on: volumeModel, open: open)
+                    }
                 }
             }
         case .noResult:

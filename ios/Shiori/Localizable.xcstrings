@@ -3305,6 +3305,22 @@
         }
       }
     },
+    "Aucun tome n'est encore paru dans cette édition." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volume is out in this edition yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun tome n'est encore paru dans cette édition."
+          }
+        }
+      }
+    },
     "Aucun tome ouvert" : {
       "localizations" : {
         "en" : {
@@ -4473,6 +4489,22 @@
         }
       }
     },
+    "Cette série est déjà chez vous dans cette édition." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have this series in this edition."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette série est déjà chez vous dans cette édition."
+          }
+        }
+      }
+    },
     "Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store." : {
       "localizations" : {
         "en" : {
@@ -4485,6 +4517,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store."
+          }
+        }
+      }
+    },
+    "Cette édition" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This edition"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette édition"
           }
         }
       }
@@ -6825,6 +6873,38 @@
         }
       }
     },
+    "En anglais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In English"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En anglais"
+          }
+        }
+      }
+    },
+    "En audio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As audiobook"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En audio"
+          }
+        }
+      }
+    },
     "En cours" : {
       "localizations" : {
         "en" : {
@@ -6837,6 +6917,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En cours"
+          }
+        }
+      }
+    },
+    "En français" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In French"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En français"
           }
         }
       }
@@ -9941,6 +10037,22 @@
         }
       }
     },
+    "Les tomes parus, sur la pile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumes out, onto the pile"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les tomes parus, sur la pile"
+          }
+        }
+      }
+    },
     "Les étoiles que vous avez données." : {
       "localizations" : {
         "en" : {
@@ -10161,6 +10273,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Livre audio"
+          }
+        }
+      }
+    },
+    "Livre audio, en anglais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiobook, in English"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livre audio, en anglais"
+          }
+        }
+      }
+    },
+    "Livre audio, en français" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiobook, in French"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Livre audio, en français"
           }
         }
       }
@@ -19041,6 +19185,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pages en %@"
+          }
+        }
+      }
+    },
+    "papier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "print"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "papier"
           }
         }
       }

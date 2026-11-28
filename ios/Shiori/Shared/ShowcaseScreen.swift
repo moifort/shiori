@@ -24,6 +24,8 @@ struct ShowcaseScreen: View {
     ]
 
     @State private var choices = GoodreadsChoices(preview: .preview)
+    /// The volume opened from the review's row.
+    @State private var reviewVolume: DiscoveryVolume?
 
     /// Five showcase covers standing on a dark shelf, the photo a shelf scan
     /// starts from; the boxes of `shelfBooks` frame them.
@@ -472,29 +474,32 @@ struct ShowcaseScreen: View {
         case "review":
             NavigationStack {
                 ScanReviewPage(
-                    draft: BookDraft(
-                        title: "Le Nom du vent", authors: ["Patrick Rothfuss"], publisher: "Bragelonne",
-                        firstPublishedIn: 2007, synopsis: "Kvothe raconte sa propre légende.",
-                        genre: .fantasy, subgenres: ["Roman initiatique"], pageCount: 662,
-                        isbn13: "9782352943556",
-                        coverURL: Showcase.cover("nom-du-vent"),
-                        series: SeriesMembership(id: "kkc", name: "Chronique du tueur de roi", volume: 1, kind: .main)
-                    ),
+                    draft: ReviewShowcase.scanned,
                     ownedCopy: Self.reviewState == "held"
                         ? Book(id: "kkc-1", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], status: .read)
                         : nil,
                     isSaving: false, awaitable: [.audiobook],
                     // A volume out that the reader lacks: "Ajouter la série" shows.
                     // While the catalogue is built, the scanned book alone.
-                    sagaVolumes: Self.reviewState == "cataloguing" ? [] : [
-                        .missing(key: "kkc-1", number: 1, title: "Le Nom du vent", forthcoming: false),
-                        .missing(
-                            key: "kkc-2", number: 2, title: "La Peur du sage", forthcoming: false,
-                            coverURL: Showcase.cover("peur-du-sage")
-                        ),
-                    ],
+                    sagaVolumes: Self.reviewState == "cataloguing" ? [] : ReviewShowcase.volumes,
                     isCataloguingSaga: Self.reviewState == "cataloguing"
-                ) { _ in }
+                ) { action in
+                    await ReviewShowcase.perform(action) { reviewVolume = $0 }
+                }
+                .pushesDetail(item: $reviewVolume) { lacking in
+                    ScanVolumeScreen(
+                        lacking: lacking,
+                        of: ReviewShowcase.scanned,
+                        client: ReviewShowcase.client,
+                        discover: ReviewShowcase.discover
+                    ) { action, model, open in
+                        if case let .languageOrFormatChanged(language, _) = action {
+                            await model.loadSagaVolumes(language: language)
+                        } else {
+                            await ReviewShowcase.perform(action, open: open)
+                        }
+                    }
+                }
             }
         case "book":
             NavigationStack { BookPage(previewing: .preview) }
@@ -724,6 +729,67 @@ private struct ShowcasePlayer: View {
                 )
             default: break
             }
+        }
+    }
+}
+
+/// The scan review as the showcase draws it: its row opens a volume's own
+/// review, and "Ajouter la série" stays at work under its spinner.
+@MainActor
+private enum ReviewShowcase {
+    static let scanned: BookDraft = {
+        var draft = BookDraft(
+            title: "Le Nom du vent", authors: ["Patrick Rothfuss"], publisher: "Bragelonne",
+            firstPublishedIn: 2007, synopsis: "Kvothe raconte sa propre légende.",
+            genre: .fantasy, subgenres: ["Roman initiatique"], pageCount: 662,
+            isbn13: "9782352943556",
+            coverURL: Showcase.cover("nom-du-vent"),
+            series: SeriesMembership(id: "kkc~fr", name: "Chronique du tueur de roi", volume: 1, kind: .main)
+        )
+        draft.language = .fr
+        return draft
+    }()
+
+    nonisolated static let volumes: [SeriesStripItem] = [
+        .missing(key: "kkc-1", number: 1, title: "Le Nom du vent", forthcoming: false, coverURL: Showcase.cover("nom-du-vent")),
+        .missing(
+            key: "kkc-2", number: 2, title: "La Peur du sage", forthcoming: false,
+            coverURL: Showcase.cover("peur-du-sage")
+        ),
+    ]
+
+    static let client: ScanClient = {
+        var client = ScanClient.preview
+        client.sagaVolumes = { _, _ in volumes }
+        return client
+    }()
+
+    /// The second volume, described as the server would.
+    static let discover: DiscoverClient = {
+        var client = DiscoverClient.preview
+        client.describe = { _ in
+            var release = Release.preview
+            release.title = "La Peur du sage"
+            release.originalTitle = "The Wise Man's Fear"
+            release.authors = ["Patrick Rothfuss"]
+            release.synopsis = "Kvothe poursuit son récit : l'exil loin de l'Université, la cour du Maer et la quête des Chandrian."
+            release.publisher = "Bragelonne"
+            release.firstPublishedIn = 2011
+            release.genre = .fantasy
+            release.subgenres = ["Roman initiatique"]
+            release.pageCount = nil
+            release.coverURL = Showcase.cover("peur-du-sage")
+            release.described = true
+            return release
+        }
+        return client
+    }()
+
+    static func perform(_ action: ScanReviewAction, open: @escaping @MainActor (DiscoveryVolume) -> Void) async {
+        switch action {
+        case let .openLacking(volume): open(volume)
+        case .saveSeries, .save: try? await Task.sleep(for: .seconds(600))
+        default: break
         }
     }
 }

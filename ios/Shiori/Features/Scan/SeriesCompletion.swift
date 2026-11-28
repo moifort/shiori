@@ -44,3 +44,62 @@ extension BookDraft {
         return draft
     }
 }
+
+/// An edition of the saga "Ajouter la série" may put on the pile: the one
+/// scanned, the one in the app's language, the recording in it. Each is a
+/// catalogue of its own on the server, built the first time anyone asks.
+struct SeriesEdition: Hashable, Identifiable, Sendable {
+    let language: BookLanguage?
+    let format: BookFormat
+
+    var id: String { "\(language?.rawValue ?? "-")-\(format.rawValue)" }
+
+    var isAudio: Bool { format == .audiobook }
+
+    /// The editions offered for a book under review, the scanned one first:
+    /// then the one in the app's language when the book is in another, and
+    /// the recording in that language.
+    static func offered(for draft: BookDraft, appLanguage: BookLanguage? = .app) -> [SeriesEdition] {
+        let scanned = SeriesEdition(language: draft.language, format: draft.format)
+        var editions = [scanned]
+        let spoken = appLanguage ?? draft.language
+        if let appLanguage, draft.language != appLanguage {
+            editions.append(SeriesEdition(language: appLanguage, format: draft.format == .audiobook ? .book : draft.format))
+        }
+        let heard = SeriesEdition(language: spoken, format: .audiobook)
+        if !editions.contains(heard) { editions.append(heard) }
+        return editions
+    }
+
+    /// The id of this edition of the saga another id names: the saga's key,
+    /// `--audio` for a recording, then its language after the `~`.
+    func seriesId(from id: String) -> String {
+        var saga = id
+        if let at = saga.lastIndex(of: "~"), BookLanguage(rawValue: String(saga[saga.index(after: at)...])) != nil {
+            saga = String(saga[..<at])
+        }
+        let audio = "--audio"
+        if saga.hasSuffix(audio) { saga.removeLast(audio.count) }
+        if isAudio { saga += audio }
+        return language.map { "\(saga)~\($0.rawValue)" } ?? saga
+    }
+}
+
+extension BookDraft {
+    /// The book as it would be in another edition of its saga: its language
+    /// and format, the series it is filed under named after that edition.
+    func inEdition(_ edition: SeriesEdition) -> BookDraft {
+        var draft = self
+        draft.language = edition.language
+        if draft.format != edition.format {
+            draft.format = edition.format
+            draft.media = edition.isAudio ? [] : [.print]
+        }
+        if let series {
+            draft.series = SeriesMembership(
+                id: edition.seriesId(from: series.id), name: series.name, volume: series.volume, kind: series.kind
+            )
+        }
+        return draft
+    }
+}
