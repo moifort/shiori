@@ -698,7 +698,10 @@ private struct ShowcasePlayer: View {
         PlayerPage(item: item) { action in
             switch action {
             case let .sleep(minutes):
-                item = item.withSleep(item.sleepMinutes == minutes ? nil : minutes, left: TimeInterval(minutes * 60))
+                // Set, the timer starts the book, as the real player does.
+                let isSet = item.sleepMinutes != minutes
+                item = item.withSleep(isSet ? minutes : nil, left: TimeInterval(minutes * 60))
+                if isSet { item.isPlaying = true }
             case .togglePlay:
                 item = PlayerPage.Item(
                     title: item.title, subtitle: item.subtitle, coverURL: item.coverURL,

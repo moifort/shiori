@@ -223,7 +223,6 @@ final class AudiblePlayer {
     /// How long the taps have to settle before the position goes to Audible.
     static let seekSaveDelay: TimeInterval = 2
 
-    /// Pause in `minutes`, or turn the timer off when that choice is the one set.
     /// What follows the title playing, in the order the player will take it:
     /// the queue the full-screen player lists.
     func upNext() async throws -> [ListeningQueueEntry] {
@@ -231,6 +230,10 @@ final class AudiblePlayer {
         return try await client.queue(asin)
     }
 
+    /// Pause in `minutes`, or turn the timer off when that choice is the one
+    /// set. Set while paused, the timer starts the listening too: a reader
+    /// who asks to fall asleep in 20 minutes means to listen until then.
+    /// Turned off, it leaves the listening as it is.
     func toggleSleepTimer(minutes: Int) {
         sleepTask?.cancel()
         if sleepTimer?.minutes == minutes {
@@ -240,7 +243,12 @@ final class AudiblePlayer {
             return
         }
         startSleepTimer(minutes: minutes)
+        if !isPlaying { togglePlayPause() }
     }
+
+    /// Whether the player was asked to play, before it reports that it does:
+    /// `isPlaying` follows the player's own status a moment later.
+    var isAskedToPlay: Bool { player.rate != 0 }
 
     private func startSleepTimer(minutes: Int) {
         sleepTask?.cancel()

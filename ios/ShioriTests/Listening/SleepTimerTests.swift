@@ -96,3 +96,28 @@ struct SleepTimerRestartTests {
         #expect(!player.restartSleepTimer())
     }
 }
+
+@MainActor
+@Suite("Setting the sleep timer starts the listening")
+struct SleepTimerPlaysTests {
+    @Test("set while paused, the timer starts the book")
+    func startsAPausedBook() {
+        let player = AudiblePlayer(client: .preview)
+        player.showPreview(.preview, playback: .preview, playing: false)
+        #expect(!player.isAskedToPlay)
+        player.toggleSleepTimer(minutes: 20)
+        #expect(player.sleepTimer?.minutes == 20)
+        #expect(player.isAskedToPlay)
+    }
+
+    @Test("turned off, the timer leaves the listening as it is")
+    func offLeavesThePlayer() {
+        let player = AudiblePlayer(client: .preview)
+        player.showPreview(.preview, playback: .preview, playing: false)
+        player.toggleSleepTimer(minutes: 20)
+        player.pause()
+        player.toggleSleepTimer(minutes: 20)
+        #expect(player.sleepTimer == nil)
+        #expect(!player.isAskedToPlay)
+    }
+}

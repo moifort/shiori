@@ -27,7 +27,7 @@ struct PlayerPage: View {
         let subtitle: String?
         let coverURL: URL?
         let progress: ListeningProgress
-        let isPlaying: Bool
+        var isPlaying: Bool
         let isLoading: Bool
         /// Why it does not play, in place of the time left.
         let failure: String?
@@ -54,8 +54,11 @@ struct PlayerPage: View {
     /// Whether the queue's list is scrolled to its top, where pulling it down
     /// folds the queue away.
     @State private var isListAtTop = true
-    /// Where the moon travels between the sleep choices and the countdown.
+    /// Where the moon rolls between the sleep choices and the countdown.
     @Namespace private var sleepSpace
+    /// How many turns the moon has rolled: one more each time the timer is
+    /// set, one less each time it is turned off.
+    @State private var moonTurns: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(item: Item, isQueueOpen: Bool = false, onAction: @escaping (PlayerAction) -> Void) {
@@ -508,9 +511,11 @@ struct PlayerPage: View {
 
     /// Off, the moon and the three choices; on, one white capsule counting
     /// down to the pause, which turns the timer off when touched. The choice
-    /// touched grows into the capsule, the moon slides into it and the other
-    /// choices fade where they stand; turned off, the capsule shrinks back
-    /// into its choice. Under "Reduce Motion", a plain fade.
+    /// touched grows into the capsule and the other choices fade where they
+    /// stand, while the moon rolls along to it, a turn on itself and a little
+    /// bounce as it lands, filling and turning black on the way; turned off,
+    /// it rolls back to its place the other way. Under "Reduce Motion", a
+    /// plain fade.
     private var sleepTimer: some View {
         let running: (minutes: Int, endsAt: Date)? = if let minutes = item.sleepMinutes,
             let endsAt = item.sleepEndsAt { (minutes, endsAt) } else { nil }
@@ -526,21 +531,27 @@ struct PlayerPage: View {
                 .transition(.opacity)
             } else {
                 sleepChoices(running: running)
+                    .overlay { rollingMoon(isOn: running != nil) }
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: item.sleepMinutes)
+        .onChange(of: item.sleepMinutes == nil) { _, isOff in
+            // Rolling right turns it clockwise, rolling back the other way.
+            guard !reduceMotion else { return }
+            withAnimation(Self.moonRoll) { moonTurns += isOff ? -1 : 1 }
+        }
     }
+
+    /// The moon's roll: a playful spring, a touch longer than the capsule's
+    /// growth, so the moon lands once the capsule is there.
+    private static let moonRoll = Animation.spring(duration: 0.6, bounce: 0.35)
 
     /// The moon and the choices, or only the running one once set.
     private func sleepChoices(running: (minutes: Int, endsAt: Date)?) -> some View {
         HStack(spacing: 12) {
             if running == nil {
-                Image(systemName: "moon")
-                    .font(.system(size: 20, weight: .medium))
-                    .iconGesture(.rock, trigger: item.sleepMinutes)
-                    .modifier(SleepMoonTravel(space: sleepSpace, isOn: !reduceMotion))
+                moonSlot(isOn: false)
                     .padding(.trailing, 4)
-                    .accessibilityHidden(true)
                     .transition(.opacity)
             }
             ForEach(AudiblePlayer.sleepChoices, id: \.self) { minutes in
@@ -552,6 +563,49 @@ struct PlayerPage: View {
         }
     }
 
+    /// Where the moon rests, beside the choices or in the countdown. Under
+    /// "Reduce Motion" it is drawn there; otherwise the one rolling moon
+    /// lies over it.
+    @ViewBuilder
+    private func moonSlot(isOn: Bool) -> some View {
+        let side: CGFloat = isOn ? 16 : 22
+        if reduceMotion {
+            moon(isOn: isOn)
+                .frame(width: side, height: side)
+                .accessibilityHidden(true)
+        } else {
+            Color.clear
+                .frame(width: side, height: side)
+                .matchedGeometryEffect(id: isOn ? "moon-on" : "moon-off", in: sleepSpace, properties: .position, isSource: true)
+        }
+    }
+
+    /// The one moon, rolling from its slot beside the choices to the
+    /// countdown's and back: the same view all along, so it turns on the way.
+    private func rollingMoon(isOn: Bool) -> some View {
+        moon(isOn: isOn)
+            .rotationEffect(.degrees(moonTurns * 360))
+            .matchedGeometryEffect(id: isOn ? "moon-on" : "moon-off", in: sleepSpace, properties: .position, isSource: false)
+            .animation(Self.moonRoll, value: isOn)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// The moon: an outline in white beside the choices, filled and black,
+    /// a little smaller, on the white countdown.
+    private func moon(isOn: Bool) -> some View {
+        ZStack {
+            Image(systemName: "moon").opacity(isOn ? 0 : 1)
+            Image(systemName: "moon.fill").opacity(isOn ? 1 : 0)
+        }
+        .font(.system(size: 20, weight: .medium))
+        .foregroundStyle(isOn ? Color.black : Color.white)
+        // Black only once on the white capsule, never over the backdrop;
+        // white again as soon as it leaves.
+        .animation(isOn ? .easeOut(duration: 0.2).delay(0.25) : .easeOut(duration: 0.15), value: isOn)
+        .scaleEffect(isOn ? 0.78 : 1)
+    }
+
     /// One choice: glass "20 min" while off; once it runs, the white capsule
     /// that counts itself down, with no timer driving the page.
     private func sleepChoice(_ minutes: Int, endsAt: Date?) -> some View {
@@ -560,9 +614,7 @@ struct PlayerPage: View {
                 if let endsAt {
                     let left = Text(timerInterval: Date.now...max(Date.now, endsAt), countsDown: true)
                     HStack(spacing: 8) {
-                        Image(systemName: "moon.fill")
-                            .iconGesture(.rock, trigger: item.sleepMinutes)
-                            .modifier(SleepMoonTravel(space: sleepSpace, isOn: !reduceMotion))
+                        moonSlot(isOn: true)
                         Text("Arrêt dans \(left)")
                             .monospacedDigit()
                         Image(systemName: "xmark")
@@ -582,21 +634,6 @@ struct PlayerPage: View {
             .font(.subheadline.weight(.semibold))
         }
         .buttonStyle(.action(endsAt == nil ? .glass : .white, height: 40))
-    }
-}
-
-/// The moon between the sleep choices and the countdown: it travels from one
-/// to the other, except under "Reduce Motion", where the two only fade.
-private struct SleepMoonTravel: ViewModifier {
-    let space: Namespace.ID
-    let isOn: Bool
-
-    func body(content: Content) -> some View {
-        if isOn {
-            content.matchedGeometryEffect(id: "moon", in: space)
-        } else {
-            content
-        }
     }
 }
 
