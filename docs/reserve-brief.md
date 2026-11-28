@@ -37,11 +37,11 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   launch), and regenerate the Apollo code with the CLI that matches the Apollo package (2.2.0):
   `cd ios && ~/.cache/apollo-cli/apollo-ios-cli generate` — `apollo-ios-cli` is not on PATH, and
   `build/apollo-cli/` holds 2.5.0, which Apollo 2.2.0 refuses.
-- **Never boot the iOS simulator.** Since 2026-11-25 it crashes SpringBoard at boot or at app
-  launch, even started through DeviceHub (16 crash reports on 2026-11-26 alone). Until the user
-  says otherwise: iPhone only. iPhone unplugged → verify by build, unit-test compilation and
-  previews, say plainly that no capture or test run was possible, and ask the parent; do not fall
-  back to the simulator.
+- **iPhone unplugged → the simulator** (the user's word of 2026-11-28, which lifts the ban of
+  2026-11-25). Reuse the one existing simulator (`iPhone 17`), started in the background through
+  DeviceHub (`open -g`), captured from the command line, never two at once. The crash rule still
+  holds: at the first SpringBoard crash (`The system shell probably crashed`, a new
+  `SpringBoard-*.ips`), shut it down, stop, and say so; verify then by build and unit tests.
 - **One turn per result.** Chain your steps in one turn; end a turn only when you have something
   to show the user or a question for them, never after each small step.
 - **Board threads.** Resolve a thread without replying as soon as the change is made. Handle new
