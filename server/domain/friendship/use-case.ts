@@ -40,6 +40,7 @@ import {
   friendSagaStateOf,
   inReadingOrder,
   mergedRail,
+  mostRecentOf,
   newestFavoritesFirst,
   railDates,
   recentHeartsOf,
@@ -253,7 +254,8 @@ export namespace FriendshipUseCase {
 
   /** The friends' page: what the chosen friends are reading, have hearted,
    *  have finished and mean to read, each rail their books together, the most
-   *  recent first. No friend chosen means every friend; an id that is not a
+   *  recent first. Of what a friend is reading, only the book they last
+   *  touched. No friend chosen means every friend; an id that is not a
    *  friend is left out, so a stranger's shelf never comes through.
    *
    *  Reads each chosen friend's shared books once — the cost of one
@@ -288,7 +290,8 @@ export namespace FriendshipUseCase {
         book: mark([book])[0] ?? book,
       }))
     return {
-      reading: rail((shelf) => shelf.reading, railDates.reading),
+      // One book per friend: the one they last touched.
+      reading: rail((shelf) => mostRecentOf(shelf.reading, railDates.reading), railDates.reading),
       favorites: rail((shelf) => shelf.favorites, railDates.favorites),
       finished: rail((shelf) => shelf.finished, railDates.finished),
       pile: rail((shelf) => shelf.pile, railDates.pile),

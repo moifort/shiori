@@ -123,7 +123,7 @@ extension FriendInvitation {
 
 extension FriendsShelf {
     /// The Amis tab's rails: the preview shelf's books, shared out between
-    /// the two preview friends.
+    /// the two preview friends, one book in progress each.
     static let preview: FriendsShelf = {
         let shelf = FriendProfile.preview
         let names = ["camille": "Camille", "leo": "Léo"]
@@ -134,7 +134,10 @@ extension FriendsShelf {
             }
         }
         return FriendsShelf(
-            reading: entries(shelf.reading),
+            // As the server sends it: one book in progress per friend.
+            reading: entries(shelf.reading).reduce(into: []) { kept, entry in
+                if !kept.contains(where: { $0.friendId == entry.friendId }) { kept.append(entry) }
+            },
             favorites: entries(shelf.favorites),
             finished: entries([shelf.lastFinished].compactMap { $0 }),
             pile: entries(shelf.pile)

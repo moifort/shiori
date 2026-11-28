@@ -1240,6 +1240,31 @@ describe("the friends' page", () => {
     })
   })
 
+  test('shows of each friend only the book they last touched', async () => {
+    setSystemTime(new Date('2026-09-01T10:00:00Z'))
+    await addBook(alice, 'title: "Dune", status: READING')
+    setSystemTime(new Date('2026-09-03T10:00:00Z'))
+    await addBook(alice, 'title: "Hypérion", status: READING')
+    setSystemTime(new Date('2026-09-02T10:00:00Z'))
+    await addBook(carol, 'title: "Silo", status: READING')
+    setSystemTime()
+    await befriend()
+    await befriendCarol()
+
+    const everyone = await shelfOf()
+    const aliceAlone = await shelfOf(['alice'])
+
+    expect(everyone.data?.friendsShelf).toMatchObject({
+      reading: [
+        { friendId: 'alice', book: { title: 'Hypérion' } },
+        { friendId: 'carol', book: { title: 'Silo' } },
+      ],
+    })
+    expect(aliceAlone.data?.friendsShelf).toMatchObject({
+      reading: [{ friendId: 'alice', book: { title: 'Hypérion' } }],
+    })
+  })
+
   test('narrows to the friends chosen', async () => {
     await addBook(alice, 'title: "Dune", status: READING')
     await addBook(carol, 'title: "Silo", status: READING')

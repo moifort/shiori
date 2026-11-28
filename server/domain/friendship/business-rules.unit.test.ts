@@ -7,6 +7,7 @@ import {
   inReadingOrder,
   isLovedByMany,
   mergedRail,
+  mostRecentOf,
   newestFavoritesFirst,
   picksPerFriend,
   railDates,
@@ -481,5 +482,27 @@ describe('mergedRail', () => {
     )
 
     expect(rail.map(({ book }) => book.title)).toEqual(['New'])
+  })
+})
+
+describe('mostRecentOf', () => {
+  const reading = (title: string, startedAt: Date) => ({
+    title,
+    status: 'reading' as const,
+    addedAt: day(0),
+    startedAt,
+  })
+
+  test('keeps only the book last touched', () => {
+    const latest = mostRecentOf(
+      [reading('Older', day(2)), reading('Latest', day(7)), reading('Middle', day(4))],
+      railDates.reading,
+    )
+
+    expect(latest.map(({ title }) => title)).toEqual(['Latest'])
+  })
+
+  test('keeps nothing of an empty list', () => {
+    expect(mostRecentOf([], railDates.reading)).toEqual([])
   })
 })

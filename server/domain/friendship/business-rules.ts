@@ -301,6 +301,24 @@ export const mergedRail = <Item extends DatedBook>(
     )
     .slice(0, shown)
 
+/** A friend's one book of a list by `dateOf`, the most recent: what the
+ *  friends' page shows of what each friend is reading. Several books in
+ *  progress at once are a friend's business; the page tells the one they
+ *  last touched. Ties keep the list's own order. */
+export const mostRecentOf = <Item>(
+  books: readonly Item[],
+  dateOf: (book: Item) => Date | undefined,
+): Item[] => {
+  const latest = books.reduce<Item | undefined>(
+    (best, book) =>
+      best === undefined || (dateOf(book)?.getTime() ?? 0) > (dateOf(best)?.getTime() ?? 0)
+        ? book
+        : best,
+    undefined,
+  )
+  return latest === undefined ? [] : [latest]
+}
+
 /** When each rail of the friends' page orders its books by. */
 export const railDates = {
   reading: (book: DatedBook) => lastActivityOf(book),

@@ -715,7 +715,8 @@ export const FriendsShelfType = builder.objectRef<FriendsShelf>('FriendsShelf').
   fields: (t) => ({
     reading: t.field({
       type: [FriendsShelfEntryType],
-      description: 'In progress, the most recently active first.',
+      description:
+        'In progress, one book per friend — the one they last touched —, the most recently active first.',
       resolve: (shelf) => shelf.reading,
     }),
     favorites: t.field({
