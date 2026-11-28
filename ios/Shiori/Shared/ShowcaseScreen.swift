@@ -16,7 +16,7 @@ struct ShowcaseScreen: View {
         "goodreads-not-goodreads", "goodreads-empty", "player-sleep", "settings", "preparation", "kindle", "audible",
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "premium-spent",
-        "book", "author-work", "reading-progress",
+        "book", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
         "agenda", "news-full", "suggestion", "awaited-series",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
@@ -273,6 +273,15 @@ struct ShowcaseScreen: View {
         ),
     ]
 
+    /// A friend's hearted book, held by the reader or not, their avatar a hero's.
+    private static func friendBook(owned: Bool) -> FriendBook {
+        var entry = FriendBook.preview
+        entry.book.coverURL = Showcase.cover("nom-du-vent")
+        entry.inLibrary = owned
+        entry.ownerAvatarHero = AvatarHero.alice.graphQLName
+        return entry
+    }
+
     @ViewBuilder private var page: some View {
         switch name {
         case "goodreads":
@@ -475,6 +484,17 @@ struct ShowcaseScreen: View {
             }
         case "book":
             NavigationStack { BookPage(previewing: .preview) }
+        case "friend-book", "friend-book-unowned":
+            // Pushed over the Amis tab, as the app opens it: a back button.
+            inTab(.friends) { NavigationStack(path: .constant([0])) {
+                Color.clear.navigationDestination(for: Int.self) { _ in
+                    FriendBookPage(
+                        entry: Self.friendBook(owned: name == "friend-book"), friendId: "camille",
+                        friendName: Showcase.local("Camille", "Chloe"), added: nil, awaited: [],
+                        formats: [.book, .audiobook]
+                    ) { _ in }
+                }
+            } }
         case "author-work":
             NavigationStack {
                 AuthorWorkPage(

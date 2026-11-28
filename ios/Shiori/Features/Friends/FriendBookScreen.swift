@@ -4,8 +4,8 @@ import SwiftUI
 /// awaited of it, takes it onto the reader's shelf from the hero's first
 /// button, pushes its saga, and hands the rest to `FriendBookPage`.
 ///
-/// Always opened as a sheet, as a book opens from the reader's own library:
-/// a close button in the corner.
+/// Pushed, as a book opens from the reader's own library: a back button, and
+/// a close button only where it roots a sheet or fills a detail column.
 struct FriendBookScreen: View {
     let friendName: String
     /// Called once the book is on the reader's shelf, so the screen that

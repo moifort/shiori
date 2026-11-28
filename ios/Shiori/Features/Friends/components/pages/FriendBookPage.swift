@@ -21,7 +21,7 @@ enum FriendBookAction {
 /// What a friend's book page draws once the book is known: the reader's own
 /// book page, read-only. The same hero over the cover's colours — the friend
 /// named on the detail line with where they stand, their name and avatar on a
-/// pill level with the cover's top, the way onto the
+/// pill in the navigation bar, the way onto the
 /// reader's shelf where their own book has its next step, and the friend's
 /// "Coup de cœur", or else their stars, on glass beside it — then the same blocks: the summary,
 /// the facts as tiles, the editions awaited, the saga. Nothing can be corrected here, so no tile answers a
@@ -68,6 +68,16 @@ struct FriendBookPage: View {
         // band behind them: the page runs under them as under the TV app's.
         .scrollEdgeEffectHidden(true, for: .top)
         .background(Color(.systemGroupedBackground))
+        .toolbar {
+            // Whose book it is, in the bar beside the close button rather than
+            // over the cover: the bar's own glass, at its buttons' height.
+            ToolbarItem(placement: .topBarTrailing) {
+                FriendToolbarTag(name: friendName, avatar: entry.ownerAvatar)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text("Chez \(friendName)"))
+                    .accessibilityIdentifier("friend-book-owner")
+            }
+        }
     }
 
     // MARK: - Hero
@@ -78,12 +88,7 @@ struct FriendBookPage: View {
             state: friendState,
             showsLength: false,
             onOpenAuthor: { author in Task { await onAction(.openAuthor(author)) } },
-            onOpenNarrator: { narrator in Task { await onAction(.openNarrator(narrator)) } },
-            owner: AnyView(
-                FriendCoverTag(name: friendName, avatar: entry.ownerAvatar, isLarge: true)
-                    .accessibilityLabel(Text("Chez \(friendName)"))
-                    .accessibilityIdentifier("friend-book-owner")
-            )
+            onOpenNarrator: { narrator in Task { await onAction(.openNarrator(narrator)) } }
         ) {
             ScrollView(.horizontal) {
                 heroButtons
