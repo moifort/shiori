@@ -314,9 +314,11 @@ fun DebugPreviews(name: String) {
                 isLoading = false, isImporting = false, selectedCount = 0, canImport = false,
                 isSelected = { false }, onToggle = {}, onSelectAll = {}, onDeselectAll = {}, onImport = {},
             )
-            "player" -> PlayerPage(PlayerPageItem.preview.copy(queue = ListeningQueuePreviews)) {}
+            // Answers its sleep timer and its play button on its own, so the player's animations can
+            // be tried on a phone with no title playing.
+            "player" -> PreviewPlayer()
             "player-queue" -> PlayerPage(PlayerPageItem.preview.copy(queue = ListeningQueuePreviews), queueProgress = 1f) {}
-            "player-sleep" -> PlayerPage(PlayerPageItem.preview.copy(sleepMinutes = 20)) {}
+            "player-sleep" -> PlayerPage(PlayerPageItem.preview.copy(sleepMinutes = 20, sleepEndsAt = java.time.Instant.now().plusSeconds(12 * 60 + 34))) {}
             // The tabs with a title in the capsule over the bar, no stream behind it: a tap on
             // it opens the player's sheet.
             "player-accessory" -> {
@@ -642,6 +644,23 @@ private fun TabBarPlayerPreview() {
                     )
                 }
             }
+        }
+    }
+}
+
+/** The preview player, answering its sleep timer and its play button on its own. */
+@androidx.compose.runtime.Composable
+private fun PreviewPlayer() {
+    var item by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(PlayerPageItem.preview.copy(queue = ListeningQueuePreviews)) }
+    PlayerPage(item) { action ->
+        when (action) {
+            is com.polyforms.shiori.features.listening.components.pages.PlayerAction.Sleep -> item = if (item.sleepMinutes == action.minutes) {
+                item.copy(sleepMinutes = null, sleepEndsAt = null)
+            } else {
+                item.copy(sleepMinutes = action.minutes, sleepEndsAt = java.time.Instant.now().plusSeconds(action.minutes * 60L))
+            }
+            com.polyforms.shiori.features.listening.components.pages.PlayerAction.TogglePlay -> item = item.copy(isPlaying = !item.isPlaying, isLoading = false, failure = null)
+            else -> Unit
         }
     }
 }
