@@ -127,7 +127,9 @@ fun SubscriptionWallPage(
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.tertiaryGroupedBackground).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(offer.trial ?: L("1 mois offert"), style = Shiori.type.headline, color = Color.White)
-                            Text(L("puis %@ par an", offer.displayPrice), style = Shiori.type.caption, color = colors.secondaryLabel)
+                            // The amount billed once the month is over, as prominent as the free month itself:
+                            // App Review's rule for a free trial.
+                            Text(L("puis %@ par an", offer.displayPrice), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
                         }
                         Pill(L("Résiliable à tout moment"))
                     }
@@ -154,7 +156,7 @@ fun SubscriptionWallPage(
                                 }
                             }
                             Spacer(Modifier.width(8.dp))
-                            Text(offer.displayPrice, style = Shiori.type.headline, color = Color.White)
+                            Text(offer.billedPrice, style = Shiori.type.headline, color = Color.White)
                         }
                     }
                 }
@@ -193,7 +195,7 @@ private fun Legal(isPurchasing: Boolean, onRestore: suspend () -> Unit, onAccoun
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(L("Renouvellement automatique, résiliable à tout moment dans les abonnements Google Play."), style = Shiori.type.caption, color = colors.secondaryLabel, textAlign = TextAlign.Center)
+        Text(L("L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période en cours. La gestion et la résiliation se font dans les abonnements Google Play."), style = Shiori.type.caption, color = colors.secondaryLabel, textAlign = TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(L("Conditions d’utilisation"), style = Shiori.type.caption, color = Color.White, modifier = Modifier.plainClickable { uri.openUri(SubscriptionLinks.TERMS) })
             Text("·", style = Shiori.type.caption, color = colors.secondaryLabel)

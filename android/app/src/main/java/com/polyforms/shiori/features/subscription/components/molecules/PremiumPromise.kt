@@ -33,7 +33,7 @@ fun PremiumPromise(modifier: Modifier = Modifier) {
         ShioriDivider(Modifier.padding(start = 44.dp))
         PromiseRow("sparkles", L("Des découvertes sur mesure"), L("Chaque mois, des livres choisis pour vous d'après vos lectures et vos envies."))
         ShioriDivider(Modifier.padding(start = 44.dp))
-        PromiseRow("camera.viewfinder", L("Une couverture ou une étagère en photo"), L("Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois."))
+        PromiseRow("camera.viewfinder", L("Une couverture ou une étagère en photo"), L("Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement."))
     }
 }
 
