@@ -6,7 +6,7 @@ import type {
   MonthCostsView,
   PremiumBreakdown,
 } from '~/domain/admin/types'
-import { isActive } from '~/domain/entitlement/business-rules'
+import { isActive, runningEntitlementOf } from '~/domain/entitlement/business-rules'
 import type { Entitlement } from '~/domain/entitlement/types'
 import { Count, Eur, Month } from '~/domain/shared/primitives'
 import type { Count as CountType, Day, Month as MonthType } from '~/domain/shared/types'
@@ -107,30 +107,44 @@ const stepsOf = (usage: AiUsage) => [
 export const searchesOf = (usage: AiUsage): CountType =>
   Count(stepsOf(usage).reduce((total, step) => total + step.searches, 0))
 
+// The entitlements of each account: since Google Play an account holds one per store.
+const byAccount = (entitlements: Entitlement[]): Entitlement[][] => [
+  ...Map.groupBy(entitlements, ({ userId }) => userId).values(),
+]
+
 // Who is Premium right now, split by the billing period the product id names, and how many
 // of them are still in a free trial rather than paying.
-// `total` counts every active entitlement, so an unexpected product id still
+// One count per account: a reader subscribed on both stores is one Premium, split by the
+// entitlement that runs longest, so the split still sums to the total.
+// `total` counts every account with an active entitlement, so an unexpected product id still
 // shows up there even if it lands in neither split.
 // A Sandbox purchase (TestFlight, App Review) is nobody's subscription: left out.
 export const premiumBreakdown = (entitlements: Entitlement[], now: Date): PremiumBreakdown => {
   const active = entitlements.filter(
     (entitlement) => isActive(entitlement, now) && entitlement.sandbox !== true,
   )
+  const running = byAccount(active)
+    .map((held) => runningEntitlementOf(held, now))
+    .filter((entitlement): entitlement is Entitlement => entitlement !== undefined)
   const of = (suffix: string) =>
-    Count(active.filter(({ productId }) => (productId as string).endsWith(suffix)).length)
+    Count(running.filter(({ productId }) => (productId as string).endsWith(suffix)).length)
   return {
-    total: Count(active.length),
+    total: Count(running.length),
     monthly: of('.monthly'),
     yearly: of('.yearly'),
-    trial: Count(active.filter(({ freeTrial }) => freeTrial === true).length),
+    trial: Count(running.filter(({ freeTrial }) => freeTrial === true).length),
   }
 }
 
 // Who subscribed during the month, a free trial included — whether or not they
-// still are. An entitlement recorded before `startedAt` existed has none and is
-// not counted: it predates the month anyway, and its next renewal fills it in.
+// still are. One per account, dated by its first store: a subscriber who adds the other
+// store this month is not new. An entitlement recorded before `startedAt` existed has none
+// and predates the month anyway (its next renewal fills it in), so its account is not new.
 export const newPremiumIn = (entitlements: Entitlement[], month: MonthType): CountType =>
   Count(
-    entitlements.filter(({ startedAt }) => startedAt !== undefined && monthOf(startedAt) === month)
-      .length,
+    byAccount(entitlements).filter((held) => {
+      if (held.some(({ startedAt }) => startedAt === undefined)) return false
+      const first = Math.min(...held.map(({ startedAt }) => (startedAt as Date).getTime()))
+      return monthOf(new Date(first)) === month
+    }).length,
   )
