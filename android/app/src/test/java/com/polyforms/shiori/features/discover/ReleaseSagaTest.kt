@@ -55,7 +55,7 @@ class ReleaseSagaTest {
     @Test
     fun `with no copy the saga is the one named on the release, in its edition`() = runBlocking {
         val asked = mutableListOf<String>()
-        val saga = ReleaseSaga { id, language -> asked += "$id $language"; emptyList() }
+        val saga = ReleaseSaga(sagaVolumes = { id, language -> asked += "$id $language"; emptyList() })
         saga.load(edition)
         assertEquals(listOf("sun-eater--christopher-ruocchio--audio~fr ${BookLanguage.FR}"), asked)
         assertEquals(listOf(edition.id), saga.volumes.map { it.id })
