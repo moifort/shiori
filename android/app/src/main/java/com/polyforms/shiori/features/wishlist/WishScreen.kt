@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.polyforms.shiori.features.discover.DiscoverClient
 import com.polyforms.shiori.features.discover.ReleaseCoverClient
 import com.polyforms.shiori.features.discover.ReleaseCoverPicker
+import com.polyforms.shiori.features.discover.ReleaseSaga
 import com.polyforms.shiori.features.wishlist.components.pages.WishPage
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.platform.ShioriAlert
@@ -29,6 +30,7 @@ fun WishScreen(
     val navigator = currentNavigator
     var choosesCover by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.describe() }
+    LaunchedEffect(viewModel.namedSeriesId) { viewModel.loadSaga() }
     WishPage(
         wish = viewModel.wish,
         shown = viewModel.shown,
@@ -37,6 +39,11 @@ fun WishScreen(
         onAdd = { status -> if (viewModel.add(status)) navigator.pop() },
         onRemove = { if (viewModel.remove()) navigator.pop() },
         onChooseCover = { choosesCover = true },
+        sagaVolumes = viewModel.saga.volumes,
+        sagaCurrentId = viewModel.saga.currentId,
+        onOpenSaga = { viewModel.saga.open(viewModel.saga.destination, navigator) },
+        onOpenSagaVolume = { viewModel.saga.open(ReleaseSaga.Destination.Volume(it), navigator) },
+        onOpenSagaLacking = { viewModel.saga.open(ReleaseSaga.Destination.Lacking(it), navigator) },
     )
     if (choosesCover) {
         ReleaseCoverPicker(viewModel.shown, viewModel.releaseKey, onDismiss = { choosesCover = false }, client = coverClient, onChosen = viewModel::drawCover)

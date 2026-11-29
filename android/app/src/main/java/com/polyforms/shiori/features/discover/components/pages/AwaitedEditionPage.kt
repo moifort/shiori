@@ -34,7 +34,7 @@ sealed interface AwaitedEditionAction {
 
     /** The reader's copy, or another of their volumes, in the saga's row. */
     data class OpenVolume(val book: Book) : AwaitedEditionAction
-    data class OpenSaga(val seriesId: String) : AwaitedEditionAction
+    data object OpenSaga : AwaitedEditionAction
 
     /** A volume of the saga the reader lacks, in the saga's row. */
     data class OpenLacking(val volume: DiscoveredVolume) : AwaitedEditionAction
@@ -60,6 +60,8 @@ fun AwaitedEditionPage(
     taken: TakenState? = null,
     refusals: Int = 0,
     sagaVolumes: List<SeriesStripItem> = emptyList(),
+    /** The cover ringed in the saga's row: the reader's copy, or this edition. */
+    sagaCurrentId: String? = null,
     onAction: suspend (AwaitedEditionAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -89,13 +91,13 @@ fun AwaitedEditionPage(
         leadingTiles = if (edition.title == edition.originalTitle) emptyList() else listOf(FactTile("originalTitle", L("Titre original"), edition.originalTitle, isWide = true)),
         sagaName = shown.series?.name,
         sagaVolumes = sagaVolumes,
-        currentVolumeId = edition.bookId,
+        currentVolumeId = sagaCurrentId ?: edition.bookId,
         additions = listOf(UnownedBookAddition.PILE, UnownedBookAddition.READ),
         onAdd = { onAction(AwaitedEditionAction.Add(it)) },
         taken = taken,
         onUndo = { onAction(AwaitedEditionAction.UndoAdd) },
         refusals = refusals,
-        onOpenSaga = { shown.series?.id?.let { act(AwaitedEditionAction.OpenSaga(it)) } },
+        onOpenSaga = { act(AwaitedEditionAction.OpenSaga) },
         onOpenVolume = { act(AwaitedEditionAction.OpenVolume(it)) },
         onOpenLacking = { act(AwaitedEditionAction.OpenLacking(it)) },
         // Once out, no bell is left to give the wait up: the button says it.

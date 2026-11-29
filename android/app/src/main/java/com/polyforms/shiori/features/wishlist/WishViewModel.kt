@@ -9,6 +9,7 @@ import com.polyforms.shiori.features.discover.Release
 import com.polyforms.shiori.features.discover.ReleaseDescriber
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.discover.ReleaseItem
+import com.polyforms.shiori.features.discover.ReleaseSaga
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.L
@@ -35,6 +36,14 @@ class WishViewModel(val wish: Wish, private val client: WishlistClient, discover
     var actionError by mutableStateOf<String?>(null)
 
     suspend fun describe() = describer.describe()
+
+    /** Its saga's row, read once the server names the saga. */
+    val saga = ReleaseSaga(discover::sagaVolumes)
+
+    /** The saga the server names on it, which its description may only bring: the row is read again when it changes. */
+    val namedSeriesId: String? get() = describer.release.series?.id
+
+    suspend fun loadSaga() = saga.load(shown)
 
     /** Onto the shelf: the wish then goes on its own. Says whether it went. */
     suspend fun add(status: ReadingStatus): Boolean = act { client.addBook(wish.draft(status)) }

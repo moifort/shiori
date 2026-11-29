@@ -33,6 +33,9 @@ import com.polyforms.shiori.features.discover.components.organisms.UnownedBookAc
 import com.polyforms.shiori.features.series.components.organisms.SeriesPosterRail
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.book.SeriesVolumesRow
+import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.DiscoveredVolume
 import com.polyforms.shiori.shared.ReleaseDateText
 import com.polyforms.shiori.shared.SystemTint
 import com.polyforms.shiori.shared.book.BookHero
@@ -63,6 +66,15 @@ sealed interface AwardWinnerAction {
 
     /** Another cover picked for it, for every reader. */
     data object ChooseCover : AwardWinnerAction
+
+    /** The saga's screen, from the name over its row. */
+    data object OpenSaga : AwardWinnerAction
+
+    /** A volume of its saga the reader holds. */
+    data class OpenSagaVolume(val book: Book) : AwardWinnerAction
+
+    /** A volume of its saga the reader lacks. */
+    data class OpenSagaLacking(val volume: DiscoveredVolume) : AwardWinnerAction
 }
 
 /**
@@ -83,6 +95,10 @@ fun AwardWinnerPage(
     onChoice: suspend (AwardWinner, DiscoveryChoice) -> Boolean,
     /** The winners listed beside it. */
     others: List<AwardWinner> = emptyList(),
+    /** Its saga's volumes, this book in its place; empty draws no row. */
+    sagaVolumes: List<SeriesStripItem> = emptyList(),
+    /** The cover ringed in the saga's row. */
+    sagaCurrentId: String = "",
     onAction: suspend (AwardWinnerAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -122,6 +138,19 @@ fun AwardWinnerPage(
             ) {
                 // The summary once the model wrote it; nothing while it writes, the bar saying so.
                 if (!isDescribing) shown.synopsis?.takeIf { it.isNotEmpty() }?.let { BookSynopsisBlock(it) }
+                // Its saga, as a book's page draws its own: this book ringed in its place, the volumes
+                // opening their pages, the name the saga's screen.
+                val sagaName = shown.series?.name
+                if (sagaName != null && sagaVolumes.isNotEmpty()) {
+                    SeriesVolumesRow(
+                        sagaName,
+                        sagaVolumes,
+                        sagaCurrentId,
+                        onOpenSeries = { act(AwardWinnerAction.OpenSaga) },
+                        onOpenVolume = { act(AwardWinnerAction.OpenSagaVolume(it)) },
+                        onOpenLacking = { act(AwardWinnerAction.OpenSagaLacking(it)) },
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     RowHeader(L("Informations"))
                     val original = if (winner.title == winner.originalTitle) emptyList() else listOf(FactTile("originalTitle", L("Titre original"), winner.originalTitle, isWide = true))
