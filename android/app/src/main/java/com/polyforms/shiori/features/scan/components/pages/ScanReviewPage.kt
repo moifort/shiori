@@ -48,6 +48,7 @@ import com.polyforms.shiori.features.book.components.pages.GenreEditSheet
 import com.polyforms.shiori.features.book.components.pages.HeroButton
 import com.polyforms.shiori.features.book.components.pages.SeriesJoinSheet
 import com.polyforms.shiori.features.discover.ReleaseFormat
+import com.polyforms.shiori.features.scan.volumesToComplete
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookLanguage
@@ -97,16 +98,20 @@ import com.polyforms.shiori.PreviewSurface
  * their sheets; the edition's language from its tile, presumed the app's own. Nothing leaves the
  * phone until the reader adds it.
  *
- * Where the book goes is the hero's to say: "Ajouter" puts it on the pile on a tap and offers
- * "En cours" and "Déjà lu" on a long press, each asking for its day; "Envie" puts it on the
- * wishlist; "Guetter", when its edition in the app's language may be awaited, awaits it instead.
- * The "+" of the bar offers all of it again, within reach once the hero has scrolled away.
+ * Where the book goes is the hero's to say, in one button: "Ajouter" puts it on the pile on a tap,
+ * and its menu offers every way in — "En cours" and "Déjà lu", each asking for its day, the
+ * wishlist, and, when its edition in the app's language may be awaited, awaiting it instead.
+ * "Ajouter la série" beside it, when the saga has volumes out that the reader lacks, puts them on
+ * the pile with this one. The "+" of the bar offers the same menu, within reach once the hero has
+ * scrolled away.
  */
 
 /** Everything the review can ask for. */
 sealed interface ScanReviewAction {
     /** The draft, and the saga as the reader renamed it, if they did. */
     data class Save(val draft: BookDraft, val series: SeriesPlacement?) : ScanReviewAction
+    /** The book on the pile, with every volume of its saga out already that the reader lacks. */
+    data class SaveSeries(val draft: BookDraft) : ScanReviewAction
     data object Retake : ScanReviewAction
     /** The edition in the app's language awaited instead of the book added: the scan is then over. */
     data class AwaitEdition(val draft: BookDraft, val format: ReleaseFormat) : ScanReviewAction
@@ -217,15 +222,20 @@ fun ScanReviewPage(
     val canSave = draft.title.isNotBlank() && !isSaving
     // Saves the book in the status picked, with the day the reader gave it: the start of a book
     // under way, the finish of one read — the server stamps the start of a read book on its finish.
-    fun save(status: ReadingStatus, day: Instant?) {
-        val approved = draft.copy(
-            status = status,
-            rating = 0.0,
-            favorite = false,
-            startedAt = if (status == ReadingStatus.READING) day else null,
-            finishedAt = if (status == ReadingStatus.READ) day else null,
-        )
-        send(ScanReviewAction.Save(approved, renamed))
+    // The draft as the reader approves it, in the status picked.
+    fun approved(status: ReadingStatus, day: Instant?) = draft.copy(
+        status = status,
+        rating = 0.0,
+        favorite = false,
+        startedAt = if (status == ReadingStatus.READING) day else null,
+        finishedAt = if (status == ReadingStatus.READ) day else null,
+    )
+    fun save(status: ReadingStatus, day: Instant?) = send(ScanReviewAction.Save(approved(status, day), renamed))
+    // The volumes "Ajouter la série" adds beside this one. None once the saga was renamed here: the
+    // catalogue read is no longer its own.
+    val lackingVolumes = if (renamed == null && book.series != null) sagaVolumes.volumesToComplete(book.series?.volume) else emptyList()
+    fun saveSeries() {
+        if (canSave) send(ScanReviewAction.SaveSeries(approved(ReadingStatus.TO_READ, null)))
     }
     // On the pile at once; under way or read once its day is picked.
     fun add(status: ReadingStatus) {
@@ -246,21 +256,27 @@ fun ScanReviewPage(
     val awaitChoices = awaitable.map { format ->
         MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") { awaitEdition(format) }
     }
+    // Every way in, under "Ajouter" and under the bar's "+": the shelf, the wishlist, and the
+    // editions that may be awaited.
+    val addChoices = buildList {
+        addAll(shelfChoices)
+        add(MenuEntry.Divider)
+        add(MenuEntry.Item(L("Liste d'envies"), "bookmark") { wish() })
+        if (awaitChoices.isNotEmpty()) {
+            add(MenuEntry.Divider)
+            addAll(awaitChoices)
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(colors.groupedBackground)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = !isSaving)) {
             BookHero(book) {
-                // "Ajouter" white, as the book's page sets its next step, "Envie" and "Guetter" on
-                // glass beside it; sideways past the width rather than a label cut.
+                // "Ajouter" white, as the book's page sets its next step, every way in under its menu;
+                // "Ajouter la série" on glass beside it when the saga has volumes to add.
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeroButton(L("Ajouter"), "plus", prominent = true, menu = shelfChoices, showsMenu = true) { add(ReadingStatus.TO_READ) }
-                    HeroButton(L("Envie"), "bookmark") { wish() }
-                    if (awaitable.isNotEmpty()) {
-                        if (awaitable.size > 1) {
-                            HeroButton(L("Guetter"), "binoculars", menu = awaitChoices, menuOnTap = true, showsMenu = true) {}
-                        } else {
-                            HeroButton(L("Guetter"), "binoculars") { awaitEdition(awaitable.first()) }
-                        }
+                    HeroButton(L("Ajouter"), "plus", prominent = true, menu = addChoices, showsMenu = true) { add(ReadingStatus.TO_READ) }
+                    if (lackingVolumes.isNotEmpty()) {
+                        HeroButton(L("Ajouter la série"), "books.vertical") { saveSeries() }
                     }
                 }
             }
@@ -304,18 +320,7 @@ fun ScanReviewPage(
             Text(L("Vérifier"), style = Shiori.type.headline, color = colors.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
             Box {
                 ToolbarIconButton(L("Ajouter"), "plus", prominent = true, enabled = !isSaving) { addMenu = true }
-                MenuEntries(
-                    buildList {
-                        addAll(shelfChoices)
-                        add(MenuEntry.Divider)
-                        add(MenuEntry.Item(L("Liste d'envies"), "bookmark") { wish() })
-                        if (awaitChoices.isNotEmpty()) {
-                            add(MenuEntry.Divider)
-                            addAll(awaitChoices)
-                        }
-                    },
-                    addMenu,
-                ) { addMenu = false }
+                MenuEntries(addChoices, addMenu) { addMenu = false }
             }
         }
     }
@@ -490,5 +495,9 @@ private fun ScanReviewPagePreview() = PreviewSurface {
         awaitable = emptyList(),
         loadSubgenres = { emptyList() },
         loadVocabulary = { null },
+        sagaVolumes = listOf(
+            SeriesStripItem.Missing("kkc-1", 1, "Le Nom du vent", forthcoming = false),
+            SeriesStripItem.Missing("kkc-2", 2, "La Peur du sage", forthcoming = false),
+        ),
     ) {}
 }

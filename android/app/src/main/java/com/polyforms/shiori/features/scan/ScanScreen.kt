@@ -124,6 +124,9 @@ fun ScanScreen(
                             is ScanReviewAction.Save -> viewModel.save(action.draft, action.series)?.let { book ->
                                 confirm(Confirmation.addedToLibrary) { onAdded(book) }
                             }
+                            is ScanReviewAction.SaveSeries -> viewModel.saveSeries(action.draft)?.let { book ->
+                                confirm(Confirmation.addedToLibrary) { onAdded(book) }
+                            }
                             ScanReviewAction.Retake -> viewModel.retake()
                             is ScanReviewAction.AwaitEdition -> confirm(Confirmation.awaited) { onAwait(action.draft, action.format) }
                             is ScanReviewAction.Wish -> if (viewModel.wish(action.draft)) confirm(Confirmation.addedToWishlist, onWished)

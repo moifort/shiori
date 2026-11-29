@@ -143,6 +143,33 @@ class ScanViewModel(
         }
     }
 
+    /**
+     * Adds the scanned volume, then every volume of its saga the reader lacks that is out already, on
+     * the pile beside it: the catalogue's title and cover, filed at their numbers, nothing looked up.
+     * A volume that fails is said and the others go on: the saga's page adds it later.
+     */
+    suspend fun saveSeries(draft: BookDraft): Book? {
+        val volumes = sagaVolumes.volumesToComplete(draft.series?.volume)
+        val book = save(draft, null) ?: return null
+        isSaving = true
+        try {
+            val added = draft.copy(origin = BookOrigin(origin))
+            for (volume in volumes) {
+                val sibling = added.sibling(volume) ?: break
+                try {
+                    client.add(sibling)
+                    track(AnalyticsEvent.BookAdded(AnalyticsEvent.BookSource.SCAN))
+                } catch (failed: Exception) {
+                    if (failed is kotlinx.coroutines.CancellationException) throw failed
+                    error = reportError(failed)
+                }
+            }
+        } finally {
+            isSaving = false
+        }
+        return book
+    }
+
     suspend fun wish(draft: BookDraft): Boolean {
         isSaving = true
         return try {
