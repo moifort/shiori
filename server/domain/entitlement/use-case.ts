@@ -2,6 +2,7 @@ import {
   earnsPremiumWelcome,
   needsTesterCheck,
   normalizedEmail,
+  testerListHasAged,
 } from '~/domain/entitlement/business-rules'
 import { EntitlementCommand } from '~/domain/entitlement/command'
 import { AppAccountToken } from '~/domain/entitlement/primitives'
@@ -17,6 +18,25 @@ import type { PlaySubscription } from '~/system/google-play/types'
 import { createLogger } from '~/system/logger'
 
 const logger = createLogger('entitlement')
+
+// The TestFlight tester list this instance last asked App Store Connect for, in flight or
+// settled, failure included: concurrent checks share one listing, and an outage is asked
+// about (and reported) once per window rather than on every request.
+type TesterList = string[] | undefined | 'unavailable'
+let lastTesterList: { askedAt: Date; answer: Promise<TesterList> } | undefined
+
+const currentTesterList = (now: Date): Promise<TesterList> => {
+  if (!lastTesterList || testerListHasAged(lastTesterList.askedAt, now)) {
+    lastTesterList = {
+      askedAt: now,
+      answer: AppStoreConnect.testerEmails().catch((error) => {
+        logger.warn('testflight tester check failed', { error })
+        return 'unavailable' as const
+      }),
+    }
+  }
+  return lastTesterList.answer
+}
 
 // A transaction we can act on: signed by Apple, naming an account, and granting
 // time (a one-off purchase would carry no expiry — there is none in this app, but
@@ -118,7 +138,8 @@ export namespace EntitlementUseCase {
   // in is Premium on their first request, one removed loses it within a day, and a subscriber
   // costs nothing. Free calls only (App Store Connect, the email the sign-in token carries).
   // An account signed in through Apple's email relay cannot match; the comp list covers it.
-  // App Store Connect failing leaves the last answer standing, and is reported.
+  // App Store Connect failing leaves the last answer standing, and is reported. The list is
+  // shared by every check of the instance for a few minutes (`currentTesterList`).
   export const checkTestFlightTester = async (
     userId: UserId,
     email: string | undefined,
@@ -128,18 +149,17 @@ export namespace EntitlementUseCase {
     const grant = await EntitlementQuery.grantOf(userId)
     if (!needsTesterCheck(grant, now)) return
 
-    let emails: string[] | undefined
-    try {
-      emails = await AppStoreConnect.testerEmails()
-    } catch (error) {
-      logger.warn('testflight tester check failed', { error, userId })
-      return
-    }
-    if (!emails) return
+    const emails = await currentTesterList(now)
+    if (!emails || emails === 'unavailable') return
     const isTester = emails.map(normalizedEmail).includes(normalizedEmail(email))
     await EntitlementCommand.recordTesterCheck(userId, isTester, now, grant)
     if (isTester !== (grant?.active ?? false)) {
       logger.info('testflight tester grant changed', { userId, isTester })
     }
+  }
+
+  // Drops the shared tester list, so each test starts from an instance that has asked nothing.
+  export const forgetTesterList = (): void => {
+    lastTesterList = undefined
   }
 }

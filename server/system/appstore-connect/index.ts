@@ -40,21 +40,28 @@ export namespace AppStoreConnect {
   // Shiori's record on App Store Connect, whose TestFlight testers a sign-in is checked against.
   const SHIORI_APP_ID = '6811938144'
 
+  // How long the whole tester listing may take: a request of an account without a
+  // subscription waits on it, so a hanging App Store Connect must not hang the app.
+  const TESTER_LISTING_TIMEOUT_MS = 5_000
+
   // The email of every TestFlight tester of the app, internal and external groups alike,
   // as App Store Connect holds it. Undefined when the API key is not configured. Throws on
-  // any failed page rather than answering a partial list: a list short of a tester would
-  // end that tester's Premium.
-  export const testerEmails = async (): Promise<string[] | undefined> => {
+  // any failed page, and on a listing that outlasts its timeout, rather than answering a
+  // partial list: a list short of a tester would end that tester's Premium.
+  export const testerEmails = async (
+    timeoutMs = TESTER_LISTING_TIMEOUT_MS,
+  ): Promise<string[] | undefined> => {
     const { ascIssuerId, ascKeyId, ascPrivateKey } = config()
     if (!ascIssuerId || !ascKeyId || !ascPrivateKey) return undefined
 
     const jwt = apiToken(ascIssuerId, ascKeyId, ascPrivateKey)
+    const signal = AbortSignal.timeout(timeoutMs)
     const emails: string[] = []
     let next: string | undefined =
       `https://api.appstoreconnect.apple.com/v1/betaTesters?filter[apps]=${SHIORI_APP_ID}` +
       '&fields[betaTesters]=email&limit=200'
     while (next) {
-      const response = await fetch(next, { headers: { authorization: `Bearer ${jwt}` } })
+      const response = await fetch(next, { headers: { authorization: `Bearer ${jwt}` }, signal })
       if (!response.ok) {
         logger.error('betaTesters request failed', { status: response.status })
         throw new Error(`App Store Connect betaTesters answered ${response.status}`)

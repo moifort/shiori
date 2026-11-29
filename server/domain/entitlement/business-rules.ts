@@ -96,6 +96,16 @@ export const TESTER_CHECK_TTL_MS = 24 * 60 * 60 * 1000
 export const needsTesterCheck = (grant: PremiumGrant | undefined, now: Date): boolean =>
   !grant || now.getTime() - grant.checkedAt.getTime() >= TESTER_CHECK_TTL_MS
 
+// How long one instance trusts the TestFlight tester list it fetched, or its failure to: every
+// check of an account without a subscription in that window shares it, so an App Store Connect
+// outage costs one call per instance per window, not one per request.
+const TESTER_LIST_TTL_MS = 10 * 60 * 1000
+
+export const testerListHasAged = (askedAt: Date, now: Date): boolean => {
+  const age = now.getTime() - askedAt.getTime()
+  return age < 0 || age >= TESTER_LIST_TTL_MS
+}
+
 // The TestFlight testers' emails as App Store Connect and the sign-in token hold them, compared
 // without case or surrounding space.
 export const normalizedEmail = (email: string): string => email.trim().toLowerCase()
