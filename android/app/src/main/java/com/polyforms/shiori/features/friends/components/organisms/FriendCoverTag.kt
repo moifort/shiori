@@ -25,25 +25,24 @@ import com.polyforms.shiori.shared.components.styles.ultraThinDark
 
 /**
  * Whose book it is, in the top corner of a cover: the friend's avatar and first name on a dark
- * glass capsule, white like every label on a cover. [isLarge]: the larger pill a friend's book page
- * sets over its title.
+ * glass capsule, white like every label on a cover.
  */
 @Composable
-fun FriendCoverTag(name: String, avatar: AccountAvatar, modifier: Modifier = Modifier, isLarge: Boolean = false) {
+fun FriendCoverTag(name: String, avatar: AccountAvatar, modifier: Modifier = Modifier) {
     Row(
         modifier
-            .height(if (isLarge) 40.dp else 26.dp)
+            .height(26.dp)
             .ultraThinDark(CircleShape)
             .background(Color.Black.copy(alpha = 0.35f), CircleShape)
             .border(0.5.dp, Color.White.copy(alpha = 0.3f), CircleShape)
-            .padding(start = 4.dp, end = if (isLarge) 15.dp else 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (isLarge) 8.dp else 5.dp),
+            .padding(start = 4.dp, end = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AccountAvatarView(avatar, name, if (isLarge) 32.dp else 18.dp)
+        AccountAvatarView(avatar, name, 18.dp)
         Text(
             name,
-            style = if (isLarge) Shiori.type.headline else Shiori.type.caption2.copy(fontWeight = FontWeight.SemiBold),
+            style = Shiori.type.caption2.copy(fontWeight = FontWeight.SemiBold),
             color = Color.White,
             maxLines = 1,
         )
@@ -55,6 +54,5 @@ fun FriendCoverTag(name: String, avatar: AccountAvatar, modifier: Modifier = Mod
 private fun FriendCoverTagPreview() = PreviewSurface {
     Column(Modifier.background(Color(0xFFE08A2C)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FriendCoverTag("Sophie", AccountAvatar.Hero(AvatarHero.ALICE))
-        FriendCoverTag("Sophie", AccountAvatar.Hero(AvatarHero.ALICE), isLarge = true)
     }
 }

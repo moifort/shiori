@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.book.BookScreen
+import com.polyforms.shiori.features.discover.DiscoveryVolume
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.scan.components.organisms.ScanAnalyzingPage
 import com.polyforms.shiori.features.scan.components.organisms.ScanFailedPage
@@ -67,6 +68,8 @@ fun ScanScreen(
     onDismiss: () -> Unit,
     onAwait: (BookDraft, ReleaseFormat) -> Unit,
     onAdded: (Book) -> Unit,
+    /** A saga added whole from the review: its page, by the saga's id. */
+    onAddedSeries: (String) -> Unit = {},
     /** The book went onto the wishlist: once the scan has said so over the review, it closes. */
     onWished: () -> Unit = onDismiss,
     /** How a book saved here reached the library, when the caller knows better than the start: a share. */
@@ -87,6 +90,32 @@ fun ScanScreen(
             next()
         }
         val navigator = currentNavigator
+        // What a review asks — the scanned book's, or a volume's opened from its row —, carried out on
+        // its own model and said over the screen it was asked from.
+        suspend fun perform(
+            action: ScanReviewAction,
+            on: ScanViewModel,
+            said: suspend (Confirmation, () -> Unit) -> Unit,
+            open: (DiscoveryVolume) -> Unit,
+        ) {
+            when (action) {
+                is ScanReviewAction.Save -> on.save(action.draft, action.series)?.let { book -> said(Confirmation.addedToLibrary) { onAdded(book) } }
+                is ScanReviewAction.SaveSeries -> when (val saved = on.saveSeries(action.draft, action.edition)) {
+                    is ScanViewModel.SeriesSaved.Series -> said(Confirmation.addedSeries) { onAddedSeries(saved.seriesId) }
+                    is ScanViewModel.SeriesSaved.Alone -> said(Confirmation.addedToLibrary) { onAdded(saved.book) }
+                    null -> Unit
+                }
+                ScanReviewAction.Retake -> on.retake()
+                is ScanReviewAction.AwaitEdition -> said(Confirmation.awaited) { onAwait(action.draft, action.format) }
+                is ScanReviewAction.Wish -> if (on.wish(action.draft)) said(Confirmation.addedToWishlist, onWished)
+                is ScanReviewAction.LanguageOrFormatChanged -> coroutineScope {
+                    launch { on.loadAwaitable(action.language, action.format) }
+                    launch { on.loadSagaVolumes(action.language) }
+                }
+                is ScanReviewAction.OpenOwnedCopy -> navigator.push { BookScreen(action.book.id) }
+                is ScanReviewAction.OpenLacking -> open(action.volume)
+            }
+        }
         var captureRequest by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
             when (start) {
@@ -118,20 +147,11 @@ fun ScanScreen(
                         viewModel::subgenres,
                         viewModel::vocabulary,
                         sagaVolumes = viewModel.sagaVolumes,
+                        isCataloguingSaga = viewModel.isCataloguingSaga,
                         onClose = onDismiss,
                     ) { action ->
-                        when (action) {
-                            is ScanReviewAction.Save -> viewModel.save(action.draft, action.series)?.let { book ->
-                                confirm(Confirmation.addedToLibrary) { onAdded(book) }
-                            }
-                            ScanReviewAction.Retake -> viewModel.retake()
-                            is ScanReviewAction.AwaitEdition -> confirm(Confirmation.awaited) { onAwait(action.draft, action.format) }
-                            is ScanReviewAction.Wish -> if (viewModel.wish(action.draft)) confirm(Confirmation.addedToWishlist, onWished)
-                            is ScanReviewAction.LanguageOrFormatChanged -> coroutineScope {
-                                launch { viewModel.loadAwaitable(action.language, action.format) }
-                                launch { viewModel.loadSagaVolumes(action.language) }
-                            }
-                            is ScanReviewAction.OpenOwnedCopy -> navigator.push { BookScreen(action.book.id) }
+                        perform(action, viewModel, ::confirm) { lacking ->
+                            navigator.push { ScanVolumeScreen(lacking, draft, client, perform = ::perform) }
                         }
                     }
                 }

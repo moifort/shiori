@@ -31,6 +31,9 @@ import com.polyforms.shiori.features.discover.components.organisms.SuggestionRea
 import com.polyforms.shiori.features.discover.components.organisms.UnownedBookActionsMenu
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.book.SeriesVolumesRow
+import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.DiscoveredVolume
 import com.polyforms.shiori.shared.ReleaseDateText
 import com.polyforms.shiori.shared.book.BookHero
 import com.polyforms.shiori.shared.book.BookState
@@ -56,6 +59,15 @@ sealed interface SuggestionAction {
 
     /** Another cover picked for it, for every reader. */
     data object ChooseCover : SuggestionAction
+
+    /** The saga's screen, from the name over its row. */
+    data object OpenSaga : SuggestionAction
+
+    /** A volume of its saga the reader holds. */
+    data class OpenSagaVolume(val book: Book) : SuggestionAction
+
+    /** A volume of its saga the reader lacks. */
+    data class OpenSagaLacking(val volume: DiscoveredVolume) : SuggestionAction
 }
 
 /**
@@ -75,6 +87,10 @@ fun SuggestionPage(
     choices: DiscoveryChoices,
     /** Asks the server, and says whether it took the choice. */
     onChoice: suspend (Suggestion, DiscoveryChoice) -> Boolean,
+    /** Its saga's volumes, this book in its place; empty draws no row. */
+    sagaVolumes: List<SeriesStripItem> = emptyList(),
+    /** The cover ringed in the saga's row. */
+    sagaCurrentId: String = "",
     onAction: suspend (SuggestionAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -110,6 +126,19 @@ fun SuggestionPage(
                 SuggestionReasonCard(suggestion.reason, suggestion.references) { act(SuggestionAction.OpenReference(it)) }
                 // The summary once the model wrote it; nothing while it writes, the bar saying so.
                 if (!isDescribing) shown.synopsis?.takeIf { it.isNotEmpty() }?.let { BookSynopsisBlock(it) }
+                // Its saga, as a book's page draws its own: this book ringed in its place, the volumes
+                // opening their pages, the name the saga's screen.
+                val sagaName = shown.series?.name
+                if (sagaName != null && sagaVolumes.isNotEmpty()) {
+                    SeriesVolumesRow(
+                        sagaName,
+                        sagaVolumes,
+                        sagaCurrentId,
+                        onOpenSeries = { act(SuggestionAction.OpenSaga) },
+                        onOpenVolume = { act(SuggestionAction.OpenSagaVolume(it)) },
+                        onOpenLacking = { act(SuggestionAction.OpenSagaLacking(it)) },
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     RowHeader(L("Informations"))
                     val original = if (suggestion.title == suggestion.originalTitle) emptyList() else listOf(FactTile("originalTitle", L("Titre original"), suggestion.originalTitle, isWide = true))

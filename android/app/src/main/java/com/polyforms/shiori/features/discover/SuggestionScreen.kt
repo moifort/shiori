@@ -38,6 +38,14 @@ class SuggestionViewModel(val suggestion: Suggestion, private val client: Discov
 
     suspend fun describe() = describer.describe()
 
+    /** Its saga's row, read once the server names the saga. */
+    val saga = ReleaseSaga(client::sagaVolumes, client::cataloguedSagaVolumes)
+
+    /** The saga the server names on it, which its description may only bring: the row is read again when it changes. */
+    val namedSeriesId: String? get() = describer.release.series?.id
+
+    suspend fun loadSaga() = saga.load(shown)
+
     /** The book said read, put on the pile, the wish made and the editions awaited here, which their capsule takes back. */
     private var bookRead: String? = null
     private var wishId: String? = null
@@ -103,12 +111,15 @@ fun SuggestionScreen(
     val navigator = currentNavigator
     var choosesCover by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.describe() }
+    LaunchedEffect(viewModel.namedSeriesId) { viewModel.loadSaga() }
     SuggestionPage(
         suggestion = viewModel.suggestion,
         shown = viewModel.shown,
         isDescribing = viewModel.isDescribing,
         choices = choices,
         onChoice = onChoice ?: viewModel::choose,
+        sagaVolumes = viewModel.saga.volumes,
+        sagaCurrentId = viewModel.saga.currentId,
     ) { action ->
         when (action) {
             SuggestionAction.Close -> navigator.pop()
@@ -119,6 +130,9 @@ fun SuggestionScreen(
                 navigator.push { if (reference.citesSaga && seriesId != null) SeriesScreen(seriesId) else BookScreen(reference.bookId) }
             }
             SuggestionAction.ChooseCover -> choosesCover = true
+            SuggestionAction.OpenSaga -> viewModel.saga.open(viewModel.saga.destination, navigator)
+            is SuggestionAction.OpenSagaVolume -> viewModel.saga.open(ReleaseSaga.Destination.Volume(action.book), navigator)
+            is SuggestionAction.OpenSagaLacking -> viewModel.saga.open(ReleaseSaga.Destination.Lacking(action.volume), navigator)
         }
     }
     if (choosesCover) {

@@ -98,6 +98,8 @@ data class LibraryRequest(
     val focus: String? = null,
     /** The wishlist, opened over the shelves: where a scan's book goes when it is wished for or its edition awaited. */
     val opensWishlist: Boolean = false,
+    /** A saga just added from a scan, its volumes on the pile: its page, opened over the shelves. */
+    val opensSeries: String? = null,
 )
 
 @Serializable

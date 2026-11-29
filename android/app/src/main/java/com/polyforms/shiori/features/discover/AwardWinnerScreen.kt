@@ -38,6 +38,14 @@ class AwardWinnerViewModel(val winner: AwardWinner, private val client: Discover
 
     suspend fun describe() = describer.describe()
 
+    /** Its saga's row, read once the server names the saga. */
+    val saga = ReleaseSaga(client::sagaVolumes, client::cataloguedSagaVolumes)
+
+    /** The saga the server names on it, which its description may only bring: the row is read again when it changes. */
+    val namedSeriesId: String? get() = describer.release.series?.id
+
+    suspend fun loadSaga() = saga.load(shown)
+
     /** The book said read, put on the pile, the wish made and the editions awaited here, which their capsule takes back. */
     private var bookRead: String? = null
     private var wishId: String? = null
@@ -100,6 +108,7 @@ fun AwardWinnerScreen(
     val navigator = currentNavigator
     var choosesCover by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.describe() }
+    LaunchedEffect(viewModel.namedSeriesId) { viewModel.loadSaga() }
     AwardWinnerPage(
         winner = viewModel.winner,
         shown = viewModel.shown,
@@ -107,11 +116,16 @@ fun AwardWinnerScreen(
         choices = choices,
         onChoice = viewModel::choose,
         others = others.filter { it.id != viewModel.winner.id },
+        sagaVolumes = viewModel.saga.volumes,
+        sagaCurrentId = viewModel.saga.currentId,
     ) { action ->
         when (action) {
             AwardWinnerAction.Close -> navigator.pop()
             is AwardWinnerAction.OpenWinner -> navigator.push { AwardWinnerScreen(action.winner, others, client, coverClient) }
             AwardWinnerAction.ChooseCover -> choosesCover = true
+            AwardWinnerAction.OpenSaga -> viewModel.saga.open(viewModel.saga.destination, navigator)
+            is AwardWinnerAction.OpenSagaVolume -> viewModel.saga.open(ReleaseSaga.Destination.Volume(action.book), navigator)
+            is AwardWinnerAction.OpenSagaLacking -> viewModel.saga.open(ReleaseSaga.Destination.Lacking(action.volume), navigator)
         }
     }
     if (choosesCover) {

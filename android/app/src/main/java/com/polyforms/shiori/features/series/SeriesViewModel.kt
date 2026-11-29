@@ -1,5 +1,7 @@
 package com.polyforms.shiori.features.series
 
+import com.polyforms.shiori.features.scan.heardSaga
+import com.polyforms.shiori.features.scan.SeriesEdition
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +40,7 @@ import java.time.LocalDate
 /** A saga's screen: its catalogue, the reader's volumes and opinion, its next release. */
 class SeriesViewModel(
     val seriesId: String,
-    private val proposal: SeriesProposal?,
+    val proposal: SeriesProposal?,
     val friend: SeriesFriend?,
     private val client: SeriesClient,
     private val scope: CoroutineScope,
@@ -89,13 +91,27 @@ class SeriesViewModel(
     }
 
     private val isShowing: Boolean get() = series != null || owned.isNotEmpty()
-    val language: BookLanguage? get() = series?.language ?: owned.firstOrNull()?.language
+    val language: BookLanguage? get() = series?.language ?: owned.firstOrNull()?.language ?: idLanguage
+
+    /** The edition's language as the id names it after its `~`. */
+    private val idLanguage: BookLanguage? get() = seriesId.substringAfterLast('~', "").takeIf { it.isNotEmpty() }?.let { BookLanguage.of(it) }
     val isFavorite: Boolean get() = opinion?.favorite == true
     val isFollowed: Boolean get() = followedAhead ?: opinion?.follows(language) ?: true
     val takenFormat: BookFormat get() = owned.firstOrNull()?.format ?: if (series?.isAudio == true) BookFormat.AUDIOBOOK else BookFormat.BOOK
     val highestOwnedVolume: Int get() = owned.mapNotNull { it.series?.volume }.maxOrNull() ?: 0
     val isGenerating: Boolean get() = isCataloguing || isLookingUpReleases
-    val name: String get() = series?.name ?: owned.firstOrNull()?.series?.name ?: ""
+    val name: String get() = series?.name ?: owned.firstOrNull()?.series?.name ?: proposal?.name ?: ""
+
+    /** The recording of a saga, by its id: a key ending in `--audio`. */
+    val isHeardEdition: Boolean get() = seriesId.heardSaga
+
+    /** The same saga read rather than heard, in the same language: where a recording with nothing out yet sends the reader. */
+    val printedEdition: Pair<String, SeriesProposal?>
+        get() {
+            val printed = SeriesEdition(idLanguage, BookFormat.BOOK).seriesId(seriesId)
+            val author = series?.author ?: owned.firstOrNull()?.authors?.firstOrNull() ?: proposal?.author
+            return printed to author?.let { SeriesProposal(name, it) }
+        }
 
     val firstVolume: Volume?
         get() {

@@ -87,6 +87,14 @@ data class PremiumOffer(
     /** The yearly price over twelve months, in the plan's currency. */
     val perMonth: String? = null,
 ) {
+    /** What a period of the plan bills, its period said beside the price: `34,99 € / an`. App Review wants the renewal price and its period read before the purchase. */
+    val billedPrice: String
+        get() = when (id) {
+            SubscriptionProducts.YEARLY -> L("%@ / an", displayPrice)
+            SubscriptionProducts.MONTHLY -> L("%@ / mois", displayPrice)
+            else -> displayPrice
+        }
+
     companion object {
         /** The plan at its paid price, and the free period Play offers this account, if any: Play
          *  lists a free-trial offer only while the account may still start it. */
@@ -251,7 +259,7 @@ private fun OfferButton(offer: PremiumOffer, savings: Double?, isPurchasing: Boo
             offer.trial?.let { Text(it, style = Shiori.type.caption, color = colors.secondaryLabel) }
         }
         Spacer(Modifier.width(8.dp))
-        if (buying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(offer.displayPrice, style = Shiori.type.headline, color = colors.label)
+        if (buying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(offer.billedPrice, style = Shiori.type.headline, color = colors.label)
     }
 }
 

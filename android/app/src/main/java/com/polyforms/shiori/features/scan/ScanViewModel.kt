@@ -15,7 +15,10 @@ import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.BookOrigin
+import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.listsLackingVolume
+import com.polyforms.shiori.features.series.SeriesProposal
 import com.polyforms.shiori.shared.reportError
 import com.polyforms.shiori.shared.track
 
@@ -46,6 +49,9 @@ class ScanViewModel(
     /** The scanned book's saga, every volume of it, as its page will list them. */
     var sagaVolumes by mutableStateOf<List<SeriesStripItem>>(emptyList())
         private set
+    /** Whether the saga's catalogue is being built, the first time anyone opens it: "Ajouter la série" waits on it, a few seconds. */
+    var isCataloguingSaga by mutableStateOf(false)
+        private set
     private var typedTitle: String? = null
     private var sharedLink: String? = null
 
@@ -64,7 +70,7 @@ class ScanViewModel(
             ownedCopy = scanned.ownedCopy
             step = Step.REVIEW
         } catch (failed: ApiError) {
-            if (failed.domainCode == "QUOTA_EXHAUSTED") {
+            if (failed.opensSubscription) {
                 track(AnalyticsEvent.ScanBlockedByQuota)
                 step = Step.CAMERA
                 paywallShown = true
@@ -143,6 +149,87 @@ class ScanViewModel(
         }
     }
 
+    /** What "Ajouter la série" leaves to open: the saga's page, or the book alone when the saga has no id to open it by. */
+    sealed interface SeriesSaved {
+        data class Series(val seriesId: String) : SeriesSaved
+        data class Alone(val book: Book) : SeriesSaved
+    }
+
+    /**
+     * Adds the saga in the edition picked. The one scanned: the scanned volume, then every volume of
+     * the saga out already that the reader lacks, on the pile beside it — the catalogue's title and
+     * cover, filed at their numbers, nothing looked up. Another edition — the app's language, the
+     * recording —: every volume out in it, the scanned one included, read from that edition's
+     * catalogue, built first when nobody had (one grounded call, paid once for every reader). A
+     * volume that fails is said and the others go on: the saga's page adds it later.
+     */
+    suspend fun saveSeries(draft: BookDraft, edition: SeriesEdition? = null): SeriesSaved? {
+        val scanned = SeriesEdition(draft.language, draft.format)
+        if (edition == null || edition == scanned) return saveScannedSeries(draft)
+        val series = draft.series?.takeIf { it.id.isNotEmpty() } ?: return null
+        isSaving = true
+        try {
+            val base = draft.inEdition(edition).copy(origin = BookOrigin(origin))
+            val seriesId = base.series?.id ?: return null
+            var row = client.sagaVolumes(seriesId, edition.language)
+            if (!row.listsLackingVolume) {
+                val proposal = draft.authors.firstOrNull()?.let { SeriesProposal(series.name, it) }
+                row = client.cataloguedSagaVolumes(seriesId, edition.language, proposal)
+            }
+            val volumes = row.volumesToComplete(null)
+            if (volumes.isEmpty()) {
+                error = if (row.any { it is SeriesStripItem.Owned }) {
+                    L("Cette série est déjà chez vous dans cette édition.")
+                } else {
+                    L("Aucun tome n'est encore paru dans cette édition.")
+                }
+                return null
+            }
+            var added = 0
+            for (volume in volumes) {
+                val sibling = base.sibling(volume) ?: break
+                try {
+                    client.add(sibling)
+                    added += 1
+                    track(AnalyticsEvent.BookAdded(AnalyticsEvent.BookSource.SCAN))
+                } catch (failed: Exception) {
+                    if (failed is kotlinx.coroutines.CancellationException) throw failed
+                    error = reportError(failed)
+                }
+            }
+            return if (added > 0) SeriesSaved.Series(seriesId) else null
+        } catch (failed: Exception) {
+            if (failed is kotlinx.coroutines.CancellationException) throw failed
+            error = reportError(failed)
+            return null
+        } finally {
+            isSaving = false
+        }
+    }
+
+    private suspend fun saveScannedSeries(draft: BookDraft): SeriesSaved? {
+        val volumes = sagaVolumes.volumesToComplete(draft.series?.volume)
+        val book = save(draft, null) ?: return null
+        isSaving = true
+        try {
+            val added = draft.copy(origin = BookOrigin(origin))
+            for (volume in volumes) {
+                val sibling = added.sibling(volume) ?: break
+                try {
+                    client.add(sibling)
+                    track(AnalyticsEvent.BookAdded(AnalyticsEvent.BookSource.SCAN))
+                } catch (failed: Exception) {
+                    if (failed is kotlinx.coroutines.CancellationException) throw failed
+                    error = reportError(failed)
+                }
+            }
+        } finally {
+            isSaving = false
+        }
+        val seriesId = (book.series?.id ?: draft.series?.id)?.takeIf { it.isNotEmpty() }
+        return if (seriesId != null) SeriesSaved.Series(seriesId) else SeriesSaved.Alone(book)
+    }
+
     suspend fun wish(draft: BookDraft): Boolean {
         isSaving = true
         return try {
@@ -169,18 +256,33 @@ class ScanViewModel(
     }
 
     /**
-     * The saga's volumes in the edition reviewed, from the catalogue the scan built: the same row
-     * a book's page draws, never a catalogue built here.
+     * The saga's volumes in the edition reviewed: the same row a book's page draws. The stored
+     * catalogue at once; when none lists a volume the reader lacks, the catalogue built next — a saga
+     * nobody opened yet has none, and its row would be the scanned book alone, with nothing for
+     * "Ajouter la série" to add. One grounded call, paid once for every reader of the edition, named
+     * after the saga as the cover gave it.
      */
     suspend fun loadSagaVolumes(language: BookLanguage?) {
-        val seriesId = draft?.series?.id
-        if (seriesId.isNullOrEmpty()) {
+        val series = draft?.series
+        if (series == null || series.id.isEmpty()) {
             sagaVolumes = emptyList()
             return
         }
         try {
-            sagaVolumes = client.sagaVolumes(seriesId, language)
+            val stored = client.sagaVolumes(series.id, language)
+            sagaVolumes = stored
+            if (stored.listsLackingVolume) return
+            val proposal = draft?.authors?.firstOrNull()?.let { SeriesProposal(series.name, it) }
+            isCataloguingSaga = true
+            val built = try {
+                client.cataloguedSagaVolumes(series.id, language, proposal)
+            } finally {
+                isCataloguingSaga = false
+            }
+            // The reader may have renamed the saga or retaken the photo since.
+            if (built.listsLackingVolume && draft?.series?.id == series.id) sagaVolumes = built
         } catch (failed: Exception) {
+            if (failed is kotlinx.coroutines.CancellationException) throw failed
             reportError(failed)
         }
     }
@@ -189,6 +291,13 @@ class ScanViewModel(
 
     suspend fun subgenres(): List<String> = runCatching { client.subgenres() }.getOrDefault(emptyList())
 
+    /** Reviews a volume of the saga opened from the row: no scan, the draft and the row given. */
+    fun review(draft: BookDraft, sagaVolumes: List<SeriesStripItem>) {
+        this.draft = draft
+        this.sagaVolumes = sagaVolumes
+        step = Step.REVIEW
+    }
+
     fun retake() {
         capturedCover = null
         typedTitle = null
@@ -196,6 +305,7 @@ class ScanViewModel(
         failure = null
         draft = null
         ownedCopy = null
+        sagaVolumes = emptyList()
         step = Step.CAMERA
     }
 }

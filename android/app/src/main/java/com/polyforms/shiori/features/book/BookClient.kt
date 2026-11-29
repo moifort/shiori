@@ -32,6 +32,8 @@ interface BookClient {
     suspend fun awaitEdition(bookId: String, format: ReleaseFormat): AwaitedEdition
     suspend fun stopAwaiting(editionId: String)
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem>
+    /** The same row with the saga's catalogue built when nobody had: one grounded model call, paid once for every reader. */
+    suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?): List<SeriesStripItem> = emptyList()
 
     companion object {
         val live: BookClient = object : BookClient {
@@ -55,6 +57,8 @@ interface BookClient {
             override suspend fun awaitEdition(bookId: String, format: ReleaseFormat) = AwaitedApi.awaitEdition(bookId, format)
             override suspend fun stopAwaiting(editionId: String) = AwaitedApi.stop(editionId)
             override suspend fun sagaVolumes(seriesId: String, language: BookLanguage?) = BookApi.sagaVolumes(seriesId, language)
+            override suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?) =
+                BookApi.cataloguedSagaVolumes(seriesId, language, proposal)
         }
     }
 }

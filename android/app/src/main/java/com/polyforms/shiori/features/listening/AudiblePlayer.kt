@@ -257,7 +257,11 @@ class AudiblePlayer(
      */
     suspend fun upNext(): List<ListeningQueueEntry> = title?.asin?.let { client.queue(it) } ?: emptyList()
 
-    /** Pause in `minutes`, or turn the timer off when that choice is the one set. */
+    /**
+     * Pause in `minutes`, or turn the timer off when that choice is the one set. Set while paused,
+     * the timer starts the listening too: a reader who asks to fall asleep in 20 minutes means to
+     * listen until then. Turned off, it leaves the listening as it is.
+     */
     fun toggleSleepTimer(minutes: Int) {
         sleepJob?.cancel()
         if (sleepTimer?.minutes == minutes) {
@@ -267,6 +271,7 @@ class AudiblePlayer(
             return
         }
         startSleepTimer(minutes)
+        if (!isPlaying) togglePlayPause()
     }
 
     private fun startSleepTimer(minutes: Int) {

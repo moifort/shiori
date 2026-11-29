@@ -40,14 +40,22 @@ sealed class ApiError(message: String) : Exception(message) {
 
     /** A refusal the server named, e.g. `QUOTA_EXHAUSTED`. */
     class Domain(val code: String, val messages: List<String>) : ApiError(
-        if (code == "AI_UNAVAILABLE") {
-            L("L'IA de Shiori est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.")
-        } else {
-            messages.joinToString(" — ")
+        when (code) {
+            "AI_UNAVAILABLE" -> L("L'IA de Shiori est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.")
+            // A paid call refused for want of Premium: the server's words are English, the reader's are said here.
+            "PREMIUM_REQUIRED" -> L("Cette fonction demande un abonnement Shiori en cours.")
+            else -> messages.joinToString(" — ")
         },
     )
 
     val domainCode: String? get() = (this as? Domain)?.code
+
+    /**
+     * A refusal the subscription answers: the allowance used up (`QUOTA_EXHAUSTED`), or a paid call
+     * refused for want of Premium (`PREMIUM_REQUIRED`). Screens offer the subscription for both
+     * rather than showing an error.
+     */
+    val opensSubscription: Boolean get() = domainCode == "QUOTA_EXHAUSTED" || domainCode == "PREMIUM_REQUIRED"
 }
 
 /** What a single write changed, when it changed one thing. */

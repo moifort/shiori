@@ -8,6 +8,12 @@
  "%@ (série)": {
   "en": "%@ (series)"
  },
+ "%@ / an": {
+  "en": "%@ / year"
+ },
+ "%@ / mois": {
+  "en": "%@ / month"
+ },
  "%@ : %@ ★ en moyenne, sur %lld livres seulement.": {
   "fr": "%1$@ : %2$@ ★ en moyenne, sur %3$lld livres seulement.",
   "en": "%1$@: %2$@ ★ on average, over only %3$lld books."
@@ -440,6 +446,9 @@
  "Ajouter aux favoris": {
   "en": "Add to favorites"
  },
+ "Ajouter la série": {
+  "en": "Add series"
+ },
  "Ajouter un livre": {
   "en": "Add a book"
  },
@@ -563,6 +572,9 @@
  "Arabe": {
   "en": "Arabic"
  },
+ "Arrêt dans %@": {
+  "en": "Stops in %@"
+ },
  "Arrêter dans %lld minutes": {
   "en": "Stop in %lld minutes"
  },
@@ -643,6 +655,18 @@
  },
  "Aucun résultat": {
   "en": "No results"
+ },
+ "Aucun tome de %@ n'est encore sorti en livre audio en anglais.": {
+  "en": "No volume of %@ is out as an audiobook in English yet."
+ },
+ "Aucun tome de %@ n'est encore sorti en livre audio en français.": {
+  "en": "No volume of %@ is out as an audiobook in French yet."
+ },
+ "Aucun tome de %@ n'est encore sorti en livre audio.": {
+  "en": "No volume of %@ is out as an audiobook yet."
+ },
+ "Aucun tome n'est encore paru dans cette édition.": {
+  "en": "No volume is out in this edition yet."
  },
  "Aucun tome ouvert": {
   "en": "No volume open"
@@ -851,6 +875,9 @@
  "Cette adresse mène à une page, pas à une image. Ouvrez la photo seule, puis copiez son adresse.": {
   "en": "This address leads to a page, not an image. Open the photo on its own, then copy its address."
  },
+ "Cette fonction demande un abonnement Shiori en cours.": {
+  "en": "This needs a running Shiori subscription."
+ },
  "Cette page se remplit toute seule à partir de votre bibliothèque et de vos amis.": {
   "en": "This page fills itself from your library and your friends."
  },
@@ -860,8 +887,14 @@
  "Cette sortie n'est plus annoncée.": {
   "en": "This release is no longer announced."
  },
+ "Cette série est déjà chez vous dans cette édition.": {
+  "en": "You already have this series in this edition."
+ },
  "Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store.": {
   "en": "This version of Shiori is no longer compatible with the server. The latest version is available on the App Store."
+ },
+ "Cette édition": {
+  "en": "This edition"
  },
  "Chap. %lld · %@": {
   "fr": "Chap. %1$lld · %2$@",
@@ -881,8 +914,11 @@
  "Chapitre suivant": {
   "en": "Next chapter"
  },
- "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois.": {
-  "en": "Every book recognized, with its summary and its series. 30 scans a month."
+ "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement.": {
+  "en": "Every book recognized, with its summary and its series. 30 scans a month, and 200 with the first payment."
+ },
+ "Chaque mois, des livres choisis pour vous d'après vos lectures et vos envies.": {
+  "en": "Every month, books picked for you from what you read and what you're in the mood for."
  },
  "Chargement de la suite": {
   "en": "Loading more"
@@ -1190,6 +1226,9 @@
  "Dernière synchronisation": {
   "en": "Last sync"
  },
+ "Des découvertes sur mesure": {
+  "en": "Discoveries made for you"
+ },
  "Deux livres": {
   "en": "Two books"
  },
@@ -1298,8 +1337,17 @@
  "Effacer": {
   "en": "Clear"
  },
+ "En anglais": {
+  "en": "In English"
+ },
+ "En audio": {
+  "en": "As audiobook"
+ },
  "En cours": {
   "en": "Reading"
+ },
+ "En français": {
+  "en": "In French"
  },
  "En vue": {
   "en": "In sight"
@@ -1438,9 +1486,6 @@
  },
  "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Shiori fonctionne aussi.": {
   "en": "Goodreads keeps this page for computers. If its mobile site shows, tap aA › Request Desktop Website. From Files, Share › Shiori works too."
- },
- "Guetter": {
-  "en": "Watch"
  },
  "Guetter en audio": {
   "en": "Watch for the audiobook"
@@ -1891,6 +1936,9 @@
  "Les prochaines sorties de vos séries, de vos auteurs et de vos livres guettés s'afficheront ici.": {
   "en": "Upcoming releases from your series, authors and awaited books will show up here."
  },
+ "Les tomes parus, sur la pile": {
+  "en": "Volumes out, onto the pile"
+ },
  "Les étoiles que vous avez données.": {
   "en": "The stars you gave."
  },
@@ -1932,6 +1980,12 @@
  },
  "Livre audio": {
   "en": "Audiobook"
+ },
+ "Livre audio, en anglais": {
+  "en": "Audiobook, in English"
+ },
+ "Livre audio, en français": {
+  "en": "Audiobook, in French"
  },
  "Livre indisponible": {
   "en": "Book unavailable"
@@ -2633,9 +2687,6 @@
  "Remarques": {
   "en": "Notes"
  },
- "Renouvellement automatique, résiliable à tout moment dans les réglages du compte App Store.": {
-  "en": "Renews automatically, cancel anytime in your App Store account settings."
- },
  "Replier la file": {
   "en": "Fold the queue"
  },
@@ -3026,6 +3077,9 @@
  "Série": {
   "en": "Series"
  },
+ "Série ajoutée": {
+  "en": "Series added"
+ },
  "Série en coup de cœur": {
   "en": "Favourite series"
  },
@@ -3297,6 +3351,9 @@
  "Voir la série": {
   "en": "See the series"
  },
+ "Voir la série papier": {
+  "en": "See the print series"
+ },
  "Voir ma bibliothèque": {
   "en": "See my library"
  },
@@ -3380,9 +3437,6 @@
  },
  "Vos nouveaux achats et votre écoute suivent, sans rien faire.": {
   "en": "New purchases and your listening follow, with nothing to do."
- },
- "Vos scans de bienvenue": {
-  "en": "Your welcome scans"
  },
  "Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Shiori pourra le constituer.": {
   "en": "Your volumes will take their place in the series, and the ones you’re missing will be listed by number. The complete catalogue will replace this count as soon as Shiori can put it together."
@@ -3513,6 +3567,9 @@
  "aujourd'hui": {
   "en": "today"
  },
+ "cette série": {
+  "en": "this series"
+ },
  "commencé aujourd'hui": {
   "en": "started today"
  },
@@ -3606,6 +3663,9 @@
  },
  "pages en %@": {
   "en": "pages in %@"
+ },
+ "papier": {
+  "en": "print"
  },
  "puis %@ par an": {
   "en": "then %@ a year"
@@ -3734,6 +3794,9 @@
  "Étape %lld sur %lld": {
   "fr": "Étape %1$lld sur %2$lld",
   "en": "Step %lld of %lld"
+ },
+ "Éteindre le minuteur": {
+  "en": "Turn off the sleep timer"
  },
  "Être prévenu de la sortie": {
   "en": "Alert me on release"

@@ -108,6 +108,9 @@ sealed interface SeriesAction {
     data class Add(val volume: Volume, val author: String, val format: BookFormat, val status: ReadingStatus) : SeriesAction
     data object Retry : SeriesAction
     data object DeclareVolumeCount : SeriesAction
+
+    /** A recording with nothing out: the same saga, read. */
+    data object OpenPrinted : SeriesAction
 }
 
 /** The formats a volume can be added in: the saga's own (paper when heard), and audio. */
@@ -134,6 +137,10 @@ fun SeriesPage(
     announcedVolume: (Volume) -> DiscoveredVolume?,
     /** The page of a volume out the reader lacks; null for an annex. */
     unownedVolume: (Volume) -> DiscoveredVolume? = { null },
+    /** The recording of the saga rather than the saga read: when nothing of it is out, the page says so and leads to the saga read. */
+    isHeardEdition: Boolean = false,
+    /** The saga's name as the screen knows it before any catalogue. */
+    name: String = "",
     onAction: suspend (SeriesAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -143,6 +150,21 @@ fun SeriesPage(
     when {
         isLoading && series == null && owned.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         series != null -> Catalogue(series, owned, opinion, language, friend, isFollowed, addingTitle, releases, takenFormat, announcedVolume, unownedVolume, onAction, ::act)
+        // A recording with nothing out yet — the audiobook awaited — is not a failure: the saga read
+        // is a tap away.
+        isHeardEdition && owned.isEmpty() -> Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
+            val saga = name.ifEmpty { L("cette série") }
+            EmptyState(
+                "headphones",
+                L("Pas encore en audio"),
+                when (language) {
+                    BookLanguage.FR -> L("Aucun tome de %@ n'est encore sorti en livre audio en français.", saga)
+                    BookLanguage.EN -> L("Aucun tome de %@ n'est encore sorti en livre audio en anglais.", saga)
+                    else -> L("Aucun tome de %@ n'est encore sorti en livre audio.", saga)
+                },
+                primary = EmptyStateAction(L("Voir la série papier"), "book.closed") { onAction(SeriesAction.OpenPrinted) },
+            )
+        }
         else -> Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
             EmptyState(
                 "square.stack.3d.up.slash",

@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -17,6 +20,8 @@ import com.polyforms.shiori.ContentView
 import com.polyforms.shiori.features.onboarding.AccountEnvironment
 import com.polyforms.shiori.features.onboarding.LocalAccount
 import com.polyforms.shiori.features.onboarding.OnboardingGate
+import com.polyforms.shiori.features.onboarding.OnboardingLibrariesPending
+import com.polyforms.shiori.features.onboarding.OnboardingOrder
 import com.polyforms.shiori.features.onboarding.OnboardingScreen
 import com.polyforms.shiori.features.subscription.LocalSubscriptionStore
 import com.polyforms.shiori.features.subscription.SubscriptionStore
@@ -52,13 +57,22 @@ fun AuthRoot() {
     val scope = rememberCoroutineScope()
     // Back to the front: the floor may have been raised meanwhile.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!showcase) scope.launch { support.check() } }
+    // The library steps still ahead of the account, read when it signs in.
+    var librariesPending by remember { mutableStateOf(false) }
     LaunchedEffect(session.user?.uid) {
+        librariesPending = !showcase && OnboardingLibrariesPending.isPending(session.user?.uid)
         if (session.user != null || showcase) gate.refresh(subscriptions, session.isFirstAuthorization) else gate.reset()
     }
 
     val update = support.state as? AppSupportGate.State.UpdateRequired
     val route = if (gate.state == OnboardingGate.State.Loading && session.isFirstAuthorization) OnboardingGate.State.Required else gate.state
-    val showsWall = update == null && !showcase && (session.user == null || gate.state == OnboardingGate.State.Loading || gate.state == OnboardingGate.State.Required)
+    // Where an account whose onboarding the server holds opens: the wall, the library steps it has
+    // not seen yet, or the app.
+    val readyRoute = OnboardingOrder.ready(requiresSubscription = !showcase && subscriptions.isPremium == false, librariesPending = librariesPending)
+    val showsWall = update == null && !showcase && (
+        session.user == null || gate.state == OnboardingGate.State.Loading || gate.state == OnboardingGate.State.Required ||
+            (gate.state == OnboardingGate.State.Ready && readyRoute == OnboardingOrder.Ready.LIBRARIES)
+        )
 
     CompositionLocalProvider(
         LocalAuthSession provides session,
@@ -81,6 +95,7 @@ fun AuthRoot() {
                         OnboardingGate.State.Required -> ShioriTheme(dark = true) {
                             val context = androidx.compose.ui.platform.LocalContext.current
                             OnboardingScreen(onCompleted = { name, avatar ->
+                                librariesPending = false
                                 gate.markCompleted(name, avatar)
                                 // A new reader who did not arrive on a link may have one waiting: from
                                 // Google Play's install referrer, or copied by the invitation page.
@@ -91,8 +106,14 @@ fun AuthRoot() {
                         }
                         // No free plan: the wall stands in for the app until the account subscribes,
                         // the library's preparation going on behind it.
-                        OnboardingGate.State.Ready -> if (!showcase && subscriptions.isPremium == false) {
+                        OnboardingGate.State.Ready -> if (readyRoute == OnboardingOrder.Ready.WALL) {
                             com.polyforms.shiori.features.subscription.SubscriptionWallScreen()
+                        } else if (readyRoute == OnboardingOrder.Ready.LIBRARIES) {
+                            // Left the wizard on the free month and subscribed since: the library steps
+                            // they have not seen, then the app.
+                            ShioriTheme(dark = true) {
+                                OnboardingScreen(onCompleted = { _, _ -> librariesPending = false }, startsAtLibraries = true)
+                            }
                         } else Box(Modifier.fillMaxSize()) {
                             ContentView()
                             if (com.polyforms.shiori.features.home.LibraryPreparation.isActive) {

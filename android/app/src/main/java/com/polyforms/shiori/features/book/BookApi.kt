@@ -4,7 +4,11 @@ import com.apollographql.apollo.api.Optional
 import com.polyforms.shiori.graphql.AddBookMutation
 import com.polyforms.shiori.graphql.BookCoverChoicesQuery
 import com.polyforms.shiori.graphql.BookQuery
+import com.polyforms.shiori.graphql.BookSagaCatalogueQuery
 import com.polyforms.shiori.graphql.BookSagaVolumesQuery
+import com.polyforms.shiori.graphql.fragment.CatalogueSpine
+import com.polyforms.shiori.graphql.type.ProposedSagaInput
+import com.polyforms.shiori.features.series.SeriesProposal
 import com.polyforms.shiori.graphql.ChooseBookCoverMutation
 import com.polyforms.shiori.graphql.DeleteBookMutation
 import com.polyforms.shiori.graphql.DescribeBookMutation
@@ -214,15 +218,38 @@ object BookApi {
             return SeriesStripItem.sagaRow(screen.owned, screen.series?.spine.orEmpty(), LocalDate.now().year, language)
         }
         val data = GraphQLClient.fetch(BookSagaVolumesQuery(seriesId))
-        val catalogue = data.series?.takeUnless { it.awaitingCatalogue }?.catalogueSpine
-        return SeriesStripItem.sagaRow(
-            owned = data.mySeriesVolumes.map { it.bookSummary.asBook },
-            spine = catalogue?.spine?.map { it.volumeEntry.asVolume }.orEmpty(),
-            currentYear = LocalDate.now().year,
-            language = language,
-            catalogedAt = catalogue?.let { parseISO8601(it.catalogedAt) },
+        return sagaRow(
+            data.mySeriesVolumes.map { it.bookSummary.asBook },
+            data.series?.takeUnless { it.awaitingCatalogue }?.catalogueSpine,
+            language,
         )
     }
+
+    /**
+     * The same row with the saga's catalogue built when nobody had built it: asked once the stored
+     * read listed nothing the reader lacks. A stored catalogue answers at once; otherwise this is the
+     * one grounded model call, paid once for every reader of the edition, named after the reader's
+     * own volume or, for a saga they hold nothing of, `proposal`.
+     */
+    suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: SeriesProposal?): List<SeriesStripItem> {
+        if (Showcase.isOn) return sagaVolumes(seriesId, language)
+        val proposed = Optional.presentIfNotNull(proposal?.let { ProposedSagaInput(author = it.author, name = it.name) })
+        val data = GraphQLClient.fetch(BookSagaCatalogueQuery(seriesId, proposed))
+        return sagaRow(
+            data.mySeriesVolumes.map { it.bookSummary.asBook },
+            data.series?.takeUnless { it.awaitingCatalogue }?.catalogueSpine,
+            language,
+        )
+    }
+
+    /** A saga nobody catalogued answers with the reader's own volumes as its spine: nothing to add to them. */
+    private fun sagaRow(owned: List<Book>, catalogue: CatalogueSpine?, language: BookLanguage?) = SeriesStripItem.sagaRow(
+        owned = owned,
+        spine = catalogue?.spine?.map { it.volumeEntry.asVolume }.orEmpty(),
+        currentYear = LocalDate.now().year,
+        language = language,
+        catalogedAt = catalogue?.let { parseISO8601(it.catalogedAt) },
+    )
 
     suspend fun add(draft: BookDraft): Book = GraphQLClient.perform(AddBookMutation(draft.asInput)).addBook.bookDetail.asBook
 

@@ -1,5 +1,18 @@
 package com.polyforms.shiori.features.listening.components.pages
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -32,8 +45,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,12 +104,10 @@ import com.polyforms.shiori.shared.components.molecules.Pill
 import com.polyforms.shiori.shared.components.styles.ActionButton
 import com.polyforms.shiori.shared.components.styles.ActionFill
 import com.polyforms.shiori.shared.components.styles.DarkColors
-import com.polyforms.shiori.shared.components.styles.IconGesture
 import com.polyforms.shiori.shared.components.styles.LocalShioriColors
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.glassOnDark
-import com.polyforms.shiori.shared.components.styles.iconGesture
 import com.polyforms.shiori.shared.components.styles.plainClickable
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -129,6 +142,8 @@ data class PlayerPageItem(
     val failure: String?,
     /** The sleep timer's choice, while it runs. */
     val sleepMinutes: Int?,
+    /** When the sleep timer pauses the listening, while it runs. */
+    val sleepEndsAt: java.time.Instant? = null,
     /** Whether the title has a book in the library to open. */
     val hasBook: Boolean = true,
     /** What follows this title; null while it loads. */
@@ -262,7 +277,9 @@ fun PlayerPage(item: PlayerPageItem, queueProgress: Float = 0f, onAction: (Playe
                 ) {
                     // Why it does not play; the time left in the book sits under the title.
                     // Waiting for the network shows nothing: it happens in silence.
-                    item.failure?.let { Text(it, style = Shiori.type.footnote, color = White70) }
+                    AnimatedVisibility(item.failure != null, enter = fadeIn(), exit = fadeOut()) {
+                        Text(item.failure.orEmpty(), style = Shiori.type.footnote, color = White70)
+                    }
                     SleepTimerRow(item, progress == 0f, onAction)
                 }
                 Box(Modifier.graphicsLayer { alpha = ramp(progress, 0.3f, 0f) }.unread(progress >= 0.5f).then(if (progress < 0.5f) handleDrag else Modifier)) {
@@ -326,7 +343,11 @@ private fun Banner(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerActi
  */
 @Composable
 private fun BookLeft(item: PlayerPageItem, modifier: Modifier = Modifier) {
-    if (item.failure != null || item.progress.duration <= 0) return
+    AnimatedVisibility(item.failure == null && item.progress.duration > 0, enter = fadeIn(), exit = fadeOut()) { BookLeftText(item, modifier) }
+}
+
+@Composable
+private fun BookLeftText(item: PlayerPageItem, modifier: Modifier) {
     Text(
         ListeningText.summary(item.progress),
         modifier,
@@ -509,10 +530,15 @@ private fun Controls(item: PlayerPageItem, onAction: (PlayerAction) -> Unit) {
                 .semantics { contentDescription = if (item.isPlaying) L("Pause") else L("Lecture") },
             contentAlignment = Alignment.Center,
         ) {
-            if (item.isLoading) {
-                CircularProgressIndicator(Modifier.size(36.dp), color = Color.White, strokeWidth = 3.dp)
-            } else {
-                Icon(Symbol(if (item.isPlaying) "pause.fill" else "play.fill"), null, Modifier.size(64.dp), tint = Color.White)
+            // Loading, play and pause fade into one another.
+            Crossfade(if (item.isLoading) null else item.isPlaying, animationSpec = tween(300), label = "playButton") { playing ->
+                Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+                    if (playing == null) {
+                        CircularProgressIndicator(Modifier.size(36.dp), color = Color.White, strokeWidth = 3.dp)
+                    } else {
+                        Icon(Symbol(if (playing) "pause.fill" else "play.fill"), null, Modifier.size(64.dp), tint = Color.White)
+                    }
+                }
             }
         }
         ControlButton("goforward.30", 38.dp, L("Avancer de 30 secondes"), !item.isLoading) { onAction(PlayerAction.Skip(AudiblePlayer.SKIP_INTERVAL)) }
@@ -533,31 +559,96 @@ private fun ControlButton(symbol: String, size: Dp, label: String, enabled: Bool
     }
 }
 
+/**
+ * Off, the moon and the three choices; on, one white capsule counting down to the pause, which
+ * turns the timer off when touched. The choice touched grows into the capsule and the other
+ * choices fade where they stand, while the moon rolls to it, a turn on itself and a little bounce
+ * as it lands, filling and turning black on the way; turned off, it rolls back the other way.
+ */
 @Composable
 private fun SleepTimerRow(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(
-            Symbol("moon"),
-            null,
-            Modifier.padding(end = 4.dp).size(22.dp).iconGesture(IconGesture.ROCK, item.sleepMinutes),
-            tint = Color.White,
-        )
-        AudiblePlayer.SLEEP_CHOICES.forEach { minutes ->
-            val isOn = item.sleepMinutes == minutes
-            ActionButton(
-                onClick = { onAction(PlayerAction.Sleep(minutes)) },
-                fill = if (isOn) ActionFill.WHITE else ActionFill.GLASS,
-                height = 40.dp,
-                inert = !enabled,
-                contentDescription = L("Arrêter dans %lld minutes", minutes),
+    val endsAt = item.sleepEndsAt
+    val running = item.sleepMinutes?.takeIf { endsAt != null }
+    val motion = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    // How many turns the moon has rolled: one more each time the timer is set, one less each time
+    // it is turned off, on a playful spring a touch longer than the capsule's growth.
+    var moonTurns by remember { mutableIntStateOf(0) }
+    var wasOff by remember { mutableStateOf(running == null) }
+    LaunchedEffect(running == null) {
+        if (wasOff != (running == null)) moonTurns += if (running == null) -1 else 1
+        wasOff = running == null
+    }
+    val moonAngle by animateFloatAsState(
+        (moonTurns * 360).toFloat(),
+        spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow),
+        label = "moonRoll",
+    )
+    Row(Modifier.animateContentSize(), verticalAlignment = Alignment.CenterVertically) {
+        AnimatedVisibility(running == null, enter = fadeIn(motion), exit = fadeOut(motion)) {
+            Icon(
+                Symbol("moon"),
+                null,
+                Modifier.padding(end = 16.dp).size(22.dp).graphicsLayer { rotationZ = moonAngle },
+                tint = Color.White,
+            )
+        }
+        AudiblePlayer.SLEEP_CHOICES.forEachIndexed { index, minutes ->
+            AnimatedVisibility(
+                running == null || running == minutes,
+                enter = fadeIn(motion) + scaleIn(motion, initialScale = 0.8f),
+                exit = fadeOut(motion) + scaleOut(motion, targetScale = 0.8f),
             ) {
-                Text(
-                    L("%lld min", minutes),
-                    style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (isOn) Color.Black else Color.White,
-                )
+                Row {
+                    if (index > 0 && running == null) Spacer(Modifier.width(12.dp))
+                    SleepChoice(minutes, if (running == minutes) endsAt else null, enabled, moonAngle, onAction)
+                }
             }
         }
+    }
+}
+
+/** One choice: glass « 20 min » while off; once it runs, the white capsule that counts itself down. */
+@Composable
+private fun SleepChoice(minutes: Int, endsAt: java.time.Instant?, enabled: Boolean, moonAngle: Float, onAction: (PlayerAction) -> Unit) {
+    ActionButton(
+        onClick = { onAction(PlayerAction.Sleep(minutes)) },
+        modifier = Modifier.animateContentSize(),
+        fill = if (endsAt == null) ActionFill.GLASS else ActionFill.WHITE,
+        height = 40.dp,
+        inert = !enabled,
+        contentDescription = if (endsAt == null) L("Arrêter dans %lld minutes", minutes) else L("Éteindre le minuteur"),
+    ) {
+        val style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+        AnimatedContent(endsAt, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "sleepChoice") { end ->
+            if (end == null) {
+                Text(L("%lld min", minutes), style = style, color = LocalContentColor.current)
+            } else {
+                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Filled and black, a little smaller, on the white countdown; it lands turning.
+                    Icon(Symbol("moon.fill"), null, Modifier.size(16.dp).graphicsLayer { rotationZ = moonAngle }, tint = Color.Black)
+                    Text(L("Arrêt dans %@", sleepTimeLeft(end)), style = style, color = Color.Black)
+                    Icon(Symbol("xmark"), null, Modifier.size(11.dp), tint = Color.Black)
+                }
+            }
+        }
+    }
+}
+
+/** The time left until `endsAt`, as « 12:34 », ticking each second: no timer drives the page. */
+@Composable
+private fun sleepTimeLeft(endsAt: java.time.Instant): String {
+    var now by remember { mutableStateOf(java.time.Instant.now()) }
+    LaunchedEffect(endsAt) {
+        while (true) {
+            now = java.time.Instant.now()
+            kotlinx.coroutines.delay(1_000 - now.toEpochMilli() % 1_000)
+        }
+    }
+    val seconds = maxOf(0L, java.time.Duration.between(now, endsAt).seconds)
+    return if (seconds >= 3_600) {
+        String.format(java.util.Locale.ROOT, "%d:%02d:%02d", seconds / 3_600, seconds / 60 % 60, seconds % 60)
+    } else {
+        String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
     }
 }
 
@@ -681,4 +772,4 @@ private fun PlayerPageLoadingPreview() = PreviewSurface(dark = true) {
 
 @Preview(showBackground = true, heightDp = 800)
 @Composable
-private fun PlayerPageSleepPreview() = PreviewSurface(dark = true) { PlayerPage(PlayerPageItem.preview.copy(sleepMinutes = 20)) {} }
+private fun PlayerPageSleepPreview() = PreviewSurface(dark = true) { PlayerPage(PlayerPageItem.preview.copy(sleepMinutes = 20, sleepEndsAt = java.time.Instant.now().plusSeconds(12 * 60 + 34))) {} }

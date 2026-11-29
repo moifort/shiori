@@ -19,6 +19,7 @@ import com.polyforms.shiori.shared.DiscoveredVolume
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.listsLackingVolume
 import com.polyforms.shiori.shared.components.molecules.TakenState
 import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.platform.ShioriAlert
@@ -74,10 +75,19 @@ class AnnouncedVolumeViewModel(val opened: DiscoveryVolume, private val client: 
 
     suspend fun describe() = describer.describe()
 
-    /** The saga's row, read off the catalogue already built. Nothing when it fails. */
+    /**
+     * The saga's row: the stored catalogue at once, then the catalogue built when none lists a volume
+     * the reader lacks — one grounded call for a saga nobody catalogued, paid once for every reader.
+     * Nothing when it fails, the page whole without it.
+     */
     suspend fun loadSaga() {
         val series = opened.saga.series
-        sagaVolumes = runCatching { client.sagaVolumes(series.seriesId, series.language) }.getOrNull() ?: return
+        val volumes = runCatching { client.sagaVolumes(series.seriesId, series.language) }.getOrNull() ?: return
+        sagaVolumes = volumes
+        if (volumes.listsLackingVolume) return
+        val proposal = series.author?.let { com.polyforms.shiori.features.series.SeriesProposal(series.name, it) }
+        val built = runCatching { client.cataloguedSagaVolumes(series.seriesId, series.language, proposal) }.getOrNull() ?: return
+        if (built.listsLackingVolume) sagaVolumes = built
     }
 
     /** The bell turns at once; a refusal turns it back. */

@@ -90,7 +90,7 @@ fun AddBookSheet(isPremium: Boolean?, searchTitle: suspend (String) -> List<Titl
                     else -> TitleSearch.Candidates(candidates)
                 }
             } catch (failure: ApiError) {
-                if (failure.domainCode == "QUOTA_EXHAUSTED") {
+                if (failure.opensSubscription) {
                     onChoose(AddBookSource.Title(typed))
                     TitleSearch.Idle
                 } else {
