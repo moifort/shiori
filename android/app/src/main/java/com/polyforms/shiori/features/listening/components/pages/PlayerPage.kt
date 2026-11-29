@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.core.Animatable
@@ -47,6 +48,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -102,12 +104,10 @@ import com.polyforms.shiori.shared.components.molecules.Pill
 import com.polyforms.shiori.shared.components.styles.ActionButton
 import com.polyforms.shiori.shared.components.styles.ActionFill
 import com.polyforms.shiori.shared.components.styles.DarkColors
-import com.polyforms.shiori.shared.components.styles.IconGesture
 import com.polyforms.shiori.shared.components.styles.LocalShioriColors
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.glassOnDark
-import com.polyforms.shiori.shared.components.styles.iconGesture
 import com.polyforms.shiori.shared.components.styles.plainClickable
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -562,19 +562,33 @@ private fun ControlButton(symbol: String, size: Dp, label: String, enabled: Bool
 /**
  * Off, the moon and the three choices; on, one white capsule counting down to the pause, which
  * turns the timer off when touched. The choice touched grows into the capsule and the other
- * choices fade where they stand; turned off, the capsule shrinks back into its choice.
+ * choices fade where they stand, while the moon rolls to it, a turn on itself and a little bounce
+ * as it lands, filling and turning black on the way; turned off, it rolls back the other way.
  */
 @Composable
 private fun SleepTimerRow(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
     val endsAt = item.sleepEndsAt
     val running = item.sleepMinutes?.takeIf { endsAt != null }
     val motion = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    // How many turns the moon has rolled: one more each time the timer is set, one less each time
+    // it is turned off, on a playful spring a touch longer than the capsule's growth.
+    var moonTurns by remember { mutableIntStateOf(0) }
+    var wasOff by remember { mutableStateOf(running == null) }
+    LaunchedEffect(running == null) {
+        if (wasOff != (running == null)) moonTurns += if (running == null) -1 else 1
+        wasOff = running == null
+    }
+    val moonAngle by animateFloatAsState(
+        (moonTurns * 360).toFloat(),
+        spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessLow),
+        label = "moonRoll",
+    )
     Row(Modifier.animateContentSize(), verticalAlignment = Alignment.CenterVertically) {
         AnimatedVisibility(running == null, enter = fadeIn(motion), exit = fadeOut(motion)) {
             Icon(
                 Symbol("moon"),
                 null,
-                Modifier.padding(end = 16.dp).size(22.dp).iconGesture(IconGesture.ROCK, item.sleepMinutes),
+                Modifier.padding(end = 16.dp).size(22.dp).graphicsLayer { rotationZ = moonAngle },
                 tint = Color.White,
             )
         }
@@ -586,7 +600,7 @@ private fun SleepTimerRow(item: PlayerPageItem, enabled: Boolean, onAction: (Pla
             ) {
                 Row {
                     if (index > 0 && running == null) Spacer(Modifier.width(12.dp))
-                    SleepChoice(minutes, if (running == minutes) endsAt else null, enabled, onAction)
+                    SleepChoice(minutes, if (running == minutes) endsAt else null, enabled, moonAngle, onAction)
                 }
             }
         }
@@ -595,7 +609,7 @@ private fun SleepTimerRow(item: PlayerPageItem, enabled: Boolean, onAction: (Pla
 
 /** One choice: glass « 20 min » while off; once it runs, the white capsule that counts itself down. */
 @Composable
-private fun SleepChoice(minutes: Int, endsAt: java.time.Instant?, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
+private fun SleepChoice(minutes: Int, endsAt: java.time.Instant?, enabled: Boolean, moonAngle: Float, onAction: (PlayerAction) -> Unit) {
     ActionButton(
         onClick = { onAction(PlayerAction.Sleep(minutes)) },
         modifier = Modifier.animateContentSize(),
@@ -610,7 +624,8 @@ private fun SleepChoice(minutes: Int, endsAt: java.time.Instant?, enabled: Boole
                 Text(L("%lld min", minutes), style = style, color = LocalContentColor.current)
             } else {
                 Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Symbol("moon.fill"), null, Modifier.size(16.dp), tint = Color.Black)
+                    // Filled and black, a little smaller, on the white countdown; it lands turning.
+                    Icon(Symbol("moon.fill"), null, Modifier.size(16.dp).graphicsLayer { rotationZ = moonAngle }, tint = Color.Black)
                     Text(L("Arrêt dans %@", sleepTimeLeft(end)), style = style, color = Color.Black)
                     Icon(Symbol("xmark"), null, Modifier.size(11.dp), tint = Color.Black)
                 }

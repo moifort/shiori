@@ -657,7 +657,7 @@ private fun PreviewPlayer() {
             is com.polyforms.shiori.features.listening.components.pages.PlayerAction.Sleep -> item = if (item.sleepMinutes == action.minutes) {
                 item.copy(sleepMinutes = null, sleepEndsAt = null)
             } else {
-                item.copy(sleepMinutes = action.minutes, sleepEndsAt = java.time.Instant.now().plusSeconds(action.minutes * 60L))
+                item.copy(sleepMinutes = action.minutes, sleepEndsAt = java.time.Instant.now().plusSeconds(action.minutes * 60L), isPlaying = true)
             }
             com.polyforms.shiori.features.listening.components.pages.PlayerAction.TogglePlay -> item = item.copy(isPlaying = !item.isPlaying, isLoading = false, failure = null)
             else -> Unit
