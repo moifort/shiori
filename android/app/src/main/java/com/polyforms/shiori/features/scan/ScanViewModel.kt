@@ -64,7 +64,7 @@ class ScanViewModel(
             ownedCopy = scanned.ownedCopy
             step = Step.REVIEW
         } catch (failed: ApiError) {
-            if (failed.domainCode == "QUOTA_EXHAUSTED") {
+            if (failed.opensSubscription) {
                 track(AnalyticsEvent.ScanBlockedByQuota)
                 step = Step.CAMERA
                 paywallShown = true

@@ -40,7 +40,7 @@ class ReleaseDescriber(release: Release, private val describeRelease: suspend ()
             try {
                 release = describeRelease()
             } catch (error: Throwable) {
-                if (!isCancellation(error) && (error as? ApiError)?.domainCode != "QUOTA_EXHAUSTED") reportError(error)
+                if (!isCancellation(error) && (error as? ApiError)?.opensSubscription != true) reportError(error)
             } finally {
                 announce.cancel()
                 inFlight = false

@@ -128,8 +128,7 @@ class ShelfImportViewModel(private val client: ScanClient, private val scope: Co
             step = if (books.isEmpty()) Step.NO_RESULT else Step.CHECKLIST
         } catch (error: Throwable) {
             if (isCancellation(error)) throw error
-            val code = (error as? ApiError)?.domainCode
-            if (code == "PREMIUM_REQUIRED" || code == "QUOTA_EXHAUSTED") {
+            if ((error as? ApiError)?.opensSubscription == true) {
                 step = Step.CAMERA
                 paywallShown = true
             } else {
@@ -204,7 +203,7 @@ class ShelfImportViewModel(private val client: ScanClient, private val scope: Co
                         track(AnalyticsEvent.BookAdded(AnalyticsEvent.BookSource.SHELF))
                         ShelfAddProgress.Added
                     } catch (error: Throwable) {
-                        if ((error as? ApiError)?.domainCode == "QUOTA_EXHAUSTED") ShelfAddProgress.Failed(L("Scans épuisés")) else ShelfAddProgress.Failed(reportError(error))
+                        if ((error as? ApiError)?.opensSubscription == true) ShelfAddProgress.Failed(L("Scans épuisés")) else ShelfAddProgress.Failed(reportError(error))
                     })
                 }
             }

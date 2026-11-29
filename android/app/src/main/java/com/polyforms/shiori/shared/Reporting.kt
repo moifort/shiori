@@ -13,12 +13,14 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
- * Reports an error to Sentry, unless it is a cancellation, a lost connection or the AI being out
- * of credit, and returns the message a screen shows.
+ * Reports an error to Sentry, unless it is a cancellation, a lost connection, the AI being out
+ * of credit or a refusal the subscription answers, and returns the message a screen shows.
  */
 fun reportError(error: Throwable): String {
     val ignored = isCancellation(error) || isConnectivityLoss(error) ||
-        (error as? ApiError)?.domainCode == "AI_UNAVAILABLE"
+        (error as? ApiError)?.domainCode == "AI_UNAVAILABLE" ||
+        // A refusal the subscription answers is the paywall working, not a fault.
+        (error as? ApiError)?.opensSubscription == true
     if (!ignored && Sentry.isEnabled()) Sentry.captureException(error)
     // A debug build has no Sentry: the failure goes to logcat, so a device test can read it.
     if (com.polyforms.shiori.BuildConfig.DEBUG) android.util.Log.w("Shiori", "reported error", error)
