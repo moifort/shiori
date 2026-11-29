@@ -86,6 +86,7 @@ fun playerPageItem(player: AudiblePlayer, queue: List<ListeningQueueEntry>? = nu
         isLoading = player.phase == AudiblePlayer.Phase.Loading,
         failure = (player.phase as? AudiblePlayer.Phase.Failed)?.message,
         sleepMinutes = player.sleepTimer?.minutes,
+        sleepEndsAt = player.sleepTimer?.endsAt,
         hasBook = title.bookID != null,
         queue = queue,
     )

@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,6 +130,8 @@ data class PlayerPageItem(
     val failure: String?,
     /** The sleep timer's choice, while it runs. */
     val sleepMinutes: Int?,
+    /** When the sleep timer pauses the listening, while it runs. */
+    val sleepEndsAt: java.time.Instant? = null,
     /** Whether the title has a book in the library to open. */
     val hasBook: Boolean = true,
     /** What follows this title; null while it loads. */
@@ -533,8 +536,20 @@ private fun ControlButton(symbol: String, size: Dp, label: String, enabled: Bool
     }
 }
 
+/** Off, the moon and the three choices; on, one white capsule counting down to the pause, which turns the timer off when touched. */
 @Composable
 private fun SleepTimerRow(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
+    val minutes = item.sleepMinutes
+    val endsAt = item.sleepEndsAt
+    if (minutes != null && endsAt != null) {
+        SleepCountdown(minutes, endsAt, enabled, onAction)
+    } else {
+        SleepChoices(item, enabled, onAction)
+    }
+}
+
+@Composable
+private fun SleepChoices(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(
             Symbol("moon"),
@@ -543,21 +558,57 @@ private fun SleepTimerRow(item: PlayerPageItem, enabled: Boolean, onAction: (Pla
             tint = Color.White,
         )
         AudiblePlayer.SLEEP_CHOICES.forEach { minutes ->
-            val isOn = item.sleepMinutes == minutes
             ActionButton(
                 onClick = { onAction(PlayerAction.Sleep(minutes)) },
-                fill = if (isOn) ActionFill.WHITE else ActionFill.GLASS,
+                fill = ActionFill.GLASS,
                 height = 40.dp,
                 inert = !enabled,
                 contentDescription = L("Arrêter dans %lld minutes", minutes),
             ) {
-                Text(
-                    L("%lld min", minutes),
-                    style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (isOn) Color.Black else Color.White,
-                )
+                Text(L("%lld min", minutes), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
             }
         }
+    }
+}
+
+/** The white capsule « Arrêt dans 12:34 ✕ », counting itself down; touched, the timer is off. */
+@Composable
+private fun SleepCountdown(minutes: Int, endsAt: java.time.Instant, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
+    val left = sleepTimeLeft(endsAt)
+    ActionButton(
+        onClick = { onAction(PlayerAction.Sleep(minutes)) },
+        fill = ActionFill.WHITE,
+        height = 40.dp,
+        inert = !enabled,
+        contentDescription = L("Éteindre le minuteur"),
+    ) {
+        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Symbol("moon.fill"), null, Modifier.size(16.dp), tint = Color.Black)
+            Text(
+                L("Arrêt dans %@", left),
+                style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                color = Color.Black,
+            )
+            Icon(Symbol("xmark"), null, Modifier.size(11.dp), tint = Color.Black)
+        }
+    }
+}
+
+/** The time left until `endsAt`, as « 12:34 », ticking each second: no timer drives the page. */
+@Composable
+private fun sleepTimeLeft(endsAt: java.time.Instant): String {
+    var now by remember { mutableStateOf(java.time.Instant.now()) }
+    LaunchedEffect(endsAt) {
+        while (true) {
+            now = java.time.Instant.now()
+            kotlinx.coroutines.delay(1_000 - now.toEpochMilli() % 1_000)
+        }
+    }
+    val seconds = maxOf(0L, java.time.Duration.between(now, endsAt).seconds)
+    return if (seconds >= 3_600) {
+        String.format(java.util.Locale.ROOT, "%d:%02d:%02d", seconds / 3_600, seconds / 60 % 60, seconds % 60)
+    } else {
+        String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
     }
 }
 
@@ -681,4 +732,4 @@ private fun PlayerPageLoadingPreview() = PreviewSurface(dark = true) {
 
 @Preview(showBackground = true, heightDp = 800)
 @Composable
-private fun PlayerPageSleepPreview() = PreviewSurface(dark = true) { PlayerPage(PlayerPageItem.preview.copy(sleepMinutes = 20)) {} }
+private fun PlayerPageSleepPreview() = PreviewSurface(dark = true) { PlayerPage(PlayerPageItem.preview.copy(sleepMinutes = 20, sleepEndsAt = java.time.Instant.now().plusSeconds(12 * 60 + 34))) {} }
