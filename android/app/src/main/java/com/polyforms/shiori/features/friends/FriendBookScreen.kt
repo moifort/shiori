@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.polyforms.shiori.features.authors.AuthorScreen
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.AwaitedEditionScreen
@@ -31,6 +33,7 @@ import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.platform.LoadingScreen
 import com.polyforms.shiori.shared.platform.ScreenBar
+import com.polyforms.shiori.features.friends.components.organisms.FriendToolbarTag
 import com.polyforms.shiori.shared.platform.ShioriAlert
 import com.polyforms.shiori.shared.platform.currentNavigator
 import com.polyforms.shiori.shared.reportError
@@ -215,8 +218,13 @@ fun FriendBookScreen(friendId: String, bookId: String, friendName: String, onAdd
             errorMessage != null -> FailureState(L("Livre indisponible"), errorMessage) { viewModel.load() }
             else -> EmptyState("book.closed", L("Livre introuvable"), L("Ce livre n'est plus partagé."))
         }
-        // Whose shelf it is is said by the pill over the title.
-        ScreenBar()
+        // Whose book it is, in the bar beside Back rather than over the cover: the bar's own glass,
+        // at its buttons' height.
+        ScreenBar {
+            entry?.let { shown ->
+                FriendToolbarTag(friendName, shown.ownerAvatar, Modifier.semantics { contentDescription = L("Chez %@", friendName) })
+            }
+        }
     }
     viewModel.addFailed?.let { ShioriAlert(L("Ajout impossible"), it, onDismiss = { viewModel.addFailed = null }) }
 }

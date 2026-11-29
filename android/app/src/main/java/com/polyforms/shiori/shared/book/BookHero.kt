@@ -3,10 +3,8 @@ package com.polyforms.shiori.shared.book
 import com.polyforms.shiori.shared.components.styles.ShioriTheme
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.getValue
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.components.atoms.HeroStatus
@@ -81,8 +79,6 @@ fun BookHero(
     isSetAside: Boolean = false,
     /** An Audible title kept on the phone: "Téléchargé" joins the tags. */
     isDownloaded: Boolean = false,
-    /** Whose book it is, when it is a friend's: their name on a pill level with the cover's top. */
-    owner: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val saturation by animateFloatAsState(if (isSetAside) 0f else 1f, setAsideAnimation(), label = "setAside")
@@ -114,11 +110,6 @@ fun BookHero(
                             BookCover(book, coverWidth, showsFormatBadge = false)
                         }
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.Bottom)) {
-                            if (owner != null) {
-                                // Level with the cover's top while the text leaves room.
-                                owner()
-                                Spacer(Modifier.weight(1f).heightIn(min = 10.dp))
-                            }
                             if (overTitle != null) Box(Modifier.padding(bottom = 6.dp)) { overTitle() }
                             HeroTags(book, isDownloaded, isAwaited, Modifier.padding(end = if (releaseDate != null) 58.dp else 0.dp, bottom = 3.dp))
                             book.series?.let { series ->

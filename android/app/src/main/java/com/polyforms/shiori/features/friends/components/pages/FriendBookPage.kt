@@ -34,7 +34,6 @@ import com.polyforms.shiori.features.discover.components.organisms.AwaitedEditio
 import com.polyforms.shiori.features.friends.CopiedStatus
 import com.polyforms.shiori.features.friends.FriendBook
 import com.polyforms.shiori.features.friends.components.organisms.FriendBookAddMenu
-import com.polyforms.shiori.features.friends.components.organisms.FriendCoverTag
 import com.polyforms.shiori.shared.components.molecules.EditionWatch
 import com.polyforms.shiori.shared.components.styles.glassOnDark
 import androidx.compose.foundation.layout.RowScope
@@ -44,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.L
@@ -91,8 +89,8 @@ sealed interface FriendBookAction {
 
 /**
  * A friend's book page: the reader's own book page, read-only. The same hero — the friend named
- * on the detail line with where they stand, their name and avatar on a pill level with the cover's
- * top, the way onto the reader's shelf, the friend's "Coup de cœur" or else their stars on glass
+ * on the detail line with where they stand, their name and avatar on a pill in the bar,
+ * the way onto the reader's shelf, the friend's "Coup de cœur" or else their stars on glass
  * beside it — then the summary, the facts, the editions awaited, the saga, their words.
  */
 @Composable
@@ -121,9 +119,6 @@ fun FriendBookPage(
             showsLength = false,
             onOpenAuthor = { act(FriendBookAction.OpenAuthor(it)) },
             onOpenNarrator = { act(FriendBookAction.OpenNarrator(it)) },
-            owner = {
-                FriendCoverTag(friendName, entry.ownerAvatar, Modifier.semantics { contentDescription = L("Chez %@", friendName) }, isLarge = true)
-            },
         ) {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
