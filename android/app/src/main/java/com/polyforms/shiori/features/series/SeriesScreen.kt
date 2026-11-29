@@ -81,6 +81,8 @@ fun SeriesScreen(seriesId: String, proposal: SeriesProposal? = null, friend: Ser
             takenFormat = viewModel.takenFormat,
             announcedVolume = viewModel::announcedVolume,
             unownedVolume = viewModel::unownedVolume,
+            isHeardEdition = viewModel.isHeardEdition,
+            name = viewModel.name,
         ) { action ->
             when (action) {
                 is SeriesAction.OpenBook -> navigator.push {
@@ -99,6 +101,7 @@ fun SeriesScreen(seriesId: String, proposal: SeriesProposal? = null, friend: Ser
                 is SeriesAction.Add -> viewModel.add(action.volume, action.author, action.format, action.status)
                 SeriesAction.Retry -> viewModel.load()
                 SeriesAction.DeclareVolumeCount -> sheet = SeriesSheet.VOLUME_COUNT
+                SeriesAction.OpenPrinted -> viewModel.printedEdition.let { (id, proposal) -> navigator.push { SeriesScreen(id, proposal) } }
             }
         }
         GeneratingPillHost(viewModel.isGenerating)

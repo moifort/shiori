@@ -99,3 +99,6 @@ fun BookDraft.inEdition(edition: SeriesEdition): BookDraft {
     val series = series ?: return draft
     return draft.copy(series = SeriesMembership(edition.seriesId(series.id), series.name, series.volume, series.kind, series.annexNumber))
 }
+
+/** Whether this series id names the recording of a saga: its key ends in `--audio`, before the language. */
+val String.heardSaga: Boolean get() = substringBeforeLast('~').endsWith("--audio")
