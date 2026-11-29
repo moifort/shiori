@@ -1,5 +1,14 @@
 package com.polyforms.shiori.features.scan.components.pages
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import com.polyforms.shiori.shared.platform.pageEndRoom
 
 import androidx.compose.foundation.background
@@ -50,7 +59,6 @@ import com.polyforms.shiori.features.book.components.pages.SeriesJoinSheet
 import com.polyforms.shiori.features.discover.DiscoveryVolume
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.discover.SagaDiscovery
-import com.polyforms.shiori.features.scan.volumesToComplete
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookLanguage
@@ -100,13 +108,27 @@ import com.polyforms.shiori.PreviewSurface
  * their sheets; the edition's language from its tile, presumed the app's own. Nothing leaves the
  * phone until the reader adds it.
  *
- * Where the book goes is the hero's to say, in one button: "Ajouter" puts it on the pile on a tap,
- * and its menu offers every way in — "En cours" and "Déjà lu", each asking for its day, the
- * wishlist, and, when its edition in the app's language may be awaited, awaiting it instead.
- * "Ajouter la série" beside it, when the saga has volumes out that the reader lacks, puts them on
- * the pile with this one. The "+" of the bar offers the same menu, within reach once the hero has
+ * Where the book goes is the hero's to say, in one button: "Ajouter" opens, on a tap, its menu of
+ * every way in — "À lire", "En cours" and "Déjà lu", each asking for its day, the wishlist, and,
+ * when its edition in the app's language may be awaited, awaiting it instead. "Ajouter la série"
+ * beside it whenever the book names a saga: it puts the volumes out that the reader lacks on the
+ * pile with this one. It waits, dimmed under a spinner, while the saga's catalogue is built the
+ * first time anyone opens it, and says "Déjà chez vous", disabled, once the reader holds this book
+ * or a volume of the saga. The "+" of the bar offers the same menu, within reach once the hero has
  * scrolled away.
  */
+
+/** Where "Ajouter la série" stands for the saga scanned. */
+private enum class SeriesAddition {
+    /** The volumes out that the reader lacks can go on the pile with this one. */
+    ADD,
+
+    /** The saga's catalogue is being built: what to add is not known yet. */
+    CATALOGUING,
+
+    /** The reader holds this book or a volume of the saga already. */
+    HELD,
+}
 
 /** Everything the review can ask for. */
 sealed interface ScanReviewAction {
@@ -203,6 +225,8 @@ fun ScanReviewPage(
     loadVocabulary: suspend () -> BookVocabulary?,
     /** The saga's volumes, held or lacking, as the book's page will list them. */
     sagaVolumes: List<SeriesStripItem> = emptyList(),
+    /** Whether the saga's catalogue is being built: "Ajouter la série" waits. */
+    isCataloguingSaga: Boolean = false,
     /** Closes the scan, beside "Reprendre". */
     onClose: (() -> Unit)? = null,
     onAction: suspend (ScanReviewAction) -> Unit,
@@ -235,11 +259,16 @@ fun ScanReviewPage(
         finishedAt = if (status == ReadingStatus.READ) day else null,
     )
     fun save(status: ReadingStatus, day: Instant?) = send(ScanReviewAction.Save(approved(status, day), renamed))
-    // The volumes "Ajouter la série" adds beside this one. None once the saga was renamed here: the
-    // catalogue read is no longer its own.
-    val lackingVolumes = if (renamed == null && book.series != null) sagaVolumes.volumesToComplete(book.series?.volume) else emptyList()
+    // What "Ajouter la série" says: nothing once the saga was renamed here, the catalogue read no
+    // longer its own, or for a book of no saga.
+    val seriesAddition = when {
+        renamed != null || book.series == null -> null
+        ownedCopy != null || sagaVolumes.any { it is SeriesStripItem.Owned } -> SeriesAddition.HELD
+        isCataloguingSaga -> SeriesAddition.CATALOGUING
+        else -> SeriesAddition.ADD
+    }
     fun saveSeries() {
-        if (canSave) send(ScanReviewAction.SaveSeries(approved(ReadingStatus.TO_READ, null)))
+        if (canSave && seriesAddition == SeriesAddition.ADD) send(ScanReviewAction.SaveSeries(approved(ReadingStatus.TO_READ, null)))
     }
     // On the pile at once; under way or read once its day is picked.
     fun add(status: ReadingStatus) {
@@ -278,9 +307,13 @@ fun ScanReviewPage(
                 // "Ajouter" white, as the book's page sets its next step, every way in under its menu;
                 // "Ajouter la série" on glass beside it when the saga has volumes to add.
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeroButton(L("Ajouter"), "plus", prominent = true, menu = addChoices, showsMenu = true) { add(ReadingStatus.TO_READ) }
-                    if (lackingVolumes.isNotEmpty()) {
-                        HeroButton(L("Ajouter la série"), "books.vertical") { saveSeries() }
+                    HeroButton(L("Ajouter"), "plus", prominent = true, menu = addChoices, menuOnTap = true, showsMenu = true) {}
+                    // Each state turns into the next in place.
+                    AnimatedVisibility(seriesAddition != null, enter = fadeIn(), exit = fadeOut()) {
+                        val state = seriesAddition ?: SeriesAddition.HELD
+                        Box(Modifier.graphicsLayer { alpha = if (canSave && state == SeriesAddition.ADD) 1f else 0.45f }) {
+                            HeroButton(null, null, content = { SeriesAdditionLabel(state) }) { saveSeries() }
+                        }
                     }
                 }
             }
@@ -398,6 +431,28 @@ private fun mediaJoining(draft: BookDraft, copy: Book): List<BookMedium> {
     val held = copy.language
     if (language != null && held != null && language != held) return emptyList()
     return draft.media.filter { it !in copy.media }
+}
+
+/** "Ajouter la série", its spinner while the catalogue is built, or "Déjà chez vous" with a tick, each turning into the next in place. */
+@Composable
+private fun SeriesAdditionLabel(state: SeriesAddition) {
+    AnimatedContent(state, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "seriesAddition") { shown ->
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                if (shown == SeriesAddition.CATALOGUING) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                } else {
+                    Icon(Symbol(if (shown == SeriesAddition.HELD) "checkmark" else "books.vertical"), null, Modifier.size(18.dp), tint = Color.White)
+                }
+            }
+            Text(
+                if (shown == SeriesAddition.HELD) L("Déjà chez vous") else L("Ajouter la série"),
+                style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                color = Color.White,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 /**

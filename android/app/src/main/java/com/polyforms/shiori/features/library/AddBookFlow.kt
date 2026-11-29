@@ -106,6 +106,11 @@ fun AddBookFlow(router: AppRouter) {
                         flow = null
                         router.openLibrary(LibraryRequest(focus = book.id))
                     },
+                    // A saga added whole: its page in the Library.
+                    onAddedSeries = { seriesId ->
+                        flow = null
+                        router.openLibrary(LibraryRequest(opensSeries = seriesId))
+                    },
                     // Wished: the Library's wishlist, opened over its shelves.
                     onWished = {
                         flow = null

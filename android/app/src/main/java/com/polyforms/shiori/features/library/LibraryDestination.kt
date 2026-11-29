@@ -35,7 +35,7 @@ sealed interface LibraryDestination {
     data object Wishlist : LibraryDestination
 
     companion object {
-        fun of(request: LibraryRequest): LibraryDestination? = if (request.opensWishlist) Wishlist else when (val filter = request.filter) {
+        fun of(request: LibraryRequest): LibraryDestination? = if (request.opensSeries != null) Series(request.opensSeries) else if (request.opensWishlist) Wishlist else when (val filter = request.filter) {
             is LibraryFilter.Status -> when (filter.status) {
                 ReadingStatus.TO_READ -> Shelf(BookShelf.TO_READ)
                 ReadingStatus.READ -> Shelf(BookShelf.READ)

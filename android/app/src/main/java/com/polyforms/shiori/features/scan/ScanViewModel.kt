@@ -48,6 +48,9 @@ class ScanViewModel(
     /** The scanned book's saga, every volume of it, as its page will list them. */
     var sagaVolumes by mutableStateOf<List<SeriesStripItem>>(emptyList())
         private set
+    /** Whether the saga's catalogue is being built, the first time anyone opens it: "Ajouter la série" waits on it, a few seconds. */
+    var isCataloguingSaga by mutableStateOf(false)
+        private set
     private var typedTitle: String? = null
     private var sharedLink: String? = null
 
@@ -215,7 +218,12 @@ class ScanViewModel(
             sagaVolumes = stored
             if (stored.listsLackingVolume) return
             val proposal = draft?.authors?.firstOrNull()?.let { SeriesProposal(series.name, it) }
-            val built = client.cataloguedSagaVolumes(series.id, language, proposal)
+            isCataloguingSaga = true
+            val built = try {
+                client.cataloguedSagaVolumes(series.id, language, proposal)
+            } finally {
+                isCataloguingSaga = false
+            }
             // The reader may have renamed the saga or retaken the photo since.
             if (built.listsLackingVolume && draft?.series?.id == series.id) sagaVolumes = built
         } catch (failed: Exception) {
@@ -235,6 +243,7 @@ class ScanViewModel(
         failure = null
         draft = null
         ownedCopy = null
+        sagaVolumes = emptyList()
         step = Step.CAMERA
     }
 }

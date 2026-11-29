@@ -68,6 +68,8 @@ fun ScanScreen(
     onDismiss: () -> Unit,
     onAwait: (BookDraft, ReleaseFormat) -> Unit,
     onAdded: (Book) -> Unit,
+    /** A saga added whole from the review: its page, by the saga's id. */
+    onAddedSeries: (String) -> Unit = {},
     /** The book went onto the wishlist: once the scan has said so over the review, it closes. */
     onWished: () -> Unit = onDismiss,
     /** How a book saved here reached the library, when the caller knows better than the start: a share. */
@@ -119,6 +121,7 @@ fun ScanScreen(
                         viewModel::subgenres,
                         viewModel::vocabulary,
                         sagaVolumes = viewModel.sagaVolumes,
+                        isCataloguingSaga = viewModel.isCataloguingSaga,
                         onClose = onDismiss,
                     ) { action ->
                         when (action) {
@@ -126,7 +129,8 @@ fun ScanScreen(
                                 confirm(Confirmation.addedToLibrary) { onAdded(book) }
                             }
                             is ScanReviewAction.SaveSeries -> viewModel.saveSeries(action.draft)?.let { book ->
-                                confirm(Confirmation.addedToLibrary) { onAdded(book) }
+                                val seriesId = (book.series?.id ?: action.draft.series?.id)?.takeIf { it.isNotEmpty() }
+                                if (seriesId != null) confirm(Confirmation.addedSeries) { onAddedSeries(seriesId) } else confirm(Confirmation.addedToLibrary) { onAdded(book) }
                             }
                             ScanReviewAction.Retake -> viewModel.retake()
                             is ScanReviewAction.AwaitEdition -> confirm(Confirmation.awaited) { onAwait(action.draft, action.format) }

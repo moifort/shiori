@@ -85,6 +85,9 @@ data class Confirmation(val symbol: String, val label: String, val id: String = 
         /** The book went onto the shelf, whatever its status. */
         val addedToLibrary get() = Confirmation("book", L("Ajouté à la bibliothèque"))
 
+        /** The book and the volumes of its saga it lacked went onto the shelf. */
+        val addedSeries get() = Confirmation("books.vertical", L("Série ajoutée"))
+
         /** The book went onto the wishlist. */
         val addedToWishlist get() = Confirmation("bookmark", L("Ajouté à la liste d'envies"))
 
