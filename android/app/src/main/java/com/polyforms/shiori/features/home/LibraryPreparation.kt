@@ -66,17 +66,16 @@ object LibraryPreparation {
 
 private sealed interface Step {
     data object Profile : Step
-    data object WelcomeScans : Step
     data class Library(val source: ImportSource) : Step
     data object Goodreads : Step
     data object Home : Step
 }
 
-/** "Préparation de votre bibliothèque": the profile, the welcome scans, each library, the Home. */
+/** "Préparation de votre bibliothèque": the profile, each library, the Home. */
 @Composable
 fun LibraryPreparationView() {
     val steps = remember {
-        listOf(Step.Profile, Step.WelcomeScans) + LibraryPreparation.sources.map(Step::Library) +
+        listOf<Step>(Step.Profile) + LibraryPreparation.sources.map(Step::Library) +
             (if (LibraryPreparation.importsGoodreads) listOf(Step.Goodreads) else emptyList()) + Step.Home
     }
     val goodreads = GoodreadsBackgroundImport
@@ -92,7 +91,8 @@ fun LibraryPreparationView() {
         steps.forEachIndexed { index, step ->
             current = index
             outcomes[step] = when (step) {
-                Step.Profile, Step.WelcomeScans -> PreparationState.DONE
+                // `completeOnboarding` saved it before the wizard moved on.
+                Step.Profile -> PreparationState.DONE
                 is Step.Library -> pass(if (step.source == ImportSource.AUDIBLE) BackgroundSync.audible else BackgroundSync.kindle)
                 Step.Goodreads -> {
                     while (goodreads.isRunning && System.currentTimeMillis() < deadline) delay(300)
@@ -114,7 +114,6 @@ fun LibraryPreparationView() {
             steps.mapIndexed { index, step ->
                 val label = when (step) {
                     Step.Profile -> L("Votre profil")
-                    Step.WelcomeScans -> L("Vos scans de bienvenue")
                     is Step.Library -> if (step.source == ImportSource.AUDIBLE) L("Votre bibliothèque Audible") else L("Votre bibliothèque Kindle")
                     Step.Goodreads -> L("Votre bibliothèque Goodreads")
                     Step.Home -> L("Votre accueil")
