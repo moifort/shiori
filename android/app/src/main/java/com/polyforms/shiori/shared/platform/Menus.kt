@@ -17,6 +17,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,8 @@ sealed interface MenuEntry {
         val symbol: String? = null,
         val destructive: Boolean = false,
         val checked: Boolean? = null,
+        /** A second, quieter line under the title, as a SwiftUI menu row draws its subtitle. */
+        val subtitle: String? = null,
         val action: () -> Unit,
     ) : MenuEntry
 
@@ -49,7 +52,12 @@ fun MenuEntries(entries: List<MenuEntry>, expanded: Boolean, onDismiss: () -> Un
             when (entry) {
                 MenuEntry.Divider -> HorizontalDivider(color = Shiori.colors.separator)
                 is MenuEntry.Item -> DropdownMenuItem(
-                    text = { Text(entry.title, color = if (entry.destructive) Shiori.colors.red else Shiori.colors.label) },
+                    text = {
+                        Column {
+                            Text(entry.title, color = if (entry.destructive) Shiori.colors.red else Shiori.colors.label)
+                            entry.subtitle?.let { Text(it, style = Shiori.type.footnote, color = Shiori.colors.secondaryLabel) }
+                        }
+                    },
                     leadingIcon = entry.checked?.let { checked ->
                         { Icon(Symbol("checkmark"), null, Modifier.size(18.dp), tint = if (checked) Shiori.colors.label else androidx.compose.ui.graphics.Color.Transparent) }
                     },

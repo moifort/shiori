@@ -59,6 +59,7 @@ import com.polyforms.shiori.features.book.components.pages.SeriesJoinSheet
 import com.polyforms.shiori.features.discover.DiscoveryVolume
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.discover.SagaDiscovery
+import com.polyforms.shiori.features.scan.SeriesEdition
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookLanguage
@@ -128,14 +129,46 @@ private enum class SeriesAddition {
 
     /** The reader holds this book or a volume of the saga already. */
     HELD,
+
+    /** The volumes are being added, in the edition picked. */
+    ADDING,
 }
+
+/** Which hero button is at work, drawn under its spinner. */
+private enum class HeroWork { BOOK, SERIES }
+
+/** "Cette édition" for the one reviewed; otherwise the language, or the recording. */
+private fun SeriesEdition.title(scanned: Boolean): String = when {
+    scanned -> L("Cette édition")
+    isAudio -> L("En audio")
+    language == BookLanguage.FR -> L("En français")
+    language == BookLanguage.EN -> L("En anglais")
+    else -> language?.label ?: format.label
+}
+
+/** Its language and what it is: "Français · papier", "Livre audio, en français". */
+private val SeriesEdition.subtitle: String
+    get() {
+        val languageName = language?.label.orEmpty()
+        if (isAudio) {
+            return when (language) {
+                BookLanguage.FR -> L("Livre audio, en français")
+                BookLanguage.EN -> L("Livre audio, en anglais")
+                else -> listOf(format.label, languageName).filter { it.isNotEmpty() }.joinToString(" · ")
+            }
+        }
+        val kind = if (format == BookFormat.BOOK) L("papier") else format.label
+        return listOf(languageName, kind).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+private fun SeriesEdition.symbol(scanned: Boolean): String = if (scanned) "bookmark.fill" else if (isAudio) "headphones" else "globe"
 
 /** Everything the review can ask for. */
 sealed interface ScanReviewAction {
     /** The draft, and the saga as the reader renamed it, if they did. */
     data class Save(val draft: BookDraft, val series: SeriesPlacement?) : ScanReviewAction
-    /** The book on the pile, with every volume of its saga out already that the reader lacks. */
-    data class SaveSeries(val draft: BookDraft) : ScanReviewAction
+    /** The saga on the pile in the edition picked: the book with every volume out already that the reader lacks, or, in another edition, every volume out in it. */
+    data class SaveSeries(val draft: BookDraft, val edition: SeriesEdition) : ScanReviewAction
     data object Retake : ScanReviewAction
     /** The edition in the app's language awaited instead of the book added: the scan is then over. */
     data class AwaitEdition(val draft: BookDraft, val format: ReleaseFormat) : ScanReviewAction
@@ -229,6 +262,8 @@ fun ScanReviewPage(
     isCataloguingSaga: Boolean = false,
     /** Closes the scan, beside "Reprendre". */
     onClose: (() -> Unit)? = null,
+    /** Pushed over another review — a volume opened from the saga's row —: the bar goes back rather than offering to retake the photo. */
+    onBack: (() -> Unit)? = null,
     onAction: suspend (ScanReviewAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -238,6 +273,8 @@ fun ScanReviewPage(
     var editedField by remember { mutableStateOf<BookField?>(null) }
     var choosesLanguage by remember { mutableStateOf(false) }
     var addMenu by remember { mutableStateOf(false) }
+    // The hero button whose work is under way, under its spinner.
+    var working by remember { mutableStateOf<HeroWork?>(null) }
     // The status the book is being added as, while its day is asked.
     var askedDate by remember { mutableStateOf<ReadingStatus?>(null) }
     val book = draft.asReviewedBook(renamed)
@@ -247,9 +284,19 @@ fun ScanReviewPage(
     }
     LaunchedEffect(draft.language, draft.format) { onAction(ScanReviewAction.LanguageOrFormatChanged(draft.language, draft.format)) }
 
-    val canSave = draft.title.isNotBlank() && !isSaving
-    // Saves the book in the status picked, with the day the reader gave it: the start of a book
-    // under way, the finish of one read — the server stamps the start of a read book on its finish.
+    val canSave = draft.title.isNotBlank() && !isSaving && working == null
+    // Runs a hero action under the spinner of the button that asked it, so the page never looks
+    // frozen while the server works.
+    fun run(work: HeroWork, action: ScanReviewAction) {
+        working = work
+        scope.launch {
+            try {
+                onAction(action)
+            } finally {
+                working = null
+            }
+        }
+    }
     // The draft as the reader approves it, in the status picked.
     fun approved(status: ReadingStatus, day: Instant?) = draft.copy(
         status = status,
@@ -258,17 +305,25 @@ fun ScanReviewPage(
         startedAt = if (status == ReadingStatus.READING) day else null,
         finishedAt = if (status == ReadingStatus.READ) day else null,
     )
-    fun save(status: ReadingStatus, day: Instant?) = send(ScanReviewAction.Save(approved(status, day), renamed))
+    // Saves the book in the status picked, with the day the reader gave it: the start of a book
+    // under way, the finish of one read — the server stamps the start of a read book on its finish.
+    fun save(status: ReadingStatus, day: Instant?) = run(HeroWork.BOOK, ScanReviewAction.Save(approved(status, day), renamed))
     // What "Ajouter la série" says: nothing once the saga was renamed here, the catalogue read no
     // longer its own, or for a book of no saga.
     val seriesAddition = when {
         renamed != null || book.series == null -> null
         ownedCopy != null || sagaVolumes.any { it is SeriesStripItem.Owned } -> SeriesAddition.HELD
+        working == HeroWork.SERIES -> SeriesAddition.ADDING
         isCataloguingSaga -> SeriesAddition.CATALOGUING
         else -> SeriesAddition.ADD
     }
-    fun saveSeries() {
-        if (canSave && seriesAddition == SeriesAddition.ADD) send(ScanReviewAction.SaveSeries(approved(ReadingStatus.TO_READ, null)))
+    fun saveSeries(edition: SeriesEdition) {
+        if (canSave && seriesAddition == SeriesAddition.ADD) run(HeroWork.SERIES, ScanReviewAction.SaveSeries(approved(ReadingStatus.TO_READ, null), edition))
+    }
+    // The editions "Ajouter la série" offers, the one reviewed first, under « Les tomes parus, sur la pile ».
+    val seriesEditions = SeriesEdition.offered(draft)
+    val seriesChoices = seriesEditions.mapIndexed { index, edition ->
+        MenuEntry.Item(edition.title(index == 0), edition.symbol(index == 0), subtitle = edition.subtitle) { saveSeries(edition) }
     }
     // On the pile at once; under way or read once its day is picked.
     fun add(status: ReadingStatus) {
@@ -276,9 +331,9 @@ fun ScanReviewPage(
         if (status == ReadingStatus.TO_READ) save(status, null) else askedDate = status
     }
     fun wish() {
-        if (canSave) send(ScanReviewAction.Wish(draft))
+        if (canSave) run(HeroWork.BOOK, ScanReviewAction.Wish(draft))
     }
-    fun awaitEdition(format: ReleaseFormat) = send(ScanReviewAction.AwaitEdition(draft, format))
+    fun awaitEdition(format: ReleaseFormat) = run(HeroWork.BOOK, ScanReviewAction.AwaitEdition(draft, format))
 
     // The three ways onto the shelf, in the order a book goes through them.
     val shelfChoices = listOf(
@@ -302,17 +357,34 @@ fun ScanReviewPage(
     }
 
     Box(Modifier.fillMaxSize().background(colors.groupedBackground)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = !isSaving)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = !isSaving && working == null)) {
             BookHero(book) {
                 // "Ajouter" white, as the book's page sets its next step, every way in under its menu;
                 // "Ajouter la série" on glass beside it when the saga has volumes to add.
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HeroButton(L("Ajouter"), "plus", prominent = true, menu = addChoices, menuOnTap = true, showsMenu = true) {}
+                    // The button at work stays bright under its spinner, the other dimmed.
+                    Box(Modifier.graphicsLayer { alpha = if (working == HeroWork.SERIES) 0.45f else 1f }) {
+                        HeroButton(
+                            null,
+                            null,
+                            prominent = true,
+                            menu = if (canSave) addChoices else emptyList(),
+                            menuOnTap = true,
+                            content = { AddLabel(isWorking = working == HeroWork.BOOK) },
+                        ) {}
+                    }
                     // Each state turns into the next in place.
                     AnimatedVisibility(seriesAddition != null, enter = fadeIn(), exit = fadeOut()) {
                         val state = seriesAddition ?: SeriesAddition.HELD
-                        Box(Modifier.graphicsLayer { alpha = if (canSave && state == SeriesAddition.ADD) 1f else 0.45f }) {
-                            HeroButton(null, null, content = { SeriesAdditionLabel(state) }) { saveSeries() }
+                        val bright = state == SeriesAddition.ADDING || (canSave && state == SeriesAddition.ADD)
+                        Box(Modifier.graphicsLayer { alpha = if (bright) 1f else 0.45f }) {
+                            HeroButton(
+                                null,
+                                null,
+                                menu = if (canSave && state == SeriesAddition.ADD) seriesChoices else emptyList(),
+                                menuOnTap = true,
+                                content = { SeriesAdditionLabel(state) },
+                            ) {}
                         }
                     }
                 }
@@ -357,11 +429,15 @@ fun ScanReviewPage(
             Modifier.statusBarsPadding().fillMaxWidth().height(56.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val retake = ToolbarIconItem(L("Reprendre"), "arrow.counterclockwise") { send(ScanReviewAction.Retake) }
-            ToolbarIconGroup(listOfNotNull(onClose?.let { ToolbarIconItem(L("Fermer"), "xmark", it) }, retake))
+            if (onBack != null) {
+                ToolbarIconButton(L("Retour"), "chevron.left", onClick = onBack)
+            } else {
+                val retake = ToolbarIconItem(L("Reprendre"), "arrow.counterclockwise") { send(ScanReviewAction.Retake) }
+                ToolbarIconGroup(listOfNotNull(onClose?.let { ToolbarIconItem(L("Fermer"), "xmark", it) }, retake))
+            }
             Text(L("Vérifier"), style = Shiori.type.headline, color = colors.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
             Box {
-                ToolbarIconButton(L("Ajouter"), "plus", prominent = true, enabled = !isSaving) { addMenu = true }
+                ToolbarIconButton(L("Ajouter"), "plus", prominent = true, enabled = !isSaving && working == null) { addMenu = true }
                 MenuEntries(addChoices, addMenu) { addMenu = false }
             }
         }
@@ -439,7 +515,7 @@ private fun SeriesAdditionLabel(state: SeriesAddition) {
     AnimatedContent(state, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "seriesAddition") { shown ->
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                if (shown == SeriesAddition.CATALOGUING) {
+                if (shown == SeriesAddition.CATALOGUING || shown == SeriesAddition.ADDING) {
                     CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                 } else {
                     Icon(Symbol(if (shown == SeriesAddition.HELD) "checkmark" else "books.vertical"), null, Modifier.size(18.dp), tint = Color.White)
@@ -451,7 +527,24 @@ private fun SeriesAdditionLabel(state: SeriesAddition) {
                 color = Color.White,
                 maxLines = 1,
             )
+            if (shown != SeriesAddition.HELD) Icon(Symbol("chevron.down"), null, Modifier.size(12.dp), tint = Color.White)
         }
+    }
+}
+
+/** "Ajouter" and its chevron, its symbol giving way to a spinner while its work is under way. */
+@Composable
+private fun AddLabel(isWorking: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+            if (isWorking) {
+                CircularProgressIndicator(Modifier.size(16.dp), color = Color.Black, strokeWidth = 2.dp)
+            } else {
+                Icon(Symbol("plus"), null, Modifier.size(18.dp), tint = Color.Black)
+            }
+        }
+        Text(L("Ajouter"), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.Black, maxLines = 1)
+        Icon(Symbol("chevron.down"), null, Modifier.size(12.dp), tint = Color.Black)
     }
 }
 
