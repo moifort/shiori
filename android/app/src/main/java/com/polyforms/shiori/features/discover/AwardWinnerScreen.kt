@@ -39,7 +39,7 @@ class AwardWinnerViewModel(val winner: AwardWinner, private val client: Discover
     suspend fun describe() = describer.describe()
 
     /** Its saga's row, read once the server names the saga. */
-    val saga = ReleaseSaga(client::sagaVolumes)
+    val saga = ReleaseSaga(client::sagaVolumes, client::cataloguedSagaVolumes)
 
     /** The saga the server names on it, which its description may only bring: the row is read again when it changes. */
     val namedSeriesId: String? get() = describer.release.series?.id

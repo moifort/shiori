@@ -86,6 +86,9 @@ interface DiscoverClient {
     /** The volumes of a saga, held or lacking, for the row on a book to come's page. */
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem>
 
+    /** The same row with the saga's catalogue built when nobody had: one grounded model call, paid once for every reader. */
+    suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?): List<SeriesStripItem> = emptyList()
+
     /** A saga's alerts on or off: the bell on its volume announced. */
     suspend fun setSagaFollowed(seriesId: String, followed: Boolean)
 
@@ -111,6 +114,8 @@ interface DiscoverClient {
                 return book.id
             }
             override suspend fun sagaVolumes(seriesId: String, language: BookLanguage?) = BookApi.sagaVolumes(seriesId, language)
+            override suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?) =
+                BookApi.cataloguedSagaVolumes(seriesId, language, proposal)
             override suspend fun setSagaFollowed(seriesId: String, followed: Boolean) {
                 SeriesApi.setFollowed(seriesId, followed)
             }

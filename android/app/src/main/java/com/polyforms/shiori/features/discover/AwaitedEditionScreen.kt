@@ -24,7 +24,7 @@ class AwaitedEditionViewModel(val edition: AwaitedEdition, private val client: D
     private val describer = ReleaseDescriber(edition.release) { client.describe(ReleaseItem.AwaitedEdition(edition.id)) }
 
     /** The saga of the reader's copy, else the saga the server names on the edition: its row, this edition or the copy ringed in it. */
-    val saga = ReleaseSaga(client::sagaVolumes)
+    val saga = ReleaseSaga(client::sagaVolumes, client::cataloguedSagaVolumes)
 
     /** The reader's copy, read once for its saga's row. */
     private var copy: Book? = null

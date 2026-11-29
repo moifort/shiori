@@ -16,6 +16,8 @@ import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.BookOrigin
 import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.listsLackingVolume
+import com.polyforms.shiori.features.series.SeriesProposal
 import com.polyforms.shiori.shared.reportError
 import com.polyforms.shiori.shared.track
 
@@ -196,18 +198,28 @@ class ScanViewModel(
     }
 
     /**
-     * The saga's volumes in the edition reviewed, from the catalogue the scan built: the same row
-     * a book's page draws, never a catalogue built here.
+     * The saga's volumes in the edition reviewed: the same row a book's page draws. The stored
+     * catalogue at once; when none lists a volume the reader lacks, the catalogue built next — a saga
+     * nobody opened yet has none, and its row would be the scanned book alone, with nothing for
+     * "Ajouter la série" to add. One grounded call, paid once for every reader of the edition, named
+     * after the saga as the cover gave it.
      */
     suspend fun loadSagaVolumes(language: BookLanguage?) {
-        val seriesId = draft?.series?.id
-        if (seriesId.isNullOrEmpty()) {
+        val series = draft?.series
+        if (series == null || series.id.isEmpty()) {
             sagaVolumes = emptyList()
             return
         }
         try {
-            sagaVolumes = client.sagaVolumes(seriesId, language)
+            val stored = client.sagaVolumes(series.id, language)
+            sagaVolumes = stored
+            if (stored.listsLackingVolume) return
+            val proposal = draft?.authors?.firstOrNull()?.let { SeriesProposal(series.name, it) }
+            val built = client.cataloguedSagaVolumes(series.id, language, proposal)
+            // The reader may have renamed the saga or retaken the photo since.
+            if (built.listsLackingVolume && draft?.series?.id == series.id) sagaVolumes = built
         } catch (failed: Exception) {
+            if (failed is kotlinx.coroutines.CancellationException) throw failed
             reportError(failed)
         }
     }

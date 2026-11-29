@@ -33,6 +33,8 @@ interface ScanClient {
     suspend fun wish(draft: BookDraft)
     /** The volumes of the scanned book's saga, held or lacking, for the row the review draws as a book's page does. */
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem> = emptyList()
+    /** The same row with the saga's catalogue built when nobody had: one grounded model call, paid once for every reader. */
+    suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?): List<SeriesStripItem> = emptyList()
 
     companion object {
         val live: ScanClient = object : ScanClient {
@@ -54,6 +56,8 @@ interface ScanClient {
                 WishlistApi.wish(draft, Wish.Origin.SCAN)
             }
             override suspend fun sagaVolumes(seriesId: String, language: BookLanguage?) = BookApi.sagaVolumes(seriesId, language)
+            override suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?) =
+                BookApi.cataloguedSagaVolumes(seriesId, language, proposal)
         }
     }
 }

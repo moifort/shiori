@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.book.BookScreen
+import com.polyforms.shiori.features.discover.AnnouncedVolumeScreen
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.scan.components.organisms.ScanAnalyzingPage
 import com.polyforms.shiori.features.scan.components.organisms.ScanFailedPage
@@ -135,6 +136,7 @@ fun ScanScreen(
                                 launch { viewModel.loadSagaVolumes(action.language) }
                             }
                             is ScanReviewAction.OpenOwnedCopy -> navigator.push { BookScreen(action.book.id) }
+                            is ScanReviewAction.OpenLacking -> navigator.push { AnnouncedVolumeScreen(action.volume.saga, action.volume.volume, linksToSaga = false) }
                         }
                     }
                 }

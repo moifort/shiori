@@ -11,6 +11,7 @@ import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.DiscoveredVolume
 import com.polyforms.shiori.shared.SeriesMembership
 import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.listsLackingVolume
 import com.polyforms.shiori.shared.platform.Navigator
 
 /**
@@ -20,12 +21,15 @@ import com.polyforms.shiori.shared.platform.Navigator
  * announced page, the name the saga's screen.
  *
  * The saga is the one the server names on the release, in the edition shown, or the one of the
- * reader's copy when the page has one. The row reads a catalogue already built and never builds
- * one: for a saga nobody catalogued it draws this book alone, and the saga's screen, asked with
- * the saga's name and author, builds the catalogue on first sight — the one model call, paid once
- * for every reader.
+ * reader's copy when the page has one. The row reads the stored catalogue at once, this book alone
+ * for a saga nobody catalogued, and then has the catalogue built, asked with the saga's name and
+ * author: the one model call, paid once for every reader, so every volume shows at the foot of the
+ * page rather than on the saga's screen only.
  */
-class ReleaseSaga(private val sagaVolumes: suspend (String, BookLanguage?) -> List<SeriesStripItem>) {
+class ReleaseSaga(
+    private val sagaVolumes: suspend (String, BookLanguage?) -> List<SeriesStripItem>,
+    private val cataloguedSagaVolumes: suspend (String, BookLanguage?, SeriesProposal?) -> List<SeriesStripItem> = { _, _, _ -> emptyList() },
+) {
     /** The saga drawn, null until read and for a book on its own. */
     var series by mutableStateOf<SeriesMembership?>(null)
         private set
@@ -74,12 +78,22 @@ class ReleaseSaga(private val sagaVolumes: suspend (String, BookLanguage?) -> Li
         if (series.id == this.series?.id) return
         val edition = held?.language ?: series.editionLanguage ?: shown.language
         val read = runCatching { sagaVolumes(series.id, edition) }.getOrNull() ?: return
-        val row = if (held != null) read to held.id else row(read, shown)
+        fun drawn(read: List<SeriesStripItem>) = if (held != null) read to held.id else row(read, shown)
+        val row = drawn(read)
+        val holder = (held ?: shown).copy(language = edition)
         this.series = series
-        holder = (held ?: shown).copy(language = edition)
+        this.holder = holder
         volumes = row.first
         currentId = row.second
         placedId = if (held == null) shown.id else null
+        // A saga nobody catalogued has its catalogue built, then drawn whole.
+        if (read.listsLackingVolume) return
+        val proposal = holder.authors.firstOrNull()?.let { SeriesProposal(series.name, it) }
+        val built = runCatching { cataloguedSagaVolumes(series.id, edition, proposal) }.getOrNull() ?: return
+        if (!built.listsLackingVolume || this.series?.id != series.id) return
+        val whole = drawn(built)
+        volumes = whole.first
+        currentId = whole.second
     }
 
     /** Where a release's saga row leads. */

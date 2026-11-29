@@ -12,6 +12,7 @@ import com.polyforms.shiori.shared.BookRecommendation
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.listsLackingVolume
 import com.polyforms.shiori.shared.SnapshotCache
 import com.polyforms.shiori.shared.reportError
 import kotlinx.coroutines.CoroutineScope
@@ -103,8 +104,16 @@ class BookViewModel(
             sagaVolumes = emptyList()
             return
         }
-        val volumes = runCatching { client.sagaVolumes(series.id, book?.language) }.getOrNull() ?: return
+        val language = book?.language
+        val volumes = runCatching { client.sagaVolumes(series.id, language) }.getOrNull() ?: return
         sagaVolumes = volumes
+        keepSnapshot()
+        // When the stored catalogue lists nothing the reader lacks, the catalogue built next, named
+        // after this book: one grounded call for a saga nobody catalogued, paid once for every reader.
+        if (volumes.listsLackingVolume) return
+        val built = runCatching { client.cataloguedSagaVolumes(series.id, language, null) }.getOrNull() ?: return
+        if (!built.listsLackingVolume || book?.series?.id != series.id) return
+        sagaVolumes = built
         keepSnapshot()
     }
 

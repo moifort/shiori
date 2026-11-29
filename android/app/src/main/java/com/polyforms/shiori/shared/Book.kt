@@ -590,3 +590,10 @@ data class FollowedSeries(
 ) {
     val id: String get() = seriesId
 }
+
+/**
+ * Whether the row lists a volume the reader lacks, which only a catalogue knows of. Held volumes
+ * alone are a saga nobody catalogued yet, or one held whole, whose stored catalogue then answers at
+ * once.
+ */
+val List<SeriesStripItem>.listsLackingVolume: Boolean get() = any { it is SeriesStripItem.Missing }

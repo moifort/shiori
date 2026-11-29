@@ -47,7 +47,9 @@ import com.polyforms.shiori.features.book.components.pages.FieldEditSheet
 import com.polyforms.shiori.features.book.components.pages.GenreEditSheet
 import com.polyforms.shiori.features.book.components.pages.HeroButton
 import com.polyforms.shiori.features.book.components.pages.SeriesJoinSheet
+import com.polyforms.shiori.features.discover.DiscoveryVolume
 import com.polyforms.shiori.features.discover.ReleaseFormat
+import com.polyforms.shiori.features.discover.SagaDiscovery
 import com.polyforms.shiori.features.scan.volumesToComplete
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
@@ -120,6 +122,8 @@ sealed interface ScanReviewAction {
     /** The language or the format was corrected: what may be awaited, and the saga, are asked again. */
     data class LanguageOrFormatChanged(val language: BookLanguage?, val format: BookFormat) : ScanReviewAction
     data class OpenOwnedCopy(val book: Book) : ScanReviewAction
+    /** A volume of the saga the reader lacks, tapped in the row: its own page, where it is added alone. */
+    data class OpenLacking(val volume: DiscoveryVolume) : ScanReviewAction
 }
 
 private enum class ReviewSheet { IDENTITY, SERIES, GENRE }
@@ -295,6 +299,11 @@ fun ScanReviewPage(
                         book.id,
                         onOpenSeries = { sheet = ReviewSheet.SERIES },
                         onOpenVolume = {},
+                        // The page of a volume the reader lacks, the saga read as this edition's.
+                        onOpenLacking = if (renamed == null) { volume ->
+                            val saga = SagaDiscovery.holding(book, membership, sagaVolumes.count { it is SeriesStripItem.Owned })
+                            send(ScanReviewAction.OpenLacking(DiscoveryVolume(saga, volume)))
+                        } else null,
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

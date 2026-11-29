@@ -38,7 +38,7 @@ class WishViewModel(val wish: Wish, private val client: WishlistClient, discover
     suspend fun describe() = describer.describe()
 
     /** Its saga's row, read once the server names the saga. */
-    val saga = ReleaseSaga(discover::sagaVolumes)
+    val saga = ReleaseSaga(discover::sagaVolumes, discover::cataloguedSagaVolumes)
 
     /** The saga the server names on it, which its description may only bring: the row is read again when it changes. */
     val namedSeriesId: String? get() = describer.release.series?.id
