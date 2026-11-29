@@ -34,10 +34,13 @@ mock.module('~/system/google-play', () => ({
 // The app's TestFlight testers as App Store Connect lists them; 'down' makes the call fail.
 let testerEmails: string[] | undefined | 'down' = []
 let testerCalls = 0
+// Holds App Store Connect's answer until released, to catch checks running at once.
+let testerAnswerGate: Promise<void> | undefined
 mock.module('~/system/appstore-connect', () => ({
   AppStoreConnect: {
     testerEmails: async () => {
       testerCalls += 1
+      await testerAnswerGate
       if (testerEmails === 'down') throw new Error('App Store Connect answered 500')
       return testerEmails
     },
@@ -82,6 +85,8 @@ beforeEach(() => {
   acknowledged = []
   testerEmails = []
   testerCalls = 0
+  testerAnswerGate = undefined
+  EntitlementUseCase.forgetTesterList()
 })
 
 describe('syncing a purchase the app hands over', () => {
@@ -632,6 +637,50 @@ describe('a TestFlight tester signing in', () => {
 
     await EntitlementUseCase.checkTestFlightTester(user('u1'), 'reader@example.com', later(25))
 
+    startFakeRequest()
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('premium')
+  })
+
+  test('asks App Store Connect once while it is down, not once per request', async () => {
+    testerEmails = 'down'
+
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'a@example.com', now)
+    await EntitlementUseCase.checkTestFlightTester(user('u2'), 'b@example.com', now)
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'a@example.com', later(0.1))
+
+    expect(testerCalls).toBe(1)
+    expect(fake.snapshot('premium-grants').size).toBe(0)
+  })
+
+  test('shares one listing between checks running at once', async () => {
+    testerEmails = ['a@example.com']
+    let release = () => {}
+    testerAnswerGate = new Promise((resolve) => {
+      release = resolve
+    })
+
+    const checks = Promise.all([
+      EntitlementUseCase.checkTestFlightTester(user('u1'), 'a@example.com', now),
+      EntitlementUseCase.checkTestFlightTester(user('u1'), 'a@example.com', now),
+      EntitlementUseCase.checkTestFlightTester(user('u2'), 'b@example.com', now),
+    ])
+    release()
+    await checks
+
+    expect(testerCalls).toBe(1)
+    startFakeRequest()
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('premium')
+    expect(await EntitlementQuery.planOf(user('u2'))).toBe('free')
+  })
+
+  test('asks App Store Connect again once the listing has aged', async () => {
+    testerEmails = 'down'
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'a@example.com', now)
+    testerEmails = ['a@example.com']
+
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'a@example.com', later(0.25))
+
+    expect(testerCalls).toBe(2)
     startFakeRequest()
     expect(await EntitlementQuery.planOf(user('u1'))).toBe('premium')
   })
