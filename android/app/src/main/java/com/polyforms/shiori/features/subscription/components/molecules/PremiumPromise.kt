@@ -20,7 +20,7 @@ import com.polyforms.shiori.shared.components.styles.ShioriDivider
 import com.polyforms.shiori.shared.components.styles.Symbol
 
 /**
- * What Premium gives, in the same three lines wherever it is offered: the wall that stands in
+ * What Premium gives, in the same four lines wherever it is offered: the wall that stands in
  * for the app without a subscription, and the Premium sheet. There is no free plan, so these
  * are what the app is. The iOS `PremiumPromise`.
  */
@@ -30,6 +30,8 @@ fun PremiumPromise(modifier: Modifier = Modifier) {
         PromiseRow("arrow.triangle.2.circlepath", L("Kindle et Audible à jour"), L("Vos achats et vos lectures arrivent chaque nuit, sans rien faire."))
         ShioriDivider(Modifier.padding(start = 44.dp))
         PromiseRow("bell", L("Alertes de sortie"), L("Le prochain tome de vos séries, dès que sa date est connue."))
+        ShioriDivider(Modifier.padding(start = 44.dp))
+        PromiseRow("sparkles", L("Des découvertes sur mesure"), L("Chaque mois, des livres choisis pour vous d'après vos lectures et vos envies."))
         ShioriDivider(Modifier.padding(start = 44.dp))
         PromiseRow("camera.viewfinder", L("Une couverture ou une étagère en photo"), L("Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois."))
     }

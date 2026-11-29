@@ -44,6 +44,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.features.auth.LocalAuthSession
 import com.polyforms.shiori.features.home.LibraryPreparation
+import com.polyforms.shiori.features.subscription.LocalSubscriptionStore
+import com.polyforms.shiori.features.subscription.SubscriptionWallScreen
 import com.polyforms.shiori.features.onboarding.components.pages.LibraryStepPage
 import com.polyforms.shiori.features.import.AmazonLogin
 import com.polyforms.shiori.features.import.AmazonMarketplace
@@ -104,14 +106,21 @@ interface OnboardingClient {
     }
 }
 
-private enum class OnboardingStep { FIRST_NAME, LIBRARIES }
-
-/** A new reader's first steps: their first name and face, then the libraries to connect. */
+/**
+ * A new reader's first steps: their first name and face, the free month, then the libraries to
+ * connect (`OnboardingOrder`). `startsAtLibraries` goes straight to the library steps: a reader who
+ * left the wizard on the free month and subscribed later, whose profile the server already holds.
+ */
 @Composable
-fun OnboardingScreen(onCompleted: (String, AccountAvatar) -> Unit, client: OnboardingClient = OnboardingClient.live) {
+fun OnboardingScreen(
+    onCompleted: (String, AccountAvatar) -> Unit,
+    client: OnboardingClient = OnboardingClient.live,
+    startsAtLibraries: Boolean = false,
+) {
     val scope = rememberCoroutineScope()
     val session = LocalAuthSession.current
-    var step by remember { mutableStateOf(OnboardingStep.FIRST_NAME) }
+    val subscriptions = LocalSubscriptionStore.current
+    var step by remember { mutableStateOf(if (startsAtLibraries) OnboardingOrder.Step.LIBRARIES else OnboardingOrder.Step.FIRST_NAME) }
     var firstName by remember { mutableStateOf(session.suggestedFirstName ?: "") }
     var avatar by remember { mutableStateOf<AccountAvatar>(AccountAvatar.Tinted(AvatarColor.entries.random())) }
     var isSaving by remember { mutableStateOf(false) }
@@ -128,9 +137,14 @@ fun OnboardingScreen(onCompleted: (String, AccountAvatar) -> Unit, client: Onboa
     var signingIn by remember { mutableStateOf<ImportSource?>(null) }
     var signIn by remember { mutableStateOf<AmazonLogin?>(null) }
     var isConnecting by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { track(AnalyticsEvent.OnboardingStarted) }
+    LaunchedEffect(Unit) { if (!startsAtLibraries) track(AnalyticsEvent.OnboardingStarted) }
+    // The free month taken, or a purchase restored: on to the libraries.
+    LaunchedEffect(subscriptions.isPremium) {
+        if (step == OnboardingOrder.Step.TRIAL && subscriptions.isPremium == true) step = OnboardingOrder.Step.LIBRARIES
+    }
 
     fun enterApp() {
+        OnboardingLibrariesPending.set(false, session.user?.uid)
         client.beginPreparation(linked.toList(), startedGoodreads)
         onCompleted(firstName.trim(), avatar)
     }
@@ -197,7 +211,8 @@ fun OnboardingScreen(onCompleted: (String, AccountAvatar) -> Unit, client: Onboa
                     AccountAvatar.Initials
                 }
             }
-            step = OnboardingStep.LIBRARIES
+            OnboardingLibrariesPending.set(true, session.user?.uid)
+            step = OnboardingOrder.afterProfile(subscriptions.isPremium)
         } catch (failure: Exception) {
             error = reportError(failure)
         } finally {
@@ -205,12 +220,16 @@ fun OnboardingScreen(onCompleted: (String, AccountAvatar) -> Unit, client: Onboa
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // « Votre mois offert » takes the whole screen, as the wall does at launch.
+    if (step == OnboardingOrder.Step.TRIAL) SubscriptionWallScreen() else Box(Modifier.fillMaxSize()) {
         CoverVeil(covering = true)
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(16.dp)) {
             when (step) {
-                OnboardingStep.FIRST_NAME -> FirstNamePage(firstName, { firstName = it }, avatar, { avatar = it }) { scope.launch { complete() } }
-                OnboardingStep.LIBRARIES -> {
+                OnboardingOrder.Step.FIRST_NAME -> FirstNamePage(firstName, { firstName = it }, avatar, { avatar = it }) { scope.launch { complete() } }
+                // Drawn above: buying through the wall syncs the purchase with the server before the
+                // plan flips, so the library imports that follow run with the trial active.
+                OnboardingOrder.Step.TRIAL -> Unit
+                OnboardingOrder.Step.LIBRARIES -> {
                     val current = steps
                     val library = current?.current
                     if (current != null && library != null) {

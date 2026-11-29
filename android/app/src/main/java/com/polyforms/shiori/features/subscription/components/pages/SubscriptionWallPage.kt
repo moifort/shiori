@@ -56,7 +56,7 @@ enum class SubscriptionWallKind { TRIAL, LAPSED }
 
 /**
  * What stands in for the app while the account holds no subscription: there is no free plan.
- * A new reader meets it at the end of the onboarding, as the free month; a reader whose trial
+ * A new reader meets it in the onboarding, after their first name and before their libraries, as the free month; a reader whose trial
  * or subscription ended meets it at launch. The library is kept; account deletion stays one tap
  * away. The iOS `SubscriptionWallPage`.
  */
@@ -166,7 +166,7 @@ fun SubscriptionWallPage(
                 }
             }
         }
-        // The free month ends the onboarding as its other pages do: the terms, then the button,
+        // The free month sits in the onboarding as its other pages do: the terms, then the button,
         // held at the foot of the screen.
         if (trial) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
