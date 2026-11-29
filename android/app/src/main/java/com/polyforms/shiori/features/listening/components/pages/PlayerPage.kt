@@ -1,5 +1,17 @@
 package com.polyforms.shiori.features.listening.components.pages
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -265,7 +277,9 @@ fun PlayerPage(item: PlayerPageItem, queueProgress: Float = 0f, onAction: (Playe
                 ) {
                     // Why it does not play; the time left in the book sits under the title.
                     // Waiting for the network shows nothing: it happens in silence.
-                    item.failure?.let { Text(it, style = Shiori.type.footnote, color = White70) }
+                    AnimatedVisibility(item.failure != null, enter = fadeIn(), exit = fadeOut()) {
+                        Text(item.failure.orEmpty(), style = Shiori.type.footnote, color = White70)
+                    }
                     SleepTimerRow(item, progress == 0f, onAction)
                 }
                 Box(Modifier.graphicsLayer { alpha = ramp(progress, 0.3f, 0f) }.unread(progress >= 0.5f).then(if (progress < 0.5f) handleDrag else Modifier)) {
@@ -329,7 +343,11 @@ private fun Banner(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerActi
  */
 @Composable
 private fun BookLeft(item: PlayerPageItem, modifier: Modifier = Modifier) {
-    if (item.failure != null || item.progress.duration <= 0) return
+    AnimatedVisibility(item.failure == null && item.progress.duration > 0, enter = fadeIn(), exit = fadeOut()) { BookLeftText(item, modifier) }
+}
+
+@Composable
+private fun BookLeftText(item: PlayerPageItem, modifier: Modifier) {
     Text(
         ListeningText.summary(item.progress),
         modifier,
@@ -512,10 +530,15 @@ private fun Controls(item: PlayerPageItem, onAction: (PlayerAction) -> Unit) {
                 .semantics { contentDescription = if (item.isPlaying) L("Pause") else L("Lecture") },
             contentAlignment = Alignment.Center,
         ) {
-            if (item.isLoading) {
-                CircularProgressIndicator(Modifier.size(36.dp), color = Color.White, strokeWidth = 3.dp)
-            } else {
-                Icon(Symbol(if (item.isPlaying) "pause.fill" else "play.fill"), null, Modifier.size(64.dp), tint = Color.White)
+            // Loading, play and pause fade into one another.
+            Crossfade(if (item.isLoading) null else item.isPlaying, animationSpec = tween(300), label = "playButton") { playing ->
+                Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+                    if (playing == null) {
+                        CircularProgressIndicator(Modifier.size(36.dp), color = Color.White, strokeWidth = 3.dp)
+                    } else {
+                        Icon(Symbol(if (playing) "pause.fill" else "play.fill"), null, Modifier.size(64.dp), tint = Color.White)
+                    }
+                }
             }
         }
         ControlButton("goforward.30", 38.dp, L("Avancer de 30 secondes"), !item.isLoading) { onAction(PlayerAction.Skip(AudiblePlayer.SKIP_INTERVAL)) }
@@ -536,60 +559,62 @@ private fun ControlButton(symbol: String, size: Dp, label: String, enabled: Bool
     }
 }
 
-/** Off, the moon and the three choices; on, one white capsule counting down to the pause, which turns the timer off when touched. */
+/**
+ * Off, the moon and the three choices; on, one white capsule counting down to the pause, which
+ * turns the timer off when touched. The choice touched grows into the capsule and the other
+ * choices fade where they stand; turned off, the capsule shrinks back into its choice.
+ */
 @Composable
 private fun SleepTimerRow(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
-    val minutes = item.sleepMinutes
     val endsAt = item.sleepEndsAt
-    if (minutes != null && endsAt != null) {
-        SleepCountdown(minutes, endsAt, enabled, onAction)
-    } else {
-        SleepChoices(item, enabled, onAction)
-    }
-}
-
-@Composable
-private fun SleepChoices(item: PlayerPageItem, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(
-            Symbol("moon"),
-            null,
-            Modifier.padding(end = 4.dp).size(22.dp).iconGesture(IconGesture.ROCK, item.sleepMinutes),
-            tint = Color.White,
-        )
-        AudiblePlayer.SLEEP_CHOICES.forEach { minutes ->
-            ActionButton(
-                onClick = { onAction(PlayerAction.Sleep(minutes)) },
-                fill = ActionFill.GLASS,
-                height = 40.dp,
-                inert = !enabled,
-                contentDescription = L("Arrêter dans %lld minutes", minutes),
+    val running = item.sleepMinutes?.takeIf { endsAt != null }
+    val motion = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    Row(Modifier.animateContentSize(), verticalAlignment = Alignment.CenterVertically) {
+        AnimatedVisibility(running == null, enter = fadeIn(motion), exit = fadeOut(motion)) {
+            Icon(
+                Symbol("moon"),
+                null,
+                Modifier.padding(end = 16.dp).size(22.dp).iconGesture(IconGesture.ROCK, item.sleepMinutes),
+                tint = Color.White,
+            )
+        }
+        AudiblePlayer.SLEEP_CHOICES.forEachIndexed { index, minutes ->
+            AnimatedVisibility(
+                running == null || running == minutes,
+                enter = fadeIn(motion) + scaleIn(motion, initialScale = 0.8f),
+                exit = fadeOut(motion) + scaleOut(motion, targetScale = 0.8f),
             ) {
-                Text(L("%lld min", minutes), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
+                Row {
+                    if (index > 0 && running == null) Spacer(Modifier.width(12.dp))
+                    SleepChoice(minutes, if (running == minutes) endsAt else null, enabled, onAction)
+                }
             }
         }
     }
 }
 
-/** The white capsule « Arrêt dans 12:34 ✕ », counting itself down; touched, the timer is off. */
+/** One choice: glass « 20 min » while off; once it runs, the white capsule that counts itself down. */
 @Composable
-private fun SleepCountdown(minutes: Int, endsAt: java.time.Instant, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
-    val left = sleepTimeLeft(endsAt)
+private fun SleepChoice(minutes: Int, endsAt: java.time.Instant?, enabled: Boolean, onAction: (PlayerAction) -> Unit) {
     ActionButton(
         onClick = { onAction(PlayerAction.Sleep(minutes)) },
-        fill = ActionFill.WHITE,
+        modifier = Modifier.animateContentSize(),
+        fill = if (endsAt == null) ActionFill.GLASS else ActionFill.WHITE,
         height = 40.dp,
         inert = !enabled,
-        contentDescription = L("Éteindre le minuteur"),
+        contentDescription = if (endsAt == null) L("Arrêter dans %lld minutes", minutes) else L("Éteindre le minuteur"),
     ) {
-        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Symbol("moon.fill"), null, Modifier.size(16.dp), tint = Color.Black)
-            Text(
-                L("Arrêt dans %@", left),
-                style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
-                color = Color.Black,
-            )
-            Icon(Symbol("xmark"), null, Modifier.size(11.dp), tint = Color.Black)
+        val style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+        AnimatedContent(endsAt, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "sleepChoice") { end ->
+            if (end == null) {
+                Text(L("%lld min", minutes), style = style, color = LocalContentColor.current)
+            } else {
+                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Symbol("moon.fill"), null, Modifier.size(16.dp), tint = Color.Black)
+                    Text(L("Arrêt dans %@", sleepTimeLeft(end)), style = style, color = Color.Black)
+                    Icon(Symbol("xmark"), null, Modifier.size(11.dp), tint = Color.Black)
+                }
+            }
         }
     }
 }

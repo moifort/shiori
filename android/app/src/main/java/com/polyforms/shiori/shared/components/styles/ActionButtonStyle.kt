@@ -1,6 +1,7 @@
 package com.polyforms.shiori.shared.components.styles
 
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -95,14 +96,21 @@ fun Modifier.pressEffect(isPressed: Boolean, depth: Float = 0.92f): Modifier {
     }
 }
 
-/** Solid white, or glass: the fill an action button stands on. */
+/**
+ * Solid white, or glass: the fill an action button stands on. Both fills are always in place, one
+ * of them faded out, so a button that turns from glass to white (or back) keeps its identity: the
+ * change is animated, and a button that changes size on the way morphs its shape rather than
+ * swapping one capsule for another.
+ */
 @Composable
-fun Modifier.actionFill(fill: ActionFill, shape: androidx.compose.ui.graphics.Shape, isRaised: Boolean = false): Modifier = when (fill) {
-    ActionFill.WHITE -> this
-        .then(if (isRaised) Modifier.shadow(11.dp, shape, ambientColor = Color.Black.copy(alpha = 0.45f), spotColor = Color.Black.copy(alpha = 0.45f)) else Modifier)
+fun Modifier.actionFill(fill: ActionFill, shape: androidx.compose.ui.graphics.Shape, isRaised: Boolean = false): Modifier {
+    val white by animateFloatAsState(if (fill == ActionFill.WHITE) 1f else 0f, tween(250), label = "actionFill")
+    return this
+        .then(if (isRaised && fill == ActionFill.WHITE) Modifier.shadow(11.dp, shape, ambientColor = Color.Black.copy(alpha = 0.45f), spotColor = Color.Black.copy(alpha = 0.45f)) else Modifier)
         .clip(shape)
-        .background(Color.White, shape)
-    ActionFill.GLASS -> this.clip(shape).glassOnDark(shape)
+        .background(Color.White.copy(alpha = 0.2f * (1f - white)), shape)
+        .border(0.5.dp, Color.White.copy(alpha = 0.25f * (1f - white)), shape)
+        .background(Color.White.copy(alpha = white), shape)
 }
 
 /** Glass over a page or a cover, whose label is white: the dark glass, in both schemes. */
@@ -142,7 +150,7 @@ fun ActionButton(
         side < 46.dp -> 12.dp
         else -> 20.dp
     }
-    val foreground = if (fill == ActionFill.WHITE) Color.Black else Color.White
+    val foreground by animateColorAsState(if (fill == ActionFill.WHITE) Color.Black else Color.White, tween(250), label = "actionForeground")
     Row(
         modifier
             .pressEffect(pressed && enabled, if (spansWidth) 0.96f else 0.92f)
