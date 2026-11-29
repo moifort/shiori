@@ -194,6 +194,30 @@ describe('counting who is Premium', () => {
     expect(breakdown.yearly as number).toBe(0)
   })
 
+  test('an account subscribed on both stores counts once, split by the one that runs longest', () => {
+    const breakdown = premiumBreakdown(
+      [
+        {
+          ...entitlement('u1', 'com.polyforms.shiori.app.premium.monthly', new Date('2026-10-01')),
+          store: 'app-store',
+          freeTrial: true,
+        },
+        {
+          ...entitlement('u1', 'com.polyforms.shiori.app.premium.yearly', future),
+          store: 'google-play',
+        },
+        entitlement('u2', 'com.polyforms.shiori.app.premium.monthly', future),
+      ],
+      now,
+    )
+    expect(breakdown).toEqual({
+      total: 2 as Count,
+      monthly: 1 as Count,
+      yearly: 1 as Count,
+      trial: 0 as Count,
+    })
+  })
+
   test('nobody subscribed reads as zeros', () => {
     expect(premiumBreakdown([], now)).toEqual({
       total: 0 as Count,
@@ -221,6 +245,20 @@ describe('counting who subscribed this month', () => {
         subscribed('u1', new Date('2026-10-02T09:00:00.000Z')),
         subscribed('u2', new Date('2026-09-30T23:59:59.000Z')),
         subscribed('u3'),
+      ],
+      october,
+    )
+
+    expect(count as number).toBe(1)
+  })
+
+  test('an account counts once, and not at all when its first store began before the month', () => {
+    const count = newPremiumIn(
+      [
+        { ...subscribed('u1', new Date('2026-08-12T09:00:00.000Z')), store: 'app-store' },
+        { ...subscribed('u1', new Date('2026-10-05T09:00:00.000Z')), store: 'google-play' },
+        { ...subscribed('u2', new Date('2026-10-03T09:00:00.000Z')), store: 'app-store' },
+        { ...subscribed('u2', new Date('2026-10-20T09:00:00.000Z')), store: 'google-play' },
       ],
       october,
     )
