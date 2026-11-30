@@ -93,3 +93,6 @@ server/system/changelog-content.ts
 # re-taken in minutes by scripts/screenshots.sh; the French ones at
 # screenshots/*.png stay tracked because the README embeds them.
 screenshots/en/
+
+# The App Store preview films: shot and cut on the Mac, uploaded from there.
+screenshots/preview/

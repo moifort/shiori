@@ -33,6 +33,8 @@ struct ContentView: View {
     @Binding var invitation: InvitationRequest?
     /// The friend an invitation just joined, celebrated on the Amis tab.
     @State private var welcomedFriend: String?
+    /// Whether the showcase played its welcome already.
+    @State private var showcaseWelcomed = false
     /// Why the invitation could not be taken up: expired, spent, the reader's own.
     @State private var invitationError: String?
     /// Set as onboarding ends: the first opening asks once for a pasted link.
@@ -240,8 +242,29 @@ struct ContentView: View {
                 } else {
                     lastContentTab = tab
                 }
+                #if DEBUG
+                welcomeInShowcase(on: tab)
+                #endif
             }
     }
+
+    #if DEBUG
+    /// `-showcase-welcome <friend>`: the first visit to Amis welcomes that
+    /// friend as an accepted invitation does, confetti and all, for the App
+    /// Store preview.
+    private func welcomeInShowcase(on tab: TabSelection) {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard Showcase.isOn, tab == .friends, !showcaseWelcomed,
+              let flag = arguments.firstIndex(of: "-showcase-welcome"), arguments.indices.contains(flag + 1)
+        else { return }
+        showcaseWelcomed = true
+        let friend = arguments[flag + 1]
+        Task {
+            try? await Task.sleep(for: .seconds(0.8))
+            welcomedFriend = friend
+        }
+    }
+    #endif
 
     /// The first opening after onboarding: a link waiting on the pasteboard
     /// is most likely the invitation the web page copied before the install.

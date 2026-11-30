@@ -214,6 +214,14 @@ enum BookAPI {
     }
 
     static func rate(id: String, stars: Double) async throws -> Book {
+        #if DEBUG
+        // The showcase keeps no server: the stars land on the book it shows.
+        if Showcase.isOn, var book = Showcase.book(id: id) {
+            book.rating = stars
+            if book.status != .read { book.status = .read }
+            return book
+        }
+        #endif
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
             concerning: .book(id: id),
@@ -235,6 +243,12 @@ enum BookAPI {
     /// Toggle the heart without touching the star rating: the two say different
     /// things and a reader may hold either without the other.
     static func setFavorite(id: String, favorite: Bool) async throws -> Book {
+        #if DEBUG
+        if Showcase.isOn, var book = Showcase.book(id: id) {
+            book.favorite = favorite
+            return book
+        }
+        #endif
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
             concerning: .book(id: id),
@@ -266,6 +280,12 @@ enum BookAPI {
     /// Writes the reader's own comment on the book, replacing what was there.
     /// Nil deletes it: the server never stores an empty one.
     static func setNote(id: String, note: String?) async throws -> Book {
+        #if DEBUG
+        if Showcase.isOn, var book = Showcase.book(id: id) {
+            book.note = note
+            return book
+        }
+        #endif
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
             concerning: .book(id: id),
