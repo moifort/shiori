@@ -4,6 +4,10 @@ import SwiftUI
 /// first: the figure beside it, the covers drawing how big it was. The years
 /// past stand a little dimmer than the running one.
 ///
+/// Each year shows all its books; the years are added, the latest first, while
+/// they hold about eighty covers between them, always one at least. « Voir
+/// plus » adds the next years by the same measure.
+///
 /// Plain thumbnails, decoded at the size they are drawn: a few dozen of them
 /// cost no more to scroll than a library row.
 struct ReadingYearsGrid: View {
@@ -12,9 +16,29 @@ struct ReadingYearsGrid: View {
     let onOpen: (Book) -> Void
 
     static let columns = 9
+    /// About the covers a page of years holds before « Voir plus ».
+    static let coversPerPage = 80
     private static let spacing: CGFloat = 4
 
     @State private var width: CGFloat = 0
+    @State private var pages = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// How many of `years` the first `pages` pages hold: a year joins a page
+    /// while the page stays within `coversPerPage`, a page holds one at least.
+    static func shownCount(of years: [ReadingYear], pages: Int) -> Int {
+        var page = 1, covers = 0
+        for (index, year) in years.enumerated() {
+            let cost = year.books.count
+            if covers > 0, covers + cost > coversPerPage {
+                page += 1
+                covers = 0
+                if page > pages { return index }
+            }
+            covers += cost
+        }
+        return years.count
+    }
 
     private var tileWidth: CGFloat {
         let grid = width - 72
@@ -22,9 +46,30 @@ struct ReadingYearsGrid: View {
     }
 
     var body: some View {
+        let shown = Self.shownCount(of: years, pages: pages)
         VStack(alignment: .leading, spacing: 22) {
-            ForEach(years) { year in
+            ForEach(years.prefix(shown)) { year in
                 row(year)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 12)))
+            }
+            if shown < years.count {
+                Button {
+                    withAnimation(reduceMotion ? .smooth : .spring(duration: 0.45, bounce: 0.1)) { pages += 1 }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("Voir plus")
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.bold))
+                            .opacity(0.7)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize()
+                }
+                .buttonStyle(.action(.glass, height: 32))
+                .padding(.leading, 72)
+                .padding(.top, -8)
+                .transition(.opacity)
+                .accessibilityIdentifier("statistics-years-more")
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

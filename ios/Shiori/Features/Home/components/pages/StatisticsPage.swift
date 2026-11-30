@@ -259,6 +259,8 @@ extension ReadingYear {
             .init(year: 2025, count: 16, books: books(16, year: 2025)),
             .init(year: 2024, count: 21, books: books(21, year: 2024)),
             .init(year: 2023, count: 14, books: books(14, year: 2023)),
+            // Past the eighty covers: behind « Voir plus ».
+            .init(year: 2022, count: 12, books: books(12, year: 2022)),
         ]
     }()
 }
