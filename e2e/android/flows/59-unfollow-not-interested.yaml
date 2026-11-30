@@ -1,0 +1,54 @@
+# Turning things down on A: the home's first card (a discovery, a service or a release), then
+# A Court of Thorns and Roses, no longer followed from its page, which takes its announced
+# seventh volume off the home's "Prochaines sorties". Runs after every flow that
+# walks that series, since an unfollowed series files itself under "Non suivies".
+appId: ${APP_ID}
+name: Pas intéressé et série plus suivie
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- takeScreenshot: screens/accueil-carte
+# The hero's first card depends on the day: a discovery or a service to connect ("Pas
+# intéressé", gone at the next opening), or a release out this month ("Marquer comme vu",
+# greyed). Whichever it is, it is turned down.
+- runFlow:
+    when:
+      visible: "Pas intéressé"
+    commands:
+      - tapOn: "Pas intéressé"
+      - extendedWaitUntil:
+          visible: "Plus intéressé"
+          timeout: 10000
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "LUS EN .*"
+          timeout: 20000
+      - assertNotVisible: "Plus intéressé"
+- runFlow:
+    when:
+      visible: "Marquer comme vu"
+    commands:
+      - tapOn: "Marquer comme vu"
+      - extendedWaitUntil:
+          visible: "Marquer comme non vu"
+          timeout: 10000
+      - takeScreenshot: screens/accueil-carte-vue
+- runFlow: common/open-acotar-series.yaml
+- tapOn: "Ne plus suivre"
+- tapOn:
+    text: "Ne plus suivre"
+    below: "Ne plus suivre la série ?"
+- extendedWaitUntil:
+    visible: "Suivre"
+    timeout: 10000
+- takeScreenshot: screens/serie-plus-suivie
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- assertNotVisible: "A Court of Forgotten Melody.*"

@@ -38,6 +38,16 @@ RUN=$E2E_DATA/runs/$stamp
 mkdir -p "$RUN"
 ln -sfn "$RUN" "$E2E_DATA/runs/latest"
 log() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" | tee -a "$RUN/run.log"; }
+# Where the night's time goes: each phase's length, for the report.
+run_start=$(date +%s)
+phase_start=$run_start
+phases=()
+phase_done() { # <label>: the time since the previous phase ended, kept for the report
+  local now; now=$(date +%s)
+  phases+=("$1|$((now - phase_start))")
+  phase_start=$now
+}
+duration() { printf '%dmin %02ds' $(($1 / 60)) $(($1 % 60)); }
 abort() {
   log "ABORT: $*"
   printf '# E2E Android — %s\n\n**Not run**: %s\n' "$stamp" "$*" >"$RUN/report.md"
@@ -92,6 +102,7 @@ else
   apk_sha=$(cat "$E2E_DATA/installed-sha" 2>/dev/null || echo unknown)
 fi
 adb shell pm path $APP_ID >/dev/null 2>&1 || abort "$APP_ID is not installed"
+phase_done "Phone and install"
 # The release-alert permission dialog would cover the first screen.
 adb shell pm grant $APP_ID android.permission.POST_NOTIFICATIONS 2>/dev/null
 
@@ -138,6 +149,7 @@ log "Maestro: ${flows[*]}"
 run_maestro junit.xml "${flows[@]}"
 status=$?
 log "Maestro exit $status"
+phase_done "Journeys"
 
 monkey_status=0
 if [ "$full_run" = 1 ]; then
@@ -155,8 +167,10 @@ if [ "$full_run" = 1 ]; then
     adb exec-out screencap -p >"$RUN/monkey-crash.png"
   fi
   log "monkey exit $monkey_status"
+  phase_done "Monkey"
   run_maestro junit-end.xml "$REPO/e2e/android/flows/end"
   end_status=$?
+  phase_done "Deletion of A"
   [ $end_status -ne 0 ] && status=1
   [ $monkey_status -ne 0 ] && status=1
 fi
@@ -184,6 +198,10 @@ PY
   if [ "$full_run" = 1 ]; then
     printf '| Monkey (3000 events, seed %s) | %s | |\n' "$seed" "$([ $monkey_status -eq 0 ] && echo pass || echo 'FAIL: crash or ANR, see monkey-crash.log')"
   fi
+  total=$(( $(date +%s) - run_start ))
+  printf '\n## Time\n\n- Started %s, ended %s: **%s** in all\n' \
+    "$(date -d "@$run_start" '+%H:%M' 2>/dev/null || date -r "$run_start" '+%H:%M')" "$(date '+%H:%M')" "$(duration $total)"
+  for p in "${phases[@]}"; do printf -- '- %s: %s\n' "${p%%|*}" "$(duration "${p##*|}")"; done
   printf '\nScreens captured: %s (in %s)\n' "$(ls "$E2E_DATA/screens" | wc -l)" "$E2E_DATA/screens"
   # The failures' own screenshots, taken by Maestro where a step failed.
   shots=$(find "$RUN/artifacts" -name '*.png' -not -path '*/takeScreenshot/*' 2>/dev/null | sort)

@@ -1,0 +1,55 @@
+# A series walked volume by volume on A, from the Goodreads import: A Court of Thorns and Roses,
+# whose second volume, A Court of Mist and Fury, A holds. Found through its author (Library >
+# Auteurs, A–Z), the series' page opens A's volume, whose volumes row opens one A does not hold,
+# then the next from that page; back on A's volume, its series title opens the series again.
+# Every volume opened has been out for years: its description is kept for good once written, so
+# no page asks the model again (README, Cost).
+appId: ${APP_ID}
+name: Série parcourue de tome en tome
+---
+- runFlow: common/open-acotar-series.yaml
+- assertVisible: "Ne plus suivre"
+- takeScreenshot: screens/serie
+# The volumes' posters carry only their number as text.
+- scrollUntilVisible:
+    element: "Tome 2"
+    direction: DOWN
+- tapOn: "Tome 2"
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 2"
+    timeout: 15000
+- assertVisible: "A Court of Mist and Fury"
+- takeScreenshot: screens/serie-tome-a-soi
+# The book's volumes row: the first volume, which A does not hold, then the third from its page.
+- scrollUntilVisible:
+    element: "Tome 1"
+    direction: DOWN
+- tapOn: "Tome 1"
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 1"
+    timeout: 15000
+- assertVisible: "Commander"
+- takeScreenshot: screens/serie-tome-a-decouvrir
+- scrollUntilVisible:
+    element: "Tome 3"
+    direction: DOWN
+- tapOn: "Tome 3"
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 3"
+    timeout: 15000
+- assertVisible: "A Court of Wings and Ruin"
+- back
+- back
+# Back on A's own volume: the series section's title opens the series again.
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 2"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Tome 3"
+    direction: DOWN
+- tapOn:
+    text: "A Court of Thorns and Roses"
+    above: "Tome 3"
+- extendedWaitUntil:
+    visible: "TOMES"
+    timeout: 15000

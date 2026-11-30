@@ -1,0 +1,94 @@
+# The wishlist on A: the first volume of A Court of Thorns and Roses, which A does not hold, is
+# added to it from its page; A's own second volume is watched for its French edition (Guetter);
+# the wishlist shows both, then both are undone, so A awaits nothing when the night ends.
+#
+# Cost: the watch of an edition is shared by every reader and kept; only the first night that
+# watches this edition pays its one grounded lookup (about €0.05), every later night reads it.
+# Undoing it within the flow keeps A out of the release pass (README, Cost).
+appId: ${APP_ID}
+name: Liste d'envies, ajout et guet d'une traduction
+---
+- runFlow: common/open-acotar-series.yaml
+- scrollUntilVisible:
+    element: "Tome 1"
+    direction: DOWN
+- tapOn: "Tome 1"
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 1"
+    timeout: 15000
+# The round "+" beside "Commander" exposes no label (reported to the app): tapped by position.
+- tapOn:
+    point: "58%,35%"
+- takeScreenshot: screens/tome-ajout-menu
+- tapOn: "Ajouter à la liste d'envies"
+- extendedWaitUntil:
+    visible: "Envie"
+    timeout: 10000
+- back
+# A's own second volume, watched for its French edition.
+- scrollUntilVisible:
+    element: "Tome 2"
+    direction: DOWN
+- tapOn: "Tome 2"
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 2"
+    timeout: 15000
+- tapOn: "Plus d'actions"
+- tapOn: "Guetter en français"
+- extendedWaitUntil:
+    visible: "GUETTÉ"
+    timeout: 60000
+- takeScreenshot: screens/fiche-guettee
+# The wishlist, from the Library (a relaunch: tapping the current tab does not go back to its root).
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Liste d'envies"
+# Its posters expose no title (reported to the app): the watched French edition is "Disponibles"
+# (out already, "Sorti"), the volume wished from its page is under "Découvertes".
+- extendedWaitUntil:
+    visible: "Disponibles"
+    timeout: 20000
+- assertVisible: "Sorti"
+- assertVisible: "Découvertes"
+- takeScreenshot: screens/liste-envies-remplie
+# Undone: the watch from the book's menu.
+- runFlow: common/open-acotar-series.yaml
+- scrollUntilVisible:
+    element: "Tome 2"
+    direction: DOWN
+- tapOn: "Tome 2"
+- extendedWaitUntil:
+    visible: "GUETTÉ"
+    timeout: 15000
+- tapOn: "Plus d'actions"
+- tapOn: "Ne plus guetter en français"
+- extendedWaitUntil:
+    notVisible: "GUETTÉ"
+    timeout: 15000
+# The wish is undone from the wishlist: the volume's own page, opened again, does not know it
+# is wished (reported, iOS alike) and would offer to add it once more.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Liste d'envies"
+- tapOn: "Découverte"
+- extendedWaitUntil:
+    visible: "Envie"
+    timeout: 15000
+- tapOn: "Envie"
+- tapOn: "Retirer"
+- extendedWaitUntil:
+    notVisible: "Découvertes"
+    timeout: 15000
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Liste d'envies"
+# Emptied, the list should say "Aucune envie"; it draws a blank page instead (reported), so
+# only the two sections' absence is checked.
+- extendedWaitUntil:
+    visible: "Liste d'envies"
+    timeout: 15000
+- assertNotVisible: "Disponibles"
+- assertNotVisible: "Découvertes"

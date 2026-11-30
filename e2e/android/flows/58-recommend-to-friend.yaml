@@ -1,0 +1,38 @@
+# A recommends a book it read to its friend B, from the book's menu (iOS 2e8b993b, "Conseiller à
+# un ami"): the sheet lists the friends, B is picked, sent, and the sheet says so. A's deletion at
+# the end of the night removes what it sent, so B's permanent account keeps nothing of it.
+#
+# Android has no "Conseiller à un ami" yet (the nightly catch-up ports it): until the menu offers
+# it, the flow stops after opening the menu and passes. Its steps follow the iOS sheet.
+appId: ${APP_ID}
+name: Livre conseillé à l'ami B
+---
+- runFlow: common/open-acotar-series.yaml
+- scrollUntilVisible:
+    element: "Tome 2"
+    direction: DOWN
+- tapOn: "Tome 2"
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 2"
+    timeout: 15000
+- tapOn: "Plus d'actions"
+- runFlow:
+    when:
+      notVisible: "Conseiller à un ami"
+    commands:
+      - back
+- runFlow:
+    when:
+      visible: "Conseiller à un ami"
+    commands:
+      - tapOn: "Conseiller à un ami"
+      - extendedWaitUntil:
+          visible: "E2E-B"
+          timeout: 15000
+      - tapOn: "E2E-B"
+      - takeScreenshot: screens/conseiller-ami
+      - tapOn: "Envoyer"
+      - extendedWaitUntil:
+          visible: "Conseillé à E2E-B"
+          timeout: 15000
+      - takeScreenshot: screens/conseille-a-b

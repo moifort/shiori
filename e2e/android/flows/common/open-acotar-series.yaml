@@ -1,0 +1,24 @@
+# A's series A Court of Thorns and Roses (second volume held, from the Goodreads import), opened
+# through its author: Library > Auteurs, A–Z, Sarah J. Maas, her series. Ends on the series page.
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Auteurs"
+- tapOn: "A–Z"
+- scrollUntilVisible:
+    element: "Sarah J. Maas"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Sarah J. Maas"
+- extendedWaitUntil:
+    visible: "SÉRIES"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "A Court of Thorns and Roses"
+    direction: DOWN
+- tapOn: "A Court of Thorns and Roses"
+- extendedWaitUntil:
+    visible: "TOMES"
+    timeout: 20000

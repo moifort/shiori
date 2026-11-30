@@ -1,0 +1,45 @@
+# A person's page opened from a book's page, on A: the author under the title of a book from
+# the Goodreads import (Beth Brower), then the narrator of the recording the edit flow made
+# (Pierre Forest). Both are catalogued in Shiori's shared entries already, so neither page asks
+# the model; a portrait missing is looked for on Wikipedia, free (README, Cost).
+appId: ${APP_ID}
+name: Pages auteur et narrateur depuis une fiche
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- scrollUntilVisible:
+    element: "The Unselected Journals of Emma M. Lion, Vol. 5.*"
+    direction: DOWN
+- tapOn: "The Unselected Journals of Emma M. Lion, Vol. 5.*"
+- extendedWaitUntil:
+    visible: "Informations"
+    timeout: 15000
+# The drawn cover prints the author's name too: the link is the first of the two found.
+- tapOn:
+    text: "Beth Brower"
+    above: "Lu"
+    index: 0
+- extendedWaitUntil:
+    visible: "MOYENNE"
+    timeout: 20000
+- assertVisible: "Beth Brower"
+- assertVisible: "Livres"
+- takeScreenshot: screens/auteur
+- back
+- back
+- scrollUntilVisible:
+    element: "E2E Fondation Empire.*"
+    direction: DOWN
+- tapOn: "E2E Fondation Empire.*"
+- extendedWaitUntil:
+    visible: "Lu par Pierre Forest"
+    timeout: 15000
+- tapOn: "Lu par Pierre Forest"
+- extendedWaitUntil:
+    visible: "Pierre Forest"
+    timeout: 20000
+- assertNotVisible: "Lu par Pierre Forest"
+- assertVisible: "E2E Fondation Empire.*"
+- takeScreenshot: screens/narrateur
+- back

@@ -1,0 +1,196 @@
+# Every field of a book's edit form, on a book A types in by hand (no AI call), each value then
+# read back on its page. Two passes: the first fills the form as a paper book filed in a series
+# A holds (A Court of Thorns and Roses, catalogued in English, so filing it asks no model); the
+# second makes it a recording with its narrator and takes it out of the series again, since an
+# audio series is a catalogue of its own. The narrator, Pierre Forest, is one Shiori has
+# described already, so the narrator flow opens his page for free.
+#
+# The form's empty fields expose neither their label nor their placeholder to accessibility
+# (reported to the app): each is reached as what lies right of its row's label and between the
+# rows around it, and the filled ones and the stars by position, before the form scrolls. A
+# back press after each entry folds the keyboard away, which otherwise hides the rows below.
+appId: ${APP_ID}
+name: Fiche modifiée en entier
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Scanner"
+- tapOn: "Ajouter à la main"
+- inputText: "E2E Fondation"
+- tapOn:
+    point: "50%,57%"
+- inputText: "Isaac Asimov"
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "E2E Fondation, .*"
+    timeout: 20000
+# The home's "Pile à lire" poster sits under the tab bar once A holds the Goodreads books.
+- scrollUntilVisible:
+    element: "E2E Fondation, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn: "E2E Fondation, .*"
+- extendedWaitUntil:
+    visible: "Commencer"
+    timeout: 15000
+
+# First pass: a paper book, read, rated, described, published, filed in a series.
+- tapOn: "Plus d'actions"
+- tapOn: "Modifier"
+- extendedWaitUntil:
+    visible: "Titre"
+    timeout: 10000
+# The reading first, while no keyboard covers the stars.
+- tapOn: "À lire"
+- tapOn: "Lu"
+# The fourth star of the form's rating.
+- tapOn:
+    point: "61%,66%"
+- takeScreenshot: screens/modifier-lecture
+- tapOn:
+    point: "92%,17%"
+- eraseText: 40
+- inputText: "E2E Fondation Empire"
+- back
+- tapOn:
+    point: "92%,23%"
+- eraseText: 40
+- inputText: "Isaac Asimov, Frank Herbert"
+- back
+- scrollUntilVisible:
+    element: "PUBLICATION"
+    direction: DOWN
+- tapOn:
+    below: "RÉSUMÉ"
+    above: "PUBLICATION"
+- inputText: "Résumé E2E : Trantor tombe"
+- back
+- scrollUntilVisible:
+    element: "Première parution"
+    direction: DOWN
+- tapOn:
+    rightOf: "Éditeur"
+    below: "PUBLICATION"
+    above: "Première parution"
+- inputText: "Folio SF"
+- back
+- scrollUntilVisible:
+    element: "Pages"
+    direction: DOWN
+- tapOn:
+    rightOf: "Première parution"
+    below: "Éditeur"
+    above: "Pages"
+- inputText: "1952"
+- back
+- scrollUntilVisible:
+    element: "Genre"
+    direction: DOWN
+- tapOn:
+    rightOf: "Pages"
+    below: "Première parution"
+    above: "Genre"
+- inputText: "320"
+- back
+- tapOn: "Non renseigné"
+- tapOn: "Aventure"
+- scrollUntilVisible:
+    element: "Langue"
+    direction: DOWN
+- tapOn:
+    below: "Sous-genres"
+    above: "Langue"
+- inputText: "Space opera, Empire galactique"
+- back
+- tapOn: "Français"
+- tapOn: "Anglais"
+- scrollUntilVisible:
+    element: "SÉRIE"
+    direction: DOWN
+- tapOn:
+    rightOf: "ISBN"
+    below: "Langue"
+    above: "SÉRIE"
+- inputText: "9780553293357"
+- back
+- scrollUntilVisible:
+    element: "A Court of Thorns and Roses"
+    direction: DOWN
+- tapOn: "A Court of Thorns and Roses"
+- scrollUntilVisible:
+    element: "Tome"
+    direction: DOWN
+- tapOn:
+    rightOf: "Tome"
+    below: "Hors-série"
+- inputText: "9"
+- back
+- takeScreenshot: screens/modifier-publication-serie
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "E2E Fondation Empire"
+    timeout: 15000
+- assertVisible: "Isaac Asimov, Frank Herbert"
+- assertVisible: "Note : 4 sur 5"
+- assertVisible: "Lu"
+- assertVisible: "EN"
+- assertVisible: "A Court of Thorns and Roses · Tome 9"
+- takeScreenshot: screens/fiche-modifiee
+- scrollUntilVisible:
+    element: "9780553293357"
+    direction: DOWN
+- assertVisible: "Résumé E2E : Trantor tombe"
+- assertVisible: "Aventure"
+- assertVisible: "Space opera"
+- assertVisible: "Empire galactique"
+- assertVisible: "Folio SF"
+- assertVisible: "1952"
+- assertVisible: "320"
+- takeScreenshot: screens/fiche-modifiee-informations
+
+# Second pass: a recording with its narrator and length, out of the series again.
+- scrollUntilVisible:
+    element: "Plus d'actions"
+    direction: UP
+- tapOn: "Plus d'actions"
+- tapOn: "Modifier"
+- extendedWaitUntil:
+    visible: "Titre"
+    timeout: 10000
+- tapOn: "Livre"
+- tapOn: "Livre audio"
+- tapOn:
+    rightOf: "Narrateurs"
+    below: "Auteurs"
+    above: "Format"
+- inputText: "Pierre Forest"
+- back
+- scrollUntilVisible:
+    element: "Genre"
+    direction: DOWN
+- tapOn:
+    rightOf: "Durée"
+    below: "Première parution"
+    above: "Genre"
+- inputText: "9h45"
+- back
+- scrollUntilVisible:
+    element: "Tome"
+    direction: DOWN
+# The series name, emptied from its end: a tap in the middle would leave its first half.
+- tapOn:
+    text: "A Court of Thorns and Roses"
+    point: "97%,50%"
+- eraseText: 40
+- takeScreenshot: screens/modifier-audio
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "E2E Fondation Empire"
+    timeout: 15000
+- assertVisible: "Lu par Pierre Forest"
+- assertNotVisible: ".*Tome 9"
+- scrollUntilVisible:
+    element: "DURÉE"
+    direction: DOWN
+- assertVisible: "Livre audio"
+- assertVisible: "9h45"
