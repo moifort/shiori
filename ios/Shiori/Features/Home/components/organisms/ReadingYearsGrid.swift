@@ -5,8 +5,9 @@ import SwiftUI
 /// past stand a little dimmer than the running one.
 ///
 /// Each year shows all its books; the years are added, the latest first, while
-/// they hold about eighty covers between them, always one at least. « Voir
-/// plus » adds the next years by the same measure.
+/// the covers already shown stay under eighty: the year that starts below the
+/// line is shown whole, past it if need be. « Voir plus » adds the next years
+/// by the same measure.
 ///
 /// Plain thumbnails, decoded at the size they are drawn: a few dozen of them
 /// cost no more to scroll than a library row.
@@ -25,17 +26,18 @@ struct ReadingYearsGrid: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// How many of `years` the first `pages` pages hold: a year joins a page
-    /// while the page stays within `coversPerPage`, a page holds one at least.
+    /// while the covers before it stay under `coversPerPage`, whole even when
+    /// it runs past them. A year holds 63 covers at most, so the first page
+    /// always shows two years when there are two.
     static func shownCount(of years: [ReadingYear], pages: Int) -> Int {
         var page = 1, covers = 0
         for (index, year) in years.enumerated() {
-            let cost = year.books.count
-            if covers > 0, covers + cost > coversPerPage {
+            if covers >= coversPerPage {
                 page += 1
                 covers = 0
                 if page > pages { return index }
             }
-            covers += cost
+            covers += year.books.count
         }
         return years.count
     }

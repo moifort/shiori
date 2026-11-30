@@ -97,6 +97,22 @@
         }
       }
     },
+    "%@ : %lld livres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld books"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$lld livres"
+          }
+        }
+      }
+    },
     "%@ Vous pouvez relancer la synchronisation depuis les réglages." : {
       "localizations" : {
         "en" : {
@@ -17905,6 +17921,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir ma bibliothèque"
+          }
+        }
+      }
+    },
+    "Voir plus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See more"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir plus"
           }
         }
       }

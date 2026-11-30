@@ -6,8 +6,9 @@ import SwiftUI
 /// Monochrome, as the player and the book pages are: the record's bar in full
 /// white, the others half, every bar on a faint track of the same height so
 /// an empty month still has its place. The figure that matters is written
-/// above; the bars give the shape of the year, so they carry no axis and no
-/// count of their own.
+/// above; the bars give the shape of the year, so they carry no axis. The
+/// books per year are the exception: the hero already says the year's books,
+/// so each bar carries its own count and nothing stands above them.
 struct StatisticsChart: View {
     enum Metric: String, CaseIterable, Identifiable {
         case books, pages, hours
@@ -67,13 +68,17 @@ struct StatisticsChart: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            figures
+            if metric != .books {
+                figures
+                    .padding(.bottom, 18)
+                    .transition(.opacity)
+            }
             barRow
-                .padding(.top, 18)
             picker
                 .padding(.top, 26)
         }
         .padding(.horizontal, 28)
+        .animation(reduceMotion ? nil : .smooth, value: metric)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("statistics-chart")
     }
@@ -142,9 +147,20 @@ struct StatisticsChart: View {
     private var barRow: some View {
         let peak = max(bars.map(\.value).max() ?? 0, 1)
         let recordIndex = record?.index
+        let counted = metric == .books
         return HStack(alignment: .bottom, spacing: 0) {
             ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
                 VStack(spacing: 8) {
+                    if counted {
+                        Text(bar.value, format: .number)
+                            .font(index == recordIndex ? .subheadline.weight(.heavy) : .footnote.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(index == recordIndex ? 1 : (bar.value > 0 ? 0.75 : 0.3)))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .contentTransition(.numericText(value: Double(bar.value)))
+                            .transition(.opacity)
+                    }
                     ZStack(alignment: .bottom) {
                         Capsule().fill(.white.opacity(0.14))
                         if bar.value > 0 {
@@ -159,11 +175,13 @@ struct StatisticsChart: View {
                         .foregroundStyle(.white.opacity(index == recordIndex ? 0.95 : 0.5))
                 }
                 .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(counted ? Text("\(String(booksPerYear[index].year)) : \(bar.value) livres") : Text(verbatim: ""))
             }
         }
-        .animation(reduceMotion ? nil : .smooth, value: metric)
-        // Read out as the figures above say it: the bars only draw them.
-        .accessibilityHidden(true)
+        // Read out as the figures above say it, except the books per year,
+        // whose counts only the bars carry.
+        .accessibilityHidden(!counted)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
