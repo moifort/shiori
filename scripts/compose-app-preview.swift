@@ -22,6 +22,8 @@ struct Plan: Decodable {
         let x: Double?
         let y: Double?
         let zoom: Double?
+        /// The region to frame: [x0, y0, x1, y1], fractions of the screen.
+        let rect: [Double]?
     }
     struct Shot: Decodable {
         let film: String
@@ -160,48 +162,102 @@ glow.startPoint = CGPoint(x: 0.5, y: 0.5)
 glow.endPoint = CGPoint(x: 1, y: 1)
 parent.addSublayer(glow)
 
-/// The app's card: under the captions, its bottom a little off the frame's.
-let cardWidth = size.width * 0.84
-let cardHeight = cardWidth * 2622 / 1206
-let cardRect = CGRect(x: (size.width - cardWidth) / 2, y: size.height - cardHeight - 70, width: cardWidth, height: cardHeight)
+/// Where the captions end and the phone's stage begins.
+let captionBottom = 250.0
+
+/// The phone, an iPhone 17 Pro Max drawn to its own proportions (440x956-point
+/// display, a black border, a titanium band, the Dynamic Island): the film
+/// plays in its screen, and a black mask over the screen's corners keeps the
+/// film's square corners from ever showing, which a masked video layer does
+/// not guarantee in an export.
+let screenHeight = size.height - captionBottom - 120
+let point = screenHeight / 956
+let screenWidth = 440 * point
+let borderWidth = 7 * point
+let bandWidth = 4.5 * point
+let screenRadius = 55 * point
+let cardRect = CGRect(
+    x: (size.width - screenWidth) / 2, y: captionBottom + 40 + borderWidth + bandWidth,
+    width: screenWidth, height: screenHeight
+)
+let cardWidth = cardRect.width
+let cardHeight = cardRect.height
 let cardCentre = CGPoint(x: cardRect.midX, y: cardRect.midY)
+let glassRect = cardRect.insetBy(dx: -borderWidth, dy: -borderWidth)
+let bodyRect = glassRect.insetBy(dx: -bandWidth, dy: -bandWidth)
 
 let camera = CALayer()
 camera.frame = parent.bounds
 parent.addSublayer(camera)
 
-let shadow = CALayer()
-shadow.frame = cardRect
-shadow.backgroundColor = deep
-shadow.cornerRadius = 64
-shadow.shadowColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
-shadow.shadowOpacity = 0.6
-shadow.shadowRadius = 40
-shadow.shadowOffset = CGSize(width: 0, height: 24)
-camera.addSublayer(shadow)
+func roundedPath(_ rect: CGRect, _ radius: Double) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+}
+
+// The body: a soft shadow under it, the side buttons, the brushed band.
+let body = CAShapeLayer()
+body.path = roundedPath(bodyRect, screenRadius + borderWidth + bandWidth)
+body.fillColor = CGColor(red: 0.42, green: 0.42, blue: 0.45, alpha: 1)
+body.shadowColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+body.shadowOpacity = 0.55
+body.shadowRadius = 36
+body.shadowOffset = CGSize(width: 0, height: 22)
+camera.addSublayer(body)
+let buttons = CAShapeLayer()
+let buttonPath = CGMutablePath()
+let depth = bandWidth * 0.9
+for (top, length) in [(140.0, 34.0), (200.0, 62.0), (275.0, 62.0)] {
+    buttonPath.addPath(roundedPath(CGRect(x: bodyRect.minX - depth, y: bodyRect.minY + top * point, width: depth * 2, height: length * point), depth))
+}
+for (top, length) in [(220.0, 98.0), (560.0, 70.0)] {
+    buttonPath.addPath(roundedPath(CGRect(x: bodyRect.maxX - depth, y: bodyRect.minY + top * point, width: depth * 2, height: length * point), depth))
+}
+buttons.path = buttonPath
+buttons.fillColor = CGColor(red: 0.36, green: 0.36, blue: 0.39, alpha: 1)
+camera.insertSublayer(buttons, below: body)
+let band = CAGradientLayer()
+band.frame = bodyRect
+band.colors = [
+    CGColor(red: 0.62, green: 0.62, blue: 0.66, alpha: 1), CGColor(red: 0.3, green: 0.3, blue: 0.33, alpha: 1),
+    CGColor(red: 0.52, green: 0.52, blue: 0.56, alpha: 1), CGColor(red: 0.24, green: 0.24, blue: 0.27, alpha: 1),
+]
+band.locations = [0, 0.35, 0.7, 1]
+band.startPoint = CGPoint(x: 0, y: 0)
+band.endPoint = CGPoint(x: 1, y: 1)
+band.cornerRadius = screenRadius + borderWidth + bandWidth
+band.masksToBounds = true
+camera.addSublayer(band)
 
 let videoLayer = CALayer()
 videoLayer.frame = cardRect
-videoLayer.cornerRadius = 64
-videoLayer.masksToBounds = true
 camera.addSublayer(videoLayer)
 
-let border = CALayer()
-border.frame = cardRect
-border.cornerRadius = 64
-border.borderWidth = 2
-border.borderColor = CGColor(red: 1, green: 1, blue: 1, alpha: 0.12)
-camera.addSublayer(border)
+// The black border, over the film rather than under it — an opaque layer
+// under the video layer blacks the film out in a multi-shot export — cut out
+// around the screen's rounded corners, which it masks at the same time.
+let glass = CAShapeLayer()
+let glassPath = CGMutablePath()
+glassPath.addPath(roundedPath(glassRect, screenRadius + borderWidth))
+glassPath.addPath(roundedPath(cardRect, screenRadius))
+glass.path = glassPath
+glass.fillRule = .evenOdd
+glass.fillColor = CGColor(red: 0.02, green: 0.02, blue: 0.03, alpha: 1)
+camera.addSublayer(glass)
+let island = CAShapeLayer()
+let islandRect = CGRect(x: cardRect.midX - 63 * point, y: cardRect.minY + 11 * point, width: 126 * point, height: 37 * point)
+island.path = roundedPath(islandRect, islandRect.height / 2)
+island.fillColor = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+camera.addSublayer(island)
 
 let touches = CALayer()
 touches.frame = cardRect
 camera.addSublayer(touches)
 
-/// The scrim that keeps the captions readable over a card the camera pushed in on.
+/// The scrim that keeps the captions readable over a phone the camera pushed in on.
 let scrim = CAGradientLayer()
-scrim.frame = CGRect(x: 0, y: 0, width: size.width, height: cardRect.minY + 80)
+scrim.frame = CGRect(x: 0, y: 0, width: size.width, height: captionBottom + 60)
 scrim.colors = [midnight, CGColor(red: 0.07, green: 0.11, blue: 0.26, alpha: 0)]
-scrim.locations = [0.6, 1]
+scrim.locations = [0.65, 1]
 parent.addSublayer(scrim)
 
 /// A line of text drawn into an image: text layers do not survive the export.
@@ -267,22 +323,37 @@ func spring(_ layer: CALayer, _ keyPath: String, from: Any, to: Any, start: Doub
 // The card comes in.
 animate(camera, "opacity", from: 0, to: 1, start: 0, duration: 0.5)
 
-func cameraTransform(zoom: Double, x: Double, y: Double) -> CATransform3D {
-    // The point looked at, from the card's centre, brought most of the way
-    // to the centre as the camera closes in.
-    let point = CGPoint(x: cardRect.minX + x * cardRect.width, y: cardRect.minY + y * cardRect.height)
-    let dx = (point.x - cardCentre.x) * zoom
-    let dy = (point.y - cardCentre.y) * zoom
-    let pull = 0.8
-    // The card, pushed in, always covers the stage below the captions: no
-    // edge of it ever comes into view.
-    let halfWidth = cardWidth * zoom / 2
-    let halfHeight = cardHeight * zoom / 2
-    let shiftX = max(size.width - cardCentre.x - halfWidth, min(-cardCentre.x + halfWidth, -dx * pull))
-    let shiftY = max(size.height - cardCentre.y - halfHeight, min(cardRect.minY - cardCentre.y + halfHeight, -dy * pull))
+/// The camera framing a region of the screen: as close as it fits in the
+/// stage below the captions, with a margin, centred on it — so a field and
+/// its send button, or a row of avatars, come in whole, never cut.
+func cameraTransform(region: CGRect, maxZoom: Double = 2.4) -> CATransform3D {
+    let visible = CGRect(x: 0, y: captionBottom, width: size.width, height: size.height - captionBottom)
+    let rect = CGRect(
+        x: cardRect.minX + region.minX * cardRect.width, y: cardRect.minY + region.minY * cardRect.height,
+        width: region.width * cardRect.width, height: region.height * cardRect.height
+    )
+    let zoom = max(1, min(maxZoom, visible.width * 0.92 / rect.width, visible.height * 0.86 / rect.height))
+    // The region's centre once scaled around the phone's centre, brought to the stage's.
+    let scaled = CGPoint(x: cardCentre.x + (rect.midX - cardCentre.x) * zoom, y: cardCentre.y + (rect.midY - cardCentre.y) * zoom)
+    var shiftX = visible.midX - scaled.x
+    var shiftY = visible.midY - scaled.y
+    // The phone keeps covering the stage where it is big enough to: no empty
+    // backdrop between its edge and the frame's.
+    let left = cardCentre.x + (bodyRect.minX - cardCentre.x) * zoom
+    let right = cardCentre.x + (bodyRect.maxX - cardCentre.x) * zoom
+    if right - left >= visible.width {
+        shiftX = min(visible.minX - left, max(visible.maxX - right, shiftX))
+    } else {
+        shiftX = visible.midX - (left + right) / 2
+    }
+    let top = cardCentre.y + (bodyRect.minY - cardCentre.y) * zoom
+    let bottom = cardCentre.y + (bodyRect.maxY - cardCentre.y) * zoom
+    if bottom - top >= visible.height {
+        shiftY = min(visible.minY - top, max(visible.maxY - bottom, shiftY))
+    }
     var transform = CATransform3DIdentity
     transform = CATransform3DTranslate(transform, shiftX, shiftY, 0)
-    // Scaled around the stage's centre, where the camera layer's anchor sits.
+    // Scaled around the phone's centre; the camera layer's anchor is the stage's.
     let offsetX = cardCentre.x - size.width / 2
     let offsetY = cardCentre.y - size.height / 2
     transform = CATransform3DTranslate(transform, offsetX, offsetY, 0)
@@ -335,8 +406,15 @@ for (index, shot) in plan.shots.enumerated() {
             animate(ring, "transform.scale", from: 0.6, to: 1.25, start: t - 0.12, duration: 0.55, timing: .easeOut)
             animate(ring, "opacity", from: nil, to: 0, start: t + 0.12, duration: 0.4, timing: .easeIn)
         case "focus":
-            guard let x = event.x, let y = event.y, let zoom = event.zoom else { continue }
-            move(to: cameraTransform(zoom: zoom, x: x, y: y), at: t, duration: 0.7)
+            let region: CGRect
+            if let rect = event.rect, rect.count == 4 {
+                region = CGRect(x: rect[0], y: rect[1], width: rect[2] - rect[0], height: rect[3] - rect[1])
+            } else if let x = event.x, let y = event.y, let zoom = event.zoom {
+                // A point and a zoom: the region that zoom shows around it.
+                let width = 1 / zoom, height = 0.7 / zoom
+                region = CGRect(x: x - width / 2, y: y - height / 2, width: width, height: height)
+            } else { continue }
+            move(to: cameraTransform(region: region), at: t, duration: 0.75)
         case "unfocus":
             move(to: CATransform3DIdentity, at: t, duration: 0.65)
         default:

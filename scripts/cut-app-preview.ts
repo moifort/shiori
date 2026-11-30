@@ -37,7 +37,7 @@ const FADE = 0.4
 const END_CARD = 2.4
 const LIMIT = 29.6
 
-type Point = { at: number; x?: number; y?: number; zoom?: number }
+type Point = { at: number; x?: number; y?: number; zoom?: number; rect?: number[] }
 type Scene = {
   name: string
   title: Record<string, string>
@@ -84,7 +84,7 @@ const held = async (name: string, scrolls: boolean) => {
     SMOOTH && scrolls
       ? 'scale=1000:-2,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,'
       : ''
-  await $`ffmpeg -loglevel error -y -i ${join(shotsDir, `${name}.mov`)} -vf ${`${glide}tpad=stop_mode=clone:stop_duration=3`} -fps_mode passthrough -c:v libx264 -preset veryfast -crf 12 ${film}`
+  await $`ffmpeg -loglevel error -y -i ${join(shotsDir, `${name}.mov`)} -vf ${`${glide}tpad=stop_mode=clone:stop_duration=3`} -fps_mode passthrough -pix_fmt yuv420p -c:v libx264 -preset veryfast -crf 12 ${film}`
   return film
 }
 
@@ -98,8 +98,8 @@ const planned = await Promise.all(
     const events = [
       ...scene.taps.map((tap) => ({ kind: 'tap', t: tap.at, x: tap.x, y: tap.y })),
       ...scene.camera.map((move) =>
-        move.zoom
-          ? { kind: 'focus', t: move.at, x: move.x, y: move.y, zoom: move.zoom }
+        move.rect || move.zoom
+          ? { kind: 'focus', t: move.at, x: move.x, y: move.y, zoom: move.zoom, rect: move.rect }
           : { kind: 'unfocus', t: move.at },
       ),
     ].sort((left, right) => left.t - right.t)
