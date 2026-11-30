@@ -54,7 +54,9 @@ SHOTS="$PWD/$OUT/shots"
       sleep 1.5
       touch "$SHOTS/go-$name"
       while [ ! -e "$SHOTS/done-$name" ]; do sleep 0.1; done
-      sleep 0.4
+      # The simulator hands its last frames over late: a margin, or the end
+      # of the shot is lost.
+      sleep 2
       kill -INT "$recorder"
       wait "$recorder" 2>/dev/null || true
     done
