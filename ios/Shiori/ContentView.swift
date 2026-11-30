@@ -257,9 +257,7 @@ struct ContentView: View {
 
     /// What the Paste button handed over, taken up as a tapped link would be.
     private func takeUp(pasted text: String) {
-        guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-              let code = InvitationLink.code(from: url)
-        else {
+        guard let code = InvitationLink.code(fromPasted: text) else {
             invitationError = String(localized: "Ce lien n'est pas une invitation Shiori.")
             return
         }

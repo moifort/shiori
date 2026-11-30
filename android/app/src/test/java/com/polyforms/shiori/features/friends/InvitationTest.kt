@@ -29,6 +29,15 @@ class InvitationTest {
     }
 
     @Test
+    fun `a pasted message gives up its link, whatever surrounds it`() {
+        val link = "https://shiori-server-hvrhl6ox5q-ey.a.run.app/invite/BJ2D9TA3"
+        assertEquals(listOf(link), InvitationLink.linksIn("Je t'ouvre ma bibliothèque sur Shiori\n$link"))
+        assertEquals(listOf(link), InvitationLink.linksIn("  $link "))
+        assertEquals(listOf("shiori://invite/BJ2D9TA3"), InvitationLink.linksIn("vas-y : shiori://invite/BJ2D9TA3"))
+        assertEquals(emptyList<String>(), InvitationLink.linksIn("Je t'ouvre ma bibliothèque sur Shiori"))
+    }
+
+    @Test
     fun `the rails narrow to the friends picked, and nobody picked keeps every friend`() {
         fun entry(friend: String, book: String) =
             FriendsShelfEntry(friend, friend, FriendBook(Book(id = book, title = book, authors = emptyList(), status = ReadingStatus.READING), false))

@@ -48,6 +48,18 @@ enum InvitationLink {
         return normalized(segments[1])
     }
 
+    /// The invitation code of a pasted text: the link alone, or the whole
+    /// message it was shared in ("Je t'ouvre ma bibliothèque sur Shiori" and
+    /// the link), which is what a friend copies from a chat. Before 2026-11-30
+    /// the whole message was read as one URL and never matched.
+    static func code(fromPasted text: String) -> String? {
+        text.components(separatedBy: .whitespacesAndNewlines)
+            .lazy
+            .compactMap { URL(string: $0) }
+            .compactMap { code(from: $0) }
+            .first
+    }
+
     private static func normalized(_ code: String) -> String? {
         let upper = code.uppercased()
         // Eight characters and nothing else: a stray path is not an invitation,

@@ -45,8 +45,20 @@ object InvitationLink {
         return normalized(segments[1])
     }
 
-    /** The code of a pasted text, a link copied by the invitation page. */
-    fun code(text: String): String? = runCatching { Uri.parse(text.trim()) }.getOrNull()?.let(::code)
+    /**
+     * The code of a pasted text: the link alone, or the whole message it was shared in
+     * ("Je t'ouvre ma bibliothèque sur Shiori" and the link on the next line), which is what a
+     * friend copies from a chat. Before 2026-11-30 the whole message was read as one link and
+     * never matched (found by the E2E run on the test Pixel).
+     */
+    fun code(text: String): String? =
+        (linksIn(text) + text.trim()).firstNotNullOfOrNull { candidate ->
+            runCatching { Uri.parse(candidate) }.getOrNull()?.let(::code)
+        }
+
+    /** The links a text holds, in order: what an invitation can be read from. */
+    fun linksIn(text: String): List<String> =
+        Regex("""(?:https://|$SCHEME://)\S+""").findAll(text).map { it.value }.toList()
 
     /** Eight letters or digits and nothing else: a stray path is not an invitation. */
     fun normalized(code: String): String? {
