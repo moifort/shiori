@@ -231,3 +231,17 @@ Artboards reference images as `/_blob/<id>`, served only by the board's frame or
 
 Every publish makes a new version and invalidates the token: repeat steps 1–2. Fresh PNG uploads
 can answer 404 on the frame origin; publish them as support files under `project/` instead.
+
+## Captures E2E Android
+
+The last section of the page "App" (`E2E-Android.dc.html`, under the lowest row) shows every
+screen the nightly Android E2E run captures on the Pixel 8 plugged into pi6 (`e2e/android/`),
+unsorted, replaced at each run, never kept. The board is at its 512-file limit, so the screens
+travel as ONE sprite, `project/e2e-android/screens.jpg`, cut into tiles by `background-position`:
+a run adds or removes no file.
+
+pi6 cannot publish (its Claude has no Artifact tool), so the Mac does: the desktop scheduled task
+`shiori-e2e-board` runs each morning around 8:00 `bun scripts/e2e-board.ts`, which fetches the
+screens over SSH and stops quietly when pi6 is unreachable or nothing changed; otherwise it builds
+the artboard and the sprite under `build/e2e-board/` of the main checkout, the task publishes them
+with the index's entry, then records the run with `--commit`. It never touches another artboard.
