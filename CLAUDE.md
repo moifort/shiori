@@ -184,7 +184,7 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    ([docs/board.md](docs/board.md)). **It clears its own conversation at every lull, and at
    least once a day**: when no standby is working and no ticket is half handed out, it rewrites
    its state (the memory file `orchestrator-state.md`: standbys and ids, open tickets, questions
-   waiting on the user), then clears itself and starts again from that file. A standby is
+   waiting on the user), then clears itself and starts again from that file. **After every clear, compaction or resume it re-arms the board watch first** (`ArtifactComments`, `watch` with the board's URL, then the listing must read « auto-replies armed »): without it the user's board comments no longer wake it, and nothing says so. A standby is
    briefed with one line pointing at [docs/reserve-brief.md](docs/reserve-brief.md), never the
    whole text, and ends a turn only when it has something to show or to ask.
 

@@ -180,7 +180,17 @@ standby is working and no ticket is half handed out. Before clearing it rewrites
 the memory file `orchestrator-state.md` (standbys and their ids, open tickets, what waits on the
 user), the first line of the memory index, then clears its own conversation (`clear_session`,
 `self`) and starts again from that file, CLAUDE.md and the memory. Nothing it needs may live only
-in its conversation. What enters it is kept small as well:
+in its conversation.
+
+**After every clear, compaction or resume, the parent re-arms the board watch before anything
+else.** The watch survives, its armed auto-replies do not: the session still sees republishes
+but a comment sent to Claude no longer wakes it, and nothing says so. It calls `ArtifactComments`
+`watch` with the board's URL (`replies: true` only lifts a stop and is refused here), then lists
+the watches and checks the row reads « auto-replies armed ». It then reads the open threads
+once, for the comments that came in while it was deaf. On 2026-11-30 a comment on the
+Statistics artboard waited until the user asked why nobody answered.
+
+What enters it is kept small as well:
 
 - the standby brief is a file, [reserve-brief.md](reserve-brief.md): starting or recycling a
   standby sends one line pointing at it;
