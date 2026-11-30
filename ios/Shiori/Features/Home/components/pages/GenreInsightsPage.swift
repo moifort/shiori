@@ -41,6 +41,8 @@ struct GenreInsightsPage: View {
             .padding(.bottom, 32)
         }
         .background(Color(.systemGroupedBackground))
+        // The figures roll to their new values when a refresh lands over the snapshot.
+        .contentTransition(.numericText())
         .navigationTitle("Genres lus")
         .accessibilityIdentifier("genre-insights")
         .navigationBarTitleDisplayMode(.inline)

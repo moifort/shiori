@@ -312,13 +312,12 @@ struct HomeScreen: View {
                 isRecommended: true
             )
         case .genres:
-            GenreInsightsScreen(load: viewModel.genreInsights)
+            GenreInsightsScreen(model: viewModel.statistics)
         case .statistics:
             HomeStatisticsScreen(
                 dashboard: viewModel.dashboard,
                 onShowLibrary: onShowLibrary,
-                readingYears: viewModel.readingYears,
-                genreInsights: viewModel.genreInsights
+                model: viewModel.statistics
             )
         }
     }
@@ -457,18 +456,13 @@ private enum HomeDetail: Identifiable {
 }
 
 /// The statistics, from the line of figures under the home screen's hero: the
-/// dashboard's figures in full, and the years read, a cover per book, fetched
-/// when the page opens. The genres open the genres read, a cover its book,
-/// both pushed on the statistics' stack.
+/// dashboard's figures in full, and the years read, a cover per book, drawn
+/// from their snapshot and refreshed when the page opens. The genres open the
+/// genres read, a cover its book, both pushed on the statistics' stack.
 private struct HomeStatisticsScreen: View {
     let dashboard: Dashboard?
     let onShowLibrary: (LibraryRequest) -> Void
-    let readingYears: () async throws -> [ReadingYear]
-    let genreInsights: () async throws -> GenreInsights
-
-    /// Nil while they are fetched; a failure leaves the page without them
-    /// rather than without its figures.
-    @State private var years: [ReadingYear]?
+    let model: StatisticsViewModel
 
     @State private var genres: GenresDestination?
     @State private var openedBook: Book?
@@ -478,7 +472,7 @@ private struct HomeStatisticsScreen: View {
     var body: some View {
         Group {
             if let dashboard {
-                StatisticsPage(dashboard: dashboard, years: years) { action in
+                StatisticsPage(dashboard: dashboard, years: model.years) { action in
                     switch action {
                     case let .showLibrary(request): onShowLibrary(request)
                     case .openGenres: genres = GenresDestination()
@@ -501,23 +495,15 @@ private struct HomeStatisticsScreen: View {
             }
         }
         .pushesDetail(item: $genres) { _ in
-            GenreInsightsScreen(load: genreInsights)
+            GenreInsightsScreen(model: model)
         }
         .pushesDetail(item: $openedBook) { book in
             BookScreen(bookId: book.id)
         }
-        .task { await loadYears() }
+        .refreshable { await model.loadYears() }
+        .task { await model.loadYears() }
         .onReceive(NotificationCenter.default.publisher(for: .shioriDataDidChange)) { _ in
-            Task { await loadYears() }
-        }
-    }
-
-    private func loadYears() async {
-        do {
-            years = try await readingYears()
-        } catch {
-            _ = reportError(error)
-            if years == nil { years = [] }
+            Task { await model.loadYears() }
         }
     }
 

@@ -287,7 +287,10 @@ Authors list and the Prochaines sorties over it and over the narrators, Discover
 discoveries), Shared, a friend's profile, the wishlist and the pile's wishlist rail (one
 `SnapshotCache.wishlist` file, written by whichever loaded last), and the detail pages — a book, a saga (one file per shelf: the reader's or a
 friend's), an author, a narrator, a friend's book — one file per key, dropped with `forget()` when
-the thing is deleted.
+the thing is deleted. Also the statistics page (the years up to « Voir plus », and its cover wall
+drawn once, kept as images beside the snapshots and keyed by its covers and size), the genres
+read, a friend's Livres (one file per friend and filter) and Séries, and the release notes (one
+file per language).
 A refresh that fails over a snapshot on screen is reported, never shown.
 
 ## Covers

@@ -8,6 +8,7 @@ final class HomeViewModel {
     ///   a snapshot on disk.
     init(client: HomeClient, caching: Bool = true, seenStore: SeenReleases = SeenReleases()) {
         self.client = client
+        self.caching = caching
         self.seenStore = seenStore
         seenReleases = seenStore.all
         if caching {
@@ -23,7 +24,19 @@ final class HomeViewModel {
     }
 
     private let client: HomeClient
+    private let caching: Bool
     private let seenStore: SeenReleases
+
+    /// The statistics page's reads, made the first time it opens rather than
+    /// at launch: their snapshots are read then, on the page's first frame,
+    /// and kept in memory for the next opening.
+    @ObservationIgnored private var madeStatistics: StatisticsViewModel?
+    var statistics: StatisticsViewModel {
+        if let madeStatistics { return madeStatistics }
+        let made = StatisticsViewModel(client: client, caching: caching)
+        madeStatistics = made
+        return made
+    }
 
     /// The releases the reader marked seen from the carousel, kept on the
     /// device.
@@ -522,13 +535,6 @@ final class HomeViewModel {
     /// What a button of the page could not do.
     var actionError: String?
 
-    func genreInsights() async throws -> GenreInsights {
-        try await client.genreInsights()
-    }
-
-    func readingYears() async throws -> [ReadingYear] {
-        try await client.readingYears()
-    }
 }
 
 /// One tile of the dashboard's news: a volume of a saga followed, or a

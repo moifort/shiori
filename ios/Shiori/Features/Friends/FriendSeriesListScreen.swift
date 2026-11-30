@@ -11,10 +11,11 @@ import SwiftUI
 struct FriendSeriesListScreen: View {
     let friendId: String
     let friendName: String
-    var client: FriendsClient = .live
+    let client: FriendsClient
 
-    @State private var sagas: [FollowedSeries] = []
-    @State private var loaded = false
+    @State private var sagas: [FollowedSeries]
+    /// The cards on screen are the friend's, from the server or their snapshot.
+    @State private var loaded: Bool
     @State private var errorMessage: String?
     @State private var status: SeriesStatusFilter = .all
     @State private var format: BookFormat?
@@ -22,6 +23,20 @@ struct FriendSeriesListScreen: View {
 
     /// The most pages asked for, as the reader's own sagas.
     private static let maxPages = 10
+
+    /// Every saga of the friend, as last shown: the page opens on them and
+    /// refreshes silently. Filtered in the page, so one file per friend.
+    private let cache: SnapshotCache<[FollowedSeries]>
+
+    init(friendId: String, friendName: String, client: FriendsClient = .live) {
+        self.friendId = friendId
+        self.friendName = friendName
+        self.client = client
+        cache = SnapshotCache("friend-sagas-\(friendId)", version: 1)
+        let cached = cache.read()
+        _sagas = State(initialValue: cached ?? [])
+        _loaded = State(initialValue: cached != nil)
+    }
 
     var body: some View {
         SeriesShelfPage(
@@ -58,7 +73,7 @@ struct FriendSeriesListScreen: View {
         .pushesDetail(item: $openSaga) { saga in
             SeriesScreen(seriesId: saga.id, friend: SeriesFriend(id: friendId, name: friendName))
         }
-        .task { if !loaded { await load() } }
+        .task { await load() }
     }
 
     private func load() async {
@@ -72,11 +87,19 @@ struct FriendSeriesListScreen: View {
                 guard page.hasMore, let last = page.sagas.last else { break }
                 after = last.id
             }
-            sagas = all.map(FollowedSeries.init(friendSaga:))
-            loaded = true
+            let fetched = all.map(FollowedSeries.init(friendSaga:))
+            // Over cards on screen the new ones slide in; a first fill is not animated.
+            withAnimation(sagas.isEmpty ? nil : .smooth) {
+                sagas = fetched
+                loaded = true
+            }
+            let cache = cache
+            Task.detached { cache.write(fetched) }
         } catch {
             guard !isCancellation(error) else { return }
-            errorMessage = reportError(error)
+            // Over cards on screen a failure says nothing; it is still reported.
+            let message = reportError(error)
+            if !loaded { errorMessage = message }
         }
     }
 }

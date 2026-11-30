@@ -24,18 +24,24 @@ struct StatisticsWall<Content: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let size = CGSize(width: proxy.size.width, height: Self.height)
+            let key = CoverWallRender.key(covers, size: size, scale: displayScale)
+            // The wall drawn last time, in memory or on disk, stands from the
+            // first frame: the shapes show only when there is none to show.
+            let shown = rendered ?? (covers.isEmpty ? nil : CoverWallRender.cached(key))
             ZStack(alignment: .bottomLeading) {
                 ZStack {
-                    if let rendered {
+                    if let rendered = shown {
                         Image(uiImage: rendered.sharp).resizable()
                         Image(uiImage: rendered.blurred).resizable()
                             .transition(.opacity)
-                    } else {
+                    } else if size.width > 0 {
                         CoverWallShapes(size: size)
                     }
                 }
                 .frame(width: size.width, height: size.height)
-                .animation(.smooth(duration: 0.4), value: rendered == nil)
+                // A wall drawn now fades in over the shapes or the wall before it; one
+                // already drawn, found in memory or on disk, stands at once.
+                .animation(rendered == nil ? nil : .smooth(duration: 0.4), value: shown)
                 .overlay(alignment: .bottom) { PageFade() }
                 .accessibilityHidden(true)
 
@@ -43,12 +49,18 @@ struct StatisticsWall<Content: View>: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 40)
             }
-            .task(id: CoverWallRender.key(covers, size: size)) {
+            .task(id: key) {
                 guard !covers.isEmpty else {
                     rendered = nil
                     return
                 }
-                rendered = await CoverWallRender.images(covers, size: size, scale: displayScale)
+                if let cached = CoverWallRender.cached(key) {
+                    rendered = cached
+                    return
+                }
+                let images = await CoverWallRender.images(covers, size: size, scale: displayScale)
+                // A wall already on screen gives way to the new one smoothly.
+                if let images { rendered = images }
             }
         }
         .frame(height: Self.height)
@@ -131,7 +143,9 @@ enum CoverWallLayout {
 
 /// The wall drawn into two images: the covers sharp, and the same wall
 /// blurred, transparent above its foot. Kept in memory by the covers and the
-/// size, so coming back to the page draws it again on the first frame.
+/// size, so coming back to the page draws it again on the first frame, and
+/// the last one on disk beside the snapshots, so a cold launch does too
+/// instead of decoding two dozen covers and blurring them again.
 enum CoverWallRender {
     struct Images: Equatable {
         let sharp: UIImage
@@ -151,13 +165,24 @@ enum CoverWallRender {
 
     private static let context = CIContext(options: [.cacheIntermediates: false])
 
-    static func key(_ covers: [URL], size: CGSize) -> String {
+    static func key(_ covers: [URL], size: CGSize, scale: CGFloat) -> String {
         covers.prefix(CoverWallLayout.tileCount).map(CoverImages.key(for:)).joined(separator: "|")
-            + "@\(Int(size.width))x\(Int(size.height))"
+            + "@\(Int(size.width))x\(Int(size.height))x\(Int(scale))"
+    }
+
+    /// The wall already drawn for `key`: from memory, else the one kept on
+    /// disk when it was drawn for the same covers at the same size.
+    /// Synchronous, so the page's first frame carries it.
+    static func cached(_ key: String) -> Images? {
+        if let box = cache.object(forKey: key as NSString) { return box.images }
+        guard let images = WallFile.read(key) else { return nil }
+        cache.setObject(Box(images), forKey: key as NSString)
+        return images
     }
 
     static func images(_ covers: [URL], size: CGSize, scale: CGFloat) async -> Images? {
-        let key = key(covers, size: size) as NSString
+        let keyString = key(covers, size: size, scale: scale)
+        let key = keyString as NSString
         if let box = cache.object(forKey: key) { return box.images }
         let urls = Array(covers.prefix(CoverWallLayout.tileCount))
         // Decoded at the size a tile is drawn; the covers already on the
@@ -176,8 +201,51 @@ enum CoverWallRender {
         let images = await Task.detached(priority: .userInitiated) {
             drawn(covers, size: size, scale: scale)
         }.value
-        if let images { cache.setObject(Box(images), forKey: key) }
+        if let images {
+            cache.setObject(Box(images), forKey: key)
+            Task.detached(priority: .utility) { WallFile.write(images, key: keyString) }
+        }
         return images
+    }
+
+    /// The last wall drawn, on disk in the snapshots' folder: cleared with
+    /// them at sign-out, since it is made of the reader's covers. One wall
+    /// only — the page draws one — its key beside it, so a wall drawn for
+    /// other covers or another size is never shown.
+    private enum WallFile {
+        private static var folder: URL { SnapshotCaches.folder }
+        private static var keyFile: URL { folder.appending(path: "statistics-wall.key") }
+        private static var sharpFile: URL { folder.appending(path: "statistics-wall.jpg") }
+        private static var blurredFile: URL { folder.appending(path: "statistics-wall-blur.png") }
+
+        static func read(_ key: String) -> Images? {
+            #if DEBUG
+            if Showcase.isOn { return nil }
+            #endif
+            guard let stored = try? String(contentsOf: keyFile, encoding: .utf8), stored == key,
+                  let sharpData = try? Data(contentsOf: sharpFile),
+                  let blurredData = try? Data(contentsOf: blurredFile),
+                  let sharp = UIImage(data: sharpData)?.preparingForDisplay(),
+                  let blurred = UIImage(data: blurredData)?.preparingForDisplay()
+            else { return nil }
+            return Images(sharp: sharp, blurred: blurred)
+        }
+
+        static func write(_ images: Images, key: String) {
+            #if DEBUG
+            if Showcase.isOn { return }
+            #endif
+            // The sharp wall is opaque, a JPEG; the blur keeps its alpha.
+            guard let sharp = images.sharp.jpegData(compressionQuality: 0.85),
+                  let blurred = images.blurred.pngData()
+            else { return }
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // The key last: a wall half written is never taken for a whole one.
+            try? FileManager.default.removeItem(at: keyFile)
+            try? sharp.write(to: sharpFile, options: .atomic)
+            try? blurred.write(to: blurredFile, options: .atomic)
+            try? Data(key.utf8).write(to: keyFile, options: .atomic)
+        }
     }
 
     private static func drawn(_ covers: [UIImage], size: CGSize, scale: CGFloat) -> Images? {

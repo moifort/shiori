@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// The genre page, opened from the dashboard's genre card as a sheet, like a
-/// book: loads the figures and hands them to `GenreInsightsPage`. Reloads on
-/// any write, as the dashboard does — the server works them out from the
-/// library on each read.
+/// book: opens on the figures it showed last and hands them to
+/// `GenreInsightsPage`, refreshed on opening. Reloads on any write, as the
+/// dashboard does — the server works them out from the library on each read.
 struct GenreInsightsScreen: View {
-    /// Reads the figures.
-    let load: () async throws -> GenreInsights
+    /// Holds the figures and their snapshot.
+    let model: StatisticsViewModel
 
     @Environment(\.dismiss) private var dismissPresentation
     @Environment(\.detailClosing) private var closing
@@ -15,15 +15,12 @@ struct GenreInsightsScreen: View {
     /// fills on an unfolded iPhone Duo.
     private func dismiss() { closing.close(dismissPresentation) }
 
-    @State private var insights: GenreInsights?
-    @State private var errorMessage: String?
-
     var body: some View {
         // A ZStack: a Group would run `.task` again for each branch shown.
         ZStack {
-            if let insights {
+            if let insights = model.genres {
                 GenreInsightsPage(insights: insights)
-            } else if let errorMessage {
+            } else if let errorMessage = model.genresError {
                 EmptyState.failure("Genres indisponibles", message: errorMessage) { await reload() }
                     .navigationTitle("Genres lus")
             } else {
@@ -40,18 +37,12 @@ struct GenreInsightsScreen: View {
                 }
             }
         }
+        .refreshable { await reload() }
         .task { await reload() }
         .onReceive(NotificationCenter.default.publisher(for: .shioriDataDidChange)) { _ in
             Task { await reload() }
         }
     }
 
-    private func reload() async {
-        errorMessage = nil
-        do {
-            insights = try await load()
-        } catch {
-            errorMessage = reportError(error)
-        }
-    }
+    private func reload() async { await model.loadGenres() }
 }

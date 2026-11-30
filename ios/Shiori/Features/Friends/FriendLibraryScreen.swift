@@ -7,9 +7,9 @@ import SwiftUI
 struct FriendLibraryScreen: View {
     let friendId: String
     let friendName: String
-    var client: FriendsClient = .live
+    let client: FriendsClient
 
-    @State private var model = FriendShelfListModel<FriendBook>(ownedFlag: \.inLibrary)
+    @State private var model: FriendShelfListModel<FriendBook>
     @State private var status: ReadingStatus?
     @State private var format: BookFormat?
     /// The formats the friend holds, kept from the first page shown without a
@@ -18,6 +18,19 @@ struct FriendLibraryScreen: View {
     @State private var openBook: FriendBook?
     @State private var openSeries: SeriesDestinationID?
     @State private var openAuthor: AuthorDestination?
+
+    init(friendId: String, friendName: String, client: FriendsClient = .live) {
+        self.friendId = friendId
+        self.friendName = friendName
+        self.client = client
+        // The view opens on every status and format: that query's last first
+        // page is read now, so the first frame carries it.
+        _model = State(initialValue: FriendShelfListModel(
+            ownedFlag: \.inLibrary,
+            snapshot: "friend-books-\(friendId)",
+            query: Self.query(status: nil, format: nil)
+        ))
+    }
 
     var body: some View {
         BookMosaicPage(
@@ -101,7 +114,11 @@ struct FriendLibraryScreen: View {
         formats = BookFormat.allCases.filter { held.contains($0) || formats.contains($0) }
     }
 
-    private var query: String { "\(status?.rawValue ?? "all")-\(format?.rawValue ?? "all")" }
+    private var query: String { Self.query(status: status, format: format) }
+
+    private static func query(status: ReadingStatus?, format: BookFormat?) -> String {
+        "\(status?.rawValue ?? "all")-\(format?.rawValue ?? "all")"
+    }
 
     private var fetch: FriendShelfListModel<FriendBook>.Fetch {
         let (client, friendId, status, format) = (client, friendId, status, format)

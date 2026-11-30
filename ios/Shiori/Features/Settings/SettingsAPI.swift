@@ -1,7 +1,7 @@
 import Foundation
 
 /// One released version and what it changed, as the app shows it.
-struct ChangelogEntry: Identifiable, Sendable {
+struct ChangelogEntry: Identifiable, Codable, Sendable {
     var id: String { version }
     let version: String
     let date: Date?

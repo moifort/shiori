@@ -112,7 +112,7 @@ struct ProfileSettingsViewModelTests {
 @MainActor
 struct ChangelogViewModelTests {
     @Test func loadShowsTheEntries() async {
-        let viewModel = ChangelogViewModel(client: .preview)
+        let viewModel = ChangelogViewModel(client: .preview, caching: false)
 
         await viewModel.load()
 
@@ -123,7 +123,7 @@ struct ChangelogViewModelTests {
     @Test func failureIsSaid() async {
         var client = SettingsClient.preview
         client.changelog = { throw Boom() }
-        let viewModel = ChangelogViewModel(client: client)
+        let viewModel = ChangelogViewModel(client: client, caching: false)
 
         await viewModel.load()
 

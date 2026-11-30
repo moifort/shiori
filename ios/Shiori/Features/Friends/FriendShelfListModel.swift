@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// A friend's paged shelf — their books or their sagas — with the "+" that
 /// takes a row onto the reader's own. One model for both lists, which only
@@ -7,10 +8,12 @@ import Foundation
 /// The view and filter the rows were asked under is kept: until the answer
 /// for a new one arrives, the rows of the last would be cut the new way —
 /// hearts and stars over books listed by date — so the page shows a spinner
-/// in their place.
+/// in their place — unless that view's first page is on disk: each view and
+/// filter keeps the first page it showed last, drawn at once and refreshed
+/// silently.
 @MainActor
 @Observable
-final class FriendShelfListModel<Row: Identifiable & Sendable> where Row.ID == String {
+final class FriendShelfListModel<Row: Identifiable & Codable & Sendable> where Row.ID == String {
     /// One page of rows after the given row id, the first page without one.
     typealias Fetch = @Sendable (_ after: String?) async throws -> (rows: [Row], hasMore: Bool)
 
@@ -26,25 +29,61 @@ final class FriendShelfListModel<Row: Identifiable & Sendable> where Row.ID == S
     var addFailed: String?
 
     private let ownedFlag: WritableKeyPath<Row, Bool>
+    /// The snapshots' name, one file per query after it; nil keeps none.
+    private let snapshot: String?
 
-    /// - Parameter ownedFlag: where a row says the reader holds it already.
-    init(ownedFlag: WritableKeyPath<Row, Bool>) {
+    /// - Parameters:
+    ///   - ownedFlag: where a row says the reader holds it already.
+    ///   - snapshot: the name the first pages are kept under, per query;
+    ///     nil in tests and previews.
+    ///   - query: the query the page opens on, whose snapshot is read now
+    ///     so the first frame carries it.
+    init(ownedFlag: WritableKeyPath<Row, Bool>, snapshot: String? = nil, query: String? = nil) {
         self.ownedFlag = ownedFlag
+        self.snapshot = snapshot
+        if let query { restore(query) }
+    }
+
+    private struct Page: Codable, Sendable {
+        let rows: [Row]
+        let hasMore: Bool
+    }
+
+    private func cache(_ query: String) -> SnapshotCache<Page>? {
+        snapshot.map { SnapshotCache("\($0)-\(query)", version: 1) }
+    }
+
+    /// Draws the query's last first page, if it is on disk.
+    private func restore(_ query: String) {
+        guard let page = cache(query)?.read() else { return }
+        rows = page.rows
+        hasMore = page.hasMore
+        loadedQuery = query
     }
 
     /// The first page of a new query. A cancellation — the reader switched
-    /// view again — says nothing: the next request answers.
+    /// view again — says nothing: the next request answers. Over rows already
+    /// drawn for the query, the answer slides in and a failure says nothing.
     func load(query: String, fetch: Fetch) async {
+        if loadedQuery != query { restore(query) }
         errorMessage = nil
         loadMoreFailed = false
         do {
             let page = try await fetch(nil)
-            rows = page.rows
-            hasMore = page.hasMore
-            loadedQuery = query
+            let animated = loadedQuery == query && !rows.isEmpty
+            withAnimation(animated ? .smooth : nil) {
+                rows = page.rows
+                hasMore = page.hasMore
+                loadedQuery = query
+            }
+            if let cache = cache(query) {
+                let stored = Page(rows: page.rows, hasMore: page.hasMore)
+                Task.detached { cache.write(stored) }
+            }
         } catch {
             guard !isCancellation(error) else { return }
-            errorMessage = reportError(error)
+            let message = reportError(error)
+            if loadedQuery != query { errorMessage = message }
         }
     }
 
