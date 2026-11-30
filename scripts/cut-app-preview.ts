@@ -123,7 +123,10 @@ for (const video of [...new Set(scenes.map((scene) => scene.video))].sort()) {
       fade: FADE,
       icon,
       endTitle: 'Shiori',
-      endSubtitle: say('1 mois d’essai gratuit, puis abonnement', '1-month free trial, then subscription'),
+      endSubtitle: say(
+        '1 mois d’essai gratuit, puis abonnement',
+        '1-month free trial, then subscription',
+      ),
       endDuration: END_CARD,
       shots: shots.map(({ scene, film, start, events }) => ({
         film,
