@@ -180,7 +180,7 @@ struct StatisticsChart: View {
                                 .opacity(risen ? 1 : 0)
                                 // Each bar a beat after the one before it.
                                 .animation(
-                                    reduceMotion ? nil : .spring(duration: 0.65, bounce: 0.22).delay(Double(index) * 0.04),
+                                    reduceMotion ? nil : .spring(duration: 0.9, bounce: 0.18).delay(Double(index) * 0.05),
                                     value: risen
                                 )
                         }
@@ -199,9 +199,10 @@ struct StatisticsChart: View {
         // whose counts only the bars carry.
         .accessibilityHidden(!counted)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        // Risen once, when most of the row is on screen: a chart further
-        // down the page waits for the reader to reach it.
-        .onScrollVisibilityChange(threshold: 0.6) { visible in
+        // Risen once, as soon as a quarter of the row is on screen: with the
+        // page's opening when the chart shows there, as the figure above
+        // counts up; a chart further down waits for the reader to reach it.
+        .onScrollVisibilityChange(threshold: 0.25) { visible in
             #if DEBUG
             // The App Store preview raises them on its own cue (`bars-rise`).
             if ShowcaseDemo.shared.isOn { return }

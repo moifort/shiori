@@ -32,6 +32,8 @@ struct BookScreen: View {
     @State private var isComposingNote = false
     @State private var showCoverPicker = false
     @State private var showRatingPrompt = false
+    /// How many times the book was just hearted: each one a burst of hearts.
+    @State private var heartBursts = 0
     @State private var showProgress = false
     @State private var editedField: BookField?
     @State private var openSeries: SeriesDestination?
@@ -277,6 +279,19 @@ struct BookScreen: View {
                 showRatingPrompt = false
                 run { await viewModel.rate(stars) }
             }
+        }
+        // Hearted: hearts fly from the heart in the bar.
+        .overlay(alignment: .topTrailing) {
+            if heartBursts > 0 {
+                HeartBurst()
+                    .frame(width: 420, height: 420)
+                    .offset(x: 113, y: -127)
+                    .id(heartBursts)
+                    .ignoresSafeArea()
+            }
+        }
+        .onChange(of: viewModel.book?.favorite) { old, new in
+            if new == true, old == false { heartBursts += 1 }
         }
         #if DEBUG
         .onShowcaseDemo("rate-open") { _ in showRatingPrompt = true }

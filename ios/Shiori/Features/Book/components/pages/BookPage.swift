@@ -64,6 +64,8 @@ struct BookPage: View {
     /// "Remarques" once written, rather than the form again, and a comment
     /// just written or changed, once its sheet is gone.
     @State private var commentRequest = CommentRequest(anchor: Self.noteAnchor)
+    /// How many times the book was just given five stars: each one a burst of hearts.
+    @State private var lovedBursts = 0
     private static let noteAnchor = "book-note-anchor"
     private static let recommendationAnchor = "book-recommendation-anchor"
     /// The foot of the page, where a first comment will stand.
@@ -324,6 +326,15 @@ struct BookPage: View {
                 Button(action: onRate) { label }
                     .buttonStyle(.actionGlass)
             }
+        }
+        // Five stars: hearts fly from the button, well past the row.
+        .overlay {
+            if lovedBursts > 0 {
+                HeartBurst().frame(width: 420, height: 420).id(lovedBursts)
+            }
+        }
+        .onChange(of: book.rating) { old, new in
+            if new == 5, old != 5 { lovedBursts += 1 }
         }
         .accessibilityIdentifier(book.rating != nil ? "book-rating" : "book-rate")
     }
