@@ -6,7 +6,8 @@ plugins {
 }
 
 // Firebase is configured from google-services.json, which CI writes from a secret and which
-// stays out of git. Without it the app still builds and runs in showcase mode.
+// stays out of git. Without it the app still builds and runs in showcase mode. The e2e build
+// type reads its own, src/e2e/google-services.json, written beside the main one.
 if (file("google-services.json").exists()) {
     apply(plugin = libs.plugins.google.services.get().pluginId)
 }
@@ -59,6 +60,15 @@ android {
             if (System.getenv("SHIORI_UPLOAD_KEYSTORE") != null) {
                 signingConfig = signingConfigs.getByName("upload")
             }
+        }
+        // The nightly end-to-end run on the test Pixel (e2e/android/): a debug build under its own
+        // application id, installed beside the reader's own Shiori with its own session, so the
+        // test account never signs the owner's out. Its Firebase app is "Shiori Android E2E".
+        create("e2e") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".e2e"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "debug"
         }
         // What frame times are measured on: the release build (R8, not debuggable), signed with
         // the debug key so it installs over a debug build without losing the account.

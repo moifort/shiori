@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The end-to-end build (build type e2e): its own name on the launcher, beside the real Shiori. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:label="Shiori E2E"
+        tools:replace="android:label" />
+</manifest>

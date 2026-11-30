@@ -37,30 +37,45 @@ jobs:
       - name: Unit tests
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest
+      - name: Debug build
+        working-directory: android
+        run: ./gradlew :app:assembleDebug
       - name: Sign in like a real install (main only)
-        # The nightly E2E run on the test Pixel (e2e/android/) installs this APK and signs in
-        # with Google against production: it needs Firebase's config, the web client id and
-        # the debug key whose SHA-1 Firebase trusts (repo variable ANDROID_CERT_SHA1), in place
-        # of the runner's throwaway one. Pull requests keep the plain build.
+        id: e2e
+        # The nightly E2E run on the test Pixel (e2e/android/) installs the e2e build (application
+        # id <package>.e2e, beside the owner's own Shiori) and signs a test account in with Google
+        # against production: it needs that Firebase app's config, the web client id and the
+        # debug key whose SHA-1 Firebase trusts (repository variable ANDROID_CERT_SHA1), in place
+        # of the runner's throwaway one. Pull requests skip it.
         if: github.event_name != 'pull_request'
         working-directory: android
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+          E2E_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_E2E_GOOGLE_SERVICES_JSON }}
           DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
         run: |
+          # The E2E Firebase app exists once Deploy has applied infra/android.tf; until its
+          # config is in the secret, the test APK is skipped rather than the run failed.
+          if [ -z "$E2E_GOOGLE_SERVICES_JSON" ] || [ -z "$DEBUG_KEYSTORE" ]; then
+            echo "::notice::ANDROID_E2E_GOOGLE_SERVICES_JSON or ANDROID_DEBUG_KEYSTORE missing: no test APK"
+            exit 0
+          fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          printf '%s' "$E2E_GOOGLE_SERVICES_JSON" > app/src/e2e/google-services.json
           mkdir -p ~/.android
           printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > ~/.android/debug.keystore
-      - name: Debug build
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: E2E build (main only)
+        if: steps.e2e.outputs.ready == 'true'
         working-directory: android
         env:
-          SHIORI_GOOGLE_WEB_CLIENT_ID: ${{ github.event_name != 'pull_request' && secrets.ANDROID_GOOGLE_WEB_CLIENT_ID || '' }}
-        run: ./gradlew :app:assembleDebug
+          SHIORI_GOOGLE_WEB_CLIENT_ID: ${{ secrets.ANDROID_GOOGLE_WEB_CLIENT_ID }}
+        run: ./gradlew :app:assembleE2e
       - name: Keep the test APK
-        if: github.event_name != 'pull_request'
+        if: steps.e2e.outputs.ready == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: shiori-e2e-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/e2e/app-e2e.apk
           retention-days: 90
           if-no-files-found: error
