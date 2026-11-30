@@ -105,6 +105,9 @@ final class ShowcaseDemo {
                     if due > clock.now { try? await Task.sleep(until: due, clock: clock) }
                     current = step
                     played += 1
+                    // A frame for the screens to see it: two steps at the
+                    // same moment would otherwise reach them as the last alone.
+                    try? await Task.sleep(for: .milliseconds(20))
                 }
                 let end = origin + .milliseconds(Int((scene.length + 0.6) * 1000))
                 if end > clock.now { try? await Task.sleep(until: end, clock: clock) }
