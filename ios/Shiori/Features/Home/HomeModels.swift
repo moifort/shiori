@@ -80,6 +80,16 @@ struct Dashboard: Codable, Sendable {
     let libraryIsEmpty: Bool
 }
 
+/// A year the reader finished books in, as the statistics page draws it: a
+/// cover per book, the last finished first. `count` is every book of the year;
+/// `books` stops at the sixty-three the page draws.
+struct ReadingYear: Identifiable, Hashable, Codable, Sendable {
+    var id: Int { year }
+    let year: Int
+    let count: Int
+    let books: [Book]
+}
+
 extension Dashboard {
     /// The books finished this year: the last bar of the chart.
     var readThisYear: Int {

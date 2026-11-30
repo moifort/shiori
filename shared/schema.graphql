@@ -1558,6 +1558,11 @@ type DashboardBook {
   durationMinutes: Int
   finishedAt: DateTime
   format: BookFormat!
+
+  """
+  Only on the books of `readingYears`, which draws each genre with the cover of its last book read. Null on the dashboard.
+  """
+  genre: Genre
   id: BookId!
 
   """
@@ -5042,6 +5047,21 @@ type Query {
   quota: Quota!
 
   """
+  The years the signed-in reader finished books in, the latest first, each with the covers of its books: what the statistics page draws. Read from the library on each call, so ask it from that page only, never with the home.
+  
+  Pass the device time zone: a book finished on New Year's Eve belongs to its year there.
+  
+  ```graphql
+  query {
+    readingYears(timeZone: "Europe/Paris") {
+      year count books { id title coverUrl }
+    }
+  }
+  ```
+  """
+  readingYears(timeZone: TimeZone!): [ReadingYear!]!
+
+  """
   The books friends recommended to the reader that the home screen leads with, the latest first: sent within thirty days, neither added, wished for nor turned down. Every one, whatever became of it, is also in `newsFeed` as a `RECOMMENDED` event.
   """
   receivedRecommendations: [ReceivedRecommendation!]!
@@ -5197,6 +5217,20 @@ enum ReadingStatus {
 
   """On the pile. Clears any reading date it had."""
   TO_READ
+}
+
+"""
+A year the reader finished books in, as the statistics page draws it: a cover per book.
+"""
+type ReadingYear {
+  """
+  The books finished that year, the last finished first, sixty-three at most: what the page draws. `count` says how many more there are.
+  """
+  books: [DashboardBook!]!
+
+  """Every book finished that year."""
+  count: Int!
+  year: Int!
 }
 
 """

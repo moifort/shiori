@@ -12,6 +12,7 @@ import type {
   LocalDate as LocalDateValue,
   MonthHours,
   MonthPages,
+  ReadingYear,
   SeriesProgress,
   SharedFavorite,
   SharedHearts,
@@ -20,6 +21,7 @@ import type {
   SharedShelfToday,
   TimeZone,
   Trend,
+  YearBook,
   YearCount,
 } from '~/domain/analytics/types'
 import {
@@ -56,6 +58,9 @@ const READING_SHOWN = 10
 const TO_READ_SHOWN = 12
 const SERIES_SHOWN = 12
 const TOP_GENRES = 4
+/** The covers the statistics page draws for one year: seven rows of nine. A
+ *  year read past that shows its count, and its last sixty-three books. */
+export const YEAR_COVERS_SHOWN = 63
 
 /** Bumped whenever the view gains a figure or a rule changes, so a view stored
  *  by an older bundle is rebuilt on its next read instead of answering with a
@@ -249,6 +254,40 @@ export const readPerYearOf = (books: readonly Book[], timeZone: TimeZone): YearC
   return [...counts]
     .sort(([left], [right]) => left - right)
     .map(([year, count]) => ({ year, count }))
+}
+
+/** Every year the reader finished a book in, the latest first, each with the
+ *  covers of its books, the last finished first. The years with none are left
+ *  out: a gap between two years of reading is not a year to draw. */
+export const readingYearsOf = (
+  books: readonly Book[],
+  timeZone: TimeZone,
+): ReadingYear<YearBook>[] => {
+  const finished = books
+    .filter(
+      (book): book is Book & { finishedAt: Date } =>
+        book.status === 'read' && book.finishedAt !== undefined,
+    )
+    .sort((left, right) => right.finishedAt.getTime() - left.finishedAt.getTime())
+  const years = new Map<number, (Book & { finishedAt: Date })[]>()
+  for (const book of finished) {
+    const year = yearOf(localDateOf(book.finishedAt, timeZone))
+    years.set(year, [...(years.get(year) ?? []), book])
+  }
+  return [...years]
+    .sort(([left], [right]) => right - left)
+    .map(([year, books]) => ({
+      year,
+      count: books.length,
+      books: books.slice(0, YEAR_COVERS_SHOWN).map((book) => ({
+        id: book.id,
+        title: book.title,
+        authors: book.authors,
+        format: book.format,
+        ...(book.genre ? { genre: book.genre } : {}),
+        ...coverSourcesOf(book),
+      })),
+    }))
 }
 
 /** The shared shelf read against the reader's today. */

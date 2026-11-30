@@ -1,0 +1,118 @@
+import SwiftUI
+
+/// Every year read as the covers of its books, nine to a row, the latest year
+/// first: the figure beside it, the covers drawing how big it was. The years
+/// past stand a little dimmer than the running one.
+///
+/// Plain thumbnails, decoded at the size they are drawn: a few dozen of them
+/// cost no more to scroll than a library row.
+struct ReadingYearsGrid: View {
+    let years: [ReadingYear]
+    let currentYear: Int
+    let onOpen: (Book) -> Void
+
+    static let columns = 9
+    private static let spacing: CGFloat = 4
+
+    @State private var width: CGFloat = 0
+
+    private var tileWidth: CGFloat {
+        let grid = width - 72
+        return max(0, (grid - Self.spacing * CGFloat(Self.columns - 1)) / CGFloat(Self.columns))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            ForEach(years) { year in
+                row(year)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .environment(\.coverMaxPixelSize, 120)
+    }
+
+    private func row(_ year: ReadingYear) -> some View {
+        let isCurrent = year.year == currentYear
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(year.count, format: .number)
+                    .font(.system(isCurrent ? .title : .title2, design: .rounded, weight: .heavy))
+                    .monospacedDigit()
+                Text(String(year.year))
+                    .font(.caption.weight(.semibold))
+                    .tracking(0.5)
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .frame(width: 60, alignment: .leading)
+            .accessibilityElement(children: .combine)
+
+            VStack(alignment: .leading, spacing: 6) {
+                LazyVGrid(
+                    columns: Array(repeating: GridItem(.fixed(tileWidth), spacing: Self.spacing), count: Self.columns),
+                    alignment: .leading,
+                    spacing: Self.spacing
+                ) {
+                    ForEach(year.books) { book in
+                        Button { onOpen(book) } label: {
+                            BookCover(book: book, width: tileWidth, showsFormatBadge: false, cornerRadius: 2)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(book.title)
+                    }
+                }
+                if year.count > year.books.count {
+                    Text("et \(year.count - year.books.count) autres")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+            }
+            .opacity(isCurrent ? 1 : 0.8)
+        }
+    }
+}
+
+/// The section's place for a reader who has finished nothing yet: the year's
+/// row of empty covers, and what will fill it.
+struct ReadingYearsPlaceholder: View {
+    let currentYear: Int
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(0, format: .number)
+                    .font(.system(.title, design: .rounded, weight: .heavy))
+                    .foregroundStyle(.white.opacity(0.35))
+                Text(String(currentYear))
+                    .font(.caption.weight(.semibold))
+                    .tracking(0.5)
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .frame(width: 60, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 4) {
+                    ForEach(0..<ReadingYearsGrid.columns, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(.white.opacity(0.08))
+                            .aspectRatio(2 / 3, contentMode: .fit)
+                    }
+                }
+                Text("Chaque livre terminé y pose sa couverture.")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview {
+    ScrollView {
+        ReadingYearsGrid(years: ReadingYear.preview, currentYear: 2026) { _ in }
+            .padding(.horizontal, 20)
+        ReadingYearsPlaceholder(currentYear: 2026)
+            .padding(20)
+    }
+    .background(.black)
+    .environment(\.colorScheme, .dark)
+}

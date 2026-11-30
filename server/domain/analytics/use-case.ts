@@ -4,6 +4,7 @@ import {
   genreInsightsOf,
   heartsAreFresh,
   localDateOf,
+  readingYearsOf,
   sharedShelfTodayOf,
   VIEW_VERSION,
 } from '~/domain/analytics/business-rules'
@@ -16,6 +17,7 @@ import type {
   Dashboard,
   DashboardBook,
   GenreInsights,
+  ReadingYear,
   SeriesProgress,
   SharedHearts,
   SharedShelfToday,
@@ -58,6 +60,22 @@ export namespace AnalyticsUseCase {
    *  marked stale by every write for nobody to read. */
   export const genreInsights = async (userId: UserId): Promise<GenreInsights> =>
     genreInsightsOf(await BookQuery.all(userId))
+
+  /** The years of reading the statistics page draws, a cover per book. One
+   *  read of the library, nothing stored, as the genres: the page is opened
+   *  rarely, and the dashboard every time the app opens has no use for the
+   *  covers of every book read. A photographed cover is signed here, the
+   *  publisher's served as it is. */
+  export const readingYears = async (
+    userId: UserId,
+    timeZone: TimeZoneValue,
+  ): Promise<ReadingYear[]> =>
+    Promise.all(
+      readingYearsOf(await BookQuery.all(userId), timeZone).map(async (year) => ({
+        ...year,
+        books: await Promise.all(year.books.map(withCover)),
+      })),
+    )
 
   /** Run a write the dashboard reflects, with the view's stale flag in the same
    *  batch. `wrote` tells an outcome that changed nothing (a book not found, an

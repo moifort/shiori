@@ -41,8 +41,12 @@ struct PosterCover: View {
 
     static let cornerRadius: CGFloat = 8
 
+    /// The foot melts into its blur with no line of its own: the caller sets
+    /// what sits there, as the statistics' genres set a figure.
+    var meltsFoot = false
+
     /// A line, stars or a bar sits in the foot.
-    private var hasFoot: Bool { !caption.isEmpty || rating != nil || progress != nil }
+    private var hasFoot: Bool { !caption.isEmpty || rating != nil || progress != nil || meltsFoot }
 
     var body: some View {
         cover
@@ -130,7 +134,8 @@ struct PosterCover: View {
         width: CGFloat = 102,
         showsEditionTags: Bool = true,
         captionColor: Color = .white,
-        dimming: Double = 0.12
+        dimming: Double = 0.12,
+        meltsFoot: Bool = false
     ) {
         self.book = book
         self.caption = caption
@@ -138,6 +143,7 @@ struct PosterCover: View {
         self.showsEditionTags = showsEditionTags
         self.captionColor = captionColor
         self.dimming = dimming
+        self.meltsFoot = meltsFoot
     }
 
     /// The cover as drawn here: without a photo, the typeset stand-in keeps

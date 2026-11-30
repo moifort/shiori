@@ -118,6 +118,19 @@ fragment DashboardBookCard on DashboardBook {
   audibleAsin
 }
 
+# The years the reader finished books in, a cover per book: the statistics
+# page's shelves, asked from that page only, never with the home.
+query ReadingYears($timeZone: TimeZone!) {
+  readingYears(timeZone: $timeZone) {
+    year
+    count
+    books {
+      ...DashboardBookCard
+      genre
+    }
+  }
+}
+
 # What the reader's genres say about their tastes: the page the genre card opens.
 query GenreInsights {
   genreInsights {

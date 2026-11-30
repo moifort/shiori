@@ -525,6 +525,10 @@ final class HomeViewModel {
     func genreInsights() async throws -> GenreInsights {
         try await client.genreInsights()
     }
+
+    func readingYears() async throws -> [ReadingYear] {
+        try await client.readingYears()
+    }
 }
 
 /// One tile of the dashboard's news: a volume of a saga followed, or a

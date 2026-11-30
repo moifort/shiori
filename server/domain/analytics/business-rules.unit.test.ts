@@ -13,12 +13,14 @@ import {
   medianOf,
   monthsToClearPileOf,
   pagesPerMonthOf,
+  readingYearsOf,
   readPerYearOf,
   seriesProgressOf,
   sharedShelfOf,
   sharedShelfTodayOf,
   subgenreKeyOf,
   VIEW_VERSION,
+  YEAR_COVERS_SHOWN,
 } from '~/domain/analytics/business-rules'
 import { LocalDate, TimeZone } from '~/domain/analytics/primitives'
 import type { Finish } from '~/domain/analytics/types'
@@ -1287,5 +1289,88 @@ describe('the genre insights', () => {
   test('takes the median of an odd and of an even count of values', () => {
     expect(medianOf([5, 1, 3])).toBe(3)
     expect(medianOf([8, 2, 4, 6])).toBe(5)
+  })
+})
+
+describe('the years of reading the statistics page draws', () => {
+  const book = (id: string, overrides: Partial<Book>): Book => ({
+    id: BookId(id),
+    userId: 'reader-1' as UserId,
+    title: BookTitle(id),
+    authors: [],
+    format: 'book',
+    media: ['print'],
+    subgenres: [],
+    narrators: [],
+    status: 'read',
+    hidden: false,
+    addedAt: new Date('2025-01-01T10:00:00.000Z'),
+    ...overrides,
+  })
+
+  test('puts each finished book in its year, the latest year and book first', () => {
+    const years = readingYearsOf(
+      [
+        book('a', { finishedAt: new Date('2025-06-01T10:00:00.000Z') }),
+        // Late on December 31st in UTC is already the new year in Paris.
+        book('b', { finishedAt: new Date('2025-12-31T23:30:00.000Z') }),
+        book('c', { finishedAt: new Date('2026-03-01T10:00:00.000Z') }),
+        book('reading', { status: 'reading' }),
+        book('undated', {}),
+      ],
+      paris,
+    )
+
+    expect(
+      years.map(({ year, count, books }) => ({ year, count, ids: books.map((b) => b.id) })),
+    ).toEqual([
+      { year: 2026, count: 2, ids: [BookId('c'), BookId('b')] },
+      { year: 2025, count: 1, ids: [BookId('a')] },
+    ])
+  })
+
+  test('leaves out the years with no book rather than drawing them empty', () => {
+    const years = readingYearsOf(
+      [
+        book('old', { finishedAt: new Date('2022-05-01T10:00:00.000Z') }),
+        book('new', { finishedAt: new Date('2026-05-01T10:00:00.000Z') }),
+      ],
+      paris,
+    )
+
+    expect(years.map((entry) => entry.year)).toEqual([2026, 2022])
+  })
+
+  test('counts a big year whole but keeps only the covers the page draws', () => {
+    const books = Array.from({ length: YEAR_COVERS_SHOWN + 5 }, (_, index) =>
+      book(`b${index}`, { finishedAt: new Date(Date.UTC(2026, 0, 1 + index, 10)) }),
+    )
+
+    const [year] = readingYearsOf(books, paris)
+
+    expect(year?.count).toBe(YEAR_COVERS_SHOWN + 5)
+    expect(year?.books).toHaveLength(YEAR_COVERS_SHOWN)
+    expect(year?.books[0]?.id).toBe(BookId(`b${YEAR_COVERS_SHOWN + 4}`))
+  })
+
+  test('draws the cover the book shows, the publisher one served as it is', () => {
+    const cover = CoverUrl('https://covers.example/dune.jpg')
+    const [year] = readingYearsOf(
+      [
+        book('dune', {
+          finishedAt: new Date('2026-02-01T10:00:00.000Z'),
+          publishedCoverUrl: cover,
+        }),
+      ],
+      paris,
+    )
+
+    expect(year?.books[0]).toEqual({
+      id: BookId('dune'),
+      title: BookTitle('dune'),
+      authors: [],
+      format: 'book',
+      publishedCoverUrl: cover,
+    })
   })
 })

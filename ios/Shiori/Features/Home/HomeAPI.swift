@@ -115,6 +115,31 @@ extension Dashboard {
 }
 
 extension HomeAPI {
+    /// The years read, a cover per book: asked by the statistics page alone,
+    /// counted in the device time zone as the dashboard is.
+    static func readingYears() async throws -> [ReadingYear] {
+        #if DEBUG
+        if Showcase.isOn {
+            return Showcase.readingYears
+        }
+        #endif
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: ShioriGraphQL.ReadingYearsQuery(timeZone: TimeZone.current.identifier)
+        )
+        return data.readingYears.map { year in
+            ReadingYear(
+                year: year.year,
+                count: year.count,
+                books: year.books.map { book in
+                    var read = book.fragments.dashboardBookCard.asBook(status: .read)
+                    read.genre = book.genre?.asDomain
+                    return read
+                }
+            )
+        }
+    }
+
     static func genreInsights() async throws -> GenreInsights {
         #if DEBUG
         if Showcase.isOn {
@@ -151,7 +176,7 @@ private extension ShioriGraphQL.TastePlace {
     }
 }
 
-private extension ShioriGraphQL.DashboardBookCard {
+extension ShioriGraphQL.DashboardBookCard {
     /// The shelf a card comes from is its status: the server only puts reading
     /// books under "reading", and so on.
     func asBook(status: ReadingStatus) -> Book {

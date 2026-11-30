@@ -9,6 +9,7 @@ import type {
   GenreTaste,
   MonthHours,
   MonthPages,
+  ReadingYear,
   Trend,
   UnexploredGenre,
   YearCount,
@@ -33,6 +34,14 @@ const DashboardBookType = builder.objectRef<DashboardBook>('DashboardBook').impl
     title: t.field({ type: 'BookTitle', resolve: (book) => book.title }),
     authors: t.field({ type: ['AuthorName'], resolve: (book) => book.authors }),
     format: t.field({ type: BookFormatEnum, resolve: (book) => book.format }),
+    genre: t.field({
+      type: GenreEnum,
+      nullable: true,
+      description:
+        'Only on the books of `readingYears`, which draws each genre with the cover of ' +
+        'its last book read. Null on the dashboard.',
+      resolve: (book) => book.genre ?? null,
+    }),
     coverUrl: t.field({
       type: 'CoverUrl',
       nullable: true,
@@ -113,6 +122,22 @@ const YearCountType = builder.objectRef<YearCount>('YearCount').implement({
   fields: (t) => ({
     year: t.exposeInt('year'),
     count: t.exposeInt('count'),
+  }),
+})
+
+export const ReadingYearType = builder.objectRef<ReadingYear>('ReadingYear').implement({
+  description:
+    'A year the reader finished books in, as the statistics page draws it: a cover per book.',
+  fields: (t) => ({
+    year: t.exposeInt('year'),
+    count: t.exposeInt('count', { description: 'Every book finished that year.' }),
+    books: t.field({
+      type: [DashboardBookType],
+      description:
+        'The books finished that year, the last finished first, sixty-three at most: ' +
+        'what the page draws. `count` says how many more there are.',
+      resolve: (year) => year.books,
+    }),
   }),
 })
 

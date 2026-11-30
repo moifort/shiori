@@ -56,6 +56,9 @@ export type BookCard = {
   /** The recording's ASIN, for an audiobook imported from Audible: what the
    *  card's play button plays. Absent on a view stored before the button. */
   audibleAsin?: AudibleAsin
+  /** Only on the statistics page's books: what picks the cover each genre
+   *  is drawn with. The dashboard's cards leave it out. */
+  genre?: Genre
 }
 
 /** One finished book, reduced to what the statistics read. Dates are local days
@@ -242,6 +245,18 @@ export type SharedHeartsState = {
 }
 
 export type YearCount = { year: number; count: number }
+
+/** A finished book as the statistics page draws it in its year: a cover, and
+ *  the title it is read out by. */
+export type YearBook = Pick<
+  BookCard,
+  'id' | 'title' | 'authors' | 'format' | 'genre' | 'coverPath' | 'publishedCoverUrl'
+>
+
+/** A year of reading as the statistics page draws it: one cover per book
+ *  finished that year, the last finished first. `count` is every book of the
+ *  year; `books` stops at what the page draws. */
+export type ReadingYear<Card = DashboardBook> = { year: number; count: number; books: Card[] }
 export type MonthPages = { month: number; pages: number }
 export type MonthHours = { month: number; hours: number }
 

@@ -1,4 +1,8 @@
-import { DashboardType, GenreInsightsType } from '~/domain/analytics/infrastructure/graphql/types'
+import {
+  DashboardType,
+  GenreInsightsType,
+  ReadingYearType,
+} from '~/domain/analytics/infrastructure/graphql/types'
 import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 
@@ -39,5 +43,25 @@ builder.queryField('genreInsights', (t) =>
       '}\n' +
       '```',
     resolve: (_root, _args, { userId }) => AnalyticsUseCase.genreInsights(userId),
+  }),
+)
+
+builder.queryField('readingYears', (t) =>
+  t.field({
+    type: [ReadingYearType],
+    description:
+      'The years the signed-in reader finished books in, the latest first, each with the ' +
+      'covers of its books: what the statistics page draws. Read from the library on each ' +
+      'call, so ask it from that page only, never with the home.\n\n' +
+      "Pass the device time zone: a book finished on New Year's Eve belongs to its year there.\n\n" +
+      '```graphql\n' +
+      'query {\n' +
+      '  readingYears(timeZone: "Europe/Paris") {\n' +
+      '    year count books { id title coverUrl }\n' +
+      '  }\n' +
+      '}\n' +
+      '```',
+    args: { timeZone: t.arg({ type: 'TimeZone', required: true }) },
+    resolve: (_root, args, { userId }) => AnalyticsUseCase.readingYears(userId, args.timeZone),
   }),
 )

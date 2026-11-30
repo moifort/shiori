@@ -237,3 +237,33 @@ describe('the taste map through the API', () => {
     })
   })
 })
+
+describe('the years of reading through the API', () => {
+  test('serves each year read with the covers of its books', async () => {
+    await addBook('title: "Dune", status: READ')
+    await addBook('title: "Hypérion", status: READ')
+    await addBook('title: "Silo", status: READING')
+
+    const result = await execute(`{
+      readingYears(timeZone: "Europe/Paris") { year count books { title } }
+    }`)
+
+    expect(result.errors).toBeUndefined()
+    const years = (
+      result.data as { readingYears: { year: number; count: number; books: { title: string }[] }[] }
+    ).readingYears
+    expect(years).toHaveLength(1)
+    expect(years[0]?.year).toBe(new Date().getFullYear())
+    expect(years[0]?.count).toBe(2)
+    expect(years[0]?.books.map((book) => book.title).sort()).toEqual(['Dune', 'Hypérion'])
+  })
+
+  test('answers no year to a reader who finished nothing', async () => {
+    await addBook('title: "Silo", status: TO_READ')
+
+    const result = await execute('{ readingYears(timeZone: "Europe/Paris") { year } }')
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.readingYears).toEqual([])
+  })
+})

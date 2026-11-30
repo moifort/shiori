@@ -477,6 +477,17 @@ extension Showcase {
         )
     }
 
+    /// The years read, a cover per book, off the same shelf.
+    static var readingYears: [ReadingYear] {
+        let read = books.filter { $0.status == .read && $0.finishedAt != nil }
+            .sorted { $0.finishedAt! > $1.finishedAt! }
+        let byYear = Dictionary(grouping: read) { calendar.component(.year, from: $0.finishedAt!) }
+        return byYear.keys.sorted(by: >).map { year in
+            let books = byYear[year] ?? []
+            return ReadingYear(year: year, count: books.count, books: Array(books.prefix(63)))
+        }
+    }
+
     /// The detailed statistics, counted off the same shelf.
     static var genreInsights: GenreInsights {
         let read = books.filter { $0.status == .read }

@@ -20,7 +20,7 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "statistics", "statistics-first",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -645,6 +645,14 @@ struct ShowcaseScreen: View {
                     errorMessage: nil
                 ) { _ in }
                 .toolbarTitleDisplayMode(.inlineLarge)
+            } }
+        case "statistics":
+            inTab(.home) { NavigationStack {
+                StatisticsPage(dashboard: Showcase.dashboard, years: Showcase.readingYears) { _ in }
+            } }
+        case "statistics-first":
+            inTab(.home) { NavigationStack {
+                StatisticsPage(dashboard: .firstBook, years: []) { _ in }
             } }
         case "pile":
             let pile = Showcase.pile(view: ShelvesView())

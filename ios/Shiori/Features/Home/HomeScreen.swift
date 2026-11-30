@@ -317,6 +317,7 @@ struct HomeScreen: View {
             HomeStatisticsScreen(
                 dashboard: viewModel.dashboard,
                 onShowLibrary: onShowLibrary,
+                readingYears: viewModel.readingYears,
                 genreInsights: viewModel.genreInsights
             )
         }
@@ -456,12 +457,18 @@ private enum HomeDetail: Identifiable {
 }
 
 /// The statistics, from the line of figures under the home screen's hero: the
-/// dashboard's figures in full, the genre card opening the genres read, the
-/// last book finished opening its page, both pushed on the statistics' stack.
+/// dashboard's figures in full, and the years read, a cover per book, fetched
+/// when the page opens. The genres open the genres read, a cover its book,
+/// both pushed on the statistics' stack.
 private struct HomeStatisticsScreen: View {
     let dashboard: Dashboard?
     let onShowLibrary: (LibraryRequest) -> Void
+    let readingYears: () async throws -> [ReadingYear]
     let genreInsights: () async throws -> GenreInsights
+
+    /// Nil while they are fetched; a failure leaves the page without them
+    /// rather than without its figures.
+    @State private var years: [ReadingYear]?
 
     @State private var genres: GenresDestination?
     @State private var openedBook: Book?
@@ -471,7 +478,7 @@ private struct HomeStatisticsScreen: View {
     var body: some View {
         Group {
             if let dashboard {
-                StatisticsPage(dashboard: dashboard) { action in
+                StatisticsPage(dashboard: dashboard, years: years) { action in
                     switch action {
                     case let .showLibrary(request): onShowLibrary(request)
                     case .openGenres: genres = GenresDestination()
@@ -498,6 +505,19 @@ private struct HomeStatisticsScreen: View {
         }
         .pushesDetail(item: $openedBook) { book in
             BookScreen(bookId: book.id)
+        }
+        .task { await loadYears() }
+        .onReceive(NotificationCenter.default.publisher(for: .shioriDataDidChange)) { _ in
+            Task { await loadYears() }
+        }
+    }
+
+    private func loadYears() async {
+        do {
+            years = try await readingYears()
+        } catch {
+            _ = reportError(error)
+            if years == nil { years = [] }
         }
     }
 

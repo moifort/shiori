@@ -18,6 +18,8 @@ struct HomeClient: Sendable {
     /// A dismissal taken back from the carousel's red thumb.
     var reconsiderSuggestion: @Sendable (_ id: String) async throws -> Void = { _ in }
     var genreInsights: @Sendable () async throws -> GenreInsights
+    /// The years read, a cover per book: the statistics page's shelves.
+    var readingYears: @Sendable () async throws -> [ReadingYear] = { [] }
     /// The dashboard and the month's discoveries in one request, so the
     /// server reads the library once for both. Nil, or a field in error, and
     /// each is asked alone through `dashboard` and `discoveries`.
@@ -65,6 +67,7 @@ extension HomeClient {
         stopAwaiting: { try await AwaitedAPI.stop(id: $0) },
         reconsiderSuggestion: { try await SuggestionsAPI.reconsider(id: $0) },
         genreInsights: { try await HomeAPI.genreInsights() },
+        readingYears: { try await HomeAPI.readingYears() },
         opening: { try await HomeAPI.opening() },
         releaseSources: { try await HomeAPI.releaseSources() },
         addBook: { try await BookAddition.add($0, source: .discover).id },
@@ -99,6 +102,7 @@ extension HomeClient {
         awaited: { _ in [] },
         dismissSuggestion: { _, _ in },
         stopAwaiting: { _ in },
-        genreInsights: { .preview }
+        genreInsights: { .preview },
+        readingYears: { ReadingYear.preview }
     )
 }
