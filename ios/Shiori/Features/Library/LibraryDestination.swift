@@ -131,11 +131,12 @@ private struct BookQuickActions: ViewModifier {
                 perform(request)
             }
             .sheet(item: $finishing) { book in
-                FinishedBookSheet(book: book) { stars in
+                FinishedBookSheet(book: book) { stars, friendIds in
                     finishing = nil
                     write {
                         _ = try await client.setStatus(book.id, .read)
                         if let stars { _ = try await client.rate(book.id, stars) }
+                        if !friendIds.isEmpty { _ = try await RecommendationAPI.recommend(bookId: book.id, friendIds: friendIds) }
                     }
                 } onCancel: {
                     finishing = nil

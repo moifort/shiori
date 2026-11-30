@@ -7,6 +7,8 @@ enum BookMenuAction {
     case chooseCover
     case joinSeries
     case recommend
+    /// Pressed on a friend: "Conseiller à un ami".
+    case recommendToFriend
     case awaitEdition(ReleaseFormat)
     case stopAwaiting(AwaitedEdition)
     case setStatus(ReadingStatus)
@@ -22,6 +24,9 @@ struct BookActionsMenu: View {
     let book: Book
     /// What may be awaited of it in the app's language, and what is.
     let offer: EditionOffer
+    /// A book read and shared, for a reader with a friend: the menu offers
+    /// to recommend it.
+    var canRecommend = false
     let onAction: (BookMenuAction) -> Void
 
     @State private var confirmDelete = false
@@ -48,6 +53,14 @@ struct BookActionsMenu: View {
                     onAction(.joinSeries)
                 }
                 .accessibilityIdentifier("book-join-series")
+            }
+
+            // The other way round: the reader presses the book on a friend.
+            if canRecommend {
+                Button("Conseiller à un ami", systemImage: "paperplane") {
+                    onAction(.recommendToFriend)
+                }
+                .accessibilityIdentifier("book-recommend-friend-menu")
             }
 
             // Who pressed the book on the reader, picked from their contacts.

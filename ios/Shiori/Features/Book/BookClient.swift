@@ -36,6 +36,13 @@ struct BookClient: Sendable {
     /// The same row with the saga's catalogue built when nobody had: one
     /// grounded model call, paid once for every reader. None by default.
     var cataloguedSagaVolumes: @Sendable (_ seriesId: String, BookLanguage?, SeriesProposal?) async throws -> [SeriesStripItem] = { _, _, _ in [] }
+    /// The reader's friends, whom a book read may be recommended to. None by
+    /// default: without a friend, the page offers no recommendation.
+    var friends: @Sendable () async throws -> [Friend] = { [] }
+    /// The friends a book went to already, greyed in the picker.
+    var recommendedTo: @Sendable (_ bookId: String) async throws -> [String] = { _ in [] }
+    /// Recommends a book to friends; answers those it went to now.
+    var recommend: @Sendable (_ bookId: String, _ friendIds: [String]) async throws -> [String] = { _, ids in ids }
 }
 
 extension BookClient {
@@ -60,7 +67,10 @@ extension BookClient {
         awaitEdition: { try await AwaitedAPI.awaitEdition(bookId: $0, format: $1) },
         stopAwaiting: { try await AwaitedAPI.stop(id: $0) },
         sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) },
-        cataloguedSagaVolumes: { try await BookAPI.cataloguedSagaVolumes(seriesId: $0, language: $1, proposal: $2) }
+        cataloguedSagaVolumes: { try await BookAPI.cataloguedSagaVolumes(seriesId: $0, language: $1, proposal: $2) },
+        friends: { try await FriendsAPI.friends() },
+        recommendedTo: { try await RecommendationAPI.recommendedTo(bookId: $0) },
+        recommend: { try await RecommendationAPI.recommend(bookId: $0, friendIds: $1) }
     )
 
     /// Answers with `Book.preview`, the write applied, and accepts every call.
@@ -115,6 +125,7 @@ extension BookClient {
         subgenres: { ["Space opera", "Cyberpunk"] },
         offer: { _ in EditionOffer() },
         awaitEdition: { _, format in .pending(format: format, of: .preview) },
-        stopAwaiting: { _ in }
+        stopAwaiting: { _ in },
+        friends: { Friend.previews }
     )
 }

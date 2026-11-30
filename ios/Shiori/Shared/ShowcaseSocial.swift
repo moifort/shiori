@@ -109,6 +109,34 @@ extension Showcase {
     /// The heroes the showcase's friends wear.
     private static let friendHeroes = ["lea": "KATNISS", "hugo": "KVOTHE", "camille": "ALICE"]
 
+    /// `-showcase-recommended`: Camille recommended a book this morning, which
+    /// leads the hero and the headlines and sits in today's agenda.
+    static let showsRecommendation = ProcessInfo.processInfo.arguments.contains("-showcase-recommended")
+
+    static var recommendations: [ReceivedRecommendation] {
+        guard showsRecommendation else { return [] }
+        return [
+            ReceivedRecommendation(
+                id: "showcase~camille~projet", sentAt: daysAgo(0.1), friendId: "camille",
+                friendName: local("Camille", "Camille"), avatarHero: .alice, bookId: "projet-derniere-chance",
+                title: local("Projet Dernière Chance", "Project Hail Mary"), authors: ["Andy Weir"],
+                format: .book, coverURL: cover("projet-derniere-chance")
+            ),
+        ]
+    }
+
+    /// The same recommendation, as the news feed tells it.
+    static var recommendedEvents: [FeedEvent] {
+        recommendations.map { item in
+            FeedEvent(
+                id: "camille~recommended~\(item.bookId)", kind: .recommended, at: item.sentAt,
+                friendId: item.friendId, friendName: item.friendName, avatarHero: item.avatarHero,
+                bookId: item.bookId, title: item.title, authors: item.authors, format: item.format,
+                coverURL: item.coverURL, rating: nil, alsoStartedBy: 0, inLibrary: false, putForward: true
+            )
+        }
+    }
+
     /// The friends, each wearing a hero, as the Amis tab draws them.
     static var friendsWithAvatars: [Friend] {
         friends.map { friend in

@@ -50,7 +50,10 @@ struct NewsScreen: View {
     private func detailContent(_ detail: NewsDetail) -> some View {
         switch detail {
         case let .friendBook(event):
-            FriendBookScreen(friendId: event.friendId, bookId: event.bookId, friendName: event.friendName)
+            FriendBookScreen(
+                friendId: event.friendId, bookId: event.bookId, friendName: event.friendName,
+                isRecommended: event.kind == .recommended
+            )
         case let .author(author):
             AuthorScreen(key: author.key, name: author.name, isOffered: false)
         case let .narrator(narrator):

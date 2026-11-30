@@ -105,7 +105,9 @@ struct NewsShelves: Hashable, Sendable {
         released: [ReleasedItem], moves: [FriendMove], upcoming: [UpcomingRelease],
         wishlist: [UpcomingRelease] = [], today: Date, calendar: Calendar
     ) {
-        let moves = moves.sorted { $0.lead.at > $1.lead.at }
+        // A recommendation is told to the reader alone, at the head of the
+        // page and in the agenda: never as a friend's activity.
+        let moves = moves.filter { $0.lead.kind != .recommended }.sorted { $0.lead.at > $1.lead.at }
         var seenFriends = Set<String>()
         activity = moves
             .filter { seenFriends.insert($0.lead.friendId).inserted }
@@ -248,6 +250,7 @@ struct NewsShelves: Hashable, Sendable {
         case .loved: "\u{2665}\u{FE0E} " + String(localized: "Adoré")
         case .started: String(localized: "Commencé")
         case .finished: String(localized: "Terminé")
+        case .recommended: String(localized: "Conseillé")
         }
     }
 

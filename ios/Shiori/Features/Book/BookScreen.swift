@@ -20,6 +20,13 @@ struct BookScreen: View {
     @State private var showGenreEditor = false
     @State private var showSeriesJoin = false
     @State private var showRecommendation = false
+    /// The reader's friends, whom a book read may be recommended to.
+    @State private var friends: [Friend] = []
+    /// The friends this book went to already, read as the picker opens.
+    @State private var recommendedTo: Set<String> = []
+    @State private var showRecommendToFriend = false
+    /// Sent from this page: the hero's paper plane fills.
+    @State private var hasRecommended = false
     /// The reader's comment being written in the field over the keyboard,
     /// as Messages writes, rather than in a sheet over the page.
     @State private var isComposingNote = false
@@ -110,7 +117,9 @@ struct BookScreen: View {
                             player?.press(state, on: book)
                         }
                     },
-                    isDownloaded: ListeningTitle(book: book).map { player?.downloads.isDownloaded($0.asin) == true } ?? false
+                    isDownloaded: ListeningTitle(book: book).map { player?.downloads.isDownloaded($0.asin) == true } ?? false,
+                    onRecommendToFriend: canRecommend(book) ? { openRecommendToFriend() } : nil,
+                    hasRecommended: hasRecommended
                 )
                 .safeAreaInset(edge: .bottom) {
                     if isComposingNote {
@@ -203,6 +212,28 @@ struct BookScreen: View {
                 }
             }
         }
+        .sheet(isPresented: $showRecommendToFriend) {
+            if let book = viewModel.book {
+                RecommendToFriendSheet(
+                    book: book,
+                    friends: friends,
+                    alreadySent: recommendedTo,
+                    onSend: { ids in
+                        do {
+                            let sent = try await client.recommend(book.id, ids)
+                            recommendedTo.formUnion(ids)
+                            withAnimation(.smooth) { hasRecommended = true }
+                            return !sent.isEmpty || !ids.isEmpty
+                        } catch {
+                            viewModel.fail(error)
+                            showRecommendToFriend = false
+                            return false
+                        }
+                    },
+                    onClose: { showRecommendToFriend = false }
+                )
+            }
+        }
         .sheet(isPresented: $showCoverPicker) {
             if let book = viewModel.book {
                 CoverPickerSheet(
@@ -282,6 +313,9 @@ struct BookScreen: View {
             if await viewModel.describeIfAwaiting(), let book = viewModel.book { onChanged(book) }
         }
         .task { await viewModel.loadOffer() }
+        // Who a book read may go to: a convenience, so a failed read offers
+        // no recommendation rather than an error.
+        .task { friends = (try? await client.friends()) ?? [] }
         .alert(
             "Impossible de suivre ce livre",
             isPresented: .init(
@@ -341,12 +375,13 @@ struct BookScreen: View {
     }
 
     private func menu(for book: Book) -> some View {
-        BookActionsMenu(book: book, offer: viewModel.offer) { action in
+        BookActionsMenu(book: book, offer: viewModel.offer, canRecommend: canRecommend(book)) { action in
             switch action {
             case .edit: showEditor = true
             case .chooseCover: showCoverPicker = true
             case .joinSeries: showSeriesJoin = true
             case .recommend: showRecommendation = true
+            case .recommendToFriend: openRecommendToFriend()
             case let .awaitEdition(format): viewModel.awaitEdition(format)
             case let .stopAwaiting(edition): Task { await viewModel.stopAwaiting(edition) }
             case let .setStatus(status): run { await viewModel.setStatus(status) }
@@ -375,6 +410,22 @@ struct BookScreen: View {
             // screen would stay hidden behind the form's sheet.
             defer { viewModel.dismissError() }
             return viewModel.errorMessage ?? String(localized: "Une erreur est survenue")
+        }
+    }
+
+    /// A book read and shared, for a reader with at least one friend.
+    private func canRecommend(_ book: Book) -> Bool {
+        book.status == .read && !book.hidden && !friends.isEmpty
+    }
+
+    /// The picker opens at once; the friends the book went to already grey
+    /// as soon as the server says.
+    private func openRecommendToFriend() {
+        showRecommendToFriend = true
+        Task {
+            if let sent = try? await client.recommendedTo(bookId) {
+                withAnimation(.smooth) { recommendedTo = Set(sent) }
+            }
         }
     }
 

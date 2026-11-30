@@ -58,6 +58,11 @@ final class HomeViewModel {
     /// volume of each saga, both formats together, and the recordings the
     /// reader awaits once they have a date.
     private(set) var releases: [HomeRelease] = []
+    /// The books friends recommended that lead the hero, the latest first.
+    private(set) var recommendations: [ReceivedRecommendation] = []
+    /// The wishes made from the hero's "Envies", by recommendation: taken
+    /// back by the same button.
+    private var recommendationWishes: [ReceivedRecommendation.ID: String] = [:]
     /// The month's discoveries, drawn as covers alone.
     private(set) var discoveries: MonthlyDiscoveries?
     /// The month's selection is being made at the home's request: the first
@@ -137,6 +142,7 @@ final class HomeViewModel {
         // that could not be brought up to date keeps what it last showed.
         let client = client
         async let releases = Self.fetchReleases(client)
+        async let recommended = try? client.recommendations()
         do {
             let fetched = try await fetchTop()
             // Over figures already on screen, the cards change in place rather
@@ -156,6 +162,37 @@ final class HomeViewModel {
             return
         }
         keep(releases: await releases)
+        if let fetched = await recommended {
+            withAnimation(.smooth) { recommendations = fetched }
+        }
+    }
+
+    /// "Envies" on a friend's recommendation, from the hero: wished for, or
+    /// that wish taken back. Answers whether the server took it.
+    func wish(_ recommendation: ReceivedRecommendation, _ wish: Bool) async -> Bool {
+        do {
+            if wish {
+                recommendationWishes[recommendation.id] = try await client.wishRecommended(
+                    recommendation.friendId, recommendation.bookId
+                )
+            } else if let id = recommendationWishes.removeValue(forKey: recommendation.id) {
+                try await client.removeWish(id)
+            }
+            return true
+        } catch {
+            actionError = reportError(error)
+            return false
+        }
+    }
+
+    /// The hero's eye on a friend's recommendation: it stays on the page,
+    /// black and white, until the reader leaves it.
+    func dismiss(_ recommendation: ReceivedRecommendation, dismissed: Bool) {
+        Task {
+            do { try await client.dismissRecommendation(recommendation.id, dismissed) } catch {
+                actionError = reportError(error)
+            }
+        }
     }
 
     /// The dashboard, with the month's discoveries as they stand in the same
@@ -461,6 +498,11 @@ final class HomeViewModel {
     /// notice every write posts; a failure is said in an alert, the page kept.
     func finish(_ book: Book) async {
         do { try await client.finish(book.id) } catch { actionError = reportError(error) }
+    }
+
+    /// The book just finished, sent to the friends picked under its stars.
+    func recommend(_ book: Book, to friendIds: [String]) async {
+        do { _ = try await client.recommend(book.id, friendIds) } catch { actionError = reportError(error) }
     }
 
     /// Why the page sheet could not save, said in it; nil once saved.

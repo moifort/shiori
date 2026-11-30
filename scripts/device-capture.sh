@@ -22,6 +22,8 @@
 #              | onboarding-audible-connected | onboarding-audible-failed | onboarding-amazon
 #              site extras: site-book | series | shelf | scan-review | player | wishlist
 #              | pile | agenda | news-full | suggestion | awaited-series
+#              recommending to a friend: recommend-book | recommend-book-sent | recommend-sheet
+#              | recommend-sent | recommend-finished | friend-book-recommended
 #   -- -showcase-anchor center|bottom  opens a long page scrolled, for a stitched capture
 #   [light|dark]  the appearance, whatever the phone is set to (default: the phone's)
 #   -- …       more launch arguments for the app, e.g. -- -showcase-prompts audible
@@ -42,7 +44,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n '8,28p' "$0" >&2
+  sed -n '8,30p' "$0" >&2
   exit 2
 }
 
@@ -70,7 +72,9 @@ case "$SCREEN" in
     | onboarding-audible | onboarding-kindle | onboarding-goodreads | onboarding-audible-connected \
     | onboarding-audible-failed | onboarding-amazon \
     | site-book | series | shelf | scan-review | player | wishlist | pile | agenda | news-full | suggestion \
-    | awaited-series | series-not-heard)
+    | awaited-series | series-not-heard \
+    | recommend-book | recommend-book-sent | recommend-sheet | recommend-sent | recommend-finished \
+    | friend-book-recommended)
     SCREEN_FLAG=-showcase-screen ;;
   *) echo "error: unknown screen '$SCREEN' (home, library, news, friends, goodreads…)" >&2; exit 2 ;;
 esac

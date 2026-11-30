@@ -7,6 +7,8 @@ import SwiftUI
 /// for a rating, without which no selection is made. Last, one thing the
 /// reader has not set up yet: Audible, Kindle or a first friend.
 enum HomeHeroItem: Identifiable {
+    /// A book a friend finished and recommended to the reader: it leads.
+    case recommendation(ReceivedRecommendation)
     case release(HomeRelease)
     case discovery(Suggestion)
     /// Nothing on the shelf rated, so no selection made for the month,
@@ -17,6 +19,7 @@ enum HomeHeroItem: Identifiable {
 
     var id: String {
         switch self {
+        case let .recommendation(recommendation): "recommendation-\(recommendation.id)"
         case let .release(release): "release-\(release.id)"
         case let .discovery(suggestion): "discovery-\(suggestion.id)"
         case let .needsRatings(month): "needs-ratings-\(month)"
@@ -38,6 +41,7 @@ enum HomeHeroItem: Identifiable {
     /// for want of a rated book closes on its page; one whose discoveries ran
     /// out has none: the hero goes.
     static func items(
+        recommendations: [ReceivedRecommendation] = [],
         releases: [HomeRelease],
         discoveries: [Suggestion],
         needsRatingsMonth: String? = nil,
@@ -71,7 +75,8 @@ enum HomeHeroItem: Identifiable {
         let done = discoveries.isEmpty
             ? needsRatingsMonth.map { [HomeHeroItem.needsRatings($0)] } ?? []
             : []
-        return lined.map(HomeHeroItem.release) + discoveries.map(HomeHeroItem.discovery) + done
+        return recommendations.map(HomeHeroItem.recommendation)
+            + lined.map(HomeHeroItem.release) + discoveries.map(HomeHeroItem.discovery) + done
             + (prompt.map { [HomeHeroItem.prompt($0)] } ?? [])
     }
 
@@ -151,6 +156,13 @@ struct HomeHeroCarousel: View {
     var onDismissPrompt: (HomePrompt) -> Void = { _ in }
     /// The eye pressed again: the prompt is asked again.
     var onUndismissPrompt: (HomePrompt) -> Void = { _ in }
+    /// A friend's recommendation opened: their copy's page, where it is added.
+    var onOpenRecommendation: (ReceivedRecommendation) -> Void = { _ in }
+    /// "Envies" on a recommendation: wished for, or taken back. Answers
+    /// whether the server took it: the button changes only then.
+    var onWishRecommendation: (ReceivedRecommendation, Bool) async -> Bool = { _, _ in true }
+    /// The closed eye on a recommendation: turned down, or taken back.
+    var onDismissRecommendation: (ReceivedRecommendation, Bool) -> Void = { _, _ in }
     /// The cover whose colours the month's last page takes: the library's,
     /// as the wait on the selection does.
     var backdropCover: URL?
@@ -166,6 +178,10 @@ struct HomeHeroCarousel: View {
     @State private var seen: Set<HomeRelease.ID> = []
     /// The prompts just turned down, whose eye fills to say so.
     @State private var dismissedPrompts: Set<HomePrompt> = []
+    /// The recommendations just wished for, and just turned down: their
+    /// buttons say so until they leave the line.
+    @State private var wishedRecommendations: Set<ReceivedRecommendation.ID> = []
+    @State private var dismissedRecommendations: Set<ReceivedRecommendation.ID> = []
     /// How tall each page's cover and text stand: the page shown sets the
     /// carousel's height, so a why is never cut and the buttons always sit
     /// as close under the cover as the dots under them.
@@ -210,6 +226,7 @@ struct HomeHeroCarousel: View {
                 ForEach(items) { item in
                     Group {
                         switch item {
+                        case let .recommendation(recommendation): recommendationPage(recommendation, id: item.id)
                         case let .release(release): releasePage(release, id: item.id)
                         case let .discovery(suggestion): discoveryPage(suggestion, id: item.id)
                         case let .needsRatings(month): needsRatingsPage(month, id: item.id)
@@ -307,6 +324,112 @@ struct HomeHeroCarousel: View {
                 .controlSize(.large)
             }
         }
+    }
+
+    /// A book a friend pressed on the reader: their face and first name in the
+    /// badge, the title and author, then their words in a bubble as Messages
+    /// draws a friend's; "Envies", the "+" that opens their copy to add it,
+    /// and the closed eye that turns it down.
+    private func recommendationPage(_ recommendation: ReceivedRecommendation, id: HomeHeroItem.ID) -> some View {
+        let isWished = wishedRecommendations.contains(recommendation.id)
+        let isDismissed = dismissedRecommendations.contains(recommendation.id)
+        let open = { onOpenRecommendation(recommendation) }
+        return layout(id: id) {
+            Button(action: open) {
+                BookCover(book: recommendation.cover, width: Self.coverWidth, showsFormatBadge: false, isBound: true)
+                    .saturation(isDismissed ? 0 : 1)
+                    .shadow(color: .black.opacity(0.5), radius: 18, y: 12)
+            }
+            .buttonStyle(.plain)
+        } side: {
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 6) {
+                        AccountAvatarView(avatar: recommendation.avatar, firstName: recommendation.friendName, size: 22)
+                        Text("Conseillé par \(recommendation.friendName)")
+                            .font(.footnote.weight(.semibold))
+                            .lineLimit(1)
+                    }
+                    .padding(.leading, 3)
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 3)
+                    .glassEffect(.clear, in: .capsule)
+                    Text(recommendation.title)
+                        .font(.title2.weight(.bold))
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
+                        .padding(.top, 10)
+                    Text(recommendation.authors.joined(separator: ", "))
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(2)
+                        .padding(.top, 5)
+                    Text("Je te le conseille.")
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(.white.opacity(0.16), in: BubbleShape(tailOnTrailingEdge: false))
+                        .padding(.leading, 6)
+                        .padding(.top, 10)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        } buttons: {
+            HStack(spacing: 12) {
+                Button {
+                    Task {
+                        let wish = !isWished
+                        if await onWishRecommendation(recommendation, wish) {
+                            withAnimation(.snappy) {
+                                if wish { _ = wishedRecommendations.insert(recommendation.id) } else {
+                                    _ = wishedRecommendations.remove(recommendation.id)
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Label(isWished ? "Envie" : "Envies", systemImage: isWished ? "bookmark.fill" : "bookmark")
+                        .font(.headline)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.heroProminent)
+                .disabled(isDismissed)
+                .accessibilityIdentifier("home-recommendation-wish")
+                Button(action: open) {
+                    Image(systemName: "plus")
+                        .font(.title3.weight(.semibold))
+                        .accessibilityLabel("Ajouter")
+                }
+                .buttonStyle(.actionRound())
+                .disabled(isDismissed)
+                .accessibilityIdentifier("home-recommendation-add")
+                ActionToggle(
+                    isOn: isDismissed,
+                    symbol: "eye.slash",
+                    offSymbol: "eye",
+                    turnOnLabel: "Pas intéressé",
+                    turnOffLabel: "Plus intéressé",
+                    gesture: .blink
+                ) { dismissed in
+                    withAnimation(.snappy) {
+                        if dismissed { _ = dismissedRecommendations.insert(recommendation.id) } else {
+                            _ = dismissedRecommendations.remove(recommendation.id)
+                        }
+                    }
+                    onDismissRecommendation(recommendation, dismissed)
+                }
+                .accessibilityIdentifier("home-recommendation-dismiss")
+            }
+            .controlSize(.large)
+        }
+        .background { pageBackdrop(recommendation.coverURL).saturation(isDismissed ? 0 : 1) }
+        .animation(.smooth, value: isDismissed)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home-recommendation")
     }
 
     private func discoveryPage(_ suggestion: Suggestion, id: HomeHeroItem.ID) -> some View {
@@ -761,6 +884,20 @@ private extension HomePrompt {
             onChoice: { _, _ in true },
             choices: DiscoveryChoices(),
             backdropCover: Book.preview.coverURL
+        )
+        Color.clear.frame(height: 600)
+    }
+    .background(Color(.systemGroupedBackground))
+}
+
+#Preview("Recommendation") {
+    ScrollView {
+        HomeHeroCarousel(
+            items: [.recommendation(.preview)] + MonthlyDiscoveries.preview.suggestions.map(HomeHeroItem.discovery),
+            onOpenRelease: { _ in },
+            onOpen: { _ in },
+            onChoice: { _, _ in true },
+            choices: DiscoveryChoices()
         )
         Color.clear.frame(height: 600)
     }

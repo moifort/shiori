@@ -42,6 +42,8 @@ struct HomeScreen: View {
     /// item, which is cleared before the sheet's dismissal runs. Nil when the
     /// prompt was cancelled or pulled down: nothing is finished then.
     @State private var pendingFinish: Book?
+    /// The friends picked under the stars, who get the book once it is read.
+    @State private var finishedRecommendTo: [String] = []
     /// The search over the reader's books, from the loupe in the corner.
     /// The month's costs and readers, behind a toolbar button only an admin
     /// account sees.
@@ -121,9 +123,10 @@ struct HomeScreen: View {
             }
         }
         .sheet(item: $finishedBook, onDismiss: finishAfterPrompt) { book in
-            FinishedBookSheet(book: book) { stars in
+            FinishedBookSheet(book: book) { stars, friendIds in
                 pendingFinish = book
                 finishedRating = stars
+                finishedRecommendTo = friendIds
                 finishedBook = nil
             } onCancel: {
                 finishedBook = nil
@@ -256,6 +259,7 @@ struct HomeScreen: View {
         guard !isSplit else { return false }
         return HomePage.opensOnHero(
             dashboard: viewModel.dashboard,
+            recommendations: viewModel.recommendations,
             releases: viewModel.releases,
             seenReleases: viewModel.hiddenReleases,
             discoveries: viewModel.discoveries,
@@ -299,6 +303,14 @@ struct HomeScreen: View {
                 choices: viewModel.discoveryChoices,
                 onChoice: viewModel.choose
             )
+        case let .recommendation(recommendation):
+            FriendBookScreen(
+                friendId: recommendation.friendId,
+                bookId: recommendation.bookId,
+                friendName: recommendation.friendName,
+                onAdded: { Task { await viewModel.load() } },
+                isRecommended: true
+            )
         case .genres:
             GenreInsightsScreen(load: viewModel.genreInsights)
         case .statistics:
@@ -318,6 +330,8 @@ struct HomeScreen: View {
         switch detail {
         case .series: Task { await viewModel.load() }
         case .discovery: Task { await viewModel.loadDiscoveries() }
+        // Added or wished from the friend's page: the hero lets it go.
+        case .recommendation: Task { await viewModel.load() }
         case .book, .release, .awaited, .genres, .statistics: break
         }
     }
@@ -329,6 +343,7 @@ struct HomeScreen: View {
             // hold, and the scan prompt leads the page until the first book.
             HomePage(
                     dashboard: dashboard,
+                    recommendations: viewModel.recommendations,
                     releases: viewModel.releases,
                     seenReleases: viewModel.hiddenReleases,
                     prompt: viewModel.shownPrompt,
@@ -339,6 +354,7 @@ struct HomeScreen: View {
                     onBarCalled: { bar.call($0) },
                     onDiscoveryChoice: viewModel.choose,
                     discoveryChoices: viewModel.discoveryChoices,
+                    onWishRecommendation: viewModel.wish,
                     listeningState: { ListeningButtonState.of($0, player: player) },
                     isDownloaded: { book in
                         ListeningTitle(book: book).map { player?.downloads.isDownloaded($0.asin) == true } ?? false
@@ -370,6 +386,9 @@ struct HomeScreen: View {
                     case .openPrompt(.friends): Task { await invite() }
                     case let .dismissPrompt(prompt): viewModel.dismiss(prompt)
                     case let .undismissPrompt(prompt): viewModel.undismiss(prompt)
+                    case let .openRecommendation(recommendation): detail = .recommendation(recommendation)
+                    case let .dismissRecommendation(recommendation, dismissed):
+                        viewModel.dismiss(recommendation, dismissed: dismissed)
                     }
                 }
                 .refreshable { await viewModel.load() }
@@ -388,11 +407,14 @@ struct HomeScreen: View {
     private func finishAfterPrompt() {
         guard let book = pendingFinish else { return }
         let stars = finishedRating
+        let friendIds = finishedRecommendTo
         pendingFinish = nil
         finishedRating = nil
+        finishedRecommendTo = []
         Task {
             await viewModel.finish(book)
             if let stars { await viewModel.rate(book, stars: stars) }
+            if !friendIds.isEmpty { await viewModel.recommend(book, to: friendIds) }
         }
     }
 
@@ -414,6 +436,8 @@ private enum HomeDetail: Identifiable {
     case release(DiscoveryVolume)
     case awaited(AwaitedEdition)
     case discovery(Suggestion)
+    /// A friend's recommendation: their copy's page.
+    case recommendation(ReceivedRecommendation)
     case genres
     case statistics
 
@@ -424,6 +448,7 @@ private enum HomeDetail: Identifiable {
         case let .release(volume): "release-\(volume.id)"
         case let .awaited(edition): "awaited-\(edition.id)"
         case let .discovery(suggestion): "discovery-\(suggestion.id)"
+        case let .recommendation(recommendation): "recommendation-\(recommendation.id)"
         case .genres: "genres"
         case .statistics: "statistics"
         }

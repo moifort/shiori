@@ -19,7 +19,7 @@ enum NewsAPI {
         #if DEBUG
         if Showcase.isOn {
             return NewsOpening(
-                feed: CursorPage(items: [], hasMore: false, endCursor: nil),
+                feed: CursorPage(items: Showcase.recommendedEvents, hasMore: false, endCursor: nil),
                 upcoming: [], yearReleases: [], narratorNews: [], awards: [],
                 discoveries: Showcase.monthlyDiscoveries.suggestions
             )
@@ -62,7 +62,8 @@ enum NewsAPI {
                 coverURL: row.coverUrl.flatMap(URL.init(string:)),
                 rating: row.rating,
                 alsoStartedBy: row.alsoStartedBy,
-                inLibrary: row.inLibrary
+                inLibrary: row.inLibrary,
+                putForward: row.putForward
             )
         }
         return CursorPage(items: events, hasMore: page.nextCursor != nil, endCursor: page.nextCursor)

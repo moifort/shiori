@@ -43,6 +43,10 @@ struct FriendBookPage: View {
     var awaitFormats: [ReleaseFormat] = []
     /// On the reader's wishlist already.
     var wished = false
+    /// Opened from the friend's recommendation: their words lead the
+    /// comments, "Je te le conseille.", as a book's page draws who
+    /// recommended it.
+    var isRecommended = false
     let onAction: (FriendBookAction) async -> Void
 
     private var book: Book { entry.book }
@@ -249,12 +253,19 @@ struct FriendBookPage: View {
     /// recommender's: a grey bubble under their name, their initial beside
     /// it, as Messages signs a group's lines. Nothing when they wrote nothing.
     @ViewBuilder private var comments: some View {
-        if let note = book.note, !note.isEmpty {
+        let note = book.note.flatMap { $0.isEmpty ? nil : $0 }
+        if isRecommended || note != nil {
             VStack(alignment: .leading, spacing: 12) {
                 RowHeader(title: "Commentaires")
-                MessageBubble(text: note, sender: friendName)
-                    .copyable(note)
-                    .accessibilityIdentifier("friend-book-note")
+                if isRecommended {
+                    MessageBubble(text: String(localized: "Je te le conseille."), sender: friendName)
+                        .accessibilityIdentifier("friend-book-recommendation")
+                }
+                if let note {
+                    MessageBubble(text: note, sender: friendName)
+                        .copyable(note)
+                        .accessibilityIdentifier("friend-book-note")
+                }
             }
         }
     }

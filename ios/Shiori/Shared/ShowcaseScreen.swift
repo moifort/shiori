@@ -503,6 +503,42 @@ struct ShowcaseScreen: View {
             }
         case "book":
             NavigationStack { BookPage(previewing: .preview) }
+        // "Conseiller à un ami": the paper plane on a book read, the picker,
+        // the send said, and the friends under the stars of a reading done.
+        case "recommend-book", "recommend-book-sent":
+            inTab(.library) { NavigationStack {
+                BookPage(previewing: Showcase.featured, recommends: true, hasRecommended: name == "recommend-book-sent")
+            } }
+        case "recommend-sheet", "recommend-sent":
+            inTab(.library) { NavigationStack { BookPage(previewing: Showcase.featured, recommends: true) } }
+                .sheet(isPresented: .constant(true)) {
+                    let friends = Showcase.friendsWithAvatars
+                    RecommendToFriendSheet(
+                        book: Showcase.featured, friends: friends,
+                        alreadySent: Set(friends.suffix(1).map(\.id)),
+                        onSend: { _ in true }, onClose: {},
+                        shownSent: name == "recommend-sent" ? Array(friends.prefix(1)) : nil,
+                        shownPicked: Array(friends.prefix(1).map(\.id))
+                    )
+                }
+        case "recommend-finished":
+            inTab(.home) { Color(.systemGroupedBackground) }
+                .sheet(isPresented: .constant(true)) {
+                    FinishedBookSheet(
+                        book: Showcase.featured, onDone: { _, _ in }, onCancel: {},
+                        loadFriends: { Showcase.friendsWithAvatars }
+                    )
+                }
+        case "friend-book-recommended":
+            inTab(.home) { NavigationStack(path: .constant([0])) {
+                Color.clear.navigationDestination(for: Int.self) { _ in
+                    FriendBookPage(
+                        entry: Self.friendBook(owned: false), friendId: "camille",
+                        friendName: Showcase.local("Camille", "Chloe"), added: nil, awaited: [],
+                        formats: [.book, .audiobook], isRecommended: true
+                    ) { _ in }
+                }
+            } }
         case "friend-book", "friend-book-unowned":
             // Pushed over the Amis tab, as the app opens it: a back button.
             inTab(.friends) { NavigationStack(path: .constant([0])) {

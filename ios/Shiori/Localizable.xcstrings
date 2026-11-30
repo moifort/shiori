@@ -497,6 +497,38 @@
         }
       }
     },
+    "%@ vous le conseille" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recommends it to you"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vous le conseille"
+          }
+        }
+      }
+    },
+    "%@ vous le conseillent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recommend it to you"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vous le conseillent"
+          }
+        }
+      }
+    },
     "%@ vs %@" : {
       "localizations" : {
         "en" : {
@@ -4345,6 +4377,22 @@
         }
       }
     },
+    "Ce que %@ lira avec le livre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What %@ will read with the book"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que %@ lira avec le livre"
+          }
+        }
+      }
+    },
     "Ce que Shiori ne fait pas" : {
       "localizations" : {
         "en" : {
@@ -4373,6 +4421,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que Shiori récupère"
+          }
+        }
+      }
+    },
+    "Ce que vos amis liront avec le livre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What your friends will read with the book"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vos amis liront avec le livre"
           }
         }
       }
@@ -5593,6 +5657,22 @@
         }
       }
     },
+    "Conseiller à un ami" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommend to a friend"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseiller à un ami"
+          }
+        }
+      }
+    },
     "Conseillé" : {
       "localizations" : {
         "en" : {
@@ -5621,6 +5701,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conseillé par"
+          }
+        }
+      }
+    },
+    "Conseillé par %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended by %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseillé par %@"
           }
         }
       }
@@ -5657,6 +5753,54 @@
         }
       }
     },
+    "Conseillé à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended to %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseillé à %@"
+          }
+        }
+      }
+    },
+    "Conseillé à %@ et %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended to %@ and %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Conseillé à %1$@ et %2$@"
+          }
+        }
+      }
+    },
+    "Conseillé à %@ et %lld autres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended to %@ and %lld others"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Conseillé à %1$@ et %2$lld autres"
+          }
+        }
+      }
+    },
     "Conseillés par vos amis" : {
       "localizations" : {
         "en" : {
@@ -5669,6 +5813,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conseillés par vos amis"
+          }
+        }
+      }
+    },
+    "Conseils d'amis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friends' recommendations"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conseils d'amis"
           }
         }
       }
@@ -6773,6 +6933,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjà chez vous, complétés"
+          }
+        }
+      }
+    },
+    "Déjà conseillé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already sent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà conseillé"
           }
         }
       }
@@ -9465,6 +9641,22 @@
         }
       }
     },
+    "Le conseiller à" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommend it to"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le conseiller à"
+          }
+        }
+      }
+    },
     "Le fichier .csv arrive dans vos Téléchargements." : {
       "localizations" : {
         "en" : {
@@ -9525,6 +9717,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le lecteur"
+          }
+        }
+      }
+    },
+    "Le livre apparaît sur leur accueil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book shows on their home screen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le livre apparaît sur leur accueil."
+          }
+        }
+      }
+    },
+    "Le livre apparaît sur son accueil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The book shows on their home screen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le livre apparaît sur son accueil."
           }
         }
       }

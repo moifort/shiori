@@ -616,6 +616,7 @@ enum NewsCardText {
         case .loved: return plural ? String(localized: "\(who) ont adoré") : String(localized: "\(who) a adoré")
         case .finished: return plural ? String(localized: "\(who) ont terminé") : String(localized: "\(who) a terminé")
         case .started: return plural ? String(localized: "\(who) ont commencé") : String(localized: "\(who) a commencé")
+        case .recommended: return plural ? String(localized: "\(who) vous le conseillent") : String(localized: "\(who) vous le conseille")
         }
     }
 

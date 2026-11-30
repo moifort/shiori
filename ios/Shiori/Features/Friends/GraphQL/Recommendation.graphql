@@ -1,0 +1,41 @@
+# A book the reader finished, recommended to some of their friends: answers
+# the friends it went to now.
+mutation RecommendBook($bookId: BookId!, $friendIds: [UserId!]!) {
+  recommendBook(bookId: $bookId, friendIds: $friendIds)
+}
+
+# The friends a book of the reader's went to already, greyed in the picker.
+query BookRecommendedTo($bookId: BookId!) {
+  bookRecommendedTo(bookId: $bookId)
+}
+
+# The books friends recommended that the home screen leads with.
+query ReceivedRecommendations {
+  receivedRecommendations {
+    ...ReceivedRecommendationFields
+  }
+}
+
+fragment ReceivedRecommendationFields on ReceivedRecommendation {
+  id
+  sentAt
+  friendId
+  friendFirstName
+  friendAvatarHero
+  friendAvatarColor
+  bookId
+  title
+  authors
+  format
+  language
+  seriesName
+  volume
+  coverUrl
+  inLibrary
+  wished
+}
+
+# Turned down from the home screen's eye, or taken back.
+mutation DismissRecommendation($id: RecommendationId!, $dismissed: Boolean!) {
+  dismissRecommendation(id: $id, dismissed: $dismissed)
+}

@@ -282,6 +282,11 @@ final class BookViewModel {
         errorMessage = nil
     }
 
+    /// A failure of a call the screen made itself, said by the screen's alert.
+    func fail(_ error: Error) {
+        errorMessage = reportError(error)
+    }
+
     // MARK: - Awaited editions
 
     func loadOffer() async {

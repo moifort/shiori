@@ -222,7 +222,9 @@ struct NewsAgenda: Hashable, Sendable {
     ) -> [NewsShelfItem] {
         let since = calendar.date(byAdding: .day, value: -headlinePastDays, to: today) ?? today
         let until = calendar.date(byAdding: .day, value: headlineFutureDays, to: today) ?? today
-        let past = (moves.filter { $0.lead.kind == .loved }.map(NewsCard.friend) + released.map(NewsCard.released))
+        // A friend's recommendation leads while the server puts it forward.
+        let past = (moves.filter { $0.lead.kind == .loved || ($0.lead.kind == .recommended && $0.lead.putForward) }
+            .map(NewsCard.friend) + released.map(NewsCard.released))
             .compactMap { card -> (Date, NewsCard)? in
                 guard let date = card.date, calendar.startOfDay(for: date) >= since else { return nil }
                 return (date, card)

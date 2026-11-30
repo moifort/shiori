@@ -38,6 +38,10 @@ enum HomeAction {
     /// A hero prompt turned down, or taken back.
     case dismissPrompt(HomePrompt)
     case undismissPrompt(HomePrompt)
+    /// A friend's recommendation, opened from the hero.
+    case openRecommendation(ReceivedRecommendation)
+    /// A friend's recommendation turned down from the hero's eye, or taken back.
+    case dismissRecommendation(ReceivedRecommendation, Bool)
 }
 
 /// The home screen in the TV app's grammar: a hero with the month's discovery
@@ -56,6 +60,8 @@ struct HomePage: View {
     let dashboard: Dashboard
     /// The volumes just out, the newest first, then the next one announced of
     /// each saga followed and the recordings awaited, the soonest first.
+    /// The books friends recommended that lead the hero.
+    var recommendations: [ReceivedRecommendation] = []
     var releases: [HomeRelease] = []
     /// The releases the reader marked seen: the carousel leaves them out.
     var seenReleases: Set<HomeRelease.ID> = []
@@ -80,6 +86,8 @@ struct HomePage: View {
     /// the answer.
     var onDiscoveryChoice: (Suggestion, DiscoveryChoice) async -> Bool = { _, _ in true }
     var discoveryChoices = DiscoveryChoices()
+    /// "Envies" on a friend's recommendation: wished for, or taken back.
+    var onWishRecommendation: (ReceivedRecommendation, Bool) async -> Bool = { _, _ in true }
     /// The play button of each audiobook open, in a build with the Audible
     /// player; nil for a book that plays nothing.
     var listeningState: (Book) -> ListeningButtonState? = { _ in nil }
@@ -132,6 +140,9 @@ struct HomePage: View {
                         onPrompt: { onAction(.openPrompt($0)) },
                         onDismissPrompt: { onAction(.dismissPrompt($0)) },
                         onUndismissPrompt: { onAction(.undismissPrompt($0)) },
+                        onOpenRecommendation: { onAction(.openRecommendation($0)) },
+                        onWishRecommendation: onWishRecommendation,
+                        onDismissRecommendation: { onAction(.dismissRecommendation($0, $1)) },
                         backdropCover: dashboard.leadCoverURL,
                         discoveryMonth: discoveries?.month ?? MonthlyDiscoveries.month(of: today),
                         pull: pull
@@ -237,6 +248,7 @@ struct HomePage: View {
     /// then the discoveries.
     private var heroItems: [HomeHeroItem] {
         HomeHeroItem.items(
+            recommendations: recommendations,
             releases: releases,
             discoveries: shownDiscoveries,
             needsRatingsMonth: discoveries?.needsRatingsMonth,
@@ -269,6 +281,7 @@ struct HomePage: View {
     private var opensOnHero: Bool {
         Self.opensOnHero(
             dashboard: dashboard,
+            recommendations: recommendations,
             releases: releases,
             seenReleases: seenReleases,
             discoveries: discoveries,
@@ -285,6 +298,7 @@ struct HomePage: View {
     /// book, or the wait while the month's selection is made.
     static func opensOnHero(
         dashboard: Dashboard?,
+        recommendations: [ReceivedRecommendation] = [],
         releases: [HomeRelease],
         seenReleases: Set<HomeRelease.ID> = [],
         discoveries: MonthlyDiscoveries?,
@@ -296,6 +310,7 @@ struct HomePage: View {
         guard isCompact, let dashboard else { return false }
         if dashboard.libraryIsEmpty { return true }
         let items = HomeHeroItem.items(
+            recommendations: recommendations,
             releases: releases,
             discoveries: discoveries?.shownOnHome ?? [],
             needsRatingsMonth: discoveries?.needsRatingsMonth,

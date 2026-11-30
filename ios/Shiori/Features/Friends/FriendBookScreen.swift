@@ -11,6 +11,8 @@ struct FriendBookScreen: View {
     /// Called once the book is on the reader's shelf, so the screen that
     /// opened this one can say "Ajouté" without asking again.
     var onAdded: () -> Void = {}
+    /// Opened from the friend's recommendation: their words lead the comments.
+    var isRecommended = false
 
     @Environment(\.dismiss) private var dismissPresentation
     @Environment(\.detailClosing) private var closing
@@ -30,10 +32,12 @@ struct FriendBookScreen: View {
         bookId: String,
         friendName: String,
         onAdded: @escaping () -> Void = {},
+        isRecommended: Bool = false,
         client: FriendsClient = .live
     ) {
         self.friendName = friendName
         self.onAdded = onAdded
+        self.isRecommended = isRecommended
         _viewModel = State(initialValue: FriendBookViewModel(friendId: friendId, bookId: bookId, client: client))
     }
 
@@ -52,7 +56,8 @@ struct FriendBookScreen: View {
                     formats: entry.book.format.takenAs.filter { $0 != .audiobook || viewModel.audio != .unavailable },
                     awaitable: viewModel.offer.awaitable,
                     awaitFormats: viewModel.offer.formats,
-                    wished: viewModel.wished
+                    wished: viewModel.wished,
+                    isRecommended: isRecommended
                 ) { action in
                     switch action {
                     case .openSeries: showsSaga = true

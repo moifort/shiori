@@ -1,8 +1,9 @@
 import Foundation
 
-/// What a friend did to a book that the feed tells.
+/// What a friend did to a book that the feed tells; `recommended`, to the
+/// reader alone: a book they finished and pressed on them.
 enum FeedEventKind: String, Codable, Sendable {
-    case started, finished, loved
+    case started, finished, loved, recommended
 }
 
 /// One thing a friend did, as the feed draws a row.
@@ -28,6 +29,9 @@ struct FeedEvent: Identifiable, Hashable, Codable, Sendable {
     let alsoStartedBy: Int
     /// Whether the reader already holds the story.
     var inLibrary: Bool
+    /// On a recommendation: whether it still leads the headlines — not
+    /// taken up, not turned down, sent lately. The server decides.
+    var putForward = false
 
     var avatar: AccountAvatar {
         if let avatarHero { return .hero(avatarHero) }

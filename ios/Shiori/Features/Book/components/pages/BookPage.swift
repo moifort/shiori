@@ -54,6 +54,11 @@ struct BookPage: View {
     var onListen: () -> Void = {}
     /// The audiobook is kept on the iPhone: a tag in the hero says so.
     var isDownloaded = false
+    /// "Conseiller à un ami": a round paper plane at the end of the hero, on
+    /// a book read and shared, for a reader with a friend. Nil draws none.
+    var onRecommendToFriend: (() -> Void)? = nil
+    /// The book went to a friend from here: the plane fills, white.
+    var hasRecommended = false
 
     /// The comment the page holding it scrolls to: the reader's remarks on
     /// "Remarques" once written, rather than the form again, and a comment
@@ -206,6 +211,7 @@ struct BookPage: View {
                 listenButton(listening)
                 ratingButton(prominent: false)
                 noteButton()
+                recommendButton
             } else {
                 if book.tracksPages {
                     progressButton
@@ -216,8 +222,10 @@ struct BookPage: View {
                 }
                 ratingButton(prominent: false)
                 noteButton()
+                recommendButton
             }
         }
+        .animation(.smooth, value: onRecommendToFriend == nil)
         .font(.headline)
         .controlSize(.large)
         .fixedSize()
@@ -318,6 +326,23 @@ struct BookPage: View {
             }
         }
         .accessibilityIdentifier(book.rating != nil ? "book-rating" : "book-rate")
+    }
+
+    /// The paper plane that recommends the book to a friend: on glass, filled
+    /// white once sent from here, still there to send it to another. It slides
+    /// in as the book becomes read.
+    @ViewBuilder private var recommendButton: some View {
+        if let onRecommendToFriend {
+            Button(action: onRecommendToFriend) {
+                Image(systemName: hasRecommended ? "paperplane.fill" : "paperplane")
+                    .font(.title3.weight(.medium))
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityLabel("Conseiller à un ami")
+            }
+            .buttonStyle(.actionRound(isOn: hasRecommended))
+            .transition(.move(edge: .trailing).combined(with: .opacity))
+            .accessibilityIdentifier("book-recommend-friend")
+        }
     }
 
     /// The reader's remarks on the book, whatever its status: what they
@@ -626,7 +651,10 @@ extension Book {
 
 extension BookPage {
     /// The page drawn from a fixture, for the previews and the showcase captures.
-    init(previewing book: Book, volumes: [SeriesStripItem] = [], isComposingNote: Bool = false) {
+    init(
+        previewing book: Book, volumes: [SeriesStripItem] = [], isComposingNote: Bool = false,
+        recommends: Bool = false, hasRecommended: Bool = false
+    ) {
         self.init(
             book: book,
             isSaving: false,
@@ -639,7 +667,9 @@ extension BookPage {
             onEditNote: {},
             onEditField: { _ in },
             seriesVolumes: volumes,
-            isComposingNote: isComposingNote
+            isComposingNote: isComposingNote,
+            onRecommendToFriend: recommends ? {} : nil,
+            hasRecommended: hasRecommended
         )
     }
 }
