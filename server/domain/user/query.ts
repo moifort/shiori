@@ -49,6 +49,10 @@ export namespace UserQuery {
   export const allIds = async (): Promise<UserId[]> =>
     (await repository.findAllProfiles()).map((profile) => profile.userId)
 
+  /** The accounts signed in with these emails, those that exist right now. */
+  export const idsOfEmails = async (emails: readonly string[]): Promise<UserId[]> =>
+    repository.findIdsByEmail(emails)
+
   // How many accounts completed onboarding — the admin metrics' user count. The
   // excluded accounts (the end-to-end test readers) are taken off when they
   // exist: a getAll of a handful of ids beside the count() aggregate.

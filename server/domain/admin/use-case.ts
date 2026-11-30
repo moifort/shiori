@@ -35,8 +35,8 @@ export namespace AdminUseCase {
     const now = new Date()
     const month = monthOf(now)
     // The end-to-end test readers are not users: the nightly run on the test
-    // Pixel signs them in against production.
-    const testAccounts = config().testUserIds
+    // Pixel signs them in against production, under a new uid every night.
+    const testAccounts = await UserQuery.idsOfEmails(config().testUserEmails)
     const [totalUsers, newUsers, entitlements, previous] = await Promise.all([
       UserQuery.total(testAccounts),
       UserQuery.joinedSince(monthStart(month), testAccounts),

@@ -120,9 +120,22 @@ export const PremiumUserIds = (value: unknown): UserIdType[] =>
     .filter((id) => id.length > 0)
     .map((id) => UserId(id))
 
-// The Firebase uids of the end-to-end test readers, left out of the admin
-// metrics. Same comma-separated list as the comp list above.
-export const TestUserIds = (value: unknown): UserIdType[] => PremiumUserIds(value)
+// The sign-in emails granted Premium outright, comma-separated and compared lower
+// case: the comp list by email, usable before the account exists. An account signed
+// in through Apple's email relay cannot match; PremiumUserIds covers it.
+export const PremiumUserEmails = (value: unknown): string[] => TestUserEmails(value)
+
+// The sign-in emails of the end-to-end test readers (the nightly run on the test
+// Pixel), comma-separated and compared lower case. An email rather than a uid: the
+// run deletes its accounts every night, so the uid changes and the email does not.
+// Premium like a TestFlight tester, and left out of the admin metrics.
+export const TestUserEmails = (value: unknown): string[] =>
+  z
+    .string()
+    .parse(value ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email.length > 0)
 
 export const AttachmentsBucket = (value: unknown) => {
   const v = z.string().min(1).parse(value)

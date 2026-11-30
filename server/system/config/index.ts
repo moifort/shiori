@@ -16,11 +16,12 @@ import {
   GcpBillingTable,
   GoogleApiKey,
   KindleKey,
+  PremiumUserEmails,
   PremiumUserIds,
   PublicBaseUrl,
   SentryDsn,
   SentryRelease,
-  TestUserIds,
+  TestUserEmails,
 } from '~/system/config/primitives'
 
 export const config = () => {
@@ -39,7 +40,8 @@ export const config = () => {
       ? AppleEnvironment(runtimeConfig.appleEnvironment)
       : undefined,
     premiumUserIds: PremiumUserIds(runtimeConfig.premiumUserIds),
-    testUserIds: TestUserIds(runtimeConfig.testUserIds),
+    premiumUserEmails: PremiumUserEmails(runtimeConfig.premiumUserEmails),
+    testUserEmails: TestUserEmails(runtimeConfig.testUserEmails),
     ascIssuerId: runtimeConfig.ascIssuerId ? AscIssuerId(runtimeConfig.ascIssuerId) : undefined,
     ascKeyId: runtimeConfig.ascKeyId ? AscKeyId(runtimeConfig.ascKeyId) : undefined,
     ascPrivateKey: runtimeConfig.ascPrivateKey

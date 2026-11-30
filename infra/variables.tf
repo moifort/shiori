@@ -45,8 +45,14 @@ variable "ios_bundle_id" {
 }
 
 # In-app purchase — public values, not credentials
-variable "test_user_ids" {
-  description = "Comma-separated Firebase uids of the end-to-end test readers (the nightly Pixel run), left out of the admin metrics. Not a credential, but a personal identifier, so it is passed in rather than defaulted."
+variable "test_user_emails" {
+  description = "Comma-separated sign-in emails of the end-to-end test readers (the nightly Pixel run): Premium, and left out of the admin metrics. Emails, since the run deletes its accounts every night."
+  type        = string
+  default     = ""
+}
+
+variable "premium_user_emails" {
+  description = "Comma-separated sign-in emails granted Premium without paying, before or after the account exists. Apple relay addresses cannot match: premium_user_ids covers those. A personal identifier, so it is passed in rather than defaulted."
   type        = string
   default     = ""
 }

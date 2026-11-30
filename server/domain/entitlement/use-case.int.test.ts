@@ -49,8 +49,14 @@ mock.module('~/system/appstore-connect', () => ({
 
 // `config()` reads Nitro's runtime config, which only exists inside a request.
 let compedUserIds: string[] = []
+let compedEmails: string[] = []
+let testEmails: string[] = []
 mock.module('~/system/config/index', () => ({
-  config: () => ({ premiumUserIds: compedUserIds }),
+  config: () => ({
+    premiumUserIds: compedUserIds,
+    premiumUserEmails: compedEmails,
+    testUserEmails: testEmails,
+  }),
 }))
 
 const { EntitlementUseCase } = await import('~/domain/entitlement/use-case')
@@ -81,6 +87,8 @@ beforeEach(() => {
   verifiedTransaction = 'invalid-signature'
   verifiedNotification = 'invalid-signature'
   compedUserIds = []
+  compedEmails = []
+  testEmails = []
   verifiedPlay = 'invalid-token'
   acknowledged = []
   testerEmails = []
@@ -608,6 +616,29 @@ describe('a TestFlight tester signing in', () => {
     await EntitlementUseCase.checkTestFlightTester(user('u1'), 'reader@example.com', later(25))
 
     expect((await EntitlementQuery.grantOf(user('u1')))?.grantedAt).toEqual(now)
+  })
+
+  test('grants an email of the comp list or of the test accounts without asking Apple', async () => {
+    compedEmails = ['friend@example.com']
+    testEmails = ['shiori.e2e.a@gmail.com']
+
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'Friend@Example.com', now)
+    await EntitlementUseCase.checkTestFlightTester(user('u2'), 'shiori.e2e.a@gmail.com', now)
+
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('premium')
+    expect(await EntitlementQuery.planOf(user('u2'))).toBe('premium')
+    expect(testerCalls).toBe(0)
+  })
+
+  test('takes the grant back within a day of the email leaving its list', async () => {
+    compedEmails = ['friend@example.com']
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', now)
+    compedEmails = []
+
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', later(25))
+
+    startFakeRequest()
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('free')
   })
 
   test('asks nothing for a subscriber or a comped account', async () => {

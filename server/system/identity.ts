@@ -16,3 +16,12 @@ export const deleteAuthUser = async (uid: string): Promise<void> => {
     throw error
   }
 }
+
+// The uids of the accounts signed in with these emails, the ones that exist: one
+// batched lookup (Firebase allows 100 identifiers per call, far above the handful
+// of test accounts it serves).
+export const uidsOfEmails = async (emails: readonly string[]): Promise<string[]> => {
+  if (emails.length === 0) return []
+  const { users } = await getAuth().getUsers(emails.map((email) => ({ email })))
+  return users.map((user) => user.uid)
+}

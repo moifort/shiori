@@ -2,7 +2,7 @@ import type { WriteBatch } from 'firebase-admin/firestore'
 import type { UserId } from '~/domain/shared/types'
 import type { UserProfile } from '~/domain/user/types'
 import { db } from '~/system/firebase'
-import { deleteAuthUser } from '~/system/identity'
+import { deleteAuthUser, uidsOfEmails } from '~/system/identity'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
 import {
   findDocuments,
@@ -104,3 +104,7 @@ export const removeProfile = async (userId: UserId): Promise<void> => {
 export const removeAuthUser = async (userId: UserId): Promise<void> => {
   await deleteAuthUser(userId)
 }
+
+// The accounts behind these sign-in emails, as the auth provider knows them.
+export const findIdsByEmail = async (emails: readonly string[]): Promise<UserId[]> =>
+  (await uidsOfEmails(emails)).map((uid) => uid as UserId)

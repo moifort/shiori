@@ -42,8 +42,15 @@ mock.module('~/system/google-analytics', () => ({
 }))
 
 // The end-to-end test readers the refresh leaves out of its counts.
-let testUserIds: string[] = []
-mock.module('~/system/config', () => ({ config: () => ({ testUserIds }) }))
+let testUserEmails: string[] = []
+mock.module('~/system/config', () => ({ config: () => ({ testUserEmails }) }))
+// Firebase Auth answers which accounts the test emails belong to.
+let accountsByEmail: Record<string, string> = {}
+mock.module('~/system/identity', () => ({
+  deleteAuthUser: async () => {},
+  uidsOfEmails: async (emails: readonly string[]) =>
+    emails.flatMap((email) => (accountsByEmail[email] ? [accountsByEmail[email]] : [])),
+}))
 
 const { AdminCommand } = await import('~/domain/admin/command')
 const { AdminQuery } = await import('~/domain/admin/query')
@@ -97,7 +104,8 @@ beforeEach(() => {
   gcpFails = false
   sessionDays = undefined
   gaFails = false
-  testUserIds = []
+  testUserEmails = []
+  accountsByEmail = {}
 })
 
 describe('recording a scan s AI usage', () => {
@@ -283,7 +291,8 @@ describe('refreshing the metrics projection', () => {
     seedProfile('newcomer', thisMonth)
     seedProfile('e2e-a')
     seedProfile('e2e-b', thisMonth)
-    testUserIds = ['e2e-a', 'e2e-b', 'e2e-never-signed-in']
+    testUserEmails = ['a@e2e.test', 'b@e2e.test', 'never-signed-in@e2e.test']
+    accountsByEmail = { 'a@e2e.test': 'e2e-a', 'b@e2e.test': 'e2e-b' }
 
     const projection = await AdminUseCase.refreshMetrics()
 

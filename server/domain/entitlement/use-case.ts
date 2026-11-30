@@ -13,6 +13,7 @@ import type { UserId } from '~/domain/shared/types'
 import { Apple } from '~/system/apple'
 import type { AppleTransaction } from '~/system/apple/types'
 import { AppStoreConnect } from '~/system/appstore-connect'
+import { config } from '~/system/config/index'
 import { GooglePlay } from '~/system/google-play'
 import type { PlaySubscription } from '~/system/google-play/types'
 import { createLogger } from '~/system/logger'
@@ -149,9 +150,15 @@ export namespace EntitlementUseCase {
     const grant = await EntitlementQuery.grantOf(userId)
     if (!needsTesterCheck(grant, now)) return
 
-    const emails = await currentTesterList(now)
+    // The comp list by email (NITRO_PREMIUM_USER_EMAILS) and the end-to-end test
+    // accounts (NITRO_TEST_USER_EMAILS, signed up again every night) are granted the
+    // same way, without asking App Store Connect. Taken off its list, an email loses
+    // the grant at the next daily check.
+    const { premiumUserEmails, testUserEmails } = config()
+    const comped = [...premiumUserEmails, ...testUserEmails].includes(normalizedEmail(email))
+    const emails = comped ? [] : await currentTesterList(now)
     if (!emails || emails === 'unavailable') return
-    const isTester = emails.map(normalizedEmail).includes(normalizedEmail(email))
+    const isTester = comped || emails.map(normalizedEmail).includes(normalizedEmail(email))
     await EntitlementCommand.recordTesterCheck(userId, isTester, now, grant)
     if (isTester !== (grant?.active ?? false)) {
       logger.info('testflight tester grant changed', { userId, isTester })
