@@ -17,6 +17,8 @@ struct ShowcaseScreen: View {
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "premium-spent",
         "book", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
+        "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
+        "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
         "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
