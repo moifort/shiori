@@ -39,6 +39,7 @@ cut, from the commits since the previous one, under that release's version and d
 | GraphQL schema | `bun run generate:graphql` (then `cd ios && apollo-ios-cli generate`) |
 | Schema compatibility | `bun run schema:check` (breaking changes against `origin/main`) |
 | Deprecations | `bun run deprecations` (what can be removed, and the build floor) |
+| iOS Release compile | `bun run ios:release-check` (before a commit that touches `ios/`) |
 | iOS strings | `bun scripts/check-strings.ts <derived-data> --write` after a build (French entry filled, English listed if missing) |
 | Android strings | `bun scripts/android-strings.ts` (the iOS catalogue → `android/…/assets/strings.json`) |
 | Android build | `cd android && ./gradlew :app:assembleDebug` (JDK 21: `JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`) |
@@ -52,7 +53,9 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
 ## Workflow
 
 1. Verify the build before committing: `bunx nitro prepare && bunx tsc --noEmit`, `bun test`,
-   `bunx biome check`, and `bun run schema:check` when the schema changed; when `android/`
+   `bunx biome check`, and `bun run schema:check` when the schema changed; when `ios/` changed,
+   `bun run ios:release-check` (a Release compile: every other build is Debug, and a `#if DEBUG`
+   symbol used outside its block broke the nightly archive on 2026-11-29); when `android/`
    changed, `./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug` and
    `bun scripts/check-android-components.ts`. CI is not a linter — a lint error must never be discovered from a red
    pipeline.
