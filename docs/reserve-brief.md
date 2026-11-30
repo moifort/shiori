@@ -19,6 +19,12 @@ labels. Only code, comments, commits and versioned docs are in English.
 
 When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.md, then:
 
+- **The brief is prepared, not gospel.** The parent has read the request and the code and gives
+  you the need, the files, a lead and what done looks like. Start from it rather than redoing
+  the analysis, but verify the lead before building on it: when the code says otherwise, follow
+  the code and say so in your report. A brief missing what you need to start is sent back to
+  the parent with the question, in one line.
+
 - **Where you work.** On `main`, unless the parent says another session already changes code:
   then in your own worktree `build/wt-bN`, on your own branch, built with
   `-derivedDataPath <worktree>/build/dd` and the main DerivedData's `SourcePackages`. The iOS

@@ -162,7 +162,16 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
 13. **The parent orchestrates on Fable and never codes; the standbys code on Opus.** The parent
    session runs on the most capable model (Fable 5.2), because its mistakes are the expensive
    ones: a ticket forgotten, two sessions on `main`, a worktree left behind. It hands out
-   tickets, checks them, recycles the standbys and keeps the checkout clean. It edits no app
+   tickets, checks them, recycles the standbys and keeps the checkout clean.
+   **It prepares every ticket before handing it out**: the strongest model is there to
+   understand the need, so that Opus only has to do the work. It reads the request, the capture
+   and the code or artboard concerned (read-only: `grep`, `git log`, the files), then writes a
+   brief that carries the user's words, the need restated, what is seen against what is
+   expected, the files and functions involved, the likely cause or approach marked as a
+   hypothesis, the rules and past decisions that apply, what must not change, and what done
+   looks like. An ambiguity that changes the work is asked to the user before the ticket leaves,
+   never left for the standby to guess. A request relayed word for word is a ticket not
+   prepared ([docs/board.md](docs/board.md)). It edits no app
    code, builds nothing and opens no simulator; the only files it writes are the rules and docs
    of this workflow. The standbys run on Opus 5.5 (`set_session_model`), **never on Sonnet**:
    tried on 2026-11-18, its first screen was not acceptable to the user. The parent raises one

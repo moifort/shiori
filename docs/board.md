@@ -141,6 +141,35 @@ with `set_session_model`, raises one standby to Fable for a hard ticket (perform
 across features, a data migration) and puts Opus back when it recycles it. One ticket at a time per standby; when all are busy the parent keeps the queue. A session
 cannot change its own model: the parent's is picked in the app's model menu.
 
+**The parent prepares every ticket before handing it out.** It runs on the most capable model
+to understand the need; Opus then does the work from a brief that leaves nothing to guess. A
+request relayed word for word is a ticket not prepared: on 2026-11-28 the Sun Eater scan ticket
+came back unfixed once, and the sleep timer starting the book was briefed as a bug when the user
+wanted it. Before a ticket leaves, the parent:
+
+1. reads the request, its capture and, for a board comment, the thread and the artboard's file;
+2. reads the code concerned, read-only (`grep`, `git log`, the files): no build, no simulator,
+   no render. It follows the data from the screen to the server far enough to name where the
+   behaviour comes from;
+3. asks the user, before dispatching, any question whose answer changes the work (a bug or a
+   wanted behaviour, which of two readings). A detail the standby can settle is left to it.
+
+The brief then carries, in this order:
+
+- **Request**: the user's own words, quoted, and the capture's path;
+- **Need**: what they want and why, restated in one or two sentences;
+- **Seen / expected**: what happens now, what must happen;
+- **Where**: the files, types and functions involved, the artboard, the commits that last
+  touched them;
+- **Lead**: the likely cause or the approach, marked as a hypothesis the standby must verify
+  and may overturn;
+- **Rules**: the conventions and past decisions that apply (ios-guide Design conventions,
+  animations, a memory), what must not change, the other places built the same way (rule 11);
+- **Done**: what to show the user, how to prove it works.
+
+The reading this takes swells the parent's context; the clear at every lull pays for it, and a
+ticket is never sent thinner to save context.
+
 **The parent keeps its context small.** Every child turn and every board comment wakes it and
 re-reads its context, so that is what its own cost depends on. It checks a ticket with the
 cheapest proof first: `git log`, then the thread, then the last few events of the child's
