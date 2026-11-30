@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -388,7 +389,7 @@ private fun LibrariesOfferPage(
         }
         // Goodreads is a file, not a connection: a box of its own, under the Amazon store.
         Entrance(140) {
-            Column(Modifier.padding(top = (-12).dp).background(Shiori.colors.secondaryGroupedBackground, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp).graphicsLayer { alpha = if (isWorking) 0.6f else 1f }) {
+            Column(Modifier.offset(y = (-12).dp).background(Shiori.colors.secondaryGroupedBackground, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp).graphicsLayer { alpha = if (isWorking) 0.6f else 1f }) {
                 SourceToggle(R.drawable.logo_goodreads, "Goodreads", L("Toute votre bibliothèque, avec vos notes et vos dates de lecture."), goodreads, onGoodreads)
             }
         }
