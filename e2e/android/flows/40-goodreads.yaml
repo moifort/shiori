@@ -1,0 +1,27 @@
+# A Goodreads export of 150 books (on pi6 only, pushed to Download by the run): the preview
+# counts it, the import lands every book. No AI call: the import only reads the file.
+appId: ${APP_ID}
+name: Import Goodreads de 150 livres
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Réglages"
+- takeScreenshot: screens/reglages
+- tapOn: "Goodreads"
+- takeScreenshot: screens/goodreads-reglages
+- tapOn: "Importer ma bibliothèque"
+- takeScreenshot: screens/goodreads-explication
+# The explanation's buttons are not exposed to accessibility: "Choisir le fichier" by position.
+- tapOn:
+    point: "50%,87%"
+- tapOn: "goodreads-e2e.csv"
+- extendedWaitUntil:
+    visible: "150 livres"
+    timeout: 60000
+- takeScreenshot: screens/goodreads-apercu
+- tapOn: "Importer 150 livres"
+- extendedWaitUntil:
+    visible: "102 livres importés"
+    timeout: 120000
+- takeScreenshot: screens/goodreads-importe
+- tapOn: "Voir ma bibliothèque"

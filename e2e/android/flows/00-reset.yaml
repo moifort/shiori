@@ -1,0 +1,16 @@
+# Whatever a failed night left: A signs in (signing up again if it is gone) and is deleted,
+# so tonight starts from an A that does not exist. B is permanent and never deleted.
+appId: ${APP_ID}
+name: Remise à zéro du compte A
+---
+- runFlow:
+    file: common/sign-in.yaml
+    env:
+      ACCOUNT: "shiori.e2e.a@gmail.com"
+      NAME: "E2E-A"
+- runFlow:
+    when:
+      visible: "Une invitation vous attend"
+    commands:
+      - tapOn: "Plus tard"
+- runFlow: common/delete-account.yaml

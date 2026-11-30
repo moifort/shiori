@@ -1,0 +1,8 @@
+# The end of A's night: deleted from the app, which wipes every record it made.
+appId: ${APP_ID}
+name: Suppression du compte A
+---
+- launchApp:
+    stopApp: true
+- runFlow: ../common/delete-account.yaml
+- takeScreenshot: screens/connexion

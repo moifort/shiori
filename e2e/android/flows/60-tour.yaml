@@ -1,0 +1,45 @@
+# Every main screen opens and is captured: the tabs, the Library's sections, the settings.
+appId: ${APP_ID}
+name: Tour des écrans principaux
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- takeScreenshot: screens/accueil
+- scroll
+- takeScreenshot: screens/accueil-bas
+# The tab bar folds away while a page scrolls down: back up to bring it back.
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- tapOn: "Bibliothèque"
+- takeScreenshot: screens/bibliotheque-livres
+# The Library's sections exist once A holds books (after the scan and the Goodreads import).
+- runFlow:
+    when:
+      visible: "Séries"
+    commands:
+      - tapOn: "Séries"
+      - takeScreenshot: screens/bibliotheque-series
+      - back
+      - tapOn: "Auteurs"
+      - takeScreenshot: screens/bibliotheque-auteurs
+      - back
+      - tapOn: "Liste d'envies"
+      - takeScreenshot: screens/liste-envies
+      - back
+- tapOn: "Actu"
+- takeScreenshot: screens/actu
+- tapOn: "Amis"
+- takeScreenshot: screens/amis
+# After a round of the tabs, the home page's content can drop out of the accessibility tree
+# (reported to the app): a relaunch brings it back.
+- launchApp:
+    stopApp: true
+- tapOn: "Réglages"
+- takeScreenshot: screens/reglages-complets
+- tapOn: "Profil"
+- takeScreenshot: screens/profil

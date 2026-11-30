@@ -1,0 +1,19 @@
+# Delete the signed-in account from the app (Réglages > Profil), the way a reader does it.
+# Ends on the sign-in screen.
+appId: ${APP_ID}
+---
+- tapOn: "Accueil"
+- tapOn: "Réglages"
+- tapOn: "Profil"
+- scrollUntilVisible:
+    element: "Supprimer mon compte"
+- tapOn: "Supprimer mon compte"
+- extendedWaitUntil:
+    visible: "Supprimer définitivement le compte ?"
+    timeout: 10000
+- tapOn:
+    text: "Supprimer mon compte"
+    below: "Supprimer définitivement le compte ?"
+- extendedWaitUntil:
+    visible: "Continuer avec Google"
+    timeout: 30000

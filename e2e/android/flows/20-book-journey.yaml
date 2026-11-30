@@ -1,0 +1,86 @@
+# A book's whole life on A: typed in by hand (no AI call), started, rated, reviewed, made a
+# favourite, edited, found in the Library, then deleted.
+appId: ${APP_ID}
+name: Livre ajouté, lu, noté, commenté, modifié, supprimé
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Scanner"
+- takeScreenshot: screens/ajout-feuille
+- tapOn: "Ajouter à la main"
+- inputText: "E2E Dune"
+- tapOn:
+    point: "50%,57%"
+- inputText: "Frank Herbert"
+- takeScreenshot: screens/ajout-manuel
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "E2E Dune, .*"
+    timeout: 20000
+- takeScreenshot: screens/accueil-pile
+- tapOn: "E2E Dune, .*"
+- extendedWaitUntil:
+    visible: "Commencer"
+    timeout: 15000
+- takeScreenshot: screens/fiche-a-lire
+- tapOn: "Commencer"
+- extendedWaitUntil:
+    visible: "Progression"
+    timeout: 10000
+- assertVisible: "commencé aujourd'hui"
+- takeScreenshot: screens/fiche-en-cours
+# Rating: the stars carry no accessibility label yet, so the fourth is tapped by position.
+- tapOn: "Noter"
+- extendedWaitUntil:
+    visible: "Noter ce livre"
+    timeout: 10000
+- takeScreenshot: screens/fiche-noter
+- tapOn:
+    point: "61%,92%"
+- extendedWaitUntil:
+    visible: "Note : 4 sur 5"
+    timeout: 10000
+- assertVisible: "Lu"
+- tapOn: "Remarques"
+- inputText: "Avis E2E : un classique"
+- takeScreenshot: screens/fiche-remarque
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "Avis E2E : un classique"
+    timeout: 10000
+- tapOn: "Ajouter aux favoris"
+- takeScreenshot: screens/fiche-lu-note-favori
+# Edit: the title field is the first of the form, tapped at its end so the erase clears it.
+- tapOn: "Plus d'actions"
+- takeScreenshot: screens/fiche-menu
+- tapOn: "Modifier"
+- extendedWaitUntil:
+    visible: "Titre"
+    timeout: 10000
+- tapOn:
+    point: "92%,17%"
+- eraseText: 40
+- inputText: "E2E Dune Messie"
+- takeScreenshot: screens/fiche-modifier
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "E2E Dune Messie"
+    timeout: 10000
+- assertNotVisible: "E2E Dune Messie.+"
+- tapOn: "Retour"
+- tapOn: "Bibliothèque"
+- extendedWaitUntil:
+    visible: "E2E Dune Messie.*"
+    timeout: 15000
+- takeScreenshot: screens/bibliotheque
+- tapOn: "E2E Dune Messie.*"
+- tapOn: "Plus d'actions"
+- tapOn: "Supprimer"
+- runFlow:
+    when:
+      visible: "Supprimer"
+    commands:
+      - tapOn: "Supprimer"
+- extendedWaitUntil:
+    notVisible: "E2E Dune Messie.*"
+    timeout: 15000

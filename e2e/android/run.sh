@@ -30,6 +30,7 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=tru
 install=1
 [ "${1:-}" = --no-install ] && { install=0; shift; }
 flows=("$@")
+full_run=$([ $# -eq 0 ] && echo 1 || echo 0)
 [ ${#flows[@]} -eq 0 ] && flows=("$REPO/e2e/android/flows")
 
 stamp=$(date '+%Y-%m-%d_%H%M')
@@ -118,14 +119,52 @@ adb shell mkdir -p /sdcard/Pictures/ShioriE2E
 adb push "$REPO/e2e/android/assets/cover.jpg" /sdcard/Pictures/ShioriE2E/cover.jpg >/dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
   -d file:///sdcard/Pictures/ShioriE2E/cover.jpg >/dev/null
+# The Goodreads export the import flow picks (150 lines, reviews and notes emptied), kept on
+# pi6 only: the repository is public.
+[ -f "$E2E_DATA/goodreads-e2e.csv" ] || abort "missing $E2E_DATA/goodreads-e2e.csv"
+adb push "$E2E_DATA/goodreads-e2e.csv" /sdcard/Download/goodreads-e2e.csv >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+  -d file:///sdcard/Download/goodreads-e2e.csv >/dev/null
 
-# 4. The flows
+run_maestro() { # <junit> <flows...>
+  local junit=$1; shift
+  maestro --device "$SERIAL" test "$@" -e APP_ID=$APP_ID \
+    --format junit --output "$RUN/$junit" --test-output-dir "$RUN/artifacts" \
+    >>"$RUN/maestro.log" 2>&1
+}
+
+# 4. The journeys (flows/, ordered by flows/config.yaml), the monkey on A, then A's deletion.
 log "Maestro: ${flows[*]}"
-maestro --device "$SERIAL" test "${flows[@]}" -e APP_ID=$APP_ID \
-  --format junit --output "$RUN/junit.xml" --test-output-dir "$RUN/artifacts" \
-  >"$RUN/maestro.log" 2>&1
+run_maestro junit.xml "${flows[@]}"
 status=$?
 log "Maestro exit $status"
+
+monkey_status=0
+if [ "$full_run" = 1 ]; then
+  # Random taps, swipes and back presses inside the e2e app only, system keys off, camera
+  # revoked (no paid scan by accident); the seed is the date, so a crash replays.
+  seed=$(date +%Y%m%d)
+  adb shell pm revoke $APP_ID android.permission.CAMERA 2>/dev/null
+  adb logcat -c
+  log "monkey: 3000 events, seed $seed"
+  adb shell monkey -p $APP_ID -s "$seed" --throttle 150 --pct-syskeys 0 --pct-appswitch 0 \
+    -v 3000 >"$RUN/monkey.log" 2>&1
+  if grep -qE "// CRASH|// NOT RESPONDING|ANR in" "$RUN/monkey.log"; then
+    monkey_status=1
+    adb logcat -d -b crash >"$RUN/monkey-crash.log" 2>&1
+    adb exec-out screencap -p >"$RUN/monkey-crash.png"
+  fi
+  log "monkey exit $monkey_status"
+  run_maestro junit-end.xml "$REPO/e2e/android/flows/end"
+  end_status=$?
+  [ $end_status -ne 0 ] && status=1
+  [ $monkey_status -ne 0 ] && status=1
+fi
+
+# The screenshot library: every screen the journeys captured, one file per screen, replaced
+# each night (never piled up night after night).
+rm -rf "$E2E_DATA/screens" && mkdir -p "$E2E_DATA/screens"
+find "$RUN/artifacts" -path '*/takeScreenshot/screens/*.png' -exec cp {} "$E2E_DATA/screens/" \;
 
 # 5. The report
 {
@@ -134,17 +173,22 @@ log "Maestro exit $status"
     "${apk_sha:0:8}" "$catch_up" "$battery" "$([ $status -eq 0 ] && echo 'all green' || echo 'FAILED')"
   printf '| Flow | Result | Time |\n|---|---|---|\n'
   if [ -f "$RUN/junit.xml" ]; then
-    python3 - "$RUN/junit.xml" <<'PY'
+    python3 - "$RUN/junit.xml" $(ls "$RUN"/junit-end.xml 2>/dev/null) <<'PY'
 import sys, xml.etree.ElementTree as ET
-for case in ET.parse(sys.argv[1]).iter('testcase'):
+for case in (c for path in sys.argv[1:] for c in ET.parse(path).iter('testcase')):
     failure = case.find('failure') if case.find('failure') is not None else case.find('error')
     result = 'pass' if failure is None else 'FAIL: ' + (failure.get('message') or failure.text or '').strip().splitlines()[0][:160].replace('|', '/')
     print(f"| {case.get('name')} | {result} | {float(case.get('time') or 0):.0f} s |")
 PY
   fi
-  shots=$(find "$RUN/artifacts" -name '*.png' 2>/dev/null | sort)
+  if [ "$full_run" = 1 ]; then
+    printf '| Monkey (3000 events, seed %s) | %s | |\n' "$seed" "$([ $monkey_status -eq 0 ] && echo pass || echo 'FAIL: crash or ANR, see monkey-crash.log')"
+  fi
+  printf '\nScreens captured: %s (in %s)\n' "$(ls "$E2E_DATA/screens" | wc -l)" "$E2E_DATA/screens"
+  # The failures' own screenshots, taken by Maestro where a step failed.
+  shots=$(find "$RUN/artifacts" -name '*.png' -not -path '*/takeScreenshot/*' 2>/dev/null | sort)
   if [ -n "$shots" ]; then
-    printf '\nScreenshots:\n'
+    printf '\nFailure screenshots:\n'
     sed 's/^/- /' <<<"$shots"
   fi
 } >"$RUN/report.md"

@@ -1,0 +1,43 @@
+# Sign in with the Google account named by ${ACCOUNT}, from a cleared app, and finish the
+# onboarding when the account is new. Ends on the home screen, or on the "Une invitation vous
+# attend" sheet a new account is shown when the clipboard holds text (the caller decides). No password: the account is
+# already on the phone, the picker takes a tap.
+appId: ${APP_ID}
+---
+- clearState
+- launchApp:
+    permissions:
+      all: allow
+- tapOn: "Continuer avec Google"
+- tapOn: ${ACCOUNT}
+# A new account is asked once to share its profile with the app.
+- extendedWaitUntil:
+    visible: "Accepter et partager|C'est le prénom.*|LUS EN .*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Accepter et partager"
+    commands:
+      - tapOn: "Accepter et partager"
+      - extendedWaitUntil:
+          visible: "C'est le prénom.*|LUS EN .*"
+          timeout: 30000
+- runFlow:
+    when:
+      visible: "C'est le prénom.*"
+    commands:
+      - takeScreenshot: screens/onboarding-prenom
+      - tapOn:
+          text: "Shiori|E2E.*"
+          below: "C'est le prénom.*"
+      - eraseText: 30
+      - inputText: ${NAME}
+      - tapOn: "Continuer"
+      - extendedWaitUntil:
+          visible: "Vos bibliothèques"
+          timeout: 20000
+      - takeScreenshot: screens/onboarding-bibliotheques
+      - tapOn: "Plus tard"
+- extendedWaitUntil:
+    visible: "LUS EN .*|Une invitation vous attend"
+    timeout: 30000

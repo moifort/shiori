@@ -1,0 +1,26 @@
+# A cover read from a photo: the run pushes the same Bel-Ami cover every night, so after the
+# first night the server answers from its scan cache, with no Gemini call. The picker also shows
+# the owner's own photos: the newest one is the cover just pushed, and no screenshot is taken there.
+appId: ${APP_ID}
+name: Scan d'une couverture depuis la galerie
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Scanner"
+- tapOn: "Choisir une photo"
+- tapOn:
+    text: "Photo prise le .*"
+    index: 0
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "Bel-Ami"
+    timeout: 90000
+- assertVisible: "Guy de Maupassant"
+- takeScreenshot: screens/scan-verifier
+- tapOn: "Ajouter"
+- tapOn: "Déjà lu"
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "Bel-Ami.*"
+    timeout: 20000
+- takeScreenshot: screens/bibliotheque-apres-scan

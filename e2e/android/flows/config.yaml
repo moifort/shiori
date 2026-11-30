@@ -1,0 +1,14 @@
+# The nightly order: A must exist before its journeys. Its deletion (end/) runs after the
+# monkey pass, from run.sh. flowsOrder names each flow by its `name:`, not its file.
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - "Remise à zéro du compte A"
+    - "Inscription de A, amitié avec B par lien collé"
+    - "Livre ajouté, lu, noté, commenté, modifié, supprimé"
+    - "Scan d'une couverture depuis la galerie"
+    - "Import Goodreads de 150 livres"
+    - "Bibliothèque de l'ami B vue par A"
+    - "Tour des écrans principaux"
