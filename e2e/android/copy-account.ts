@@ -140,7 +140,8 @@ const commit = async (writes: unknown[]) => {
   for (let start = 0; start < writes.length; start += 400)
     await call(`${BASE}/documents:commit`, { writes: writes.slice(start, start + 400) })
 }
-const path = (collection: string, id: string) => `${BASE.replace('https://firestore.googleapis.com/v1/', '')}/documents/${collection}/${id}`
+const path = (collection: string, id: string) =>
+  `${BASE.replace('https://firestore.googleapis.com/v1/', '')}/documents/${collection}/${id}`
 await commit(leftovers.map(({ collection, id }) => ({ delete: path(collection, id) })))
 await commit(
   plan.map(({ collection, id, fields }) => ({ update: { name: path(collection, id), fields } })),
