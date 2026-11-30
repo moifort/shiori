@@ -69,7 +69,27 @@ struct MessageComposer: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .onAppear { isFocused = true }
+        .onAppear {
+            #if DEBUG
+            // The demo types without the keyboard, which iOS's recording does not film.
+            if ShowcaseDemo.shared.isOn { return }
+            #endif
+            isFocused = true
+        }
+        #if DEBUG
+        // The demo types its note letter by letter, at a reader's pace.
+        .onShowcaseDemo("type") { step in
+            let words = step.text ?? ""
+            let pace = (step.duration ?? 2) / Double(max(words.count, 1))
+            Task {
+                for character in words {
+                    text.append(character)
+                    try? await Task.sleep(for: .seconds(pace))
+                }
+            }
+        }
+        .onShowcaseDemo("note-send") { _ in onSend(edited) }
+        #endif
     }
 
     /// What the field says now. Nil when only blanks are left.

@@ -17,8 +17,9 @@ extension Showcase {
         )
     }
 
-    /// What the friends did lately: two coups de cœur for the headlines, a
-    /// book finished, two started.
+    /// What the friends did lately: each friend's latest move a book of its
+    /// own, their coups de cœur older than the headlines reach, so no cover
+    /// shows twice on the page's first screens.
     private static var newsEvents: [FeedEvent] {
         func event(
             _ friendId: String, _ name: String, _ hero: AvatarHero, _ kind: FeedEventKind, _ slug: String,
@@ -33,44 +34,58 @@ extension Showcase {
         }
         let lea = local("Léa", "Emma"), hugo = local("Hugo", "Jack"), camille = local("Camille", "Chloe")
         return [
+            event("lea", lea, .katniss, .finished, "horde-du-contrevent",
+                  local("La Horde du Contrevent", "The Wind Chasers"), "Alain Damasio", days: 1.3, rating: 5),
+            event("hugo", hugo, .kvothe, .started, "neuromancien", local("Neuromancien", "Neuromancer"),
+                  "William Gibson", days: 1.6),
+            event("camille", camille, .alice, .started, "rama", local("Rendez-vous avec Rama", "Rendezvous with Rama"),
+                  "Arthur C. Clarke", days: 2.2),
             event("lea", lea, .katniss, .loved, "sorceleur-01", local("Le Dernier Vœu", "The Last Wish"),
-                  "Andrzej Sapkowski", days: 0.4, rating: 5),
+                  "Andrzej Sapkowski", days: 22, rating: 5),
             event("camille", camille, .alice, .loved, "station-eleven", "Station Eleven",
-                  "Emily St. John Mandel", days: 1.5, rating: 5),
-            event("lea", lea, .katniss, .started, "furtifs", local("Les Furtifs", "The Wind Chasers"),
-                  "Alain Damasio", days: 2),
-            event("hugo", hugo, .kvothe, .finished, "dune", "Dune", "Frank Herbert", days: 3, rating: 4),
-            event("hugo", hugo, .kvothe, .started, "frieren-14", local("Frieren, tome 14", "Frieren, Vol. 14"),
-                  "Kanehito Yamada", .manga, days: 4),
+                  "Emily St. John Mandel", days: 24, rating: 5),
+            event("hugo", hugo, .kvothe, .loved, "dune", "Dune", "Frank Herbert", days: 26, rating: 5),
         ]
     }
 
-    /// Out lately in the series followed: the headlines and the agenda's past days.
+    /// Out lately: two new novels for the headlines, then the series' volumes,
+    /// older than the headlines reach, for the series' rail.
     private static var newsReleased: [UpcomingRelease] {
         [
-            seriesRelease("frieren", 15, local("Frieren", "Frieren"), "Kanehito Yamada", .manga, days: -2),
-            seriesRelease("blue-lock", 34, "Blue Lock", "Muneyuki Kaneshiro", .manga, days: -5),
-            seriesRelease("one-piece", 113, "One Piece", "Eiichiro Oda", .manga, days: -9),
+            novel("jacaranda", "Jacaranda", "Gaël Faye", days: -2),
+            novel("anomalie", local("L'Anomalie", "The Anomaly"), "Hervé Le Tellier", days: -6),
+            seriesRelease("frieren", 15, local("Frieren", "Frieren"), "Kanehito Yamada", .manga, days: -22),
+            seriesRelease("blue-lock", 34, "Blue Lock", "Muneyuki Kaneshiro", .manga, days: -25),
+            seriesRelease("one-piece", 113, "One Piece", "Eiichiro Oda", .manga, days: -28),
         ]
     }
 
-    /// Announced for a day soon: the agenda's days ahead.
+    /// Announced: a novel soon for the headlines, the series' next volumes
+    /// further out.
     private static var newsUpcoming: [UpcomingRelease] {
-        let dinniman = UpcomingRelease.AuthorRef(
-            key: "matt-dinniman", name: "Matt Dinniman", favorite: true,
-            portraitURL: cover("portrait-matt-dinniman")
-        )
-        return [
-            seriesRelease("one-piece", 114, "One Piece", "Eiichiro Oda", .manga, days: 9),
+        [
+            novel("silo", "Silo", "Hugh Howey", days: 8),
             UpcomingRelease(
                 id: "saga~dungeon-crawler-carl~6", source: .saga, format: .book,
                 title: local("L'Œil de la Veuve du Chaos", "The Eye of the Bedlam Bride"),
-                authors: ["Matt Dinniman"], date: isoDay(12), coverURL: cover("dcc-06"),
-                seriesName: "Dungeon Crawler Carl", volume: 6, author: dinniman, sagaRating: 5, sagaFavorite: true,
+                authors: ["Matt Dinniman"], date: isoDay(40), coverURL: cover("dcc-06"),
+                seriesName: "Dungeon Crawler Carl", volume: 6, author: nil, sagaRating: 5, sagaFavorite: true,
                 language: language
             ),
-            seriesRelease("blue-lock", 35, "Blue Lock", "Muneyuki Kaneshiro", .manga, days: 16),
+            seriesRelease("one-piece", 114, "One Piece", "Eiichiro Oda", .manga, days: 45),
+            seriesRelease("blue-lock", 35, "Blue Lock", "Muneyuki Kaneshiro", .manga, days: 50),
         ]
+    }
+
+    /// A novel by an author the reader does not follow: the headlines show it,
+    /// the favourite authors' rail does not.
+    private static func novel(_ slug: String, _ title: String, _ author: String, days: Int) -> UpcomingRelease {
+        UpcomingRelease(
+            id: "author~\(slug)", source: .author, format: .book, title: title, authors: [author],
+            date: isoDay(days), coverURL: cover(slug), seriesName: nil, volume: nil,
+            author: .init(key: slug, name: author, favorite: false, portraitURL: nil),
+            sagaRating: nil, sagaFavorite: false, language: language
+        )
     }
 
     /// A narrator the reader follows lent their voice to a new recording.
@@ -78,7 +93,7 @@ extension Showcase {
         let narrator = local("Frédéric Kneip", "Victor Bevine")
         return NarratorNews(
             id: "\(narratorKey(narrator))~fondation", narratorKey: narratorKey(narrator), narrator: narrator,
-            title: local("Fondation", "Foundation"), authors: ["Isaac Asimov"], date: isoDay(-3),
+            title: local("Fondation", "Foundation"), authors: ["Isaac Asimov"], date: isoDay(-23),
             coverURL: cover("fondation"), format: .audiobook, language: language
         )
     }

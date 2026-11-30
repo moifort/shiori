@@ -278,6 +278,14 @@ struct BookScreen: View {
                 run { await viewModel.rate(stars) }
             }
         }
+        #if DEBUG
+        .onShowcaseDemo("rate-open") { _ in showRatingPrompt = true }
+        .onShowcaseDemo("note-open") { _ in isComposingNote = true }
+        .onShowcaseDemo("heart") { _ in
+            if let book = viewModel.book { run { await viewModel.setFavorite(!book.favorite) } }
+        }
+        .onShowcaseDemo("recommend-open") { _ in openRecommendToFriend() }
+        #endif
         .pushesDetail(item: $openSeries) { destination in
             SeriesScreen(seriesId: destination.seriesId)
         }

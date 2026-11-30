@@ -1,5 +1,5 @@
 #!/usr/bin/env swift
-// Composes the App Store preview from the shots scripts/app-preview.sh filmed,
+// Composes the App Store preview from the scenes scripts/film-app-preview.ts filmed,
 // as a product demo rather than a screen recording: the app floats on the
 // icon's midnight blue, the camera closes in on what the hand does, each touch
 // shows as a soft ring, captions rise in, shots dissolve into each other, and

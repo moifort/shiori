@@ -59,6 +59,12 @@ struct RecommendToFriendSheet: View {
         .onAppear { if picked.isEmpty { picked = shownPicked } }
         .sensoryFeedback(.success, trigger: sent != nil)
         .sensoryFeedback(.selection, trigger: picked)
+        #if DEBUG
+        .onShowcaseDemo("pick") { step in
+            if let friend = step.target, !picked.contains(friend) { picked.append(friend) }
+        }
+        .onShowcaseDemo("recommend-send") { _ in send() }
+        #endif
     }
 
     // MARK: - Picking

@@ -64,8 +64,24 @@ struct RatingPromptSheet: View {
                 }
             }
             .onChange(of: rating) { _, stars in
-                if stars > 0, stars != current { onRate(stars) }
+                guard stars > 0, stars != current else { return }
+                #if DEBUG
+                // The demo lets the stars be seen before the sheet goes.
+                if ShowcaseDemo.shared.isOn {
+                    Task {
+                        try? await Task.sleep(for: .seconds(0.8))
+                        onRate(stars)
+                    }
+                    return
+                }
+                #endif
+                onRate(stars)
             }
+            #if DEBUG
+            .onShowcaseDemo("rate") { step in
+                withAnimation(.snappy) { rating = step.value ?? 5 }
+            }
+            #endif
         }
         .presentationDetents([.height(current != nil && onRemove != nil ? 240 : 200)])
     }

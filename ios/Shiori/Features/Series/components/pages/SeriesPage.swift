@@ -153,6 +153,9 @@ struct SeriesPage: View {
             }
         }
         .background(Color(.systemGroupedBackground))
+        #if DEBUG
+        .showcaseDemoScroll("series")
+        #endif
     }
 
     // MARK: - Hero

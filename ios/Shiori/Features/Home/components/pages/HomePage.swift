@@ -207,6 +207,9 @@ struct HomePage: View {
             }
         }
         .scrollPosition($position)
+        #if DEBUG
+        .showcaseDemoScroll("home", position: $position)
+        #endif
         .onChange(of: opensOnHero, initial: true) { _, shows in
             // With no hero the bar keeps its title in view, as the board draws it.
             guard shows, !openedUnderBar, !opensOnBareBackdrop else { return }

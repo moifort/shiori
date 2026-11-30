@@ -57,6 +57,9 @@ struct StatisticsPage: View {
         }
         // The wall runs up under the status bar and the back button's glass.
         .ignoresSafeArea(edges: .top)
+        #if DEBUG
+        .showcaseDemoScroll("statistics")
+        #endif
         .background(.black)
         .environment(\.colorScheme, .dark)
         // The figures roll to their new values when a refresh lands.

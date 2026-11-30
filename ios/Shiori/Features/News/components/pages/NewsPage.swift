@@ -129,6 +129,9 @@ struct NewsPage: View {
                 .padding(.bottom, 32)
             }
             .refreshable { await onAction(.refresh) }
+            #if DEBUG
+            .showcaseDemoScroll("news")
+            #endif
         }
     }
 

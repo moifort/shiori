@@ -16,7 +16,7 @@ struct ShowcaseScreen: View {
         "goodreads-not-goodreads", "goodreads-empty", "player-sleep", "settings", "preparation", "kindle", "audible",
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "premium-spent",
-        "book", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
+        "book", "demo-book", "demo-series", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
@@ -504,6 +504,11 @@ struct ShowcaseScreen: View {
                 }
             }
         // Dungeon Crawler Carl, a cover that carries the page.
+        // The App Store preview's scenes: the real screens, on the showcase.
+        case "demo-book":
+            inTab(.library) { NavigationStack { BookScreen(bookId: "dungeon-crawler-carl-5") } }
+        case "demo-series":
+            inTab(.library) { NavigationStack { SeriesScreen(seriesId: "dungeon-crawler-carl") } }
         case "book":
             NavigationStack { BookPage(previewing: Showcase.book(id: "dungeon-crawler-carl-1") ?? .preview) }
         // "Conseiller à un ami": the paper plane on a book read, the picker,
@@ -775,20 +780,25 @@ private struct ShowcasePlayer: View {
 
     var body: some View {
         PlayerPage(item: item) { action in
-            switch action {
-            case let .sleep(minutes):
-                // Set, the timer starts the book, as the real player does.
-                let isSet = item.sleepMinutes != minutes
-                item = item.withSleep(isSet ? minutes : nil, left: TimeInterval(minutes * 60))
-                if isSet { item.isPlaying = true }
-            case .togglePlay:
-                item = PlayerPage.Item(
-                    title: item.title, subtitle: item.subtitle, coverURL: item.coverURL,
-                    progress: item.progress, isPlaying: !item.isPlaying, isLoading: false,
-                    failure: nil, sleepMinutes: item.sleepMinutes, sleepEndsAt: item.sleepEndsAt
-                )
-            default: break
-            }
+            perform(action)
+        }
+        .onShowcaseDemo("sleep") { step in perform(.sleep(minutes: Int(step.value ?? 15))) }
+    }
+
+    private func perform(_ action: PlayerAction) {
+        switch action {
+        case let .sleep(minutes):
+            // Set, the timer starts the book, as the real player does.
+            let isSet = item.sleepMinutes != minutes
+            item = item.withSleep(isSet ? minutes : nil, left: TimeInterval(minutes * 60))
+            if isSet { item.isPlaying = true }
+        case .togglePlay:
+            item = PlayerPage.Item(
+                title: item.title, subtitle: item.subtitle, coverURL: item.coverURL,
+                progress: item.progress, isPlaying: !item.isPlaying, isLoading: false,
+                failure: nil, sleepMinutes: item.sleepMinutes, sleepEndsAt: item.sleepEndsAt
+            )
+        default: break
         }
     }
 }

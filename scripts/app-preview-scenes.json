@@ -1,0 +1,328 @@
+{
+  "about": "The App Store preview's scenes. The app plays `steps` (-showcase-demo), seconds after its black start frame; the cut takes each scene from that frame for `length` seconds, draws `taps` and moves the camera by `camera`. Points are fractions of the screen. The order follows the pitch: the pain first (a volume missed), then what the app does about it, then the friends, and the reader's year in numbers to close.",
+  "scenes": [
+    {
+      "name": "series",
+      "launch": ["-showcase-screen", "demo-series"],
+      "title": {
+        "fr": "Ne ratez plus jamais un tome",
+        "en": "Never miss a volume again"
+      },
+      "length": 3.6,
+      "steps": [
+        {
+          "at": 1.7,
+          "action": "scroll",
+          "target": "series",
+          "value": 640,
+          "duration": 1.7
+        }
+      ],
+      "taps": [],
+      "camera": [
+        {
+          "at": 0.1,
+          "x": 0.5,
+          "y": 0.42,
+          "zoom": 1.3
+        },
+        {
+          "at": 1.5
+        }
+      ]
+    },
+    {
+      "name": "news",
+      "launch": ["-showcase-tab", "news"],
+      "title": {
+        "fr": "Toutes vos sorties, au même endroit",
+        "en": "Every release, in one place"
+      },
+      "length": 4.4,
+      "steps": [
+        {
+          "at": 0.4,
+          "action": "scroll",
+          "target": "news",
+          "value": 760,
+          "duration": 1.8
+        },
+        {
+          "at": 2.5,
+          "action": "scroll",
+          "target": "news",
+          "value": 1520,
+          "duration": 1.7
+        }
+      ],
+      "taps": [],
+      "camera": []
+    },
+    {
+      "name": "book",
+      "launch": ["-showcase-screen", "demo-book"],
+      "title": {
+        "fr": "Notez d’un geste",
+        "en": "Rate in a tap"
+      },
+      "length": 3.6,
+      "steps": [
+        {
+          "at": 0.7,
+          "action": "rate-open"
+        },
+        {
+          "at": 1.9,
+          "action": "rate",
+          "value": 5
+        }
+      ],
+      "taps": [
+        {
+          "at": 0.7,
+          "x": 0.427,
+          "y": 0.387
+        },
+        {
+          "at": 1.9,
+          "x": 0.726,
+          "y": 0.887
+        }
+      ],
+      "camera": [
+        {
+          "at": 1.1,
+          "x": 0.5,
+          "y": 0.887,
+          "zoom": 1.55
+        },
+        {
+          "at": 2.9
+        }
+      ]
+    },
+    {
+      "name": "note",
+      "launch": ["-showcase-screen", "demo-book"],
+      "title": {
+        "fr": "Souvenez-vous de chaque lecture",
+        "en": "Remember every book"
+      },
+      "length": 5.0,
+      "steps": [
+        {
+          "at": 0.5,
+          "action": "note-open"
+        },
+        {
+          "at": 1.2,
+          "action": "type",
+          "text": {
+            "fr": "Carl et Princesse Beignet, le meilleur duo de l'année !",
+            "en": "Carl and Princess Donut, the best duo of the year!"
+          },
+          "duration": 2.0
+        },
+        {
+          "at": 3.5,
+          "action": "note-send"
+        },
+        {
+          "at": 4.2,
+          "action": "heart"
+        }
+      ],
+      "taps": [
+        {
+          "at": 0.5,
+          "x": 0.692,
+          "y": 0.387
+        },
+        {
+          "at": 3.5,
+          "x": 0.918,
+          "y": 0.905
+        },
+        {
+          "at": 4.2,
+          "x": 0.76,
+          "y": 0.095
+        }
+      ],
+      "camera": [
+        {
+          "at": 0.9,
+          "x": 0.5,
+          "y": 0.9,
+          "zoom": 1.45
+        },
+        {
+          "at": 3.5
+        },
+        {
+          "at": 3.7,
+          "x": 0.76,
+          "y": 0.095,
+          "zoom": 1.5
+        },
+        {
+          "at": 4.8
+        }
+      ]
+    },
+    {
+      "name": "recommend",
+      "launch": ["-showcase-screen", "demo-book"],
+      "title": {
+        "fr": "Conseillez vos coups de cœur",
+        "en": "Recommend your favorites"
+      },
+      "length": 4.2,
+      "steps": [
+        {
+          "at": 0.5,
+          "action": "recommend-open"
+        },
+        {
+          "at": 1.5,
+          "action": "pick",
+          "target": "lea"
+        },
+        {
+          "at": 2.0,
+          "action": "pick",
+          "target": "hugo"
+        },
+        {
+          "at": 2.7,
+          "action": "recommend-send"
+        }
+      ],
+      "taps": [
+        {
+          "at": 0.5,
+          "x": 0.81,
+          "y": 0.387
+        },
+        {
+          "at": 1.5,
+          "x": 0.172,
+          "y": 0.582
+        },
+        {
+          "at": 2.0,
+          "x": 0.391,
+          "y": 0.582
+        },
+        {
+          "at": 2.7,
+          "x": 0.887,
+          "y": 0.365
+        }
+      ],
+      "camera": [
+        {
+          "at": 1.0,
+          "x": 0.3,
+          "y": 0.582,
+          "zoom": 1.4
+        },
+        {
+          "at": 3.0
+        }
+      ]
+    },
+    {
+      "name": "friends",
+      "launch": ["-showcase-tab", "friends"],
+      "title": {
+        "fr": "Lisez avec vos amis",
+        "en": "Read with friends"
+      },
+      "length": 3.2,
+      "steps": [
+        {
+          "at": 0.9,
+          "action": "welcome",
+          "target": "camille"
+        }
+      ],
+      "taps": [],
+      "camera": [
+        {
+          "at": 0.3,
+          "x": 0.5,
+          "y": 0.192,
+          "zoom": 1.35
+        },
+        {
+          "at": 2.7
+        }
+      ]
+    },
+    {
+      "name": "player",
+      "launch": ["-showcase-screen", "player"],
+      "title": {
+        "fr": "Écoutez vos livres audio",
+        "en": "Listen to your audiobooks"
+      },
+      "length": 3.0,
+      "steps": [
+        {
+          "at": 1.0,
+          "action": "sleep",
+          "value": 15
+        }
+      ],
+      "taps": [
+        {
+          "at": 1.0,
+          "x": 0.354,
+          "y": 0.821
+        }
+      ],
+      "camera": [
+        {
+          "at": 0.3,
+          "x": 0.354,
+          "y": 0.821,
+          "zoom": 1.5
+        },
+        {
+          "at": 2.4
+        }
+      ]
+    },
+    {
+      "name": "statistics",
+      "launch": ["-showcase-screen", "statistics"],
+      "title": {
+        "fr": "Voyez tout ce que vous avez lu",
+        "en": "See everything you've read"
+      },
+      "length": 3.6,
+      "steps": [
+        {
+          "at": 1.4,
+          "action": "scroll",
+          "target": "statistics",
+          "value": 420,
+          "duration": 1.8
+        }
+      ],
+      "taps": [],
+      "camera": [
+        {
+          "at": 0.2,
+          "x": 0.35,
+          "y": 0.5,
+          "zoom": 1.3
+        },
+        {
+          "at": 1.3
+        }
+      ]
+    }
+  ]
+}

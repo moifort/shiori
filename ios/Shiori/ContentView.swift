@@ -218,6 +218,11 @@ struct ContentView: View {
                 Text(invitationError ?? "")
             }
             .task { takeSharedIntake() }
+            #if DEBUG
+            // The App Store preview's scene plays itself (`-showcase-demo`).
+            .showcaseDemoStage()
+            .onShowcaseDemo("welcome") { step in welcomedFriend = step.target }
+            #endif
             // A token APNs rotated reaches the server on the next launch.
             .task { await PushRegistrar.shared.refreshRegistration() }
             .onChange(of: scenePhase) { _, phase in
