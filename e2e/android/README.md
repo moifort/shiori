@@ -28,10 +28,11 @@ Every night the test Pixel 8, plugged into pi6, plays Shiori's main journeys aga
   `shiori.e2e.b@gmail.com` (B) is permanent and holds a copy of a real library
   (`copy-account.ts`, run once by hand). Both are on the phone, so signing in is a tap in
   Google's account picker. The server knows them by email (`TEST_USER_EMAILS`): Premium in the
-  app, left out of the admin metrics and of every paid pass.
+  app and left out of the admin metrics. B takes part in the nightly passes like any
+  subscriber (a few cents a month), so its recommendations and discoveries are filled.
 - **Cost**: the scan sends the same cover bytes every night, so only the first night calls
-  Gemini (about €0.14); the server's scan cache answers after that. No other flow calls a paid
-  API: books are typed in, the Goodreads import only reads the file.
+  Gemini (about €0.14); the server's scan cache answers after that. No flow calls a paid API
+  otherwise: books are typed in, the Goodreads import only reads the file.
 - **Data kept off the repository**: the Goodreads export (`goodreads-e2e.csv`, 150 lines,
   reviews and private notes emptied) lives in the task's data directory on pi6 only.
 
