@@ -72,6 +72,7 @@ export default defineNitroConfig({
     scanStub: '',
     appleEnvironment: '',
     premiumUserIds: '',
+    testUserIds: '',
     ascIssuerId: '',
     ascKeyId: '',
     ascPrivateKey: '',

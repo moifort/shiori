@@ -41,6 +41,10 @@ mock.module('~/system/google-analytics', () => ({
   },
 }))
 
+// The end-to-end test readers the refresh leaves out of its counts.
+let testUserIds: string[] = []
+mock.module('~/system/config', () => ({ config: () => ({ testUserIds }) }))
+
 const { AdminCommand } = await import('~/domain/admin/command')
 const { AdminQuery } = await import('~/domain/admin/query')
 const { AdminUseCase } = await import('~/domain/admin/use-case')
@@ -93,6 +97,7 @@ beforeEach(() => {
   gcpFails = false
   sessionDays = undefined
   gaFails = false
+  testUserIds = []
 })
 
 describe('recording a scan s AI usage', () => {
@@ -271,6 +276,19 @@ describe('refreshing the metrics projection', () => {
 
     expect(projection.costs).toBeUndefined()
     expect(projection.sessions).toBeUndefined()
+  })
+
+  test('leaves the end-to-end test readers out of the accounts and the newcomers', async () => {
+    seedProfile('reader')
+    seedProfile('newcomer', thisMonth)
+    seedProfile('e2e-a')
+    seedProfile('e2e-b', thisMonth)
+    testUserIds = ['e2e-a', 'e2e-b', 'e2e-never-signed-in']
+
+    const projection = await AdminUseCase.refreshMetrics()
+
+    expect(projection.totalUsers as number).toBe(2)
+    expect(projection.newUsers as number).toBe(1)
   })
 
   test('reads one document and three collection-wide queries, however many readers exist', async () => {

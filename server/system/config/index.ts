@@ -20,6 +20,7 @@ import {
   PublicBaseUrl,
   SentryDsn,
   SentryRelease,
+  TestUserIds,
 } from '~/system/config/primitives'
 
 export const config = () => {
@@ -38,6 +39,7 @@ export const config = () => {
       ? AppleEnvironment(runtimeConfig.appleEnvironment)
       : undefined,
     premiumUserIds: PremiumUserIds(runtimeConfig.premiumUserIds),
+    testUserIds: TestUserIds(runtimeConfig.testUserIds),
     ascIssuerId: runtimeConfig.ascIssuerId ? AscIssuerId(runtimeConfig.ascIssuerId) : undefined,
     ascKeyId: runtimeConfig.ascKeyId ? AscKeyId(runtimeConfig.ascKeyId) : undefined,
     ascPrivateKey: runtimeConfig.ascPrivateKey

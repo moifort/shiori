@@ -120,6 +120,10 @@ export const PremiumUserIds = (value: unknown): UserIdType[] =>
     .filter((id) => id.length > 0)
     .map((id) => UserId(id))
 
+// The Firebase uids of the end-to-end test readers, left out of the admin
+// metrics. Same comma-separated list as the comp list above.
+export const TestUserIds = (value: unknown): UserIdType[] => PremiumUserIds(value)
+
 export const AttachmentsBucket = (value: unknown) => {
   const v = z.string().min(1).parse(value)
   return make<AttachmentsBucketType>()(v)

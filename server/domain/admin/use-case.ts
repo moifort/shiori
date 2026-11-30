@@ -19,6 +19,7 @@ import { Count, Day, Eur } from '~/domain/shared/primitives'
 import type { Month } from '~/domain/shared/types'
 import { UserQuery } from '~/domain/user/query'
 import { AppStoreConnect } from '~/system/appstore-connect'
+import { config } from '~/system/config'
 import { GcpBilling } from '~/system/gcp-billing'
 import { GoogleAnalytics } from '~/system/google-analytics'
 import { createLogger } from '~/system/logger'
@@ -33,9 +34,12 @@ export namespace AdminUseCase {
   export const refreshMetrics = async (): Promise<AdminMetricsProjection> => {
     const now = new Date()
     const month = monthOf(now)
+    // The end-to-end test readers are not users: the nightly run on the test
+    // Pixel signs them in against production.
+    const testAccounts = config().testUserIds
     const [totalUsers, newUsers, entitlements, previous] = await Promise.all([
-      UserQuery.total(),
-      UserQuery.joinedSince(monthStart(month)),
+      UserQuery.total(testAccounts),
+      UserQuery.joinedSince(monthStart(month), testAccounts),
       EntitlementQuery.all(),
       AdminQuery.projection(),
     ])

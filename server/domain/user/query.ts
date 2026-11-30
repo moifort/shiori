@@ -49,11 +49,29 @@ export namespace UserQuery {
   export const allIds = async (): Promise<UserId[]> =>
     (await repository.findAllProfiles()).map((profile) => profile.userId)
 
-  // How many accounts completed onboarding — the admin metrics' user count.
-  export const total = async (): Promise<CountType> => Count(await repository.countProfiles())
+  // How many accounts completed onboarding — the admin metrics' user count. The
+  // excluded accounts (the end-to-end test readers) are taken off when they
+  // exist: a getAll of a handful of ids beside the count() aggregate.
+  export const total = async (excluding: readonly UserId[] = []): Promise<CountType> => {
+    const [count, excluded] = await Promise.all([
+      repository.countProfiles(),
+      repository.findProfiles(excluding),
+    ])
+    return Count(count - excluded.length)
+  }
 
   // How many accounts completed onboarding since a moment — the admin metrics'
-  // newcomers of the month.
-  export const joinedSince = async (since: Date): Promise<CountType> =>
-    Count(await repository.countProfilesSince(since))
+  // newcomers of the month, without the excluded accounts that joined in it.
+  export const joinedSince = async (
+    since: Date,
+    excluding: readonly UserId[] = [],
+  ): Promise<CountType> => {
+    const [count, excluded] = await Promise.all([
+      repository.countProfilesSince(since),
+      repository.findProfiles(excluding),
+    ])
+    return Count(
+      count - excluded.filter((profile) => profile.onboardingCompletedAt >= since).length,
+    )
+  }
 }
