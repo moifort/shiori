@@ -759,7 +759,6 @@ extension ShowcaseScreen {
         }
     }
 }
-#endif
 
 /// The player of the showcase, answering its sleep timer and its play button
 /// on its own, so its animations can be tried on a phone with no title
@@ -847,3 +846,4 @@ private enum ReviewShowcase {
         }
     }
 }
+#endif
