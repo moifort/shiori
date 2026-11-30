@@ -243,6 +243,14 @@ struct HomeHeroCarousel: View {
         .scrollTargetBehavior(.paging)
         .scrollIndicators(.hidden)
         .scrollPosition(id: $current)
+        #if DEBUG
+        // The App Store preview turns the pages itself.
+        .onShowcaseDemo("hero-next") { _ in
+            let shown = items.firstIndex { $0.id == (current ?? items.first?.id) } ?? 0
+            guard items.indices.contains(shown + 1) else { return }
+            withAnimation(.smooth(duration: 0.55)) { current = items[shown + 1].id }
+        }
+        #endif
         // The backdrops run up under the bars, past the pager's frame.
         .scrollClipDisabled()
         .frame(height: height)

@@ -34,7 +34,7 @@ const icon = join(repoRoot, 'ios/Shiori/Assets.xcassets/AppIcon.appiconset/AppIc
 
 const FPS = 30
 const FADE = 0.4
-const END_CARD = 2.4
+const END_CARD = 2.2
 const LIMIT = 29.6
 
 type Point = { at: number; x?: number; y?: number; zoom?: number; rect?: number[] }
