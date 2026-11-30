@@ -59,6 +59,14 @@ mock.module('~/system/config/index', () => ({
   }),
 }))
 
+// Firebase Auth answers which accounts the test emails belong to.
+let accountsByEmail: Record<string, string> = {}
+mock.module('~/system/identity', () => ({
+  deleteAuthUser: async () => undefined,
+  uidsOfEmails: async (emails: readonly string[]) =>
+    emails.flatMap((email) => (accountsByEmail[email] ? [accountsByEmail[email]] : [])),
+}))
+
 const { EntitlementUseCase } = await import('~/domain/entitlement/use-case')
 const { EntitlementQuery } = await import('~/domain/entitlement/query')
 const { QuotaQuery } = await import('~/domain/quota/query')
@@ -89,6 +97,7 @@ beforeEach(() => {
   compedUserIds = []
   compedEmails = []
   testEmails = []
+  accountsByEmail = {}
   verifiedPlay = 'invalid-token'
   acknowledged = []
   testerEmails = []
@@ -649,6 +658,18 @@ describe('a TestFlight tester signing in', () => {
 
     startFakeRequest()
     expect((await EntitlementQuery.grantOf(user('u1')))?.checkedAt).toEqual(now)
+  })
+
+  test('keeps the test accounts Premium in the app but out of every paid pass', async () => {
+    testEmails = ['shiori.e2e.b@gmail.com']
+    accountsByEmail = { 'shiori.e2e.b@gmail.com': 'u2' }
+    compedEmails = ['friend@example.com']
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', now)
+    await EntitlementUseCase.checkTestFlightTester(user('u2'), 'shiori.e2e.b@gmail.com', now)
+
+    expect(await EntitlementQuery.planOf(user('u2'))).toBe('premium')
+    expect(await EntitlementQuery.subscribers()).toEqual(new Set([user('u1')]))
+    expect(await EntitlementQuery.subscribersAmong([user('u1'), user('u2')])).toEqual([user('u1')])
   })
 
   test('takes the grant back within a day of the email leaving its list', async () => {

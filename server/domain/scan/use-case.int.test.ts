@@ -8,7 +8,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 let premiumUserIds: string[] = []
 mock.module('~/system/config', () => ({
-  config: () => ({ googleApiKey: 'test-key', premiumUserIds }),
+  config: () => ({ googleApiKey: 'test-key', premiumUserIds, testUserEmails: [] }),
 }))
 
 /** Queued Gemini answers, consumed in call order. An Error is thrown. */

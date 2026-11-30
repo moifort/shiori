@@ -8,7 +8,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 const kindleKey = randomBytes(32).toString('base64')
 // Both readers subscribe: the nightly pass serves subscribers only.
 mock.module('~/system/config', () => ({
-  config: () => ({ kindleKey, premiumUserIds: ['reader-1', 'reader-2'] }),
+  config: () => ({ kindleKey, premiumUserIds: ['reader-1', 'reader-2'], testUserEmails: [] }),
 }))
 
 /** What Amazon would answer, and how often it was asked: an import must make

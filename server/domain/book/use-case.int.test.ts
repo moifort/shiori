@@ -9,7 +9,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 mock.module('~/system/config', () => ({
   // The reader subscribes: there is no free plan, so every scan is a subscriber's.
-  config: () => ({ googleApiKey: 'test-key', premiumUserIds: ['reader-1'] }),
+  config: () => ({ googleApiKey: 'test-key', premiumUserIds: ['reader-1'], testUserEmails: [] }),
 }))
 
 /** Queued Gemini answers, consumed in call order. An Error is thrown. */

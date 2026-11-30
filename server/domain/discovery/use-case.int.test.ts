@@ -13,7 +13,7 @@ import {
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // The readers subscribe: the scheduled passes serve subscribers only.
 mock.module('~/system/config', () => ({
-  config: () => ({ premiumUserIds: ['reader', 'other'] }),
+  config: () => ({ premiumUserIds: ['reader', 'other'], testUserEmails: [] }),
 }))
 // The BnF is a network call: a French edition falls through to the grounded step.
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
