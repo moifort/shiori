@@ -243,3 +243,18 @@ describe('an edit refused', () => {
     expect(fake.data('analytics', reader)?.stale).toBe(false)
   })
 })
+
+describe('the years of reading', () => {
+  test('cost one query over the library and no view, however many books', async () => {
+    for (const title of ['Dune', 'Hypérion', 'Silo']) await addBook(title, 'read')
+    await addBook('Fondation', 'reading')
+
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+    const years = await AnalyticsUseCase.readingYears(reader, paris)
+
+    expect(fake.queryReads - before.queries).toBe(1)
+    expect(fake.docReads - before.docs).toBe(0)
+    expect(years).toHaveLength(1)
+    expect(years[0]?.count).toBe(3)
+  })
+})
