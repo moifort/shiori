@@ -60,14 +60,17 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    `bun scripts/check-android-components.ts`. CI is not a linter — a lint error must never be discovered from a red
    pipeline. A red that reaches `main` anyway is still fixed by the session that pushed it; one left
    red 20 minutes after it failed, or one no push started (the nightly TestFlight), is repaired by
-   the `ci-autofix` task on pi6: straight to `main` when the fix is verified there, through a
-   `claude/ci-*` pull request when it touches `ios/`. Once a day it also merges every green
-   dependency pull request, majors included, and repairs the red ones.
+   the `ci-autofix` task on pi6 through a `claude/ci-*` pull request. Once a day it also merges
+   every green dependency pull request, majors included, and repairs the red ones.
 2. Run `bunx nitro prepare` before `tsc` if routes changed.
 3. Commit freely, grouping changes as you see fit. Never touch `CHANGELOG.md` /
    `CHANGELOG.fr.md` in a feature or fix commit: they are written when an App Store release is
    cut, and only then.
-4. **Never push until the user explicitly says "push".**
+4. **Never push until the user explicitly says "push".** Only the user's own development
+   sessions, on their Mac, push to `main` directly. Every scheduled task (pi6, cloud, desktop)
+   reaches `main` through a pull request that runs every check, iOS Release compile included,
+   and merges it once all are green; an empty check list is not green. The later aim is pull
+   requests for everyone and no direct push to `main` at all.
 5. **Design canvas comments are resolved once handled.** On a comment thread of the Shiori
    design canvas, make the change, then resolve the thread yourself, without replying in it, so
    it leaves the canvas (a child session does it as soon as it has handled the comment: rule 7). This standing rule is the user's

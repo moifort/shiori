@@ -217,6 +217,30 @@ jobs:
             !${{ runner.temp }}/DerivedData/Logs
           key: ${{ env.DD_CACHE_KEY }}
 
+      - name: Compile in Release
+        # Every other build of a pull request compiles Debug: a symbol that only exists
+        # under #if DEBUG and is used outside it passed them all and broke the nightly
+        # TestFlight archive (2026-11-29). The pull request now compiles what the archive
+        # compiles, before main sees it. For the simulator, since the binary packages
+        # keep only their simulator slice; the configuration is what differs. Its own
+        # DerivedData, so the cached Debug build stays as it was.
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/Shiori.xcodeproj -scheme Shiori \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedDataRelease" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build >"$RUNNER_TEMP/logs/release.log" 2>&1 || {
+            scripts/xcode-errors.sh "$RUNNER_TEMP/logs/release.log" --annotate
+            exit 1
+          }
+          echo "Release compile green"
+
       - name: Unit tests
         # The ViewModels driven over inline clients (ShioriTests): no network, no
         # Firebase, only a simulator to host the bundle. Runs what the step above

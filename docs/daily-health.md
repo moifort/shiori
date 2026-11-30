@@ -224,11 +224,15 @@ For each real problem with a clear cause in the code:
 - Verify: `bunx nitro prepare && bunx tsc --noEmit`, `bun test` run per suffix
   (`bun test .unit.test`, `bun test .int.test`, `bun test .feat.test` separately — `mock.module`
   leaks across files), `bunx biome check`, `bun run schema:check` if the schema changed.
-- Commit (conventional commits, English, explicit pathspec, without asking for approval) and push
-  directly to `main`: the user authorised it for this routine.
-- After the push, watch every CI run for the pushed commit (`gh run list` filtered on `headSha`,
-  then `gh run watch <id> --exit-status`) until all are finished, Deploy included; on failure read
-  `gh run view <id> --log-failed`, fix forward with a new commit, push, watch again.
+- Commit (conventional commits, English, without asking for approval) on a `claude/health-<date>`
+  branch in a worktree (`git worktree add build/wt-health -b claude/health-<date> origin/main`),
+  push it and open a pull request (`gh pr create`): never push to `main` directly, only the user's
+  own development sessions do (CLAUDE.md, Workflow rule 4).
+- Watch the pull request's checks until every workflow has reported (`gh pr checks <n> --watch`;
+  an empty list is not green); on a red one read `gh run view <id> --log-failed`, fix on the
+  branch, push, watch again. All green: `gh pr merge <n> --squash --delete-branch`, then watch
+  every run of the merge commit on `main` (`gh run list` filtered on `headSha`), Deploy included,
+  and fix forward the same way. Remove the worktree.
 - Never touch `CHANGELOG.md` / `CHANGELOG.fr.md`. Never `terraform apply` or deploy from the
   machine. Never run migrations by hand.
 - Do **not** apply, only propose in the report: anything that changes what readers see or can do
