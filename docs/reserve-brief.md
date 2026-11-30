@@ -45,9 +45,17 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   `build/apollo-cli/` holds 2.5.0, which Apollo 2.2.0 refuses.
 - **iPhone unplugged → the simulator** (the user's word of 2026-11-28, which lifts the ban of
   2026-11-25). Reuse the one existing simulator (`iPhone 17`), started in the background through
-  DeviceHub (`open -g`), captured from the command line, never two at once. The crash rule still
-  holds: at the first SpringBoard crash (`The system shell probably crashed`, a new
-  `SpringBoard-*.ips`), shut it down, stop, and say so; verify then by build and unit tests.
+  DeviceHub (`open -g`), captured from the command line, never two at once.
+- **A simulator that crashes is restarted, not abandoned** (the user's word of 2026-11-30): at a
+  SpringBoard crash (`The system shell probably crashed`, a new `SpringBoard-*.ips`) or a boot
+  that fails, shut it down (`xcrun simctl shutdown <udid>`), reopen DeviceHub in the background
+  if it closed, boot it again with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`,
+  and carry on: a restart is usually enough. Only after a second crash in a row stop and say so.
+- **The iPhone unreachable over Wi-Fi → restart the device service** (same day): when
+  `xcrun devicectl list devices` does not show it `available (paired)`, or a launch or a capture
+  times out, `killall -9 CoreDeviceService remoted 2>/dev/null` (they relaunch on their own),
+  then list the devices again and retry. A capture that shows another app means the phone is in
+  use: delete it unseen and fall back to the simulator.
 - **One turn per result.** Chain your steps in one turn; end a turn only when you have something
   to show the user or a question for them, never after each small step.
 - **Board threads.** Resolve a thread without replying as soon as the change is made. Handle new
