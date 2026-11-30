@@ -116,7 +116,8 @@ for (const scene of scenes) {
     while (!(await filmed(scene.name))) {
       if (waited === 0)
         console.log('    waiting for the recording (allow it on the iPhone the first time)')
-      if ((waited += 2) > 120) throw new Error(`${scene.name}: the iPhone never finished filming`)
+      waited += 2
+      if (waited > 120) throw new Error(`${scene.name}: the iPhone never finished filming`)
       await Bun.sleep(2000)
     }
     await $`xcrun devicectl device copy from -q --device ${DEVICE} ${container} --source Documents/preview-${scene.name}.mp4 --destination ${film}`.quiet()
