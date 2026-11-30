@@ -8,7 +8,10 @@ import {
 } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
-mock.module('~/system/identity', () => ({ deleteAuthUser: async () => undefined }))
+mock.module('~/system/identity', () => ({
+  deleteAuthUser: async () => undefined,
+  uidsOfEmails: async () => [],
+}))
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({
     downloadUrl: async (path: string) => `https://fake.store/${path}`,

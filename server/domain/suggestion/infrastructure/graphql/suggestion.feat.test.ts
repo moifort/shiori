@@ -7,7 +7,10 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),
 }))
-mock.module('~/system/identity', () => ({ deleteAuthUser: async () => undefined }))
+mock.module('~/system/identity', () => ({
+  deleteAuthUser: async () => undefined,
+  uidsOfEmails: async () => [],
+}))
 mock.module('~/domain/suggestion/infrastructure/claude', () => ({
   isConfigured: () => true,
   ask: async () =>

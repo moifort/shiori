@@ -10,7 +10,10 @@ mock.module('~/system/object-store', () => ({
     removeByPrefix: async () => undefined,
   }),
 }))
-mock.module('~/system/identity', () => ({ deleteAuthUser: async () => undefined }))
+mock.module('~/system/identity', () => ({
+  deleteAuthUser: async () => undefined,
+  uidsOfEmails: async () => [],
+}))
 
 const { BookUseCase } = await import('~/domain/book/use-case')
 const { BookCommand } = await import('~/domain/book/command')

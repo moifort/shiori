@@ -8,7 +8,10 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ removeByPrefix: async () => undefined }),
 }))
-mock.module('~/system/identity', () => ({ deleteAuthUser: async () => undefined }))
+mock.module('~/system/identity', () => ({
+  deleteAuthUser: async () => undefined,
+  uidsOfEmails: async () => [],
+}))
 
 const { UserUseCase } = await import('~/domain/user/use-case')
 const { PersonName } = await import('~/domain/shared/primitives')

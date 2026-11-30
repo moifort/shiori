@@ -10,7 +10,10 @@ mock.module('~/system/object-store', () => ({
     removeByPrefix: async () => undefined,
   }),
 }))
-mock.module('~/system/identity', () => ({ deleteAuthUser: async () => undefined }))
+mock.module('~/system/identity', () => ({
+  deleteAuthUser: async () => undefined,
+  uidsOfEmails: async () => [],
+}))
 
 const { schema } = await import('~/domain/shared/graphql/schema')
 const { BookUseCase } = await import('~/domain/book/use-case')
