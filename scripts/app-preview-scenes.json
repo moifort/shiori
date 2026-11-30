@@ -1,6 +1,86 @@
 {
-  "about": "The App Store preview's scenes. The app plays `steps` (-showcase-demo), seconds after its black start frame; the cut takes each scene from that frame for `length` seconds, draws `taps` and frames the camera on `camera` regions ([x0, y0, x1, y1]); the camera never zooms past the screen spanning the frame's width, and is back at rest before each dissolve. Points are fractions of the screen. The order follows the pitch: the pain first (a volume missed), then what the app does about it, then the friends, and the reader's year in numbers to close.",
+  "about": "The App Store preview's scenes. The app plays `steps` (-showcase-demo), seconds after its black start frame; the cut takes each scene from that frame for `length` seconds, draws `taps` and frames the camera on `camera` regions ([x0, y0, x1, y1]); the camera never zooms past the screen spanning the frame's width, and is back at rest before each dissolve. Points are fractions of the screen. The order follows the pitch: what costs the reader nothing first (the library fills itself, a cover scanned), the pain it ends (a volume missed), then the friends, and the year in numbers to close.",
   "scenes": [
+    {
+      "name": "sync",
+      "launch": ["-showcase-screen", "demo-sync"],
+      "title": {
+        "fr": "Votre bibliothèque se remplit toute seule",
+        "en": "Your library fills itself"
+      },
+      "length": 4.4,
+      "steps": [
+        {
+          "at": 0.6,
+          "action": "toggle",
+          "target": "audible"
+        },
+        {
+          "at": 1.1,
+          "action": "toggle",
+          "target": "kindle"
+        },
+        {
+          "at": 1.6,
+          "action": "toggle",
+          "target": "goodreads"
+        },
+        {
+          "at": 2.3,
+          "action": "prepare"
+        },
+        {
+          "at": 3.0,
+          "action": "tick",
+          "target": "audible"
+        },
+        {
+          "at": 3.5,
+          "action": "tick",
+          "target": "kindle"
+        },
+        {
+          "at": 4.0,
+          "action": "tick",
+          "target": "goodreads"
+        }
+      ],
+      "taps": [
+        {
+          "at": 0.6,
+          "x": 0.85,
+          "y": 0.388
+        },
+        {
+          "at": 1.1,
+          "x": 0.85,
+          "y": 0.464
+        },
+        {
+          "at": 1.6,
+          "x": 0.85,
+          "y": 0.598
+        }
+      ],
+      "camera": []
+    },
+    {
+      "name": "scan",
+      "launch": ["-showcase-screen", "demo-scan"],
+      "title": {
+        "fr": "Ou scannez une couverture",
+        "en": "Or scan a cover"
+      },
+      "length": 3.6,
+      "steps": [
+        {
+          "at": 1.5,
+          "action": "scan-read"
+        }
+      ],
+      "taps": [],
+      "camera": []
+    },
     {
       "name": "series",
       "launch": ["-showcase-screen", "demo-series"],
@@ -8,7 +88,7 @@
         "fr": "Ne ratez plus jamais un tome",
         "en": "Never miss a volume again"
       },
-      "length": 3.6,
+      "length": 3.4,
       "steps": [
         {
           "at": 1.7,
@@ -36,21 +116,21 @@
         "fr": "Toutes vos sorties, au même endroit",
         "en": "Every release, in one place"
       },
-      "length": 4.4,
+      "length": 3.6,
       "steps": [
         {
           "at": 0.4,
           "action": "scroll",
           "target": "news",
           "value": 760,
-          "duration": 1.8
+          "duration": 1.5
         },
         {
-          "at": 2.5,
+          "at": 2.0,
           "action": "scroll",
           "target": "news",
-          "value": 1520,
-          "duration": 1.7
+          "value": 1400,
+          "duration": 1.4
         }
       ],
       "taps": [],
@@ -63,95 +143,37 @@
         "fr": "Notez d’un geste",
         "en": "Rate in a tap"
       },
-      "length": 3.6,
+      "length": 3.0,
       "steps": [
         {
-          "at": 0.7,
+          "at": 0.5,
           "action": "rate-open"
         },
         {
-          "at": 1.9,
+          "at": 1.5,
           "action": "rate",
           "value": 5
         }
       ],
       "taps": [
         {
-          "at": 0.7,
+          "at": 0.5,
           "x": 0.427,
           "y": 0.387
         },
         {
-          "at": 1.9,
+          "at": 1.5,
           "x": 0.726,
           "y": 0.887
         }
       ],
       "camera": [
         {
-          "at": 1.1,
+          "at": 0.8,
           "rect": [0.0, 0.72, 1.0, 0.94]
         },
         {
-          "at": 2.5
-        }
-      ]
-    },
-    {
-      "name": "note",
-      "launch": ["-showcase-screen", "demo-book"],
-      "title": {
-        "fr": "Souvenez-vous de chaque lecture",
-        "en": "Remember every book"
-      },
-      "length": 5.0,
-      "steps": [
-        {
-          "at": 0.5,
-          "action": "note-open"
-        },
-        {
-          "at": 1.2,
-          "action": "type",
-          "text": {
-            "fr": "Carl et Princesse Beignet, le meilleur duo de l'année !",
-            "en": "Carl and Princess Donut, the best duo of the year!"
-          },
-          "duration": 2.0
-        },
-        {
-          "at": 3.5,
-          "action": "note-send"
-        },
-        {
-          "at": 4.2,
-          "action": "heart"
-        }
-      ],
-      "taps": [
-        {
-          "at": 0.5,
-          "x": 0.692,
-          "y": 0.387
-        },
-        {
-          "at": 3.5,
-          "x": 0.93,
-          "y": 0.83
-        },
-        {
-          "at": 4.2,
-          "x": 0.76,
-          "y": 0.095
-        }
-      ],
-      "camera": [
-        {
-          "at": 0.9,
-          "rect": [0.0, 0.78, 1.0, 0.92]
-        },
-        {
-          "at": 3.7
+          "at": 2.1
         }
       ]
     },
@@ -162,7 +184,7 @@
         "fr": "Conseillez vos coups de cœur",
         "en": "Recommend your favorites"
       },
-      "length": 4.2,
+      "length": 3.8,
       "steps": [
         {
           "at": 0.5,
@@ -222,7 +244,7 @@
         "fr": "Lisez avec vos amis",
         "en": "Read with friends"
       },
-      "length": 3.2,
+      "length": 2.8,
       "steps": [
         {
           "at": 0.9,
@@ -248,7 +270,7 @@
         "fr": "Écoutez vos livres audio",
         "en": "Listen to your audiobooks"
       },
-      "length": 3.0,
+      "length": 2.6,
       "steps": [
         {
           "at": 1.0,
@@ -280,7 +302,7 @@
         "fr": "Voyez tout ce que vous avez lu",
         "en": "See everything you've read"
       },
-      "length": 3.6,
+      "length": 3.4,
       "steps": [
         {
           "at": 1.4,

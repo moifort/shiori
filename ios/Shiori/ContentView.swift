@@ -222,6 +222,15 @@ struct ContentView: View {
             // The App Store preview's scene plays itself (`-showcase-demo`).
             .showcaseDemoStage()
             .onShowcaseDemo("welcome") { step in welcomedFriend = step.target }
+            .onChange(of: ShowcaseDemo.shared.index, initial: true) { _, _ in
+                switch ShowcaseDemo.shared.scene?.tab {
+                case "home": selectedTab = .home
+                case "library": selectedTab = .library
+                case "news": selectedTab = .news
+                case "friends": selectedTab = .friends
+                default: break
+                }
+            }
             #endif
             // A token APNs rotated reaches the server on the next launch.
             .task { await PushRegistrar.shared.refreshRegistration() }
@@ -355,7 +364,14 @@ struct ContentView: View {
     /// The tabs, or the one page a showcase capture names (`-showcase-screen`).
     @ViewBuilder private var root: some View {
         #if DEBUG
-        if Showcase.isOn, let screen = ShowcaseDevice.screen {
+        if Showcase.isOn, ShowcaseDemo.shared.isOn {
+            // The preview's reel: each scene on its own page, drawn afresh.
+            if let screen = ShowcaseDemo.shared.scene?.screen {
+                ShowcaseScreen(name: screen).id(ShowcaseDemo.shared.index)
+            } else {
+                tabs
+            }
+        } else if Showcase.isOn, let screen = ShowcaseDevice.screen {
             ShowcaseScreen(name: screen)
         } else {
             tabs

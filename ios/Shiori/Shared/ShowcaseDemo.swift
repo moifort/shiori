@@ -2,22 +2,21 @@
 import ReplayKit
 import SwiftUI
 
-/// `-showcase-demo '<scene json>'`: the App Store preview plays itself. The
-/// scene, written in `scripts/app-preview-scenes.json` and handed over at
-/// launch, lists what happens and when — a page scrolled at a set pace, a
-/// rating given, a note typed letter by letter, friends picked, a sleep timer
-/// set — and each screen performs its own steps, so every take of a scene is
-/// the same to the frame, which the cut relies on.
+/// `-showcase-demo '<reel json>'`: the App Store preview plays itself. The
+/// reel, written in `scripts/app-preview-scenes.json` and handed over at
+/// launch, lists the scenes and, in each, what happens and when — a page
+/// scrolled at a set pace, a rating given, a note typed letter by letter,
+/// friends picked, a sleep timer set. Each screen performs its own steps, so
+/// every take is the same to the frame, which the cut relies on.
 ///
-/// Once the scene's page is drawn the screen goes magenta for a fifth of a
-/// second — a colour no screen of the app shows, the launch screen being
-/// black: the cut finds the scene's start there, in a film of the phone.
+/// Before each scene, once its page is drawn, the screen goes magenta for a
+/// fifth of a second — a colour no screen of the app shows, the launch screen
+/// being black: the cut finds each scene's start there.
 ///
-/// With `"record": true` in the scene the app films itself (ReplayKit) from
-/// before the magenta frame to the scene's end, into
-/// `Documents/preview-<scene>.mp4`, which the film script copies off the
-/// iPhone: no capture device on the Mac, nothing to allow there. iOS asks the
-/// reader once, on the phone, to allow the recording.
+/// With `"record": true` the app films itself (ReplayKit), every scene in one
+/// film, into `Documents/preview.mp4`, which the film script copies off the
+/// iPhone: no capture device on the Mac. iOS asks the reader to allow the
+/// recording when it starts, at most once per take.
 @MainActor @Observable
 final class ShowcaseDemo {
     static let shared = ShowcaseDemo()
@@ -34,18 +33,30 @@ final class ShowcaseDemo {
 
     struct Scene: Decodable {
         let name: String
+        /// The page the scene plays on: a showcase screen, or a tab.
+        let screen: String?
+        let tab: String?
         let steps: [Step]
         /// Seconds the scene lasts after its magenta frame.
-        let length: Double?
+        let length: Double
+    }
+
+    /// The scenes, played one after another in one opening of the app and one
+    /// recording: iOS asks to allow a recording each time one starts, so one
+    /// film of everything means one tap on the phone, not one per scene.
+    struct Reel: Decodable {
+        let scenes: [Scene]
         /// Whether the app films itself.
         let record: Bool?
     }
 
-    let scene: Scene?
+    let reel: Reel?
+    /// The scene on screen.
+    private(set) var index = 0
     /// The step just played, and how many were: two equal steps are both seen.
     private(set) var current: Step?
     private(set) var played = 0
-    /// The magenta frame that marks the scene's start.
+    /// The magenta frame that marks a scene's start.
     private(set) var isMarking = false
     private var started = false
 
@@ -55,43 +66,50 @@ final class ShowcaseDemo {
               arguments.indices.contains(flag + 1),
               let data = arguments[flag + 1].data(using: .utf8)
         else {
-            scene = nil
+            reel = nil
             return
         }
-        scene = try? JSONDecoder().decode(Scene.self, from: data)
+        reel = try? JSONDecoder().decode(Reel.self, from: data)
     }
 
-    var isOn: Bool { scene != nil }
+    var scene: Scene? {
+        guard let reel, reel.scenes.indices.contains(index) else { return nil }
+        return reel.scenes[index]
+    }
 
-    /// Plays the scene once its page had the time to draw its covers.
+    var isOn: Bool { reel != nil }
+
+    /// Plays every scene, each once its page had the time to draw its covers.
     func start() {
-        guard let scene, !started else { return }
+        guard let reel, !started else { return }
         started = true
+        // The phone must not fall asleep in the middle of a take.
+        UIApplication.shared.isIdleTimerDisabled = true
         Task {
-            try? await Task.sleep(for: .seconds(2.5))
-            let records = scene.record == true
-            if records {
-                // The last take's mark goes first: the film script waits for a new one.
-                let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                try? FileManager.default.removeItem(at: folder.appending(path: "preview-\(scene.name).done"))
-                await startRecording()
-            }
-            isMarking = true
-            try? await Task.sleep(for: .milliseconds(200))
-            isMarking = false
+            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            // The last take's mark goes first: the film script waits for a new one.
+            try? FileManager.default.removeItem(at: folder.appending(path: "preview.done"))
+            try? await Task.sleep(for: .seconds(1.5))
+            let records = reel.record == true
+            if records { await startRecording() }
             let clock = ContinuousClock()
-            let origin = clock.now
-            for step in scene.steps {
-                let due = origin + .milliseconds(Int(step.at * 1000))
-                if due > clock.now { try? await Task.sleep(until: due, clock: clock) }
-                current = step
-                played += 1
-            }
-            if records {
-                let end = origin + .milliseconds(Int(((scene.length ?? 0) + 0.8) * 1000))
+            for (number, scene) in reel.scenes.enumerated() {
+                index = number
+                try? await Task.sleep(for: .seconds(2.5))
+                isMarking = true
+                try? await Task.sleep(for: .milliseconds(200))
+                isMarking = false
+                let origin = clock.now
+                for step in scene.steps {
+                    let due = origin + .milliseconds(Int(step.at * 1000))
+                    if due > clock.now { try? await Task.sleep(until: due, clock: clock) }
+                    current = step
+                    played += 1
+                }
+                let end = origin + .milliseconds(Int((scene.length + 0.6) * 1000))
                 if end > clock.now { try? await Task.sleep(until: end, clock: clock) }
-                await stopRecording(scene.name)
             }
+            if records { await stopRecording() }
         }
     }
 
@@ -116,11 +134,11 @@ final class ShowcaseDemo {
         try? await Task.sleep(for: .milliseconds(400))
     }
 
-    private func stopRecording(_ name: String) async {
+    private func stopRecording() async {
         let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let film = folder.appending(path: "preview-\(name).mp4")
+        let film = folder.appending(path: "preview.mp4")
         // ReplayKit writes only into the app's temporary folder.
-        let draft = FileManager.default.temporaryDirectory.appending(path: "preview-\(name)-\(UUID().uuidString).mp4")
+        let draft = FileManager.default.temporaryDirectory.appending(path: "preview-\(UUID().uuidString).mp4")
         try? FileManager.default.removeItem(at: film)
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             RPScreenRecorder.shared().stopRecording(withOutput: draft) { error in
@@ -129,8 +147,8 @@ final class ShowcaseDemo {
             }
         }
         do { try FileManager.default.moveItem(at: draft, to: film) } catch { note("move: \(error)") }
-        // A file the film script waits for: the scene is filmed.
-        try? Data().write(to: folder.appending(path: "preview-\(name).done"))
+        // A file the film script waits for: the scenes are filmed.
+        try? Data().write(to: folder.appending(path: "preview.done"))
     }
 }
 

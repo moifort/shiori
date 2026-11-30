@@ -2,8 +2,8 @@
 /**
  * Cuts the App Store preview out of the scenes scripts/film-app-preview.ts
  * filmed. Each scene played itself to a set script (app-preview-scenes.json),
- * so nothing is guessed: each film is taken from its magenta start frame for
- * the scene's length, and scripts/compose-app-preview.swift stages it — the
+ * so nothing is guessed: each scene is taken from its magenta start frame, in
+ * the one film of them all, for the scene's length, and scripts/compose-app-preview.swift stages it — the
  * app on the icon's midnight blue, the camera closing in where the script
  * says, every touch drawn, the captions rising in, the shots dissolving.
  *
@@ -53,59 +53,48 @@ const { scenes } = (await Bun.file(join(import.meta.dir, 'app-preview-scenes.jso
 const work = await mkdtemp(join(tmpdir(), 'shiori-preview-'))
 
 /**
- * When the scene starts: the end of its magenta frame, the one colour no
- * screen of the app shows.
+ * The film of every scene, its last frame held a little. Simulator films can
+ * have their stalls interpolated (--smooth); the iPhone's need none.
  */
-const sceneStart = async (film: string) => {
-  const probe = (
-    await $`ffmpeg -hide_banner -i ${film} -vf fps=${FPS},scale=64:-2,signalstats,metadata=print:file=- -f null -`
-      .quiet()
-      .nothrow()
-  ).stdout.toString()
-  let last: number | undefined
-  for (const frame of probe.split('frame:').slice(1)) {
-    const time = Number(frame.match(/pts_time:([\d.]+)/)?.[1])
-    const u = Number(frame.match(/signalstats\.UAVG=([\d.]+)/)?.[1])
-    const v = Number(frame.match(/signalstats\.VAVG=([\d.]+)/)?.[1])
-    if (u > 180 && v > 190) last = time
-    else if (last !== undefined) return time
-  }
-  throw new Error(`No magenta start frame in ${film}: the scene did not play`)
-}
+const film = join(work, 'all.mov')
+const glide = SMOOTH
+  ? 'scale=1000:-2,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,'
+  : ''
+await $`ffmpeg -loglevel error -y -i ${join(shotsDir, 'all.mov')} -vf ${`${glide}tpad=stop_mode=clone:stop_duration=3`} -fps_mode passthrough -pix_fmt yuv420p -c:v libx264 -preset veryfast -crf 12 ${film}`
 
 /**
- * The film, its last frame held a little: the simulator stops filming a still
- * screen. Simulator films can also have their stalls interpolated (--smooth);
- * the iPhone's need none.
+ * When each scene starts: the end of each magenta frame, the one colour no
+ * screen of the app shows.
  */
-const held = async (name: string, scrolls: boolean) => {
-  const film = join(work, `${name}.mov`)
-  const glide =
-    SMOOTH && scrolls
-      ? 'scale=1000:-2,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,'
-      : ''
-  await $`ffmpeg -loglevel error -y -i ${join(shotsDir, `${name}.mov`)} -vf ${`${glide}tpad=stop_mode=clone:stop_duration=3`} -fps_mode passthrough -pix_fmt yuv420p -c:v libx264 -preset veryfast -crf 12 ${film}`
-  return film
+const probe = (
+  await $`ffmpeg -hide_banner -i ${film} -vf fps=${FPS},scale=64:-2,signalstats,metadata=print:file=- -f null -`
+    .quiet()
+    .nothrow()
+).stdout.toString()
+const starts: number[] = []
+let inMagenta = false
+for (const frame of probe.split('frame:').slice(1)) {
+  const time = Number(frame.match(/pts_time:([\d.]+)/)?.[1])
+  const u = Number(frame.match(/signalstats\.UAVG=([\d.]+)/)?.[1])
+  const v = Number(frame.match(/signalstats\.VAVG=([\d.]+)/)?.[1])
+  const magenta = u > 180 && v > 190
+  if (inMagenta && !magenta) starts.push(time)
+  inMagenta = magenta
 }
+if (starts.length !== scenes.length)
+  throw new Error(`${starts.length} magenta start frames for ${scenes.length} scenes: film again`)
 
-const planned = await Promise.all(
-  scenes.map(async (scene) => {
-    const film = await held(
-      scene.name,
-      scene.steps.some((step) => step.action === 'scroll'),
-    )
-    const start = await sceneStart(film)
-    const events = [
-      ...scene.taps.map((tap) => ({ kind: 'tap', t: tap.at, x: tap.x, y: tap.y })),
-      ...scene.camera.map((move) =>
-        move.rect || move.zoom
-          ? { kind: 'focus', t: move.at, x: move.x, y: move.y, zoom: move.zoom, rect: move.rect }
-          : { kind: 'unfocus', t: move.at },
-      ),
-    ].sort((left, right) => left.t - right.t)
-    return { scene, film, start, events }
-  }),
-)
+const planned = scenes.map((scene, index) => {
+  const events = [
+    ...scene.taps.map((tap) => ({ kind: 'tap', t: tap.at, x: tap.x, y: tap.y })),
+    ...scene.camera.map((move) =>
+      move.rect || move.zoom
+        ? { kind: 'focus', t: move.at, x: move.x, y: move.y, zoom: move.zoom, rect: move.rect }
+        : { kind: 'unfocus', t: move.at },
+    ),
+  ].sort((left, right) => left.t - right.t)
+  return { scene, film, start: starts[index], events }
+})
 
 const natural =
   scenes.reduce((sum, scene) => sum + scene.length, 0) -

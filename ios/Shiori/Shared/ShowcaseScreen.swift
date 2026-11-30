@@ -16,7 +16,7 @@ struct ShowcaseScreen: View {
         "goodreads-not-goodreads", "goodreads-empty", "player-sleep", "settings", "preparation", "kindle", "audible",
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "premium-spent",
-        "book", "demo-book", "demo-series", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
+        "book", "demo-book", "demo-series", "demo-sync", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
@@ -109,6 +109,43 @@ struct ShowcaseScreen: View {
                 Color.clear
             }
         }
+    }
+
+    /// The scan's review, a volume read off its cover and filled in.
+    @ViewBuilder private var scanReview: some View {
+            NavigationStack {
+                ScanReviewPage(
+                    draft: BookDraft(
+                        title: Showcase.local("L'Œil de la Veuve du Chaos", "The Eye of the Bedlam Bride"),
+                        authors: ["Matt Dinniman"],
+                        publisher: Showcase.local("Bragelonne", "Ace"),
+                        firstPublishedIn: 2023,
+                        synopsis: Showcase.local(
+                            """
+                            Sixième étage du donjon : Carl et Princesse Beignet affrontent un \
+                            immense jeu de chasse où chaque proie peut devenir chasseur, pendant \
+                            que les spectateurs de la galaxie parient sur leur survie.
+                            """,
+                            """
+                            The sixth floor of the dungeon: Carl and Princess Donut face a vast \
+                            hunting game where any prey can turn hunter, while the galaxy's \
+                            viewers bet on their survival.
+                            """
+                        ),
+                        genre: .scienceFiction,
+                        subgenres: ["LitRPG"],
+                        pageCount: 712,
+                        coverURL: Showcase.cover("dcc-06"),
+                        series: SeriesMembership(
+                            id: "dungeon-crawler-carl", name: "Dungeon Crawler Carl",
+                            volume: 6, kind: .main
+                        )
+                    ),
+                    isSaving: false,
+                    sagaVolumes: Showcase.seriesPage(limit: 200, after: nil, mode: .all, state: nil)
+                        .items.first { $0.seriesId == "dungeon-crawler-carl" }?.strip ?? []
+                ) { _ in }
+            }
     }
 
     /// The scan tab's role, as ContentView sets it.
@@ -609,39 +646,12 @@ struct ShowcaseScreen: View {
                 ) { _ in }
             }
         case "scan-review":
-            NavigationStack {
-                ScanReviewPage(
-                    draft: BookDraft(
-                        title: Showcase.local("L'Œil de la Veuve du Chaos", "The Eye of the Bedlam Bride"),
-                        authors: ["Matt Dinniman"],
-                        publisher: Showcase.local("Bragelonne", "Ace"),
-                        firstPublishedIn: 2023,
-                        synopsis: Showcase.local(
-                            """
-                            Sixième étage du donjon : Carl et Princesse Beignet affrontent un \
-                            immense jeu de chasse où chaque proie peut devenir chasseur, pendant \
-                            que les spectateurs de la galaxie parient sur leur survie.
-                            """,
-                            """
-                            The sixth floor of the dungeon: Carl and Princess Donut face a vast \
-                            hunting game where any prey can turn hunter, while the galaxy's \
-                            viewers bet on their survival.
-                            """
-                        ),
-                        genre: .scienceFiction,
-                        subgenres: ["LitRPG"],
-                        pageCount: 712,
-                        coverURL: Showcase.cover("dcc-06"),
-                        series: SeriesMembership(
-                            id: "dungeon-crawler-carl", name: "Dungeon Crawler Carl",
-                            volume: 6, kind: .main
-                        )
-                    ),
-                    isSaving: false,
-                    sagaVolumes: Showcase.seriesPage(limit: 200, after: nil, mode: .all, state: nil)
-                        .items.first { $0.seriesId == "dungeon-crawler-carl" }?.strip ?? []
-                ) { _ in }
-            }
+            scanReview
+        // The App Store preview's opening scenes.
+        case "demo-sync":
+            ShowcaseDemoSync()
+        case "demo-scan":
+            ShowcaseDemoScan(cover: Showcase.cover("dcc-06")) { scanReview }
         case "player":
             ShowcasePlayer()
         case "wishlist":
