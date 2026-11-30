@@ -686,10 +686,8 @@ extension MonthlyDiscoveries {
 extension Dashboard {
     static let preview = Dashboard(
         currentYear: 2026,
-        booksPerYear: [
-            .init(year: 2022, count: 9), .init(year: 2023, count: 14), .init(year: 2024, count: 21),
-            .init(year: 2025, count: 16), .init(year: 2026, count: 18),
-        ],
+        booksPerYear: [0, 0, 0, 2, 4, 6, 7, 9, 14, 21, 16, 18].enumerated()
+            .map { .init(year: 2015 + $0.offset, count: $0.element) },
         pagesPerMonth: [410, 720, 380, 910, 760, 600, 1180, 1100, 260, 0, 0, 0].enumerated()
             .map { .init(month: $0.offset + 1, pages: $0.element) },
         hoursPerMonth: [6, 11, 4, 0, 9, 14, 7, 12, 3, 0, 0, 0].enumerated()
@@ -755,7 +753,7 @@ extension Dashboard {
     /// start rows.
     static let empty = Dashboard(
         currentYear: 2026,
-        booksPerYear: (2018...2026).map { .init(year: $0, count: 0) },
+        booksPerYear: (2015...2026).map { .init(year: $0, count: 0) },
         pagesPerMonth: (1...12).map { .init(month: $0, pages: 0) },
         hoursPerMonth: (1...12).map { .init(month: $0, hours: 0) },
         reading: [],
@@ -770,7 +768,7 @@ extension Dashboard {
     /// saying what will fill them.
     static let firstBook = Dashboard(
         currentYear: 2026,
-        booksPerYear: (2018...2026).map { .init(year: $0, count: 0) },
+        booksPerYear: (2015...2026).map { .init(year: $0, count: 0) },
         pagesPerMonth: (1...12).map { .init(month: $0, pages: 0) },
         hoursPerMonth: (1...12).map { .init(month: $0, hours: 0) },
         reading: [],

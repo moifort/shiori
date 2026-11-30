@@ -1469,7 +1469,7 @@ type Dashboard {
   """One decimal. Null when no finished book is rated."""
   averageRating: Float @deprecated(reason: "The home screen no longer shows an average rating.")
 
-  """From the first finished book to this year, nine years at most."""
+  """The last twelve years, this one last, years with no book at zero."""
   booksPerYear: [YearCount!]!
 
   """Books finished this year to date. Null `current` before the first one."""

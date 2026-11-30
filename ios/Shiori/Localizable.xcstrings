@@ -19349,6 +19349,22 @@
         }
       }
     },
+    "livre lu en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "book read in %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "livre lu en %@"
+          }
+        }
+      }
+    },
     "livres lus" : {
       "localizations" : {
         "en" : {
@@ -19361,6 +19377,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "livres lus"
+          }
+        }
+      }
+    },
+    "livres lus en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "books read in %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "livres lus en %@"
           }
         }
       }

@@ -52,7 +52,7 @@ import type { UserId } from '~/domain/shared/types'
 
 /** How many years the books chart shows, always: past six bars they stop being
  *  readable on a phone, and fewer leaves one wide bar for a reader's first year. */
-const YEARS_SHOWN = 9
+const YEARS_SHOWN = 12
 const READING_SHOWN = 10
 /** The pile's covers on the home screen: a row that scrolls, not the whole pile. */
 const TO_READ_SHOWN = 12
@@ -420,11 +420,11 @@ export const dashboardOf = (
   }
 }
 
-/** Books finished per year over the last nine years, this one included, empty
- *  years at zero. Always nine bars: a reader's first year alone would be one wide
- *  bar, and the empty years beside it show where the chart is going. Nine rather
- *  than a handful because the card is as wide either way, and six bars left it
- *  looking half empty. */
+/** Books finished per year over the last twelve years, this one included, empty
+ *  years at zero. Always twelve bars: a reader's first year alone would be one
+ *  wide bar, and the empty years beside it show where the chart is going. Twelve,
+ *  as the pages and hours draw the twelve months: the three measures of the
+ *  statistics share one rhythm. */
 export const booksPerYearOf = (finishes: readonly Finish[], currentYear: number): YearCount[] => {
   const counts = new Map<number, number>()
   for (const finish of finishes) {

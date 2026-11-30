@@ -16,6 +16,13 @@ struct StatisticsPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var hasRead: Bool { dashboard.readCount > 0 }
+
+    private var readThisYearLabel: String {
+        let year = String(dashboard.currentYear)
+        return dashboard.readThisYear > 1
+            ? String(localized: "livres lus en \(year)")
+            : String(localized: "livre lu en \(year)")
+    }
     private var booksRead: [Book] { years?.flatMap(\.books) ?? [] }
 
     var body: some View {
@@ -77,12 +84,17 @@ struct StatisticsPage: View {
                 Button {
                     onAction(.showLibrary(LibraryRequest(filter: .status(.read))))
                 } label: {
+                    // The year's books, as the chart's headline and its last bar
+                    // count them: the list behind it holds every year's.
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(dashboard.readCount, format: .number)
+                        Text(dashboard.readThisYear, format: .number)
                             .font(.system(size: 64, weight: .heavy, design: .rounded))
                             .monospacedDigit()
-                        Text("livres lus")
+                            .foregroundStyle(.white.opacity(dashboard.readThisYear == 0 ? 0.35 : 1))
+                        Text(readThisYearLabel)
                             .font(.title2.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         Image(systemName: "chevron.right")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.7))

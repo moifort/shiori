@@ -250,7 +250,7 @@ export const DashboardType = builder.objectRef<Dashboard>('Dashboard').implement
     currentYear: t.exposeInt('currentYear'),
     booksPerYear: t.field({
       type: [YearCountType],
-      description: 'From the first finished book to this year, nine years at most.',
+      description: 'The last twelve years, this one last, years with no book at zero.',
       resolve: (dashboard) => dashboard.booksPerYear,
     }),
     pagesPerMonth: t.field({

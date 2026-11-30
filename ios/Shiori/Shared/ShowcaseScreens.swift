@@ -427,7 +427,6 @@ extension Showcase {
         let read = books.filter { $0.status == .read }
         func finishedYear(_ book: Book) -> Int? { book.finishedAt.map { calendar.component(.year, from: $0) } }
         let thisYear = read.filter { finishedYear($0) == year }
-        let firstYear = read.compactMap(finishedYear).min() ?? year
         let pile = books.filter { $0.status == .toRead }
         let genres = Dictionary(grouping: read, by: \.genre).mapValues(\.count)
             .sorted { $0.value > $1.value }
@@ -435,7 +434,8 @@ extension Showcase {
         let others = genres.dropFirst(4).map(\.value).reduce(0, +)
         return Dashboard(
             currentYear: year,
-            booksPerYear: (firstYear...year).map { year in
+            // Twelve years, this one last, as the server counts them.
+            booksPerYear: (year - 11...year).map { year in
                 .init(year: year, count: read.filter { finishedYear($0) == year }.count)
             },
             pagesPerMonth: (1...12).map { month in

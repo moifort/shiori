@@ -55,6 +55,9 @@ describe('the dashboard through the API', () => {
     const year = new Date().getFullYear()
     expect(result.data?.dashboard).toEqual({
       booksPerYear: [
+        { year: year - 11, count: 0 },
+        { year: year - 10, count: 0 },
+        { year: year - 9, count: 0 },
         { year: year - 8, count: 0 },
         { year: year - 7, count: 0 },
         { year: year - 6, count: 0 },
