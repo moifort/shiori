@@ -148,7 +148,10 @@ const planShot = async (shot: Shot, pace: number) => {
     const kept = [{ from, to: from + HOLD }]
     for (const event of camera)
       if (event.t >= from - 0.2 && event.t <= to)
-        kept.push({ from: event.t - 0.1, to: event.t + (event.kind === 'focus' ? CAMERA_HOLD : 0.8) })
+        kept.push({
+          from: event.t - 0.1,
+          to: event.t + (event.kind === 'focus' ? CAMERA_HOLD : 0.8),
+        })
     if (typing) kept.push(typing)
     kept.sort((left, right) => left.from - right.from)
     let cursor = from
