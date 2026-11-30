@@ -18,11 +18,7 @@ enum NewsAPI {
     static func opening(limit: Int) async throws -> NewsOpening {
         #if DEBUG
         if Showcase.isOn {
-            return NewsOpening(
-                feed: CursorPage(items: Showcase.recommendedEvents, hasMore: false, endCursor: nil),
-                upcoming: [], yearReleases: [], narratorNews: [], awards: [],
-                discoveries: Showcase.monthlyDiscoveries.suggestions
-            )
+            return Showcase.newsOpening
         }
         #endif
         let data = try await GraphQLHelpers.fetch(

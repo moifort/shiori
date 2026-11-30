@@ -503,8 +503,9 @@ struct ShowcaseScreen: View {
                     }
                 }
             }
+        // Dungeon Crawler Carl, a cover that carries the page.
         case "book":
-            NavigationStack { BookPage(previewing: .preview) }
+            NavigationStack { BookPage(previewing: Showcase.book(id: "dungeon-crawler-carl-1") ?? .preview) }
         // "Conseiller à un ami": the paper plane on a book read, the picker,
         // the send said, and the friends under the stars of a reading done.
         case "recommend-book", "recommend-book-sent":
@@ -764,7 +765,13 @@ extension ShowcaseScreen {
 /// on its own, so its animations can be tried on a phone with no title
 /// playing.
 private struct ShowcasePlayer: View {
-    @State private var item = PlayerPage.Item.preview
+    /// Hypérion, the first of the Cantos the shelf listens to, on its audio cover.
+    @State private var item = PlayerPage.Item(
+        title: Showcase.local("Hypérion", "Hyperion"),
+        subtitle: Showcase.local("Les Cantos d'Hypérion · Tome 1", "Hyperion Cantos · Book 1"),
+        coverURL: Showcase.cover("hyperion-audio-01"), progress: .preview, isPlaying: true,
+        isLoading: false, failure: nil, sleepMinutes: nil
+    )
 
     var body: some View {
         PlayerPage(item: item) { action in
