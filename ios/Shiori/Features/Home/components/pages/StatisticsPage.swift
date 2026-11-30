@@ -90,9 +90,8 @@ struct StatisticsPage: View {
                     // The year's books, as the chart's headline and its last bar
                     // count them: the list behind it holds every year's.
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(dashboard.readThisYear, format: .number)
+                        CountUp(value: dashboard.readThisYear)
                             .font(.system(size: 64, weight: .heavy, design: .rounded))
-                            .monospacedDigit()
                             .foregroundStyle(.white.opacity(dashboard.readThisYear == 0 ? 0.35 : 1))
                         Text(readThisYearLabel)
                             .font(.title2.weight(.bold))
@@ -283,5 +282,52 @@ extension ReadingYear {
 #Preview("First book") {
     NavigationStack {
         StatisticsPage(dashboard: .firstBook, years: []) { _ in }
+    }
+}
+
+/// A figure that counts up to its value when it appears, slowing as it
+/// arrives, and rolls to a new value afterwards. Under "Reduce Motion" it
+/// stands at its value at once.
+private struct CountUp: View {
+    let value: Int
+
+    @State private var shown = 0
+    @State private var counted = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Text(counted ? value : shown, format: .number)
+            .monospacedDigit()
+            .contentTransition(.numericText(value: Double(counted ? value : shown)))
+            .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: value)
+            .task {
+                #if DEBUG
+                // The App Store preview counts on its own cue (`hero-count`).
+                if ShowcaseDemo.shared.isOn { return }
+                #endif
+                await count()
+            }
+            #if DEBUG
+            .onShowcaseDemo("hero-count") { _ in Task { await count() } }
+            #endif
+            .accessibilityLabel(Text(value, format: .number))
+    }
+
+    private func count() async {
+        guard !counted else { return }
+        guard !reduceMotion, value > 0 else {
+            counted = true
+            return
+        }
+        let beats = min(value, 28)
+        for beat in 1...beats {
+            // Ease-out: quick at first, each beat a little longer.
+            let progress = Double(beat) / Double(beats)
+            withAnimation(.snappy(duration: 0.12)) {
+                shown = Int((Double(value) * (1 - pow(1 - progress, 2))).rounded())
+            }
+            try? await Task.sleep(for: .milliseconds(18 + Int(34 * progress)))
+        }
+        counted = true
     }
 }

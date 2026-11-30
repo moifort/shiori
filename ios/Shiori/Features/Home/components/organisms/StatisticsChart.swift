@@ -37,6 +37,13 @@ struct StatisticsChart: View {
     /// relaunch, so a reader who listens finds the hours every time.
     @AppStorage("home.chart.metric") private var storedMetric: String = Metric.pages.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the bars have risen: they grow from nothing, one after the
+    /// other, the first time the chart comes into view.
+    @State private var risen = false
+    #if DEBUG
+    /// The measure the App Store preview shows, which leaves the reader's own choice alone.
+    @State private var demoMetric: Metric?
+    #endif
 
     private var metrics: [Metric] {
         Metric.allCases.filter { metric in
@@ -49,6 +56,9 @@ struct StatisticsChart: View {
     }
 
     private var metric: Metric {
+        #if DEBUG
+        if let demoMetric, metrics.contains(demoMetric) { return demoMetric }
+        #endif
         let fallback: Metric = hasPrintedBooks ? .pages : (hasAudiobooks ? .hours : .books)
         let stored = Metric(rawValue: storedMetric) ?? fallback
         return metrics.contains(stored) ? stored : fallback
@@ -166,7 +176,13 @@ struct StatisticsChart: View {
                         if bar.value > 0 {
                             Capsule()
                                 .fill(.white.opacity(index == recordIndex ? 1 : 0.55))
-                                .frame(height: max(8, 84 * CGFloat(bar.value) / CGFloat(peak)))
+                                .frame(height: risen ? max(8, 84 * CGFloat(bar.value) / CGFloat(peak)) : 0)
+                                .opacity(risen ? 1 : 0)
+                                // Each bar a beat after the one before it.
+                                .animation(
+                                    reduceMotion ? nil : .spring(duration: 0.65, bounce: 0.22).delay(Double(index) * 0.04),
+                                    value: risen
+                                )
                         }
                     }
                     .frame(width: 8, height: 84)
@@ -183,6 +199,21 @@ struct StatisticsChart: View {
         // whose counts only the bars carry.
         .accessibilityHidden(!counted)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        // Risen once, when most of the row is on screen: a chart further
+        // down the page waits for the reader to reach it.
+        .onScrollVisibilityChange(threshold: 0.6) { visible in
+            #if DEBUG
+            // The App Store preview raises them on its own cue (`bars-rise`).
+            if ShowcaseDemo.shared.isOn { return }
+            #endif
+            if visible { risen = true }
+        }
+        #if DEBUG
+        .onShowcaseDemo("bars-rise") { _ in risen = true }
+        .onShowcaseDemo("metric") { step in
+            demoMetric = step.target.flatMap(Metric.init(rawValue:))
+        }
+        #endif
     }
 
     // MARK: - Picker
