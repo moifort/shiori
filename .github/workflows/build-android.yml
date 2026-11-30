@@ -6,6 +6,8 @@ on:
     paths: ['android/**', 'shared/schema.graphql', 'ios/Shiori/**/*.graphql', 'scripts/check-android-components.ts', '.github/workflows/build-android.yml']
   pull_request:
     paths: ['android/**', 'shared/schema.graphql', 'ios/Shiori/**/*.graphql', 'scripts/check-android-components.ts', '.github/workflows/build-android.yml']
+  # A fresh test APK on demand, for the nightly E2E run (e2e/android/README.md).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,6 +37,30 @@ jobs:
       - name: Unit tests
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest
+      - name: Sign in like a real install (main only)
+        # The nightly E2E run on the test Pixel (e2e/android/) installs this APK and signs in
+        # with Google against production: it needs Firebase's config, the web client id and
+        # the debug key whose SHA-1 Firebase trusts (repo variable ANDROID_CERT_SHA1), in place
+        # of the runner's throwaway one. Pull requests keep the plain build.
+        if: github.event_name != 'pull_request'
+        working-directory: android
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+          DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          mkdir -p ~/.android
+          printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > ~/.android/debug.keystore
       - name: Debug build
         working-directory: android
+        env:
+          SHIORI_GOOGLE_WEB_CLIENT_ID: ${{ github.event_name != 'pull_request' && secrets.ANDROID_GOOGLE_WEB_CLIENT_ID || '' }}
         run: ./gradlew :app:assembleDebug
+      - name: Keep the test APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: shiori-e2e-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 90
+          if-no-files-found: error
