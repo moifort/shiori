@@ -45,6 +45,12 @@ export const FeedEventType = builder.objectRef<FeedEvent>('FeedEvent').implement
       description: 'The language of the friend’s edition. Null when their record names none.',
       resolve: (event) => event.book.language ?? null,
     }),
+    putForward: t.boolean({
+      description:
+        'On a recommendation: whether it still leads the headlines — not added, wished for or ' +
+        'turned down, and sent within thirty days. False on every other event.',
+      resolve: (event) => event.putForward ?? false,
+    }),
     coverUrl: t.string({
       nullable: true,
       description: 'Their photo of the cover, else the publisher’s.',

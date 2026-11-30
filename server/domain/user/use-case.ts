@@ -17,6 +17,7 @@ import { KindleQuery } from '~/domain/kindle/query'
 import { NarratorCommand } from '~/domain/narrator/command'
 import { NotificationCommand } from '~/domain/notification/command'
 import { QuotaCommand } from '~/domain/quota/command'
+import { RecommendationCommand } from '~/domain/recommendation/command'
 import { SeriesOpinionCommand } from '~/domain/series-opinion/command'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { SuggestionCommand } from '~/domain/suggestion/command'
@@ -130,6 +131,7 @@ export namespace UserUseCase {
       DiscoveryCommand.deleteForUser(userId),
       AwaitedEditionCommand.deleteAllForUser(userId),
       WishCommand.deleteAllForUser(userId),
+      RecommendationCommand.deleteAllForUser(userId),
       AwardCommand.deleteAllForUser(userId),
       SuggestionCommand.deleteAllForUser(userId),
     ])

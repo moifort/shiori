@@ -26,6 +26,7 @@ describe('the notification settings', () => {
         { kind: 'TRANSLATION', enabled: true },
         { kind: 'DIGEST', enabled: true },
         { kind: 'DISCOVERIES', enabled: true },
+        { kind: 'RECOMMENDATION', enabled: true },
       ],
       deviceCount: 0,
     })
@@ -48,6 +49,7 @@ describe('the notification settings', () => {
         { kind: 'TRANSLATION', enabled: false },
         { kind: 'DIGEST', enabled: true },
         { kind: 'DISCOVERIES', enabled: true },
+        { kind: 'RECOMMENDATION', enabled: true },
       ],
     })
   })

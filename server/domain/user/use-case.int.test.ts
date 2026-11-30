@@ -43,6 +43,7 @@ const perReader: Record<string, (userId: UserId) => string> = {
   'discovery-library-changes': (userId) => userId,
   'awaited-editions': (userId) => `${userId}-awaited`,
   wishes: (userId) => `${userId}-wish`,
+  recommendations: (userId) => `${userId}~friend~story`,
   'award-dismissals': (userId) => `${userId}~award`,
   'suggestion-queues': (userId) => userId,
   'suggestion-dismissals': (userId) => `${userId}~book`,

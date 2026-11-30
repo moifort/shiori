@@ -20,6 +20,7 @@ import {
 import { KindleAsin } from '~/domain/kindle/primitives'
 import { NarratorBiography, NarratorKey } from '~/domain/narrator/primitives'
 import { DeviceToken } from '~/domain/notification/primitives'
+import { RecommendationId } from '~/domain/recommendation/primitives'
 import { SeriesDescription, SeriesId, SeriesName, VolumeNumber } from '~/domain/series/primitives'
 import { builder } from '~/domain/shared/graphql/builder'
 import {
@@ -88,6 +89,14 @@ builder.scalarType('WishId', {
     'Opaque to the client.',
   serialize: (value) => value as string,
   parseValue: validatedParse('WishId', WishId),
+})
+
+builder.scalarType('RecommendationId', {
+  description:
+    'Identifier of one book a friend recommended to the reader: the reader, the friend ' +
+    'and the story, joined. Opaque to the client.',
+  serialize: (value) => value as string,
+  parseValue: validatedParse('RecommendationId', RecommendationId),
 })
 
 builder.scalarType('BookTitle', {

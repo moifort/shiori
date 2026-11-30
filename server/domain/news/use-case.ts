@@ -12,7 +12,9 @@ import { NarratorQuery } from '~/domain/narrator/query'
 import {
   feedEventsOf,
   feedPageOf,
+  mergedFeed,
   narratedWorksOf,
+  recommendedEventsOf,
   releaseKeysOf,
   upcomingOf,
   wishlistReleasesOf,
@@ -20,20 +22,31 @@ import {
   yearReleasesOf,
 } from '~/domain/news/business-rules'
 import type { FeedPage, NarratorNews, UpcomingRelease } from '~/domain/news/types'
+import { RecommendationUseCase } from '~/domain/recommendation/use-case'
 import { ReleaseQuery } from '~/domain/release/query'
 import type { Language } from '~/domain/shared/language'
 import type { UserId } from '~/domain/shared/types'
 
 export namespace NewsUseCase {
   /** One page of what the reader's friends did lately, newest first: the
-   *  friends' shared shelves read once each, and the reader's own library for
-   *  the "already yours" mark. */
-  export const feed = async (userId: UserId, limit: number, after?: string): Promise<FeedPage> => {
-    const [friends, library] = await Promise.all([
+   *  friends' shared shelves read once each, the books they recommended to the
+   *  reader, and the reader's own library for the "already yours" mark. */
+  export const feed = async (
+    userId: UserId,
+    limit: number,
+    after?: string,
+    now = new Date(),
+  ): Promise<FeedPage> => {
+    const [friends, library, received] = await Promise.all([
       FriendshipUseCase.friends(userId),
       BookQuery.all(userId),
+      RecommendationUseCase.received(userId, {}, now),
     ])
-    return feedPageOf(feedEventsOf(friends, shelfKeysOf(library)), limit, after)
+    return feedPageOf(
+      mergedFeed(feedEventsOf(friends, shelfKeysOf(library)), recommendedEventsOf(received, now)),
+      limit,
+      after,
+    )
   }
 
   /** Everything announced across the sagas the reader follows, the authors they

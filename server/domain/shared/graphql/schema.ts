@@ -121,6 +121,10 @@ import '~/domain/awaited-edition/infrastructure/graphql/mutations'
 import '~/domain/wish/infrastructure/graphql/types'
 import '~/domain/wish/infrastructure/graphql/queries'
 import '~/domain/wish/infrastructure/graphql/mutations'
+// Books friends recommend to the reader: after the wishlist, beside it.
+import '~/domain/recommendation/infrastructure/graphql/types'
+import '~/domain/recommendation/infrastructure/graphql/queries'
+import '~/domain/recommendation/infrastructure/graphql/mutations'
 
 // Award winners (the novels the awards of the reader's genre crowned). After
 // awaited editions, whose state enum it borrows.

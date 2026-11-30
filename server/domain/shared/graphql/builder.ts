@@ -22,6 +22,7 @@ import type {
 import type { KindleAsin } from '~/domain/kindle/types'
 import type { NarratorBiography, NarratorKey } from '~/domain/narrator/types'
 import type { DeviceToken } from '~/domain/notification/types'
+import type { RecommendationId } from '~/domain/recommendation/types'
 import type { SeriesDescription, SeriesId, SeriesName, VolumeNumber } from '~/domain/series/types'
 import type {
   AuthorName,
@@ -99,6 +100,7 @@ export const builder = new SchemaBuilder<{
     DeviceToken: { Input: DeviceToken; Output: DeviceToken }
     AwaitedEditionId: { Input: AwaitedEditionId; Output: AwaitedEditionId }
     WishId: { Input: WishId; Output: WishId }
+    RecommendationId: { Input: RecommendationId; Output: RecommendationId }
   }
 }>({
   defaultFieldNullability: false,

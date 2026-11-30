@@ -34,6 +34,7 @@ import { releasesHoldTheirDescriptions } from '~/system/migration/migrations/036
 import { idsTakeOneSeparator } from '~/system/migration/migrations/037-ids-take-one-separator'
 import { heldWishesForgotten } from '~/system/migration/migrations/038-held-wishes-forgotten'
 import { unnumberedVolumesFiled } from '~/system/migration/migrations/039-unnumbered-volumes-filed'
+import { recommendationAlertStartsOn } from '~/system/migration/migrations/040-recommendation-alert-starts-on'
 import type { Migration } from '~/system/migration/types'
 
 // Forward-only, sequential, no rollback. Adding a new optional field or a new
@@ -80,4 +81,5 @@ export const migrations: Migration[] = [
   idsTakeOneSeparator,
   heldWishesForgotten,
   unnumberedVolumesFiled,
+  recommendationAlertStartsOn,
 ]

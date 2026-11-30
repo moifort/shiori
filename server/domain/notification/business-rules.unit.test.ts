@@ -76,7 +76,7 @@ describe('whether an alert goes out', () => {
       now,
     )
 
-    expect(twice.alerts).toEqual(['translation', 'digest', 'discoveries'])
+    expect(twice.alerts).toEqual(['translation', 'digest', 'discoveries', 'recommendation'])
   })
 })
 

@@ -3,7 +3,8 @@ import type { UserId } from '~/domain/shared/types'
 import type { PushEnvironment } from '~/system/apns'
 
 /** The alerts a reader can switch off, one switch each. Each says something
- *  new for the reader: a book coming out, or the month's discoveries made. */
+ *  new for the reader: a book coming out, the month's discoveries made, or a
+ *  book a friend recommends. */
 export const ALERT_KINDS = [
   /** A new volume of a saga the reader follows. Named for what it first
    *  announced; the stored value stays, since renaming it costs a migration. */
@@ -14,6 +15,8 @@ export const ALERT_KINDS = [
   /** The month's discoveries, made on the first for a reader who had some
    *  before. */
   'discoveries',
+  /** A book a friend finished and recommended to the reader. */
+  'recommendation',
 ] as const
 export type AlertKind = (typeof ALERT_KINDS)[number]
 

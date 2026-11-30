@@ -8,9 +8,10 @@ import type { AuthorName, BookTitle, StarRating, UserId } from '~/domain/shared/
 import type { Avatar } from '~/domain/user/types'
 
 /** What a friend did to a book that is worth telling the others: picked it up,
- *  finished it, or loved it. Shelving and dropping are left out of the feed —
- *  they are bookkeeping, not news. */
-export type FeedEventKind = 'started' | 'finished' | 'loved'
+ *  finished it, or loved it — or, told to the reader alone, recommended it to
+ *  them. Shelving and dropping are left out of the feed — they are
+ *  bookkeeping, not news. */
+export type FeedEventKind = 'started' | 'finished' | 'loved' | 'recommended'
 
 /** One thing a friend did, as the feed draws a row. Derived per request from
  *  the friends' shared shelves, never stored. */
@@ -28,6 +29,9 @@ export type FeedEvent = {
   alsoStartedBy: number
   /** Whether the reader already holds the story, on any shelf. */
   inLibrary: boolean
+  /** On a recommendation: whether it still leads the headlines — not taken
+   *  up, not turned down, sent lately. */
+  putForward?: boolean
 }
 
 export type FeedPage = {

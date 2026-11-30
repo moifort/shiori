@@ -13,6 +13,8 @@ import type {
 } from '~/domain/discovery/types'
 import type { Friend } from '~/domain/friendship/types'
 import type { FeedEvent, FeedEventKind, NarratorNews, UpcomingRelease } from '~/domain/news/types'
+import { isPutForward } from '~/domain/recommendation/business-rules'
+import type { ReceivedRecommendation } from '~/domain/recommendation/types'
 import { releaseViewOf } from '~/domain/release/business-rules'
 import type { Release } from '~/domain/release/types'
 import type { FollowedSeries } from '~/domain/series/use-case'
@@ -80,6 +82,27 @@ export const feedEventsOf = (
     )
     .sort(newestFirst)
 }
+
+/** The books friends recommended to the reader, as feed events at the moment
+ *  they were sent: told to the reader alone, whatever became of them since. */
+export const recommendedEventsOf = (
+  received: readonly ReceivedRecommendation[],
+  now: Date,
+): FeedEvent[] =>
+  received.map((item) => ({
+    id: `${item.fromUserId}~recommended~${item.book.id}`,
+    kind: 'recommended',
+    at: item.sentAt,
+    friend: item.from,
+    book: item.book,
+    alsoStartedBy: 0,
+    inLibrary: item.inLibrary,
+    putForward: isPutForward(item, item.inLibrary || item.wished, now),
+  }))
+
+/** Two lists of events, each newest first, as one. */
+export const mergedFeed = (left: readonly FeedEvent[], right: readonly FeedEvent[]): FeedEvent[] =>
+  [...left, ...right].sort(newestFirst)
 
 const loved = (event: FeedEvent): string => event.id.replace('~finished~', '~loved~')
 

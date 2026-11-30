@@ -6,6 +6,11 @@ export const FeedEventKindEnum = builder.enumType('FeedEventKind', {
     STARTED: { value: 'started', description: 'Picked it up.' },
     FINISHED: { value: 'finished', description: 'Finished it; `rating` holds their stars.' },
     LOVED: { value: 'loved', description: 'Hearted it: five stars, always.' },
+    RECOMMENDED: {
+      value: 'recommended',
+      description:
+        'Recommended it to the reader, and to them alone; `putForward` says whether it still leads.',
+    },
   } as const,
 })
 
