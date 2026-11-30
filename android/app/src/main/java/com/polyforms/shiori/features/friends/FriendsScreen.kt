@@ -29,6 +29,7 @@ import com.polyforms.shiori.shared.platform.currentNavigator
 import com.polyforms.shiori.shared.platform.rememberScrollAwayState
 import com.polyforms.shiori.shared.reportError
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The Amis tab, connected: loads the friends and the rails for the friends picked, opens a book,
@@ -110,18 +111,24 @@ fun FriendsOverlays(router: AppRouter, client: FriendsClient = FriendsClient.liv
     val context = LocalContext.current
     var invitationError by remember { mutableStateOf<String?>(null) }
     var offersPastedInvitation by remember { mutableStateOf(false) }
+    // The acceptance runs apart from the effect: clearing router.invitation restarts the
+    // effect, which cancelled the call it had just made, so no invitation was ever taken up
+    // (found by the E2E run on the test Pixel, 2026-11-30).
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(router.invitation) {
         val request = router.invitation ?: return@LaunchedEffect
         router.invitation = null
         // Accepting changes no library, so the Amis tab is told here to ask again.
-        try {
-            val friend = client.accept(request.code)
-            DataChanges.post(null)
-            router.selectedTab = TabSelection.FRIENDS
-            router.welcomedFriend = friend.userId
-        } catch (error: Throwable) {
-            if (!isCancellation(error)) invitationError = reportError(error)
+        scope.launch {
+            try {
+                val friend = client.accept(request.code)
+                DataChanges.post(null)
+                router.selectedTab = TabSelection.FRIENDS
+                router.welcomedFriend = friend.userId
+            } catch (error: Throwable) {
+                if (!isCancellation(error)) invitationError = reportError(error)
+            }
         }
     }
 

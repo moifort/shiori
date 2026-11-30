@@ -192,7 +192,10 @@ struct ContentView: View {
             .task(id: invitation) {
                 guard let request = invitation else { return }
                 invitation = nil
-                await accept(request)
+                // Apart from this task: clearing `invitation` changes its id, and SwiftUI
+                // cancels it, with the acceptance it was awaiting (the same mistake broke
+                // Android's, found by the E2E run on 2026-11-30).
+                Task { await accept(request) }
             }
             .task(id: pastedInvitationPending) { await offerPastedInvitation() }
             .sheet(isPresented: $offersPastedInvitation) {
