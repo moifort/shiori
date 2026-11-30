@@ -60,7 +60,9 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    `bun scripts/check-android-components.ts`. CI is not a linter — a lint error must never be discovered from a red
    pipeline. A red that reaches `main` anyway is still fixed by the session that pushed it; one left
    red 20 minutes after it failed, or one no push started (the nightly TestFlight), is repaired by
-   the `ci-autofix` task on pi6 through a `claude/ci-*` pull request.
+   the `ci-autofix` task on pi6: straight to `main` when the fix is verified there, through a
+   `claude/ci-*` pull request when it touches `ios/`. Once a day it also merges every green
+   dependency pull request, majors included, and repairs the red ones.
 2. Run `bunx nitro prepare` before `tsc` if routes changed.
 3. Commit freely, grouping changes as you see fit. Never touch `CHANGELOG.md` /
    `CHANGELOG.fr.md` in a feature or fix commit: they are written when an App Store release is

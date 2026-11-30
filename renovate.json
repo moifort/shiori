@@ -4,6 +4,8 @@
   "pinDigests": false,
   "gitAuthor": "Renovate Bot <moifort@users.noreply.github.com>",
   "labels": ["dependencies"],
+  "rebaseWhen": "conflicted",
+  "platformAutomerge": false,
   "packageRules": [
     {
       "description": "Automerge non-major updates in a single grouped PR",
@@ -15,7 +17,7 @@
       "automergeStrategy": "squash"
     },
     {
-      "description": "Major updates: separate PRs, automerge individually",
+      "description": "Major updates: separate PRs, automerged once every check is green; the ci-autofix task on pi6 repairs a red one and reports what the new major brings",
       "matchUpdateTypes": ["major"],
       "labels": ["dependencies", "major"],
       "automerge": true,
