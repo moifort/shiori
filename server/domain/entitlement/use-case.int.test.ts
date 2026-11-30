@@ -630,6 +630,27 @@ describe('a TestFlight tester signing in', () => {
     expect(testerCalls).toBe(0)
   })
 
+  test('grants an email added to its list at once, even checked negative an hour before', async () => {
+    testerEmails = []
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', now)
+    compedEmails = ['friend@example.com']
+
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', later(1))
+
+    startFakeRequest()
+    expect(await EntitlementQuery.planOf(user('u1'))).toBe('premium')
+  })
+
+  test('writes nothing more for a comped email already granted', async () => {
+    compedEmails = ['friend@example.com']
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', now)
+
+    await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', later(1))
+
+    startFakeRequest()
+    expect((await EntitlementQuery.grantOf(user('u1')))?.checkedAt).toEqual(now)
+  })
+
   test('takes the grant back within a day of the email leaving its list', async () => {
     compedEmails = ['friend@example.com']
     await EntitlementUseCase.checkTestFlightTester(user('u1'), 'friend@example.com', now)

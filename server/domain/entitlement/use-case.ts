@@ -148,14 +148,17 @@ export namespace EntitlementUseCase {
   ): Promise<void> => {
     if (!email || (await EntitlementQuery.holdsStorePremium(userId))) return
     const grant = await EntitlementQuery.grantOf(userId)
-    if (!needsTesterCheck(grant, now)) return
 
     // The comp list by email (NITRO_PREMIUM_USER_EMAILS) and the end-to-end test
     // accounts (NITRO_TEST_USER_EMAILS, signed up again every night) are granted the
-    // same way, without asking App Store Connect. Taken off its list, an email loses
-    // the grant at the next daily check.
+    // same way, at once rather than at the next daily check, and without asking App
+    // Store Connect. Taken off its list, an email loses the grant at the next daily
+    // check, which asks App Store Connect as for anyone.
     const { premiumUserEmails, testUserEmails } = config()
     const comped = [...premiumUserEmails, ...testUserEmails].includes(normalizedEmail(email))
+    if (comped && grant?.active) return
+    if (!comped && !needsTesterCheck(grant, now)) return
+
     const emails = comped ? [] : await currentTesterList(now)
     if (!emails || emails === 'unavailable') return
     const isTester = comped || emails.map(normalizedEmail).includes(normalizedEmail(email))
