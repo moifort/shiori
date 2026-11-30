@@ -9,7 +9,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 let premiumUserIds: string[] = []
 mock.module('~/system/config', () => ({
-  config: () => ({ googleApiKey: 'test-key', premiumUserIds, testUserEmails: [] }),
+  config: () => ({ googleApiKey: 'test-key', premiumUserIds }),
 }))
 
 let answers: unknown[] = []

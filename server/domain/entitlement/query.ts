@@ -8,7 +8,6 @@ import {
 import * as repository from '~/domain/entitlement/infrastructure/repository'
 import type { AppAccountToken, Entitlement, PremiumGrant } from '~/domain/entitlement/types'
 import type { Plan, UserId } from '~/domain/shared/types'
-import { UserQuery } from '~/domain/user/query'
 import { config } from '~/system/config/index'
 
 export namespace EntitlementQuery {
@@ -51,25 +50,19 @@ export namespace EntitlementQuery {
 
   // Who is Premium right now: every active entitlement, every active grant, and the
   // comped accounts. The scheduled passes read it once to serve subscribers only, since
-  // there is no free plan. The end-to-end test accounts (NITRO_TEST_USER_EMAILS) are
-  // Premium in the app but left out here: no paid pass (release watch, Claude's
-  // discoveries, suggestions, Kindle and Audible syncs) ever runs for them.
+  // there is no free plan.
   export const subscribers = async (now = new Date()): Promise<Set<UserId>> => {
-    const [entitlements, grants, testAccounts] = await Promise.all([
+    const [entitlements, grants] = await Promise.all([
       repository.findAll(),
       repository.findAllGrants(),
-      UserQuery.idsOfEmails(config().testUserEmails),
     ])
-    const excluded = new Set(testAccounts)
-    return new Set(
-      [
-        ...config().premiumUserIds.map((id) => id as UserId),
-        ...entitlements
-          .filter((entitlement) => isActive(entitlement, now))
-          .map((entitlement) => entitlement.userId),
-        ...grants.filter((grant) => isGrantActive(grant)).map((grant) => grant.userId),
-      ].filter((userId) => !excluded.has(userId)),
-    )
+    return new Set([
+      ...config().premiumUserIds.map((id) => id as UserId),
+      ...entitlements
+        .filter((entitlement) => isActive(entitlement, now))
+        .map((entitlement) => entitlement.userId),
+      ...grants.filter((grant) => isGrantActive(grant)).map((grant) => grant.userId),
+    ])
   }
 
   // The subscribers among these accounts, in the same order.

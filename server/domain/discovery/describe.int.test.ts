@@ -7,11 +7,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 mock.module('~/system/config', () => ({
   // The readers subscribe: there is no free plan, so a described page is a subscriber's.
-  config: () => ({
-    googleApiKey: 'test-key',
-    premiumUserIds: ['reader', 'other'],
-    testUserEmails: [],
-  }),
+  config: () => ({ googleApiKey: 'test-key', premiumUserIds: ['reader', 'other'] }),
 }))
 
 /** Stands in for Gemini's grounded step: what it was asked about, and a

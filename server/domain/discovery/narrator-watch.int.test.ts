@@ -4,9 +4,7 @@ import { type FakeFirestore, fakeDb, resetFakeFirestore } from '~/test/fake-fire
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // The reader subscribes: the scheduled passes serve subscribers only.
-mock.module('~/system/config', () => ({
-  config: () => ({ premiumUserIds: ['reader'], testUserEmails: [] }),
-}))
+mock.module('~/system/config', () => ({ config: () => ({ premiumUserIds: ['reader'] }) }))
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),
 }))

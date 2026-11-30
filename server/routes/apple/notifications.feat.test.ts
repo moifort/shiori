@@ -5,9 +5,7 @@ import type { AppleNotification, AppleTransaction } from '~/system/apple/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
-mock.module('~/system/config/index', () => ({
-  config: () => ({ premiumUserIds: [], testUserEmails: [] }),
-}))
+mock.module('~/system/config/index', () => ({ config: () => ({ premiumUserIds: [] }) }))
 
 // The signature check is Apple's library against real certificates; the route
 // is tested against what a payload verifies to.

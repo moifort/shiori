@@ -13,7 +13,7 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 const audibleKey = randomBytes(32).toString('base64')
 // Both readers subscribe: the nightly pass serves subscribers only.
 mock.module('~/system/config', () => ({
-  config: () => ({ audibleKey, premiumUserIds: ['reader-1', 'reader-2'], testUserEmails: [] }),
+  config: () => ({ audibleKey, premiumUserIds: ['reader-1', 'reader-2'] }),
 }))
 
 /** What Amazon would answer, and what it was handed. `libraryCalls` is how the
