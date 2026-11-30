@@ -272,7 +272,9 @@ export const readingYearsOf = (
   const years = new Map<number, (Book & { finishedAt: Date })[]>()
   for (const book of finished) {
     const year = yearOf(localDateOf(book.finishedAt, timeZone))
-    years.set(year, [...(years.get(year) ?? []), book])
+    const shelf = years.get(year)
+    if (shelf) shelf.push(book)
+    else years.set(year, [book])
   }
   return [...years]
     .sort(([left], [right]) => right - left)

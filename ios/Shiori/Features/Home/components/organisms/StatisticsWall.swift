@@ -19,6 +19,7 @@ struct StatisticsWall<Content: View>: View {
     static var height: CGFloat { 560 }
 
     @State private var rendered: CoverWallRender.Images?
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         GeometryReader { proxy in
@@ -47,7 +48,7 @@ struct StatisticsWall<Content: View>: View {
                     rendered = nil
                     return
                 }
-                rendered = await CoverWallRender.images(covers, size: size, scale: UIScreen.main.scale)
+                rendered = await CoverWallRender.images(covers, size: size, scale: displayScale)
             }
         }
         .frame(height: Self.height)
@@ -159,7 +160,8 @@ enum CoverWallRender {
         let key = key(covers, size: size) as NSString
         if let box = cache.object(forKey: key) { return box.images }
         let urls = Array(covers.prefix(CoverWallLayout.tileCount))
-        // Decoded at the size a tile is drawn, two at a time over the network.
+        // Decoded at the size a tile is drawn; the covers already on the
+        // shelves come from the disk cache, the others in parallel.
         let pixels = Int(CoverWallLayout.tile.height * scale)
         let loaded = await withTaskGroup(of: (Int, UIImage?).self) { group in
             for (index, url) in urls.enumerated() {

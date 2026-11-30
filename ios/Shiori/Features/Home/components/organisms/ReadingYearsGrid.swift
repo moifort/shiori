@@ -60,8 +60,9 @@ struct ReadingYearsGrid: View {
                         .accessibilityLabel(book.title)
                     }
                 }
-                if year.count > year.books.count {
-                    Text("et \(year.count - year.books.count) autres")
+                let more = year.count - year.books.count
+                if more > 0 {
+                    (more == 1 ? Text("et 1 autre") : Text("et \(more) autres"))
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.6))
                 }

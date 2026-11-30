@@ -36,8 +36,11 @@ struct StatisticsPage: View {
                 .padding(.top, 24)
                 .background(alignment: .top) { tint }
 
-                yearsSection
-                    .padding(.top, 44)
+                // A failed fetch leaves the years out rather than a title alone.
+                if !hasRead || years?.isEmpty != true {
+                    yearsSection
+                        .padding(.top, 44)
+                }
 
                 genresSection
                     .padding(.top, 40)
@@ -101,27 +104,40 @@ struct StatisticsPage: View {
                 Button {
                     onAction(.showLibrary(LibraryRequest(filter: .favorites)))
                 } label: {
-                    Label {
-                        Text(dashboard.favoriteCount > 0 ? "\(dashboard.favoriteCount) favoris" : "– favoris")
-                    } icon: {
-                        Image(systemName: "heart.fill")
-                    }
-                    .font(.subheadline.weight(.semibold))
+                    pill(
+                        dashboard.favoriteCount > 0 ? "\(dashboard.favoriteCount) favoris" : "– favoris",
+                        systemImage: "heart.fill",
+                        opens: dashboard.favoriteCount > 0
+                    )
                 }
                 .disabled(dashboard.favoriteCount == 0)
                 Button {
                     onAction(.showLibrary(LibraryRequest(filter: .status(.toRead))))
                 } label: {
-                    Label("\(dashboard.toReadCount) sur la pile", systemImage: "bookmark.fill")
-                        .font(.subheadline.weight(.semibold))
+                    pill("\(dashboard.toReadCount) sur la pile", systemImage: "bookmark.fill", opens: dashboard.toReadCount > 0)
                 }
                 .disabled(dashboard.toReadCount == 0)
             }
-            .buttonStyle(.actionGlass)
-            .controlSize(.regular)
+            .buttonStyle(.action(.glass, height: 40))
             .padding(.top, hasRead ? 10 : 16)
         }
         .foregroundStyle(.white)
+    }
+
+    /// A shelf the hero opens: its count, and the chevron of a list behind it.
+    private func pill(_ title: LocalizedStringKey, systemImage: String, opens: Bool) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: systemImage)
+            Text(title)
+                .lineLimit(1)
+            if opens {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .opacity(0.7)
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .fixedSize()
     }
 
     /// The colours of the last book read under the figures, faded in from the

@@ -177,12 +177,13 @@ struct StatisticsChart: View {
                 } label: {
                     Text(item.label)
                         .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize()
                 }
-                .buttonStyle(item == metric ? .actionPrimary : .actionGlass)
+                .buttonStyle(.action(item == metric ? .white : .glass, height: 40))
                 .accessibilityAddTraits(item == metric ? .isSelected : [])
             }
         }
-        .controlSize(.regular)
         .animation(reduceMotion ? nil : .snappy, value: metric)
         .accessibilityIdentifier("home-chart-metric")
     }
