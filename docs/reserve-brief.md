@@ -56,6 +56,10 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   times out, `killall -9 CoreDeviceService remoted 2>/dev/null` (they relaunch on their own),
   then list the devices again and retry. A capture that shows another app means the phone is in
   use: delete it unseen and fall back to the simulator.
+- **Before a commit that touches `ios/`**, run `bun run ios:release-check`: it compiles Release,
+  unsigned, under the build slot, and prints only the errors. Every other build compiles Debug,
+  so a `#if DEBUG` symbol used outside its block passes them all and breaks the nightly archive
+  (2026-11-30).
 - **One turn per result.** Chain your steps in one turn; end a turn only when you have something
   to show the user or a question for them, never after each small step.
 - **Board threads.** Resolve a thread without replying as soon as the change is made. Handle new

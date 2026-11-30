@@ -187,6 +187,10 @@ jobs:
         # The timing summary says where a slow build spent its minutes.
         run: |
           set -euo pipefail
+          # The log goes to a file as well: on failure its error lines become annotations
+          # at the top of the run (scripts/xcode-errors.sh), where a truncated log view
+          # cannot hide them. pipefail keeps xcodebuild's exit code through tee.
+          mkdir -p "$RUNNER_TEMP/logs"
           xcodebuild -project ios/Shiori.xcodeproj -scheme Shiori \
             -destination "id=$SIMULATOR_UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
@@ -196,7 +200,10 @@ jobs:
             -showBuildTimingSummary \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            build-for-testing
+            build-for-testing 2>&1 | tee "$RUNNER_TEMP/logs/build.log" || {
+            scripts/xcode-errors.sh "$RUNNER_TEMP/logs/build.log" --annotate
+            exit 1
+          }
           du -sh "$RUNNER_TEMP/DerivedData"/* 2>/dev/null || true
 
       # Saved from each release, before the tests so a failing test keeps the

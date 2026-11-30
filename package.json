@@ -5,6 +5,7 @@
     "prepare": "bun run generate:assets && nitro prepare",
     "build": "bun run generate:assets && nitro build",
     "dev": "bun run generate:assets && nitro dev --host 0.0.0.0",
+    "ios:release-check": "scripts/check-ios-release.sh",
     "test": "bun run generate:assets && bun test",
     "test:coverage": "bun run generate:assets && bun test --coverage",
     "lint": "bunx biome check",

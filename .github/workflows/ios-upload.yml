@@ -202,12 +202,19 @@ jobs:
           # The Release configuration signs manually with the imported distribution
           # certificate and the installed App Store profile, so the archive never talks
           # to App Store Connect (its provisioning endpoint intermittently answers 401).
+          # The log goes to a file as well: on failure its error lines become annotations
+          # at the top of the run (scripts/xcode-errors.sh), where a truncated log view
+          # cannot hide them. pipefail keeps xcodebuild's exit code through tee.
+          mkdir -p build/logs
           xcodebuild -project ios/Shiori.xcodeproj -scheme Shiori \
             -destination 'generic/platform=iOS' \
             -archivePath build/Shiori.xcarchive \
             MARKETING_VERSION="$MARKETING" \
             CURRENT_PROJECT_VERSION="$BUILD" \
-            archive
+            archive 2>&1 | tee "build/logs/archive.log" || {
+            scripts/xcode-errors.sh "build/logs/archive.log" --annotate
+            exit 1
+          }
 
       - name: Upload the debug symbols to Sentry
         env:
@@ -240,10 +247,17 @@ jobs:
       - name: Export a signed .ipa (manual signing)
         run: |
           set -euo pipefail
+          # The log goes to a file as well: on failure its error lines become annotations
+          # at the top of the run (scripts/xcode-errors.sh), where a truncated log view
+          # cannot hide them. pipefail keeps xcodebuild's exit code through tee.
+          mkdir -p build/logs
           xcodebuild -exportArchive \
             -archivePath build/Shiori.xcarchive \
             -exportOptionsPlist ios/ExportOptions.plist \
-            -exportPath build/export
+            -exportPath build/export 2>&1 | tee "build/logs/export.log" || {
+            scripts/xcode-errors.sh "build/logs/export.log" --annotate
+            exit 1
+          }
 
       # Lets a manual run prove the archive and the Sentry symbol upload without
       # spending a build number on App Store Connect. A tag push never sets this.
