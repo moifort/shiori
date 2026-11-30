@@ -20,7 +20,9 @@ The final report is written in **French**.
 
 **Error logs are out of scope.** Every `warn` / `error` is reported to Sentry and handled by the
 separate nightly `sentry-autofix` routine on pi6. Never triage error logs or Sentry issues here.
-**App Store / TestFlight is out of scope.**
+**Repairing a red workflow is not this routine's job either**: the `ci-autofix` task on pi6 takes
+every run left red on `main` within the hour (see [CI](#ci)). App Store review and the store
+listing are out of scope; a red TestFlight or Release workflow is not.
 
 ## Ground rules
 
@@ -147,9 +149,16 @@ request logs alone.
 ### CI
 
 `gh run list --repo moifort/shiori --limit 30 --json databaseId,name,headSha,status,conclusion,createdAt`:
-any failed run on `main` in the last 24 h, Deploy above all (production only ships through it).
-Check the last Deploy succeeded, including its "Run Firestore migrations" step
+any failed run on `main` in the last 24 h, Deploy above all (production only ships through it),
+and every scheduled or manual workflow: TestFlight (`testflight-ios.yml`, every night), Release,
+Build. Check the last Deploy succeeded, including its "Run Firestore migrations" step
 (`gh run view <id> --json jobs`).
+
+A workflow whose latest run on `main` is still red more than an hour after it failed goes at the
+top of the report, with what `ci-autofix` did about it: its open `claude/ci-*` pull request, its
+`decision` issue, or nothing (then it missed the run: say so). Do not fix it here, so two
+sessions never race on the same red. A red TestFlight means testers keep the previous build:
+say which build they are on.
 
 ### Cloud Scheduler — every job, never one summary line
 
@@ -250,5 +259,6 @@ On pi6 (Linux arm64, HolyClaude container):
 
 - GNU `date`: `date -u -d '1 day ago' …`, never the BSD `date -v` form.
 - `bun` lives in `/opt/outils/bun/bin` and its `bunx` link is broken: use `bun x` in its place.
-- There is no Xcode: never change iOS code; put any iOS fix in « À décider ».
+- There is no Xcode: never change iOS code; put any iOS fix in « À décider » (a red iOS build
+  is `ci-autofix`'s, which lets CI build its fix).
 - Push over HTTPS to `origin` (gh credentials are set up, with the `workflow` scope).

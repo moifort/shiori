@@ -58,7 +58,9 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    symbol used outside its block broke the nightly archive on 2026-11-29); when `android/`
    changed, `./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug` and
    `bun scripts/check-android-components.ts`. CI is not a linter — a lint error must never be discovered from a red
-   pipeline.
+   pipeline. A red that reaches `main` anyway is still fixed by the session that pushed it; one left
+   red 20 minutes after it failed, or one no push started (the nightly TestFlight), is repaired by
+   the `ci-autofix` task on pi6 through a `claude/ci-*` pull request.
 2. Run `bunx nitro prepare` before `tsc` if routes changed.
 3. Commit freely, grouping changes as you see fit. Never touch `CHANGELOG.md` /
    `CHANGELOG.fr.md` in a feature or fix commit: they are written when an App Store release is
