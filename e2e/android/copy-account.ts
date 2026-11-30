@@ -146,4 +146,17 @@ await commit(leftovers.map(({ collection, id }) => ({ delete: path(collection, i
 await commit(
   plan.map(({ collection, id, fields }) => ({ update: { name: path(collection, id), fields } })),
 )
-console.log(`written: ${plan.length} documents, removed: ${leftovers.length}`)
+// The home counters and statistics come from a projection the server rebuilds when it is
+// marked stale: without this, the target keeps showing its old figures.
+await commit([
+  {
+    update: {
+      name: path('analytics', target),
+      fields: { userId: { stringValue: target }, stale: { booleanValue: true } },
+    },
+    updateMask: { fieldPaths: ['userId', 'stale'] },
+  },
+])
+console.log(
+  `written: ${plan.length} documents, removed: ${leftovers.length}, statistics marked stale`,
+)
