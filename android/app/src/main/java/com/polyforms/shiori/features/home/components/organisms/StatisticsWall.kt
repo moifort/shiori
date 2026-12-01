@@ -1,5 +1,11 @@
 package com.polyforms.shiori.features.home.components.organisms
 
+import android.graphics.BitmapFactory
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.snap
+import com.polyforms.shiori.shared.Showcase
+import com.polyforms.shiori.shared.SnapshotCaches
+import java.io.File
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
@@ -7,10 +13,7 @@ import android.graphics.Paint
 import android.graphics.Path as AndroidPath
 import android.graphics.RectF
 import android.util.LruCache
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -87,15 +90,27 @@ fun StatisticsWall(
     BoxWithConstraints(modifier.fillMaxWidth().height(STATISTICS_WALL_HEIGHT.dp)) {
         val width = maxWidth.value
         val height = STATISTICS_WALL_HEIGHT.toFloat()
-        val key = CoverWallRender.key(covers, width, height)
-        var rendered by remember { mutableStateOf(CoverWallRender.cached(key)) }
+        val key = CoverWallRender.key(covers, width, height, density)
+        // The wall drawn last time, in memory or on disk, stands from the first frame: the shapes
+        // show only when there is none to show.
+        val cached = remember(key) { if (covers.isEmpty()) null else CoverWallRender.cached(key) }
+        var drawn by remember { mutableStateOf<CoverWallRender.Images?>(null) }
         LaunchedEffect(key) {
-            rendered = if (covers.isEmpty()) null else CoverWallRender.images(context, covers, width, height, density)
+            if (covers.isEmpty()) {
+                drawn = null
+                return@LaunchedEffect
+            }
+            if (cached != null) return@LaunchedEffect
+            // A wall already on screen gives way to the new one smoothly.
+            CoverWallRender.images(context, covers, width, height, density)?.let { drawn = it }
         }
+        val shown = drawn ?: cached
         Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-            CoverWallShapes(width, height)
-            AnimatedVisibility(rendered != null, enter = fadeIn(tween(400)), exit = fadeOut(tween(400))) {
-                rendered?.let { images ->
+            if (shown == null) CoverWallShapes(width, height)
+            // A wall drawn now fades in over the shapes or the wall before it; one already drawn,
+            // found in memory or on disk, stands at once.
+            Crossfade(shown, animationSpec = if (drawn == null) snap() else tween(400), label = "wall") { images ->
+                if (images != null) {
                     Box(Modifier.fillMaxSize()) {
                         Image(images.sharp, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                         Image(images.blurred, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
@@ -171,20 +186,31 @@ object CoverWallLayout {
 /**
  * The wall drawn into two bitmaps: the covers sharp, and the same wall blurred, transparent above
  * its foot. Kept in memory by the covers and the size, so coming back to the page draws it again
- * on the first frame.
+ * on the first frame, and the last one on disk beside the snapshots, so a cold launch does too
+ * instead of decoding two dozen covers and blurring them again.
  */
 object CoverWallRender {
-    class Images(val sharp: ImageBitmap, val blurred: ImageBitmap)
+    class Images(val sharp: ImageBitmap, val blurred: ImageBitmap, internal val sharpBitmap: Bitmap, internal val blurredBitmap: Bitmap)
 
     private val cache = LruCache<String, Images>(4)
 
-    fun key(covers: List<String>, width: Float, height: Float): String =
-        covers.take(CoverWallLayout.TILE_COUNT).joinToString("|") { CoverImages.key(it) } + "@${width.roundToInt()}x${height.roundToInt()}"
+    fun key(covers: List<String>, width: Float, height: Float, density: Float): String =
+        covers.take(CoverWallLayout.TILE_COUNT).joinToString("|") { CoverImages.key(it) } +
+            "@${width.roundToInt()}x${height.roundToInt()}x${(density * 100).roundToInt()}"
 
-    fun cached(key: String): Images? = cache.get(key)
+    /**
+     * The wall already drawn for `key`: from memory, else the one kept on disk when it was drawn
+     * for the same covers at the same size. Synchronous, so the page's first frame carries it.
+     */
+    fun cached(key: String): Images? {
+        cache.get(key)?.let { return it }
+        val images = WallFile.read(key) ?: return null
+        cache.put(key, images)
+        return images
+    }
 
     suspend fun images(context: Context, covers: List<String>, width: Float, height: Float, density: Float): Images? {
-        val key = key(covers, width, height)
+        val key = key(covers, width, height, density)
         cache.get(key)?.let { return it }
         val urls = covers.take(CoverWallLayout.TILE_COUNT)
         // Decoded at the size a tile is drawn; the covers already on the shelves come from the
@@ -207,7 +233,43 @@ object CoverWallRender {
         if (loaded.isEmpty()) return null
         val images = withContext(Dispatchers.Default) { drawn(loaded, width, height, density) }
         cache.put(key, images)
+        withContext(Dispatchers.IO) { WallFile.write(images, key) }
         return images
+    }
+
+    /**
+     * The last wall drawn, on disk in the snapshots' folder: cleared with them at sign-out, since
+     * it is made of the reader's covers. One wall only — the page draws one — its key beside it,
+     * so a wall drawn for other covers or another size is never shown.
+     */
+    private object WallFile {
+        private val folder: File get() = SnapshotCaches.folder
+        private val keyFile get() = File(folder, "statistics-wall.key")
+        private val sharpFile get() = File(folder, "statistics-wall.jpg")
+        private val blurredFile get() = File(folder, "statistics-wall-blur.png")
+
+        fun read(key: String): Images? {
+            if (Showcase.isOn) return null
+            return runCatching {
+                if (!keyFile.exists() || keyFile.readText() != key) return null
+                val sharp = BitmapFactory.decodeFile(sharpFile.path) ?: return null
+                val blurred = BitmapFactory.decodeFile(blurredFile.path) ?: return null
+                Images(sharp.asImageBitmap(), blurred.asImageBitmap(), sharp, blurred)
+            }.getOrNull()
+        }
+
+        fun write(images: Images, key: String) {
+            if (Showcase.isOn) return
+            runCatching {
+                folder.mkdirs()
+                // The key last: a wall half written is never taken for a whole one.
+                keyFile.delete()
+                // The sharp wall is opaque, a JPEG; the blur keeps its alpha.
+                sharpFile.outputStream().use { images.sharpBitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                blurredFile.outputStream().use { images.blurredBitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                keyFile.writeText(key)
+            }
+        }
     }
 
     private fun drawn(covers: List<Bitmap>, width: Float, height: Float, density: Float): Images {
@@ -227,7 +289,8 @@ object CoverWallRender {
             canvas.drawBitmap(cover, null, filling(rect, cover.width.toFloat(), cover.height.toFloat()), paint)
             canvas.restore()
         }
-        return Images(sharp.asImageBitmap(), melted(sharp, width.roundToInt(), height.roundToInt()).asImageBitmap())
+        val blurred = melted(sharp, width.roundToInt(), height.roundToInt())
+        return Images(sharp.asImageBitmap(), blurred.asImageBitmap(), sharp, blurred)
     }
 
     /** The image's rectangle filling `rect`, centred, as a crop draws it. */

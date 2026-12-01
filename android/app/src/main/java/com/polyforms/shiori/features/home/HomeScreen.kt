@@ -141,7 +141,7 @@ fun HomeScreen(
                     is HomeAction.OpenSeries -> navigator.push { SeriesScreen(action.id) }
                     is HomeAction.OpenBook -> navigator.push { BookScreen(action.book.id) }
                     HomeAction.ShowStatistics -> navigator.push {
-                        HomeStatisticsScreen(viewModel.dashboard, { router.openLibrary(it) }, viewModel::readingYears, viewModel::genreInsights)
+                        HomeStatisticsScreen(viewModel.dashboard, { router.openLibrary(it) }, viewModel.statistics)
                     }
                     is HomeAction.FinishBook -> sheet = HomeSheet.Finished(action.book)
                     is HomeAction.RecordProgress -> sheet = HomeSheet.Progress(action.book)

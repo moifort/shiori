@@ -37,7 +37,7 @@ import java.time.LocalDate
 class HomeViewModel(
     private val client: HomeClient,
     private val scope: CoroutineScope,
-    caching: Boolean = true,
+    private val caching: Boolean = true,
     private val seenStore: SeenReleases = SeenReleases(),
 ) {
     private val cache = if (caching) SnapshotCache("dashboard", 5, Dashboard.serializer()) else null
@@ -404,9 +404,11 @@ class HomeViewModel(
         }
     }
 
-    suspend fun genreInsights(): GenreInsights = client.genreInsights()
-
-    suspend fun readingYears(): List<ReadingYear> = client.readingYears()
+    /**
+     * The statistics page's reads, made the first time it opens rather than at launch: their
+     * snapshots are read then, and kept in memory for the next opening.
+     */
+    val statistics: StatisticsViewModel by lazy { StatisticsViewModel(client, scope, caching) }
 
     companion object {
         private const val SEARCH_POLL_MILLIS = 5_000L

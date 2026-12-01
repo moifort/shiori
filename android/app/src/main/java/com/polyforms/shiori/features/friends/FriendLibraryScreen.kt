@@ -37,7 +37,10 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun FriendLibraryScreen(friendId: String, friendName: String, client: FriendsClient = FriendsClient.live) {
-    val model = remember { FriendShelfListModel<FriendBook>({ it.id }, { it.copy(inLibrary = true) }) }
+    // The view opens on every status and format: that query's last first page is read now, so the first frame carries it.
+    val model = remember(friendId) {
+        FriendShelfListModel<FriendBook>({ it.id }, { it.copy(inLibrary = true) }, "friend-books-$friendId", FriendBook.serializer(), query = "all-all")
+    }
     var status by remember { mutableStateOf<ReadingStatus?>(null) }
     var format by remember { mutableStateOf<BookFormat?>(null) }
 

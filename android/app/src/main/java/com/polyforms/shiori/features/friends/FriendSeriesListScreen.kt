@@ -1,5 +1,10 @@
 package com.polyforms.shiori.features.friends
 
+import com.polyforms.shiori.shared.SnapshotCache
+import kotlinx.serialization.builtins.ListSerializer
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,8 +45,14 @@ private const val MAX_PAGES = 10
  */
 @Composable
 fun FriendSeriesListScreen(friendId: String, friendName: String, client: FriendsClient = FriendsClient.live) {
-    var sagas by remember { mutableStateOf<List<FollowedSeries>>(emptyList()) }
-    var loaded by remember { mutableStateOf(false) }
+    // Every saga of the friend, as last shown: the page opens on them and refreshes silently.
+    // Filtered in the page, so one file per friend.
+    val cache = remember(friendId) { SnapshotCache("friend-sagas-$friendId", 1, ListSerializer(FollowedSeries.serializer())) }
+    val cached = remember(friendId) { cache.read() }
+    var sagas by remember { mutableStateOf(cached ?: emptyList()) }
+    // The cards on screen are the friend's, from the server or their snapshot.
+    var loaded by remember { mutableStateOf(cached != null) }
+    val scope = rememberCoroutineScope()
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf(SeriesStatusFilter.ALL) }
     var format by remember { mutableStateOf<BookFormat?>(null) }
@@ -59,14 +70,20 @@ fun FriendSeriesListScreen(friendId: String, friendName: String, client: Friends
                 if (!more || last == null) break
                 after = last.id
             }
-            sagas = all.map { it.asFollowedSeries }
+            val fetched = all.map { it.asFollowedSeries }
+            sagas = fetched
             loaded = true
+            scope.launch(Dispatchers.IO) { cache.write(fetched) }
         } catch (error: Throwable) {
-            if (!isCancellation(error)) errorMessage = reportError(error)
+            if (!isCancellation(error)) {
+                // Over cards on screen a failure says nothing; it is still reported.
+                val message = reportError(error)
+                if (!loaded) errorMessage = message
+            }
         }
     }
 
-    LaunchedEffect(Unit) { if (!loaded) load() }
+    LaunchedEffect(Unit) { load() }
 
     val bar = rememberScrollAwayState()
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {

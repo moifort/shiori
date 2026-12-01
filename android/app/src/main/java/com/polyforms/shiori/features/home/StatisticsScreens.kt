@@ -42,36 +42,20 @@ import com.polyforms.shiori.shared.reportError
 
 /**
  * The statistics, from the line of figures under the home screen's hero: the dashboard's figures
- * in full, and the years read, a cover per book, fetched when the page opens. The genres open the
- * genres read, a cover its book, both pushed on the statistics' stack.
+ * in full, and the years read, a cover per book, drawn from their snapshot and refreshed when the
+ * page opens. The genres open the genres read, a cover its book, both pushed on the statistics' stack.
  */
 @Composable
-fun HomeStatisticsScreen(
-    dashboard: Dashboard?,
-    onShowLibrary: (LibraryRequest) -> Unit,
-    readingYears: suspend () -> List<ReadingYear>,
-    genreInsights: suspend () -> GenreInsights,
-) {
+fun HomeStatisticsScreen(dashboard: Dashboard?, onShowLibrary: (LibraryRequest) -> Unit, model: StatisticsViewModel) {
     val navigator = currentNavigator
-    // Null while they are fetched; a failure leaves the page without them rather than without its figures.
-    var years by remember { mutableStateOf<List<ReadingYear>?>(null) }
-    suspend fun loadYears() {
-        try {
-            years = readingYears()
-        } catch (error: Exception) {
-            if (isCancellation(error)) throw error
-            reportError(error)
-            if (years == null) years = emptyList()
-        }
-    }
-    LaunchedEffect(Unit) { loadYears() }
-    LaunchedEffect(Unit) { DataChanges.notices.collect { loadYears() } }
+    LaunchedEffect(Unit) { model.loadYears() }
+    LaunchedEffect(Unit) { DataChanges.notices.collect { model.loadYears() } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (dashboard != null) {
-            StatisticsPage(dashboard, years) { action ->
+            StatisticsPage(dashboard, model.years) { action ->
                 when (action) {
                     is StatisticsAction.ShowLibrary -> onShowLibrary(action.request)
-                    StatisticsAction.OpenGenres -> navigator.push { GenreInsightsScreen(genreInsights) }
+                    StatisticsAction.OpenGenres -> navigator.push { GenreInsightsScreen(model) }
                     is StatisticsAction.OpenBook -> navigator.push { BookScreen(action.book.id) }
                 }
             }
@@ -102,26 +86,21 @@ fun GenreInsightsPage(insights: GenreInsights) {
     }
 }
 
+/**
+ * The genre page: opens on the figures it showed last and hands them to [GenreInsightsPage],
+ * refreshed on opening. Reloads on any write, as the dashboard does — the server works them out
+ * from the library on each read.
+ */
 @Composable
-fun GenreInsightsScreen(load: suspend () -> GenreInsights) {
-    var insights by remember { mutableStateOf<GenreInsights?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    suspend fun reload() {
-        error = null
-        try {
-            insights = load()
-        } catch (failure: Exception) {
-            error = reportError(failure)
-        }
-    }
-    LaunchedEffect(Unit) { reload() }
-    LaunchedEffect(Unit) { DataChanges.notices.collect { reload() } }
+fun GenreInsightsScreen(model: StatisticsViewModel) {
+    LaunchedEffect(Unit) { model.loadGenres() }
+    LaunchedEffect(Unit) { DataChanges.notices.collect { model.loadGenres() } }
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground)) {
-        val shown = insights
-        val failure = error
+        val shown = model.genres
+        val failure = model.genresError
         when {
             shown != null -> GenreInsightsPage(shown)
-            failure != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { FailureState(L("Genres indisponibles"), failure) { reload() } }
+            failure != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { FailureState(L("Genres indisponibles"), failure) { model.loadGenres() } }
             else -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
         ScreenBar(title = L("Genres lus"))

@@ -1,5 +1,7 @@
 package com.polyforms.shiori.features.settings
 
+import kotlinx.serialization.Serializable
+import com.polyforms.shiori.shared.InstantSerializer
 import com.polyforms.shiori.graphql.ChangelogQuery
 import com.polyforms.shiori.graphql.DeleteAccountMutation
 import com.polyforms.shiori.graphql.NotificationSettingsQuery
@@ -14,7 +16,8 @@ import com.polyforms.shiori.shared.parseISO8601
 import java.time.Instant
 import com.polyforms.shiori.graphql.type.AlertKind as GAlertKind
 
-data class ChangelogEntry(val version: String, val date: Instant?, val notes: List<String>) {
+@Serializable
+data class ChangelogEntry(val version: String, @Serializable(with = InstantSerializer::class) val date: Instant?, val notes: List<String>) {
     val id: String get() = version
 }
 
