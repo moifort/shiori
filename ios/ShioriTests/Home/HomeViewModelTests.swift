@@ -302,6 +302,45 @@ struct HomeViewModelTests {
         #expect(await viewModel.choose(.preview, .alreadyRead(.book)) == false)
         #expect(viewModel.actionError != nil)
     }
+
+    @Test func recommendationTakenFromTheHeroIsTakenBackByItsCapsule() async {
+        let calls = Calls()
+        var client = HomeClient.preview
+        client.addRecommended = { friendId, bookId, status, format in
+            calls.record("add \(friendId) \(bookId) \(status) \(format)")
+            return "book-1"
+        }
+        client.deleteBook = { calls.record("delete \($0)") }
+        client.awaitRecommended = { _, _, format in
+            calls.record("await \(format)")
+            return "edition-1"
+        }
+        client.stopAwaiting = { calls.record("stop \($0)") }
+        let viewModel = HomeViewModel(client: client, caching: false)
+        let recommendation = ReceivedRecommendation.preview
+
+        #expect(await viewModel.take(recommendation, .add(.read, .book)))
+        #expect(await viewModel.take(recommendation, nil))
+        #expect(await viewModel.take(recommendation, .awaitEdition(.audiobook)))
+        #expect(await viewModel.take(recommendation, nil))
+
+        #expect(calls.all == [
+            "add \(recommendation.friendId) \(recommendation.bookId) \(CopiedStatus.read) \(BookFormat.book)",
+            "delete book-1",
+            "await \(ReleaseFormat.audiobook)",
+            "stop edition-1",
+        ])
+    }
+
+    @Test func refusedRecommendationIsSaidAndAnsweredFalse() async {
+        struct Refused: Error {}
+        var client = HomeClient.preview
+        client.wishRecommended = { _, _ in throw Refused() }
+        let viewModel = HomeViewModel(client: client, caching: false)
+
+        #expect(await viewModel.take(.preview, .wish) == false)
+        #expect(viewModel.actionError != nil)
+    }
 }
 
 @MainActor

@@ -120,7 +120,7 @@ extension Showcase {
                 id: "showcase~camille~projet", sentAt: daysAgo(0.1), friendId: "camille",
                 friendName: local("Camille", "Camille"), avatarHero: .alice, bookId: "projet-derniere-chance",
                 title: local("Projet Dernière Chance", "Project Hail Mary"), authors: ["Andy Weir"],
-                format: .book, coverURL: cover("projet-derniere-chance")
+                format: .book, coverURL: cover("projet-derniere-chance"), awaitableFormats: [.audiobook]
             ),
         ]
     }

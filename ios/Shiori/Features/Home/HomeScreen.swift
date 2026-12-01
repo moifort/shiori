@@ -354,7 +354,7 @@ struct HomeScreen: View {
                     onBarCalled: { bar.call($0) },
                     onDiscoveryChoice: viewModel.choose,
                     discoveryChoices: viewModel.discoveryChoices,
-                    onWishRecommendation: viewModel.wish,
+                    onTakeRecommendation: viewModel.take,
                     listeningState: { ListeningButtonState.of($0, player: player) },
                     isDownloaded: { book in
                         ListeningTitle(book: book).map { player?.downloads.isDownloaded($0.asin) == true } ?? false

@@ -5244,6 +5244,11 @@ A book a friend finished and recommended to the reader. Only the catalogue facts
 type ReceivedRecommendation {
   authors: [AuthorName!]!
 
+  """
+  The formats its edition in the app’s language may be awaited in from the home’s "+ Ajouter", with `awaitFriendBookEdition`: as the page of the friend’s book offers them.
+  """
+  awaitableFormats: [ReleaseFormat!]!
+
   """The friend’s copy: open it with `friendBook`."""
   bookId: BookId!
 

@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// What the reader takes of a friend's recommendation from the hero's
+/// "+ Ajouter": onto the pile or among the books read, in a format; onto the
+/// wish list; its edition in the app's language awaited.
+enum RecommendationTake: Equatable, Sendable {
+    case add(CopiedStatus, BookFormat)
+    case wish
+    case awaitEdition(ReleaseFormat)
+
+    /// What the button says once it went through.
+    var taken: TakenState {
+        switch self {
+        case let .add(status, format):
+            status == .read ? .read(isAudio: format == .audiobook) : .toRead(isAudio: format == .audiobook)
+        case .wish: .wished
+        case let .awaitEdition(format): .awaited(format)
+        }
+    }
+}
+
 /// What the home screen's carousel puts forward, a page each: what came out
 /// lately, then what comes out within the week, then the month's discoveries —
 /// or, once the reader took or turned down every one, the page that says the
@@ -158,9 +177,10 @@ struct HomeHeroCarousel: View {
     var onUndismissPrompt: (HomePrompt) -> Void = { _ in }
     /// A friend's recommendation opened: their copy's page, where it is added.
     var onOpenRecommendation: (ReceivedRecommendation) -> Void = { _ in }
-    /// "Envies" on a recommendation: wished for, or taken back. Answers
-    /// whether the server took it: the button changes only then.
-    var onWishRecommendation: (ReceivedRecommendation, Bool) async -> Bool = { _, _ in true }
+    /// A choice from a recommendation's "+ Ajouter", or nil when its capsule
+    /// takes the last one back. Answers whether the server took it: the
+    /// button changes only then.
+    var onTakeRecommendation: (ReceivedRecommendation, RecommendationTake?) async -> Bool = { _, _ in true }
     /// The closed eye on a recommendation: turned down, or taken back.
     var onDismissRecommendation: (ReceivedRecommendation, Bool) -> Void = { _, _ in }
     /// The cover whose colours the month's last page takes: the library's,
@@ -178,9 +198,15 @@ struct HomeHeroCarousel: View {
     @State private var seen: Set<HomeRelease.ID> = []
     /// The prompts just turned down, whose eye fills to say so.
     @State private var dismissedPrompts: Set<HomePrompt> = []
-    /// The recommendations just wished for, and just turned down: their
-    /// buttons say so until they leave the line.
-    @State private var wishedRecommendations: Set<ReceivedRecommendation.ID> = []
+    /// What the reader just took of each recommendation, and the ones just
+    /// turned down: their buttons say so until they leave the line. A choice
+    /// taken back is kept as nil, so the server's "in the wish list" no
+    /// longer shows.
+    @State private var takenRecommendations: [ReceivedRecommendation.ID: TakenState?] = [:]
+    /// The recommendations whose choice the server is answering, and how
+    /// often each was refused: the button spins, then shakes.
+    @State private var workingRecommendations: Set<ReceivedRecommendation.ID> = []
+    @State private var refusedRecommendations: [ReceivedRecommendation.ID: Int] = [:]
     @State private var dismissedRecommendations: Set<ReceivedRecommendation.ID> = []
     /// How tall each page's cover and text stand: the page shown sets the
     /// carousel's height, so a why is never cut and the buttons always sit
@@ -336,10 +362,9 @@ struct HomeHeroCarousel: View {
 
     /// A book a friend pressed on the reader: their face and first name in the
     /// badge, the title and author, then their words in a bubble as Messages
-    /// draws a friend's; "Envies", the "+" that opens their copy to add it,
-    /// and the closed eye that turns it down.
+    /// draws a friend's; "+ Ajouter", the one button of every book the reader
+    /// does not hold, at its own width, and the barred eye that turns it down.
     private func recommendationPage(_ recommendation: ReceivedRecommendation, id: HomeHeroItem.ID) -> some View {
-        let isWished = wishedRecommendations.contains(recommendation.id)
         let isDismissed = dismissedRecommendations.contains(recommendation.id)
         let open = { onOpenRecommendation(recommendation) }
         return layout(id: id) {
@@ -386,58 +411,85 @@ struct HomeHeroCarousel: View {
             }
             .buttonStyle(.plain)
         } buttons: {
+            // No GlassEffectContainer: a menu opened from inside one loses a
+            // moving tap on a row over a neighbouring button.
             HStack(spacing: 12) {
-                Button {
-                    Task {
-                        let wish = !isWished
-                        if await onWishRecommendation(recommendation, wish) {
-                            withAnimation(.snappy) {
-                                if wish { _ = wishedRecommendations.insert(recommendation.id) } else {
-                                    _ = wishedRecommendations.remove(recommendation.id)
-                                }
-                            }
-                        }
-                    }
-                } label: {
-                    Label(isWished ? "Envie" : "Envies", systemImage: isWished ? "bookmark.fill" : "bookmark")
-                        .font(.headline)
-                        .contentTransition(.symbolEffect(.replace))
-                        .frame(maxWidth: .infinity)
+                let done = taken(recommendation)
+                AddMenuButton(
+                    size: .page,
+                    done: done,
+                    isTurnedDown: isDismissed,
+                    onReconsider: { turnDown(recommendation, false) },
+                    isWorking: workingRecommendations.contains(recommendation.id),
+                    refusals: refusedRecommendations[recommendation.id] ?? 0,
+                    onUndo: canUndo(recommendation) ? { take(recommendation, nil) } : nil
+                ) {
+                    BookAddMenuItems(
+                        formats: recommendation.format.takenAs,
+                        owned: false,
+                        awaitable: recommendation.awaitableFormats,
+                        onAdd: { status, format in take(recommendation, .add(status, format)) },
+                        onAwait: { format in take(recommendation, .awaitEdition(format)) },
+                        onWish: { take(recommendation, .wish) }
+                    )
                 }
-                .buttonStyle(.heroProminent)
-                .disabled(isDismissed)
-                .accessibilityIdentifier("home-recommendation-wish")
-                Button(action: open) {
-                    Image(systemName: "plus")
-                        .font(.title3.weight(.semibold))
-                        .accessibilityLabel("Ajouter")
-                }
-                .buttonStyle(.actionRound())
-                .disabled(isDismissed)
                 .accessibilityIdentifier("home-recommendation-add")
-                ActionToggle(
-                    isOn: isDismissed,
-                    symbol: "eye.slash",
-                    offSymbol: "eye",
-                    turnOnLabel: "Pas intéressé",
-                    turnOffLabel: "Plus intéressé",
-                    gesture: .blink
-                ) { dismissed in
-                    withAnimation(.snappy) {
-                        if dismissed { _ = dismissedRecommendations.insert(recommendation.id) } else {
-                            _ = dismissedRecommendations.remove(recommendation.id)
-                        }
-                    }
-                    onDismissRecommendation(recommendation, dismissed)
+                NotInterestedToggle(isOn: isDismissed, size: .page) { dismissed in
+                    turnDown(recommendation, dismissed)
                 }
+                .disabled(done != nil && !isDismissed)
+                .opacity(done != nil && !isDismissed ? 0.45 : 1)
                 .accessibilityIdentifier("home-recommendation-dismiss")
             }
+            // The row keeps to the left edge, as on every book page.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .controlSize(.large)
         }
         .background { pageBackdrop(recommendation.coverURL).saturation(isDismissed ? 0 : 1) }
         .animation(.smooth, value: isDismissed)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-recommendation")
+    }
+
+    /// What the reader made of a recommendation: the choice made here, or
+    /// what the server knows — held already, or on the wish list.
+    private func taken(_ recommendation: ReceivedRecommendation) -> TakenState? {
+        if let local = takenRecommendations[recommendation.id] { return local }
+        if recommendation.inLibrary { return .owned }
+        return recommendation.wished ? .wished : nil
+    }
+
+    /// Only a choice made from here is taken back from here: the server's
+    /// own "in the wish list" names no wish to remove.
+    private func canUndo(_ recommendation: ReceivedRecommendation) -> Bool {
+        takenRecommendations[recommendation.id].map { $0 != nil } ?? false
+    }
+
+    /// A choice from the menu, or nil to take the last one back: the button
+    /// spins while the server answers, then says it, or shakes when refused.
+    private func take(_ recommendation: ReceivedRecommendation, _ choice: RecommendationTake?) {
+        let id = recommendation.id
+        Task {
+            workingRecommendations.insert(id)
+            let accepted = await onTakeRecommendation(recommendation, choice)
+            workingRecommendations.remove(id)
+            if accepted {
+                // The button animates the change itself.
+                takenRecommendations[id] = .some(choice?.taken)
+            } else {
+                refusedRecommendations[id, default: 0] += 1
+            }
+        }
+    }
+
+    /// The eye, or the greyed "+ Ajouter": turned down, or taken back.
+    private func turnDown(_ recommendation: ReceivedRecommendation, _ dismissed: Bool) {
+        withAnimation(.snappy) {
+            if dismissed { _ = dismissedRecommendations.insert(recommendation.id) } else {
+                _ = dismissedRecommendations.remove(recommendation.id)
+            }
+        }
+        onDismissRecommendation(recommendation, dismissed)
     }
 
     private func discoveryPage(_ suggestion: Suggestion, id: HomeHeroItem.ID) -> some View {

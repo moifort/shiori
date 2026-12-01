@@ -33,6 +33,7 @@ fragment ReceivedRecommendationFields on ReceivedRecommendation {
   coverUrl
   inLibrary
   wished
+  awaitableFormats
 }
 
 # Turned down from the home screen's eye, or taken back.

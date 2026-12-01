@@ -22,6 +22,9 @@ struct ReceivedRecommendation: Identifiable, Hashable, Codable, Sendable {
     let coverURL: URL?
     var inLibrary = false
     var wished = false
+    /// The formats its edition in the app's language may be awaited in, as
+    /// the page of the friend's book offers them: the server's rule.
+    var awaitableFormats: [ReleaseFormat] = []
 
     var avatar: AccountAvatar {
         if let avatarHero { return .hero(avatarHero) }
@@ -112,7 +115,14 @@ extension ReceivedRecommendation {
             volume: row.volume,
             coverURL: row.coverUrl.flatMap(URL.init(string:)),
             inLibrary: row.inLibrary,
-            wished: row.wished
+            wished: row.wished,
+            awaitableFormats: row.awaitableFormats.compactMap { format -> ReleaseFormat? in
+                switch format.value {
+                case .book: return .book
+                case .audiobook: return .audiobook
+                case nil: return nil
+                }
+            }
         )
     }
 
@@ -127,6 +137,7 @@ extension ReceivedRecommendation {
         title: "Projet Dernière Chance",
         authors: ["Andy Weir"],
         format: .book,
-        coverURL: URL(string: "https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg")
+        coverURL: URL(string: "https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg"),
+        awaitableFormats: [.audiobook]
     )
 }

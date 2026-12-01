@@ -43,8 +43,14 @@ struct HomeClient: Sendable {
     var recommendations: @Sendable () async throws -> [ReceivedRecommendation] = { [] }
     /// A book just finished, recommended to the friends picked under its stars.
     var recommend: @Sendable (_ bookId: String, _ friendIds: [String]) async throws -> [String] = { _, ids in ids }
+    /// A recommendation's book onto the pile or among the books read, from
+    /// the hero's "+ Ajouter"; answers the reader's new book's id.
+    var addRecommended: @Sendable (_ friendId: String, _ bookId: String, CopiedStatus, BookFormat) async throws -> String = { _, _, _, _ in "" }
     /// A recommendation's book wished for from the hero; answers the wish's id.
     var wishRecommended: @Sendable (_ friendId: String, _ bookId: String) async throws -> String = { _, _ in "" }
+    /// A recommendation's edition in the app's language awaited from the
+    /// hero; answers the awaited edition's id.
+    var awaitRecommended: @Sendable (_ friendId: String, _ bookId: String, ReleaseFormat) async throws -> String = { _, _, _ in "" }
     /// A recommendation turned down from the hero's eye, or taken back.
     var dismissRecommendation: @Sendable (_ id: String, _ dismissed: Bool) async throws -> Void = { _, _ in }
     /// The book read now, its page recorded from its card, then moved on when
@@ -78,7 +84,13 @@ extension HomeClient {
         finish: { _ = try await BookAPI.setStatus(id: $0, status: .read) },
         recommendations: { try await RecommendationAPI.received() },
         recommend: { try await RecommendationAPI.recommend(bookId: $0, friendIds: $1) },
+        addRecommended: { friendId, bookId, status, format in
+            try await FriendsAPI.addBook(friendId: friendId, bookId: bookId, status: status, format: format)
+        },
         wishRecommended: { try await WishlistAPI.wish(friendId: $0, bookId: $1).id },
+        awaitRecommended: { friendId, bookId, format in
+            try await AwaitedAPI.awaitEdition(friendId: friendId, bookId: bookId, format: format).id
+        },
         dismissRecommendation: { try await RecommendationAPI.dismiss(id: $0, dismissed: $1) },
         recordPage: { id, page, status in
             if let page { _ = try await BookAPI.recordPage(id: id, page: page) }

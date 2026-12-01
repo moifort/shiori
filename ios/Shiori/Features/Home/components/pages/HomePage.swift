@@ -86,8 +86,9 @@ struct HomePage: View {
     /// the answer.
     var onDiscoveryChoice: (Suggestion, DiscoveryChoice) async -> Bool = { _, _ in true }
     var discoveryChoices = DiscoveryChoices()
-    /// "Envies" on a friend's recommendation: wished for, or taken back.
-    var onWishRecommendation: (ReceivedRecommendation, Bool) async -> Bool = { _, _ in true }
+    /// A choice from a friend's recommendation's "+ Ajouter", or nil when it
+    /// is taken back. Answers whether the server took it.
+    var onTakeRecommendation: (ReceivedRecommendation, RecommendationTake?) async -> Bool = { _, _ in true }
     /// The play button of each audiobook open, in a build with the Audible
     /// player; nil for a book that plays nothing.
     var listeningState: (Book) -> ListeningButtonState? = { _ in nil }
@@ -141,7 +142,7 @@ struct HomePage: View {
                         onDismissPrompt: { onAction(.dismissPrompt($0)) },
                         onUndismissPrompt: { onAction(.undismissPrompt($0)) },
                         onOpenRecommendation: { onAction(.openRecommendation($0)) },
-                        onWishRecommendation: onWishRecommendation,
+                        onTakeRecommendation: onTakeRecommendation,
                         onDismissRecommendation: { onAction(.dismissRecommendation($0, $1)) },
                         backdropCover: dashboard.leadCoverURL,
                         discoveryMonth: discoveries?.month ?? MonthlyDiscoveries.month(of: today),

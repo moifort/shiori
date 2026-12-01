@@ -73,9 +73,10 @@ final class HomeViewModel {
     private(set) var releases: [HomeRelease] = []
     /// The books friends recommended that lead the hero, the latest first.
     private(set) var recommendations: [ReceivedRecommendation] = []
-    /// The wishes made from the hero's "Envies", by recommendation: taken
-    /// back by the same button.
-    private var recommendationWishes: [ReceivedRecommendation.ID: String] = [:]
+    /// What the hero's "+ Ajouter" made of each recommendation, with the id
+    /// of what it made — the book, the wish, the edition awaited — which its
+    /// capsule takes back.
+    private var recommendationTakes: [ReceivedRecommendation.ID: (RecommendationTake, String)] = [:]
     /// The month's discoveries, drawn as covers alone.
     private(set) var discoveries: MonthlyDiscoveries?
     /// The month's selection is being made at the home's request: the first
@@ -180,16 +181,28 @@ final class HomeViewModel {
         }
     }
 
-    /// "Envies" on a friend's recommendation, from the hero: wished for, or
-    /// that wish taken back. Answers whether the server took it.
-    func wish(_ recommendation: ReceivedRecommendation, _ wish: Bool) async -> Bool {
+    /// A choice from a friend's recommendation's "+ Ajouter", in the hero,
+    /// or nil to take the last one back. Answers whether the server took it.
+    func take(_ recommendation: ReceivedRecommendation, _ choice: RecommendationTake?) async -> Bool {
+        let friendId = recommendation.friendId, bookId = recommendation.bookId
         do {
-            if wish {
-                recommendationWishes[recommendation.id] = try await client.wishRecommended(
-                    recommendation.friendId, recommendation.bookId
-                )
-            } else if let id = recommendationWishes.removeValue(forKey: recommendation.id) {
-                try await client.removeWish(id)
+            switch choice {
+            case let .add(status, format):
+                let id = try await client.addRecommended(friendId, bookId, status, format)
+                recommendationTakes[recommendation.id] = (.add(status, format), id)
+            case .wish:
+                recommendationTakes[recommendation.id] = (.wish, try await client.wishRecommended(friendId, bookId))
+            case let .awaitEdition(format):
+                let id = try await client.awaitRecommended(friendId, bookId, format)
+                recommendationTakes[recommendation.id] = (.awaitEdition(format), id)
+            case nil:
+                guard let made = recommendationTakes[recommendation.id] else { return true }
+                switch made.0 {
+                case .add: try await client.deleteBook(made.1)
+                case .wish: try await client.removeWish(made.1)
+                case .awaitEdition: try await client.stopAwaiting(made.1)
+                }
+                recommendationTakes[recommendation.id] = nil
             }
             return true
         } catch {
