@@ -782,11 +782,14 @@ extension ShowcaseScreen {
 /// on its own, so its animations can be tried on a phone with no title
 /// playing.
 private struct ShowcasePlayer: View {
-    /// Hypérion, the first of the Cantos the shelf listens to, on its audio cover.
+    /// Hypérion, the first of the Cantos the shelf listens to, on its audio
+    /// cover; in English The Three-Body Problem, whose audio cover is modern
+    /// where Hyperion's English one is not.
     @State private var item = PlayerPage.Item(
-        title: Showcase.local("Hypérion", "Hyperion"),
-        subtitle: Showcase.local("Les Cantos d'Hypérion · Tome 1", "Hyperion Cantos · Book 1"),
-        coverURL: Showcase.cover("hyperion-audio-01"), progress: .preview, isPlaying: true,
+        title: Showcase.local("Hypérion", "The Three-Body Problem"),
+        subtitle: Showcase.local("Les Cantos d'Hypérion · Tome 1", "Remembrance of Earth’s Past · Book 1"),
+        coverURL: Showcase.cover(Showcase.local("hyperion-audio-01", "three-body-audio")),
+        progress: .preview, isPlaying: true,
         isLoading: false, failure: nil, sleepMinutes: nil
     )
 

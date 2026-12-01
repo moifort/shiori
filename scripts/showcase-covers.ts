@@ -425,6 +425,13 @@ const ENGLISH_COVERS: Cover[] = [
     avoid: index === 0 ? 'fall' : index === 2 ? 'rise' : undefined,
     media: 'audiobook' as const,
   })),
+  // The English player's title: Hyperion's English audio cover looks dated.
+  {
+    slug: 'three-body-audio',
+    term: 'the three body problem liu',
+    match: 'three body problem',
+    media: 'audiobook' as const,
+  },
 ]
 
 const english =
