@@ -96,3 +96,6 @@ screenshots/en/
 
 # The App Store preview films: shot and cut on the Mac, uploaded from there.
 screenshots/preview/
+
+# Raw iPhone captures behind the App Store panels (~95 MB), kept for --compose-only
+screenshots/captures/*/panels/
