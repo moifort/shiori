@@ -103,7 +103,26 @@ struct ShowcaseNetworkGuard: HTTPInterceptor {
         next: NextHTTPInterceptorFunction
     ) async throws -> HTTPResponse {
         if Showcase.isOn { throw Refused() }
+        // `-offline`: every request fails as it does on a phone with no network, which the
+        // simulator has no switch for.
+        if ProcessInfo.processInfo.arguments.contains("-offline") {
+            throw URLError(.notConnectedToInternet)
+        }
         return try await next(request)
     }
+}
+
+/// The launch a showcase run with `-offline` remembers: the showcase reader, as if
+/// the phone had opened the app online the day before.
+@MainActor
+final class ShowcaseOfflineMemory: LaunchMemoryStore {
+    func read() -> LaunchMemory? {
+        LaunchMemory(
+            uid: Showcase.accountID, firstName: Showcase.firstName, avatar: .initials,
+            onboardingCompleted: true, isAdmin: false, isPremium: true
+        )
+    }
+
+    func write(_ memory: LaunchMemory) {}
 }
 #endif

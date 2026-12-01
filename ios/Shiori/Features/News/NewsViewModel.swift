@@ -205,8 +205,8 @@ final class NewsViewModel {
         if case let .failure(error) = winners, !isCancellation(error) { reportError(error) }
         if case let .failure(error) = discoveries, !isCancellation(error) { reportError(error) }
         if case let .failure(error) = first, !isCancellation(error) {
-            if events.isEmpty { errorMessage = error.localizedDescription }
-            reportError(error)
+            let message = reportError(error)
+            if events.isEmpty { errorMessage = message }
         }
         if case let .failure(error) = dated, !isCancellation(error) { reportError(error) }
         if case let .failure(error) = year, !isCancellation(error) { reportError(error) }

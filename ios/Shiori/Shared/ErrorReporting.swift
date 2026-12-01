@@ -11,6 +11,15 @@ func reportError(_ error: Error) -> String {
     if !isIgnored {
         SentrySDK.capture(error: error)
     }
+    return readerMessage(for: error)
+}
+
+/// What a reader is told about a failure, in their language: a lost network is said
+/// once, in the app's words, rather than in the English URLSession or Firebase use.
+func readerMessage(for error: Error) -> String {
+    if isConnectivityLoss(error as NSError) {
+        return String(localized: "Pas de connexion internet. Réessayez une fois en ligne.")
+    }
     return error.localizedDescription
 }
 
@@ -33,9 +42,16 @@ func isConnectivityLoss(_ error: NSError) -> Bool {
         NSURLErrorTimedOut,
         NSURLErrorNetworkConnectionLost,
         NSURLErrorNotConnectedToInternet,
+        // Mobile data turned off for the app, or roaming refused.
+        NSURLErrorDataNotAllowed,
+        NSURLErrorInternationalRoamingOff,
+        // Offline, the host name itself cannot be resolved.
+        NSURLErrorCannotFindHost,
     ].contains(error.code) {
         return true
     }
+    // Firebase's own `networkError`, when it carries no URL error beneath.
+    if error.domain == "FIRAuthErrorDomain" && error.code == 17020 { return true }
     guard let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError else { return false }
     return isConnectivityLoss(underlying)
 }

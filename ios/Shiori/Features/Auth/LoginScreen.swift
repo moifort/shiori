@@ -51,7 +51,7 @@ struct LoginScreen: View {
         } catch ASAuthorizationError.canceled {
             // The reader closed Apple's sheet: nothing went wrong.
         } catch {
-            self.error = (error as NSError).localizedDescription
+            self.error = readerMessage(for: error)
         }
     }
 }

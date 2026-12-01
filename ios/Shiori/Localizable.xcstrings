@@ -8273,6 +8273,22 @@
         }
       }
     },
+    "Hors ligne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors ligne"
+          }
+        }
+      }
+    },
     "Hors-série" : {
       "localizations" : {
         "en" : {
@@ -12881,6 +12897,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas assez de scans"
+          }
+        }
+      }
+    },
+    "Pas de connexion internet. Réessayez une fois en ligne." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet connection. Try again once you're online."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de connexion internet. Réessayez une fois en ligne."
           }
         }
       }

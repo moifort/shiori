@@ -12,7 +12,7 @@ import SwiftUI
 /// until they are signed in and past onboarding. This view outlives both.
 struct AuthRoot: View {
     @State private var session = AuthSession()
-    @State private var gate = OnboardingGate()
+    @State private var gate = OnboardingGate.forThisRun()
     @State private var supportGate = AppSupportGate()
     @State private var preparation = LibraryPreparation.shared
     /// App-scoped: it listens to `Transaction.updates` for the whole lifetime of
@@ -26,6 +26,8 @@ struct AuthRoot: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The library steps still ahead of the account, read when it signs in.
     @State private var librariesPending = false
+    /// The launch curtain is gone: a word meant to be seen waits for it.
+    @State private var curtainLifted = false
 
     var body: some View {
         // A ZStack, not a Group: a Group hands its modifiers to whichever
@@ -47,7 +49,7 @@ struct AuthRoot: View {
         .background { if showsCoverWall { CoverWall() } }
         // Down until the app knows where to open: the sign-in, or the account's
         // own route once the launch request has answered, whatever it said.
-        .launchCurtain(until: session.user == nil || gate.state != .loading)
+        .launchCurtain(until: session.user == nil || gate.state != .loading) { curtainLifted = true }
         .preferredColorScheme(showcaseColorScheme)
         .environment(session)
         .environment(subscriptions)
@@ -67,7 +69,10 @@ struct AuthRoot: View {
         .task(id: session.user?.uid) {
             librariesPending = !isShowcase && OnboardingLibrariesPending.isPending(session.user?.uid)
             if session.user != nil || isShowcase {
-                await gate.refresh(subscriptions: subscriptions, expectsNewReader: session.isFirstAuthorization)
+                await gate.refresh(
+                    uid: accountID, subscriptions: subscriptions,
+                    expectsNewReader: session.isFirstAuthorization
+                )
             } else {
                 gate.reset()
             }
@@ -85,6 +90,14 @@ struct AuthRoot: View {
         .fullScreenCover(item: route == .ready ? $goodreadsFile : .constant(nil)) { file in
             GoodreadsImportScreen(mode: .settings, file: file.url) { _ in goodreadsFile = nil }
         }
+    }
+
+    /// The account the launch is remembered for: the signed-in reader, or the showcase's.
+    private var accountID: String? {
+        #if DEBUG
+        if isShowcase { return Showcase.accountID }
+        #endif
+        return session.user?.uid
     }
 
     /// The appearance a showcase capture asked for, else the phone's own.
@@ -166,6 +179,9 @@ struct AuthRoot: View {
                 // dashboard loading.
                 ContentView(invitation: $invitationRequest)
                     .opacity(preparation.isActive ? 0 : 1)
+                    // Opened on its memory, the network out of reach: said once, in the
+                    // middle, gone by itself.
+                    .confirmationHUD(curtainLifted ? $gate.offlineNotice : .constant(nil))
                 if preparation.isActive {
                     ZStack {
                         CoverVeil(covering: true)
@@ -181,7 +197,7 @@ struct AuthRoot: View {
             } description: {
                 Text(message)
             } actions: {
-                AsyncButton("Réessayer") { await gate.refresh(subscriptions: subscriptions) }
+                AsyncButton("Réessayer") { await gate.refresh(uid: accountID, subscriptions: subscriptions) }
             }
         }
     }

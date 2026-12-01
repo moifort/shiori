@@ -7,7 +7,7 @@ import StoreKit
 /// The store never decides that on its own; `isPremium` is the server's answer.
 @MainActor
 @Observable
-final class SubscriptionStore {
+final class SubscriptionStore: LaunchPlanReceiver {
     /// The plan in force, as the server last told us. `nil` until it has.
     private(set) var isPremium: Bool?
     /// This month's allowance, as the server counts it. `nil` until read.
@@ -64,6 +64,12 @@ final class SubscriptionStore {
 
         apply(entitlement, quota: quota)
         await loadOffers()
+    }
+
+    /// The plan the last launch read, drawn while the server cannot be asked: offline, a
+    /// subscriber is not shown the paywall. Never over an answer the server already gave.
+    func remember(isPremium: Bool) {
+        if self.isPremium == nil { self.isPremium = isPremium }
     }
 
     private func apply(_ entitlement: EntitlementState, quota: QuotaState) {

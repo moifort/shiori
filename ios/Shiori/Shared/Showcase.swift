@@ -27,6 +27,8 @@ enum Showcase {
     /// `defaults write <data container>/Library/Preferences/com.polyforms.shiori.app showcase -bool YES`.
     static let isOn = ProcessInfo.processInfo.arguments.contains("-showcase")
         || UserDefaults.standard.bool(forKey: "showcase")
+    /// The account the showcase's launch is remembered for.
+    static let accountID = "showcase"
 
     /// The home prompts the hero shows, named after `-showcase-prompts`
     /// (`audible,kindle,friends`) to capture them: none by default, the App

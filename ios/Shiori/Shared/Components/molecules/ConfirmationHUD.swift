@@ -89,6 +89,11 @@ struct Confirmation: Identifiable, Equatable {
     static var awaited: Confirmation {
         Confirmation(symbol: "binoculars", label: "Ajouté à la liste d'envies")
     }
+
+    /// The app opened on what it last showed, the server out of reach.
+    static var offline: Confirmation {
+        Confirmation(symbol: "wifi.slash", label: "Hors ligne")
+    }
 }
 
 #Preview("Bibliothèque") {
@@ -103,6 +108,13 @@ struct Confirmation: Identifiable, Equatable {
     ZStack {
         Color.black.ignoresSafeArea()
         ConfirmationHUD(symbol: Confirmation.addedToWishlist.symbol, label: Confirmation.addedToWishlist.label)
+    }
+}
+
+#Preview("Hors ligne") {
+    ZStack {
+        Color.black.ignoresSafeArea()
+        ConfirmationHUD(symbol: Confirmation.offline.symbol, label: Confirmation.offline.label)
     }
 }
 

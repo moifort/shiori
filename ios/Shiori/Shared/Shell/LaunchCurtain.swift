@@ -236,13 +236,15 @@ extension View {
     /// Covers the view with the launch curtain until `ready`, then fades it out.
     /// It stays down for at least the icon's entrance, so a fast launch still
     /// shows it land rather than flashing it.
-    func launchCurtain(until ready: Bool) -> some View {
-        modifier(LaunchCurtainModifier(ready: ready))
+    /// `onLifted` runs once it is gone, for what must be seen rather than hidden under it.
+    func launchCurtain(until ready: Bool, onLifted: @escaping () -> Void = {}) -> some View {
+        modifier(LaunchCurtainModifier(ready: ready, onLifted: onLifted))
     }
 }
 
 private struct LaunchCurtainModifier: ViewModifier {
     let ready: Bool
+    let onLifted: () -> Void
 
     @State private var entranceOver = false
     @State private var faded = false
@@ -269,6 +271,7 @@ private struct LaunchCurtainModifier: ViewModifier {
                     faded = true
                 } completion: {
                     gone = true
+                    onLifted()
                 }
             }
     }
