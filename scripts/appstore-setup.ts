@@ -133,7 +133,7 @@ await patch(`/v1/appInfos/${info.id}`, {
 })
 log('categories set')
 
-await pushListing(app, version.id, log)
+await pushListing(version.id, log)
 await patch(`/v1/appStoreVersions/${version.id}`, {
   type: 'appStoreVersions',
   id: version.id,

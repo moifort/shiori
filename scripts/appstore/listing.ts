@@ -7,8 +7,10 @@
  *
  * Screenshots are not here: scripts/upload-appstore-panels.ts puts them up.
  */
+
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { editableAppInfo } from './age-rating'
 import { api, type Collection, patch, post, type Single } from './connect'
 
 const metadata = join(import.meta.dir, '../../infra/fastlane/metadata')
@@ -71,9 +73,9 @@ const upsert = async (
 }
 
 /** The app's and the version's text, in every locale. */
-export const pushListing = async (appId: string, versionId: string, log = console.log) => {
-  const [info] = (await api<Collection<unknown>>(`/v1/apps/${appId}/appInfos`)).data
-  if (!info) throw new Error('No app info')
+export const pushListing = async (versionId: string, log = console.log) => {
+  // The app info a release prepares: the one on sale refuses its name and subtitle.
+  const info = await editableAppInfo()
   for (const locale of await listingLocales()) {
     const app = await upsert(
       'appInfoLocalizations',

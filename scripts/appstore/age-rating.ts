@@ -48,7 +48,7 @@ export const declaration: Record<string, boolean | string> = Object.fromEntries(
 ])
 
 /** The app info a release is preparing; the one on sale is frozen. */
-const editableAppInfo = async () => {
+export const editableAppInfo = async () => {
   const infos = await api<Collection<{ state: string }>>(`/v1/apps/${await appId()}/appInfos`)
   const frozen = [
     'READY_FOR_DISTRIBUTION',
