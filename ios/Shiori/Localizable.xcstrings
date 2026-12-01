@@ -2281,22 +2281,6 @@
         }
       }
     },
-    "Ajouter la série" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add series"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter la série"
-          }
-        }
-      }
-    },
     "Ajouter un livre" : {
       "localizations" : {
         "en" : {
@@ -7977,6 +7961,38 @@
         }
       }
     },
+    "Guetter la série en audio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch for the series audiobook"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guetter la série en audio"
+          }
+        }
+      }
+    },
+    "Guetter la série en français" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch for the series in English"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guetter la série en français"
+          }
+        }
+      }
+    },
     "Guetté" : {
       "localizations" : {
         "en" : {
@@ -10353,22 +10369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les prochaines sorties de vos séries, de vos auteurs et de vos livres guettés s'afficheront ici."
-          }
-        }
-      }
-    },
-    "Les tomes parus, sur la pile" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volumes out, onto the pile"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les tomes parus, sur la pile"
           }
         }
       }

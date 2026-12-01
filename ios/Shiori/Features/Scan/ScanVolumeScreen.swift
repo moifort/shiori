@@ -59,7 +59,6 @@ struct ScanVolumeScreen: View {
             isSaving: viewModel.isSaving,
             awaitable: viewModel.awaitable,
             sagaVolumes: viewModel.sagaVolumes,
-            isCataloguingSaga: viewModel.isCataloguingSaga,
             loadSubgenres: viewModel.subgenres,
             loadVocabulary: viewModel.vocabulary,
             isPushed: true

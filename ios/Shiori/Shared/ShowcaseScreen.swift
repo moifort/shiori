@@ -285,8 +285,9 @@ struct ShowcaseScreen: View {
         "review", "scan-no-result", "scan-failed", "shelf-checklist",
     ]
 
-    /// The review's saga, after `-showcase-review cataloguing|held`: its
-    /// catalogue being built, or a book the reader holds already.
+    /// The review's saga, after `-showcase-review cataloguing|held|later`: its
+    /// catalogue being built, a book the reader holds already, or a later
+    /// volume scanned.
     private static var reviewState: String? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-showcase-review"), index + 1 < arguments.count
@@ -513,15 +514,13 @@ struct ShowcaseScreen: View {
         case "review":
             NavigationStack {
                 ScanReviewPage(
-                    draft: ReviewShowcase.scanned,
+                    draft: Self.reviewState == "later" ? ReviewShowcase.later : ReviewShowcase.scanned,
                     ownedCopy: Self.reviewState == "held"
                         ? Book(id: "kkc-1", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], status: .read)
                         : nil,
                     isSaving: false, awaitable: [.audiobook],
-                    // A volume out that the reader lacks: "Ajouter la série" shows.
                     // While the catalogue is built, the scanned book alone.
-                    sagaVolumes: Self.reviewState == "cataloguing" ? [] : ReviewShowcase.volumes,
-                    isCataloguingSaga: Self.reviewState == "cataloguing"
+                    sagaVolumes: Self.reviewState == "cataloguing" ? [] : ReviewShowcase.volumes
                 ) { action in
                     await ReviewShowcase.perform(action) { reviewVolume = $0 }
                 }
@@ -816,7 +815,7 @@ private struct ShowcasePlayer: View {
 }
 
 /// The scan review as the showcase draws it: its row opens a volume's own
-/// review, and "Ajouter la série" stays at work under its spinner.
+/// review, and an addition stays at work under its spinner.
 @MainActor
 private enum ReviewShowcase {
     static let scanned: BookDraft = {
@@ -829,6 +828,17 @@ private enum ReviewShowcase {
             series: SeriesMembership(id: "kkc~fr", name: "Chronique du tueur de roi", volume: 1, kind: .main)
         )
         draft.language = .fr
+        return draft
+    }()
+
+    /// The second volume scanned, after `-showcase-review later`: the saga
+    /// may then be awaited from it too.
+    static let later: BookDraft = {
+        var draft = scanned
+        draft.title = "La Peur du sage"
+        draft.isbn13 = nil
+        draft.coverURL = Showcase.cover("peur-du-sage")
+        draft.series = SeriesMembership(id: "kkc~fr", name: "Chronique du tueur de roi", volume: 2, kind: .main)
         return draft
     }()
 
@@ -870,7 +880,7 @@ private enum ReviewShowcase {
     static func perform(_ action: ScanReviewAction, open: @escaping @MainActor (DiscoveryVolume) -> Void) async {
         switch action {
         case let .openLacking(volume): open(volume)
-        case .saveSeries, .save: try? await Task.sleep(for: .seconds(600))
+        case .save: try? await Task.sleep(for: .seconds(600))
         default: break
         }
     }

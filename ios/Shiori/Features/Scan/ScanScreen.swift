@@ -129,12 +129,6 @@ struct ScanScreen: View {
             if let book = await viewModel.save(approved, series: series) {
                 await confirm(.addedToLibrary) { onAdded(book) }
             }
-        case let .saveSeries(approved, edition):
-            switch await viewModel.saveSeries(approved, in: edition) {
-            case let .series(seriesId): await confirm(.addedSeries) { onAddedSeries(seriesId) }
-            case let .book(book): await confirm(.addedToLibrary) { onAdded(book) }
-            case nil: break
-            }
         case .retake: viewModel.retake()
         case let .awaitEdition(draft, format):
             await confirm(.awaited) { onAwait(draft, format) }
@@ -172,7 +166,6 @@ struct ScanScreen: View {
                     isSaving: viewModel.isSaving,
                     awaitable: viewModel.awaitable,
                     sagaVolumes: viewModel.sagaVolumes,
-                    isCataloguingSaga: viewModel.isCataloguingSaga,
                     loadSubgenres: viewModel.subgenres,
                     loadVocabulary: viewModel.vocabulary
                 ) { action in
