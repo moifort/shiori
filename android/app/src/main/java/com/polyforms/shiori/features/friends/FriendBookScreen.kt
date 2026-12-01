@@ -176,7 +176,15 @@ class FriendBookViewModel(val friendId: String, val bookId: String, private val 
  * it onto the reader's shelf from the hero's first button, pushes its saga.
  */
 @Composable
-fun FriendBookScreen(friendId: String, bookId: String, friendName: String, onAdded: () -> Unit = {}, client: FriendsClient = FriendsClient.live) {
+fun FriendBookScreen(
+    friendId: String,
+    bookId: String,
+    friendName: String,
+    onAdded: () -> Unit = {},
+    /** Opened from the friend's recommendation: their words lead the comments. */
+    isRecommended: Boolean = false,
+    client: FriendsClient = FriendsClient.live,
+) {
     val scope = rememberCoroutineScope()
     val viewModel = remember(friendId, bookId) { FriendBookViewModel(friendId, bookId, client, scope) }
     val navigator = currentNavigator
@@ -198,6 +206,7 @@ fun FriendBookScreen(friendId: String, bookId: String, friendName: String, onAdd
                 awaitable = viewModel.offer.awaitable,
                 awaitFormats = viewModel.offer.formats,
                 wished = viewModel.wished,
+                isRecommended = isRecommended,
             ) { action ->
                 when (action) {
                     FriendBookAction.OpenSeries -> entry.book.series?.let { series ->

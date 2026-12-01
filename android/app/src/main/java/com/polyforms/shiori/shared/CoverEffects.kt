@@ -89,9 +89,10 @@ internal class CoverEffectTransformation(
         return (0xFF shl 24) or (channel(r) shl 16) or (channel(g) shl 8) or channel(b)
     }
 
-    private companion object {
-        const val BACKDROP_SIDE = 120
-        const val BACKDROP_SIGMA = 8f
+    // Open to the module: the statistics' cover wall blurs with it too.
+    companion object {
+        private const val BACKDROP_SIDE = 120
+        private const val BACKDROP_SIGMA = 8f
 
         /**
          * A Gaussian blur of the opaque colours, its edges held as they are (no dark rim): three

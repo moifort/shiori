@@ -130,7 +130,7 @@ apollo {
             "AudibleAsin", "AuthorBiography", "AuthorKey", "AuthorName", "AwaitedEditionId",
             "BookId", "BookTitle", "CoverUrl", "DateTime", "Day", "DeviceToken", "Isbn13",
             "KindleAsin", "NarratorBiography", "NarratorKey", "NarratorName", "Nationality",
-            "PersonName", "PortraitUrl", "Publisher", "ReadingNote", "RecommendationComment",
+            "PersonName", "PortraitUrl", "Publisher", "ReadingNote", "RecommendationComment", "RecommendationId",
             "SeriesDescription", "SeriesId", "SeriesName", "Subgenre", "Synopsis", "TimeZone",
             "UserId", "WishId",
         ).forEach { mapScalarToKotlinString(it) }

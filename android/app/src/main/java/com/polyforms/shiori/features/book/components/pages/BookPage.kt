@@ -1,5 +1,20 @@
 package com.polyforms.shiori.features.book.components.pages
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.IntOffset
+import com.polyforms.shiori.shared.components.molecules.HeartBurst
+import kotlin.math.roundToInt
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import com.polyforms.shiori.shared.platform.pageEndRoom
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -164,11 +179,24 @@ fun BookPage(
     onListen: () -> Unit = {},
     /** The audiobook is kept on the phone: a tag in the hero says so. */
     isDownloaded: Boolean = false,
+    /** "Conseiller à un ami": a round paper plane at the end of the hero, on a book read and shared, for a reader with a friend. Null draws none. */
+    onRecommendToFriend: (() -> Unit)? = null,
+    /** The book went to a friend from here: the plane fills, white. */
+    hasRecommended: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val scroll = rememberScrollState()
     val haptics = LocalHapticFeedback.current
     var revealNote by remember { mutableStateOf(0) }
+    // How many times the book was just given five stars: each one a burst of hearts.
+    var lovedBursts by remember { mutableIntStateOf(0) }
+    var lastRating by remember { mutableStateOf(book.rating) }
+    LaunchedEffect(book.rating) {
+        if (book.rating == 5.0 && lastRating != 5.0) lovedBursts++
+        lastRating = book.rating
+    }
+    // Where the rating button's centre stands in the row, for the hearts to fly from.
+    var ratingCentre by remember { mutableStateOf(Offset.Zero) }
     LaunchedEffect(book.status) { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     LaunchedEffect(revealNote, book.note, book.recommendation, isComposingNote) {
         if (revealNote > 0 || isComposingNote) scroll.animateScrollTo(scroll.maxValue)
@@ -192,7 +220,9 @@ fun BookPage(
             // The next step white, the rating on glass and the reader's remarks as a round glass
             // icon, at the 50 dp of every other book page's buttons. Sideways past the width,
             // from edge to edge, rather than a label cut or an icon dropped.
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val buttons = rememberScrollState()
+            Box {
+            Row(Modifier.horizontalScroll(buttons), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val statusEntries = (ReadingStatus.progression + ReadingStatus.DROPPED).map { status ->
                     MenuEntry.Item(status.label, status.symbol, checked = status == book.status) { onSetStatus(status) }
                 }
@@ -206,16 +236,43 @@ fun BookPage(
                     else -> HeroButton(book.status.label, book.status.symbol, prominent = true, menu = statusEntries, menuOnTap = true, height = HERO_BUTTON_HEIGHT) {}
                 }
                 val rating = book.rating
-                if (rating != null) {
-                    HeroButton(null, null, height = HERO_BUTTON_HEIGHT, content = {
-                        Box(Modifier.iconGesture(IconGesture.HOP, rating)) { RatingStars(rating, size = 15.dp, monochrome = true, tint = Color.White) }
-                    }, onClick = onRate)
-                } else {
-                    HeroButton(L("Noter"), "star", height = HERO_BUTTON_HEIGHT, onClick = onRate)
+                Box(Modifier.onGloballyPositioned { ratingCentre = it.boundsInParent().center }) {
+                    if (rating != null) {
+                        HeroButton(null, null, height = HERO_BUTTON_HEIGHT, content = {
+                            Box(Modifier.iconGesture(IconGesture.HOP, rating)) { RatingStars(rating, size = 15.dp, monochrome = true, tint = Color.White) }
+                        }, onClick = onRate)
+                    } else {
+                        HeroButton(L("Noter"), "star", height = HERO_BUTTON_HEIGHT, onClick = onRate)
+                    }
                 }
                 HeroButton(null, "text.bubble", height = HERO_BUTTON_HEIGHT, isRound = true, contentDescription = L("Remarques")) {
                     if (book.note == null) onEditNote() else revealNote++
                 }
+                // The paper plane that recommends the book to a friend: on glass, filled white once
+                // sent from here, still there to send it to another. It slides in as the book becomes read.
+                AnimatedVisibility(onRecommendToFriend != null, enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut()) {
+                    HeroButton(
+                        null,
+                        if (hasRecommended) "paperplane.fill" else "paperplane",
+                        prominent = hasRecommended,
+                        height = HERO_BUTTON_HEIGHT,
+                        isRound = true,
+                        contentDescription = L("Conseiller à un ami"),
+                    ) { onRecommendToFriend?.invoke() }
+                }
+            }
+            // Five stars: hearts fly from the button, well past the row — outside its scroll, which clips.
+            if (lovedBursts > 0) {
+                key(lovedBursts) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .offset { IntOffset((ratingCentre.x - buttons.value - 210.dp.toPx()).roundToInt(), (ratingCentre.y - 210.dp.toPx()).roundToInt()) }
+                            .size(420.dp),
+                    ) { HeartBurst() }
+                }
+            }
             }
         }
         Column(

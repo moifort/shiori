@@ -234,7 +234,7 @@ fun NotificationSettingsPage(settings: NotificationSettings?, blocked: Boolean, 
             }
             if (settings != null) {
                 FormSection(L("Me prévenir"), modifier = Modifier.graphicsLayer { alpha = if (blocked) 0.5f else 1f }) {
-                    val kinds = listOf(AlertKind.DIGEST, AlertKind.TRANSLATION, AlertKind.DISCOVERIES)
+                    val kinds = listOf(AlertKind.DIGEST, AlertKind.TRANSLATION, AlertKind.DISCOVERIES, AlertKind.RECOMMENDATION)
                     kinds.forEachIndexed { index, kind ->
                         FormRow(divider = index < kinds.lastIndex) {
                             Icon(Symbol(kind.symbol), null, Modifier.size(18.dp), tint = colors.accent)

@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.home.components.pages
 
+import com.polyforms.shiori.features.friends.ReceivedRecommendation
 import com.polyforms.shiori.shared.platform.pageEndRoom
 import androidx.compose.ui.graphics.graphicsLayer
 
@@ -104,6 +105,10 @@ sealed interface HomeAction {
     /** A hero prompt turned down, or taken back. */
     data class DismissPrompt(val prompt: HomePrompt) : HomeAction
     data class UndismissPrompt(val prompt: HomePrompt) : HomeAction
+    /** A friend's recommendation, opened from the hero. */
+    data class OpenRecommendation(val recommendation: ReceivedRecommendation) : HomeAction
+    /** A friend's recommendation turned down from the hero's eye, or taken back. */
+    data class DismissRecommendation(val recommendation: ReceivedRecommendation, val dismissed: Boolean) : HomeAction
 }
 
 object HomeCaptions {
@@ -128,8 +133,14 @@ object HomeCaptions {
     }
 }
 
-fun homeHeroItems(releases: List<HomeRelease>, seen: Set<String>, discoveries: MonthlyDiscoveries?, prompt: HomePrompt? = null): List<HomeHeroItem> =
-    HomeHeroItem.items(releases, discoveries?.shownOnHome ?: emptyList(), discoveries?.needsRatingsMonth, seen, prompt)
+fun homeHeroItems(
+    releases: List<HomeRelease>,
+    seen: Set<String>,
+    discoveries: MonthlyDiscoveries?,
+    prompt: HomePrompt? = null,
+    recommendations: List<ReceivedRecommendation> = emptyList(),
+): List<HomeHeroItem> =
+    HomeHeroItem.items(releases, discoveries?.shownOnHome ?: emptyList(), discoveries?.needsRatingsMonth, seen, prompt, recommendations = recommendations)
 
 /**
  * Whether the Home opens on a hero that runs up under the bar: the carousel, the empty shelf's
@@ -143,10 +154,11 @@ fun opensOnHero(
     discoveries: MonthlyDiscoveries?,
     isSearching: Boolean,
     prompt: HomePrompt? = null,
+    recommendations: List<ReceivedRecommendation> = emptyList(),
 ): Boolean {
     dashboard ?: return false
     if (dashboard.libraryIsEmpty) return true
-    return homeHeroItems(releases, seen, discoveries, prompt).isNotEmpty() || isSearching || discoveries?.doneMonth() != null
+    return homeHeroItems(releases, seen, discoveries, prompt, recommendations).isNotEmpty() || isSearching || discoveries?.doneMonth() != null
 }
 
 /** How far down the bare backdrop reaches: the head and the figures. */
@@ -173,11 +185,15 @@ fun HomePage(
     listeningState: (Book) -> ListeningButtonState? = { null },
     /** Whether an Audible title is kept on the phone, for its card's tag. */
     isDownloaded: (Book) -> Boolean = { false },
+    /** The books friends recommended that lead the hero. */
+    recommendations: List<ReceivedRecommendation> = emptyList(),
+    /** "Envies" on a friend's recommendation: wished for, or taken back. */
+    onWishRecommendation: suspend (ReceivedRecommendation, Boolean) -> Boolean = { _, _ -> true },
     onAction: (HomeAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val items = homeHeroItems(releases, seenReleases, discoveries, prompt)
-    val onHero = opensOnHero(dashboard, releases, seenReleases, discoveries, isSearchingDiscoveries, prompt)
+    val items = homeHeroItems(releases, seenReleases, discoveries, prompt, recommendations)
+    val onHero = opensOnHero(dashboard, releases, seenReleases, discoveries, isSearchingDiscoveries, prompt, recommendations)
     // The month's discoveries all answered and nothing else to put forward: no hero, the bar's
     // title and the figures over the colours of the book read now, melting into the rows.
     val onBareBackdrop = onHero && items.isEmpty() && !dashboard.libraryIsEmpty && !isSearchingDiscoveries && discoveries?.doneMonth() != null
@@ -245,6 +261,9 @@ fun HomePage(
                         onPrompt = { onAction(HomeAction.OpenPrompt(it)) },
                         onDismissPrompt = { onAction(HomeAction.DismissPrompt(it)) },
                         onUndismissPrompt = { onAction(HomeAction.UndismissPrompt(it)) },
+                        onOpenRecommendation = { onAction(HomeAction.OpenRecommendation(it)) },
+                        onWishRecommendation = onWishRecommendation,
+                        onDismissRecommendation = { recommendation, dismissed -> onAction(HomeAction.DismissRecommendation(recommendation, dismissed)) },
                         backdropCover = dashboard.leadCoverURL,
                         discoveryMonth = month,
                     )

@@ -18,6 +18,10 @@
   "fr": "%1$@ : %2$@ ★ en moyenne, sur %3$lld livres seulement.",
   "en": "%1$@: %2$@ ★ on average, over only %3$lld books."
  },
+ "%@ : %lld livres": {
+  "fr": "%1$@ : %2$lld livres",
+  "en": "%1$@: %2$lld books"
+ },
  "%@ Vous pouvez relancer la synchronisation depuis les réglages.": {
   "en": "%@ You can restart the sync from Settings."
  },
@@ -99,6 +103,12 @@
  "%@ restantes": {
   "en": "%@ left"
  },
+ "%@ vous le conseille": {
+  "en": "%@ recommends it to you"
+ },
+ "%@ vous le conseillent": {
+  "en": "%@ recommend it to you"
+ },
  "%@ vs %@": {
   "fr": "%1$@ vs %2$@",
   "en": "%1$@ vs %2$@"
@@ -140,6 +150,9 @@
  "%@, 1 série": {
   "en": "%@, 1 series"
  },
+ "%@, record": {
+  "en": "%@, record"
+ },
  "%lld": {
   "en": "%lld"
  },
@@ -158,6 +171,9 @@
  },
  "%lld critiques, dans la note du livre": {
   "en": "%lld reviews, in the book's note"
+ },
+ "%lld favoris": {
+  "en": "%lld favorites"
  },
  "%lld jours": {
   "en": "%lld days"
@@ -269,6 +285,9 @@
  "%lld sur %lld écoutés": {
   "fr": "%1$lld sur %2$lld écoutés",
   "en": "%lld of %lld heard"
+ },
+ "%lld sur la pile": {
+  "en": "%lld on the pile"
  },
  "%lld tomes": {
   "fr": {
@@ -638,6 +657,9 @@
  "Aucun livre en cours de lecture.": {
   "en": "No book currently being read."
  },
+ "Aucun livre lu": {
+  "en": "No book read"
+ },
  "Aucun livre ne correspond": {
   "en": "No book matches"
  },
@@ -851,11 +873,17 @@
  "Ce qu'on vous en a dit…": {
   "en": "What you were told about it…"
  },
+ "Ce que %@ lira avec le livre": {
+  "en": "What %@ will read with the book"
+ },
  "Ce que Shiori ne fait pas": {
   "en": "What Shiori doesn't do"
  },
  "Ce que Shiori récupère": {
   "en": "What Shiori brings in"
+ },
+ "Ce que vos amis liront avec le livre": {
+  "en": "What your friends will read with the book"
  },
  "Ce que vous touchez s'ouvre sur cette page.": {
   "en": "Whatever you tap opens on this page."
@@ -916,6 +944,9 @@
  },
  "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement.": {
   "en": "Every book recognized, with its summary and its series. 30 scans a month, and 200 with the first payment."
+ },
+ "Chaque livre terminé y pose sa couverture.": {
+  "en": "Every book you finish lays its cover here."
  },
  "Chaque mois, des livres choisis pour vous d'après vos lectures et vos envies.": {
   "en": "Every month, books picked for you from what you read and what you're in the mood for."
@@ -1088,11 +1119,17 @@
  "Connexion, import et synchronisation": {
   "en": "Connection, import and sync"
  },
+ "Conseiller à un ami": {
+  "en": "Recommend to a friend"
+ },
  "Conseillé": {
   "en": "Recommended"
  },
  "Conseillé par": {
   "en": "Recommended by"
+ },
+ "Conseillé par %@": {
+  "en": "Recommended by %@"
  },
  "Conseillé par un ami": {
   "en": "Recommended by a friend"
@@ -1100,8 +1137,22 @@
  "Conseillé par…": {
   "en": "Recommended by…"
  },
+ "Conseillé à %@": {
+  "en": "Recommended to %@"
+ },
+ "Conseillé à %@ et %@": {
+  "fr": "Conseillé à %1$@ et %2$@",
+  "en": "Recommended to %@ and %@"
+ },
+ "Conseillé à %@ et %lld autres": {
+  "fr": "Conseillé à %1$@ et %2$lld autres",
+  "en": "Recommended to %@ and %lld others"
+ },
  "Conseillés par vos amis": {
   "en": "Recommended by friends"
+ },
+ "Conseils d'amis": {
+  "en": "Friends' recommendations"
  },
  "Contenu": {
   "en": "Content"
@@ -1214,15 +1265,6 @@
  "Dernier livre terminé": {
   "en": "Last book finished"
  },
- "Dernier livre terminé · aujourd'hui": {
-  "en": "Last book finished · today"
- },
- "Dernier livre terminé · hier": {
-  "en": "Last book finished · yesterday"
- },
- "Dernier livre terminé · il y a %lldj": {
-  "en": "Last book finished · %lldd ago"
- },
  "Dernière synchronisation": {
   "en": "Last sync"
  },
@@ -1309,6 +1351,9 @@
  },
  "Déjà chez vous, complétés": {
   "en": "Already yours, completed"
+ },
+ "Déjà conseillé": {
+  "en": "Already sent"
  },
  "Déjà dans votre bibliothèque": {
   "en": "Already in your library"
@@ -1523,8 +1568,8 @@
  "Heures": {
   "en": "Hours"
  },
- "Heures écoutées": {
-  "en": "Hours listened"
+ "Heures écoutées en %@": {
+  "en": "Hours listened in %@"
  },
  "Hier": {
   "en": "Yesterday"
@@ -1818,6 +1863,9 @@
  "Le Voyageur": {
   "en": "The Time Traveller"
  },
+ "Le conseiller à": {
+  "en": "Recommend it to"
+ },
  "Le fichier .csv arrive dans vos Téléchargements.": {
   "en": "The .csv file lands in your Downloads."
  },
@@ -1829,6 +1877,12 @@
  },
  "Le lecteur": {
   "en": "The player"
+ },
+ "Le livre apparaît sur leur accueil.": {
+  "en": "The book shows on their home screen."
+ },
+ "Le livre apparaît sur son accueil.": {
+  "en": "The book shows on their home screen."
  },
  "Le livre vous intéresse finalement": {
   "en": "The book interests you after all"
@@ -2008,6 +2062,12 @@
  "Livres lus": {
   "en": "Books read"
  },
+ "Livres lus en %@": {
+  "en": "Books read in %@"
+ },
+ "Livres lus, année par année": {
+  "en": "Books read, year by year"
+ },
  "Livres sur Kindle": {
   "en": "Books on Kindle"
  },
@@ -2113,9 +2173,6 @@
  "Message envoyé": {
   "en": "Message sent"
  },
- "Mesure": {
-  "en": "Measure"
- },
  "Mettre à jour": {
   "en": "Update"
  },
@@ -2136,9 +2193,6 @@
  },
  "Moins": {
   "en": "Less"
- },
- "Mois": {
-  "en": "Month"
  },
  "Mosaïque": {
   "en": "Mosaic"
@@ -2378,8 +2432,8 @@
  "Pages": {
   "en": "Pages"
  },
- "Pages lues": {
-  "en": "Pages read"
+ "Pages lues en %@": {
+  "en": "Pages read in %@"
  },
  "Papier": {
   "en": "Print"
@@ -3116,6 +3170,9 @@
  "Terminer": {
   "en": "Finish"
  },
+ "Terminez un livre : sa couverture prendra place ici.": {
+  "en": "Finish a book: its cover will take its place here."
+ },
  "Terminez un livre pour le retrouver ici.": {
   "en": "Finish a book to find it here."
  },
@@ -3356,6 +3413,9 @@
  },
  "Voir ma bibliothèque": {
   "en": "See my library"
+ },
+ "Voir plus": {
+  "en": "See more"
  },
  "Voir sur Amazon": {
   "en": "View on Amazon"
@@ -3600,6 +3660,12 @@
  "en cours %@": {
   "en": "reading %@"
  },
+ "et %lld autres": {
+  "en": "and %lld more"
+ },
+ "et 1 autre": {
+  "en": "and 1 more"
+ },
  "favoris": {
   "en": "favourites"
  },
@@ -3608,9 +3674,6 @@
  },
  "guetté": {
   "en": "watched"
- },
- "heures d'écoute en %@": {
-  "en": "hours listened in %@"
  },
  "hier": {
   "en": "yesterday"
@@ -3624,11 +3687,14 @@
  "le %@": {
   "en": "on %@"
  },
- "livres en %@": {
-  "en": "books in %@"
+ "livre lu en %@": {
+  "en": "book read in %@"
  },
  "livres lus": {
   "en": "books read"
+ },
+ "livres lus en %@": {
+  "en": "books read in %@"
  },
  "lu en %@": {
   "en": "read in %@"
@@ -3660,9 +3726,6 @@
  },
  "pages": {
   "en": "pages"
- },
- "pages en %@": {
-  "en": "pages in %@"
  },
  "papier": {
   "en": "print"
@@ -3831,8 +3894,8 @@
  "écoutés": {
   "en": "listened"
  },
- "–": {
-  "en": "–"
+ "– favoris": {
+  "en": "– favorites"
  },
  "−%@": {
   "en": "−%@"

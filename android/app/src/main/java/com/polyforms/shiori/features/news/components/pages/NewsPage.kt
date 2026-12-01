@@ -573,6 +573,7 @@ object NewsCardText {
             FeedEventKind.LOVED -> if (plural) L("%@ ont adoré", who) else L("%@ a adoré", who)
             FeedEventKind.FINISHED -> if (plural) L("%@ ont terminé", who) else L("%@ a terminé", who)
             FeedEventKind.STARTED -> if (plural) L("%@ ont commencé", who) else L("%@ a commencé", who)
+            FeedEventKind.RECOMMENDED -> if (plural) L("%@ vous le conseillent", who) else L("%@ vous le conseille", who)
         }
     }
 

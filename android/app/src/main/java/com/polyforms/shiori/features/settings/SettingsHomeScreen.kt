@@ -1,5 +1,9 @@
 package com.polyforms.shiori.features.settings
 
+import com.polyforms.shiori.shared.SnapshotCache
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.coroutines.Dispatchers
+import com.polyforms.shiori.shared.isCancellation
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -193,19 +197,25 @@ fun NotificationSettingsScreen() {
     }
 }
 
-/** The release notes, connected. */
+/** The release notes, connected: opened on the notes shown last, one snapshot per language, refreshed silently. */
 @Composable
 fun ChangelogScreen() {
-    var entries by remember { mutableStateOf<List<ChangelogEntry>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
+    val cache = remember { SnapshotCache("changelog-${java.util.Locale.getDefault().language}", 1, ListSerializer(ChangelogEntry.serializer())) }
+    var entries by remember { mutableStateOf(cache.read() ?: emptyList()) }
+    var loading by remember { mutableStateOf(entries.isEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     suspend fun load() {
-        loading = true
+        loading = entries.isEmpty()
         error = null
         try {
-            entries = SettingsApi.changelog()
+            val fetched = SettingsApi.changelog()
+            entries = fetched
+            scope.launch(Dispatchers.IO) { cache.write(fetched) }
         } catch (failure: Exception) {
-            error = reportError(failure)
+            // Over notes on screen a failure says nothing; it is still reported.
+            val message = reportError(failure)
+            if (!isCancellation(failure) && entries.isEmpty()) error = message
         } finally {
             loading = false
         }

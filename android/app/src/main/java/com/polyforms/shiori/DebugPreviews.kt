@@ -82,8 +82,8 @@ fun DebugPreviews(name: String) {
                     header = { HomeHeader(false, avatar = {}) {} },
                 ) {}
             }
-            "statistics" -> com.polyforms.shiori.features.home.HomeStatisticsScreen(DebugFixtures.dashboard, {}) { DebugFixtures.genreInsights }
-            "genres" -> com.polyforms.shiori.features.home.GenreInsightsScreen { DebugFixtures.genreInsights }
+            "statistics" -> com.polyforms.shiori.features.home.HomeStatisticsScreen(DebugFixtures.dashboard, {}, previewStatistics())
+            "genres" -> com.polyforms.shiori.features.home.GenreInsightsScreen(previewStatistics())
             "launch" -> com.polyforms.shiori.shared.shell.LaunchCurtain()
             "add" -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.polyforms.shiori.shared.components.styles.Shiori.colors.groupedBackground)) {
                 com.polyforms.shiori.features.library.components.organisms.AddBookSheet(false, { emptyList() }, {}) {}
@@ -662,5 +662,33 @@ private fun PreviewPlayer() {
             com.polyforms.shiori.features.listening.components.pages.PlayerAction.TogglePlay -> item = item.copy(isPlaying = !item.isPlaying, isLoading = false, failure = null)
             else -> Unit
         }
+    }
+}
+
+/** The statistics' reads from the fixtures, for the `statistics` and `genres` previews: nothing else is asked of it. */
+@Composable
+private fun previewStatistics(): com.polyforms.shiori.features.home.StatisticsViewModel {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return remember {
+        val client = object : com.polyforms.shiori.features.home.HomeClient {
+            override suspend fun dashboard() = DebugFixtures.dashboard
+            override suspend fun discoveries() = DebugFixtures.discoveries
+            override suspend fun lookUpDiscoveries() = DebugFixtures.discoveries
+            override suspend fun discovery(format: com.polyforms.shiori.features.discover.ReleaseFormat) = error("not previewed")
+            override suspend fun awaited(format: com.polyforms.shiori.features.discover.ReleaseFormat) = emptyList<com.polyforms.shiori.features.discover.AwaitedEdition>()
+            override suspend fun dismissSuggestion(id: String, reason: com.polyforms.shiori.features.discover.DismissalReason) = Unit
+            override suspend fun stopAwaiting(editionId: String) = Unit
+            override suspend fun reconsiderSuggestion(id: String) = Unit
+            override suspend fun genreInsights() = DebugFixtures.genreInsights
+            override suspend fun readingYears() = com.polyforms.shiori.features.home.HomeFixtures.readingYears
+            override suspend fun addBook(draft: com.polyforms.shiori.features.book.BookDraft) = ""
+            override suspend fun wish(draft: com.polyforms.shiori.features.book.BookDraft) = ""
+            override suspend fun deleteBook(id: String) = Unit
+            override suspend fun awaitEdition(draft: com.polyforms.shiori.features.book.BookDraft, format: com.polyforms.shiori.features.discover.ReleaseFormat) = ""
+            override suspend fun finish(bookId: String) = Unit
+            override suspend fun recordPage(bookId: String, page: Int?, status: com.polyforms.shiori.shared.ReadingStatus?) = Unit
+            override suspend fun rate(bookId: String, stars: Double) = Unit
+        }
+        com.polyforms.shiori.features.home.StatisticsViewModel(client, scope, caching = false)
     }
 }

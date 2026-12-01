@@ -17,8 +17,9 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
+/** What a friend did to a book; `RECOMMENDED`, to the reader alone: a book they finished and pressed on them. */
 @Serializable
-enum class FeedEventKind { STARTED, FINISHED, LOVED }
+enum class FeedEventKind { STARTED, FINISHED, LOVED, RECOMMENDED }
 
 /** A friend started, finished or loved a book. */
 @Serializable
@@ -39,6 +40,8 @@ data class FeedEvent(
     val rating: Double?,
     val alsoStartedBy: Int,
     val inLibrary: Boolean,
+    /** On a recommendation: whether it still leads the headlines — not taken up, not turned down, sent lately. The server decides. */
+    val putForward: Boolean = false,
 ) {
     val avatar: AccountAvatar
         get() = avatarHero?.let { AccountAvatar.Hero(it) } ?: avatarColor?.let { AccountAvatar.Tinted(it) } ?: AccountAvatar.Initials

@@ -107,7 +107,7 @@ fun NewsScreen(client: NewsClient = NewsClient.live) {
  */
 private fun Navigator.open(card: NewsCard) = push {
     when (card) {
-        is NewsCard.Friend -> card.move.lead.let { FriendBookScreen(it.friendId, it.bookId, it.friendName) }
+        is NewsCard.Friend -> card.move.lead.let { FriendBookScreen(it.friendId, it.bookId, it.friendName, isRecommended = it.kind == FeedEventKind.RECOMMENDED) }
         is NewsCard.Released -> when (val item = card.item) {
             is ReleasedItem.Release -> UpcomingReleaseScreen(item.release)
             is ReleasedItem.Narrator -> NarratorScreen(item.news.narratorKey, item.news.narrator)

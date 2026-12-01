@@ -76,6 +76,7 @@ object NewsApi {
                 rating = row.rating,
                 alsoStartedBy = row.alsoStartedBy,
                 inLibrary = row.inLibrary,
+                putForward = row.putForward,
             )
         }
         return CursorPage(events, page.nextCursor != null, page.nextCursor)

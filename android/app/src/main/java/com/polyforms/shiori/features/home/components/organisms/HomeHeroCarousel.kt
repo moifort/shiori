@@ -1,5 +1,11 @@
 package com.polyforms.shiori.features.home.components.organisms
 
+import com.polyforms.shiori.features.friends.ReceivedRecommendation
+import com.polyforms.shiori.shared.components.atoms.AccountAvatarView
+import com.polyforms.shiori.shared.components.styles.ActionFill
+import com.polyforms.shiori.shared.components.styles.ActionShape
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.polyforms.shiori.shared.components.styles.ShioriTheme
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
@@ -93,6 +99,11 @@ import com.polyforms.shiori.PreviewSurface
 sealed interface HomeHeroItem {
     val id: String
 
+    /** A book a friend finished and recommended to the reader: it leads. */
+    data class Recommendation(val recommendation: ReceivedRecommendation) : HomeHeroItem {
+        override val id: String get() = "recommendation-${recommendation.id}"
+    }
+
     data class Release(val release: HomeRelease) : HomeHeroItem {
         override val id: String get() = "release-${release.id}"
     }
@@ -126,6 +137,8 @@ sealed interface HomeHeroItem {
             seen: Set<String> = emptySet(),
             prompt: HomePrompt? = null,
             today: LocalDate = LocalDate.now(),
+            /** The books friends recommended: they lead. */
+            recommendations: List<ReceivedRecommendation> = emptyList(),
         ): List<HomeHeroItem> {
             val month = "%04d-%02d".format(today.year, today.monthValue)
             val out = mutableListOf<Pair<HomeRelease, Long>>()
@@ -154,7 +167,7 @@ sealed interface HomeHeroItem {
             } else {
                 emptyList()
             }
-            return lined.map(::Release) + discoveries.map(::Discovery) + done + listOfNotNull(prompt?.let(::Prompt))
+            return recommendations.map(::Recommendation) + lined.map(::Release) + discoveries.map(::Discovery) + done + listOfNotNull(prompt?.let(::Prompt))
         }
 
         fun releaseBadge(date: String, today: LocalDate = LocalDate.now()): String {
@@ -230,6 +243,12 @@ fun HomeHeroCarousel(
     onDismissPrompt: (HomePrompt) -> Unit = {},
     /** The eye pressed again: the prompt is asked again. */
     onUndismissPrompt: (HomePrompt) -> Unit = {},
+    /** A friend's recommendation opened: their copy's page, where it is added. */
+    onOpenRecommendation: (ReceivedRecommendation) -> Unit = {},
+    /** "Envies" on a recommendation: wished for, or taken back. Answers whether the server took it: the button changes only then. */
+    onWishRecommendation: suspend (ReceivedRecommendation, Boolean) -> Boolean = { _, _ -> true },
+    /** The closed eye on a recommendation: turned down, or taken back. */
+    onDismissRecommendation: (ReceivedRecommendation, Boolean) -> Unit = { _, _ -> },
     backdropCover: String?,
     discoveryMonth: String,
 ) {
@@ -239,6 +258,10 @@ fun HomeHeroCarousel(
     val topHeights = remember { mutableStateMapOf<String, Dp>() }
     val seen = remember { mutableStateMapOf<String, Boolean>() }
     val dismissedPrompts = remember { mutableStateMapOf<HomePrompt, Boolean>() }
+    // The recommendations just wished for, and just turned down: their buttons say so until they leave the line.
+    val wishedRecommendations = remember { mutableStateMapOf<String, Boolean>() }
+    val dismissedRecommendations = remember { mutableStateMapOf<String, Boolean>() }
+    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val shownId = items.getOrNull(pager.currentPage)?.id
     val top = maxOf(coverHeight, shownId?.let { topHeights[it] } ?: 0.dp)
@@ -247,11 +270,13 @@ fun HomeHeroCarousel(
     fun backdrop(item: HomeHeroItem?): String? = when (item) {
         is HomeHeroItem.Release -> releaseTile(item.release).coverURL
         is HomeHeroItem.Discovery -> item.suggestion.tile.coverURL
+        is HomeHeroItem.Recommendation -> item.recommendation.coverURL
         else -> backdropCover
     }
     val shown = items.getOrNull(pager.currentPage)
     // A discovery turned down from the eye: black and white, cover and wash, as on its page.
-    val turnedDown = shown is HomeHeroItem.Discovery && choices.isTurnedDown(shown.suggestion)
+    val turnedDown = (shown is HomeHeroItem.Discovery && choices.isTurnedDown(shown.suggestion)) ||
+        (shown is HomeHeroItem.Recommendation && dismissedRecommendations[shown.recommendation.id] == true)
     val saturation by animateFloatAsState(if (turnedDown) 0f else 1f, tween(600), label = "turnedDown")
     Box(Modifier.fillMaxWidth().height(height)) {
         Crossfade(backdrop(shown), Modifier.saturation(saturation), label = "backdrop") { url ->
@@ -265,6 +290,10 @@ fun HomeHeroCarousel(
                 ) {
                     Box(Modifier.onSizeChanged { topHeights[item.id] = with(density) { it.height.toDp() } }) {
                         when (item) {
+                            is HomeHeroItem.Recommendation -> RecommendationTop(
+                                item.recommendation,
+                                isDismissed = dismissedRecommendations[item.recommendation.id] == true,
+                            ) { onOpenRecommendation(item.recommendation) }
                             is HomeHeroItem.Release -> ReleaseTop(item.release)
                             is HomeHeroItem.Discovery -> DiscoveryTop(
                                 item.suggestion,
@@ -283,6 +312,43 @@ fun HomeHeroCarousel(
                     Spacer(Modifier.weight(1f))
                     Row(Modifier.fillMaxWidth().height(buttonsHeight), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         when (item) {
+                            is HomeHeroItem.Recommendation -> {
+                                val recommendation = item.recommendation
+                                val isWished = wishedRecommendations[recommendation.id] == true
+                                val isDismissed = dismissedRecommendations[recommendation.id] == true
+                                ActionButton(
+                                    {
+                                        scope.launch {
+                                            val wish = !isWished
+                                            if (onWishRecommendation(recommendation, wish)) {
+                                                if (wish) wishedRecommendations[recommendation.id] = true else wishedRecommendations.remove(recommendation.id)
+                                            }
+                                        }
+                                    },
+                                    Modifier.weight(1f),
+                                    size = ActionSize.LARGE,
+                                    spansWidth = true,
+                                    enabled = !isDismissed,
+                                ) { ActionLabel(if (isWished) L("Envie") else L("Envies"), if (isWished) "bookmark.fill" else "bookmark", ActionSize.LARGE.side) }
+                                ActionButton(
+                                    { onOpenRecommendation(recommendation) },
+                                    fill = ActionFill.GLASS,
+                                    shape = ActionShape.CIRCLE,
+                                    size = ActionSize.LARGE,
+                                    enabled = !isDismissed,
+                                ) { ActionLabel(L("Ajouter"), "plus", ActionSize.LARGE.side, iconOnly = true) }
+                                ActionToggle(
+                                    isOn = isDismissed,
+                                    symbol = "eye.slash",
+                                    offSymbol = "eye",
+                                    turnOnLabel = L("Pas intéressé"),
+                                    turnOffLabel = L("Plus intéressé"),
+                                    gesture = IconGesture.BLINK,
+                                ) { dismissed ->
+                                    if (dismissed) dismissedRecommendations[recommendation.id] = true else dismissedRecommendations.remove(recommendation.id)
+                                    onDismissRecommendation(recommendation, dismissed)
+                                }
+                            }
                             is HomeHeroItem.Release -> {
                                 HeroButton(L("Voir la sortie"), "calendar", Modifier.weight(1f)) { onOpenRelease(item.release) }
                                 // Seen, the eye on white; not seen, the eye slashed on glass. Pressed
@@ -377,6 +443,55 @@ private fun ReleaseTop(release: HomeRelease) {
     Box {
         PageTop(tile, date?.let { HomeHeroItem.releaseBadge(it) } ?: L("Bientôt"), tile.title, meta, tile.series?.name, countdown, leafDate != null)
         if (leafDate != null) Box(Modifier.align(Alignment.TopEnd)) { ReleaseDateBadge(leafDate, onGlass = true) }
+    }
+}
+
+/**
+ * A book a friend pressed on the reader: their face and first name in the badge, the title and
+ * author, then their words in a bubble as Messages draws a friend's.
+ */
+@Composable
+private fun RecommendationTop(recommendation: ReceivedRecommendation, isDismissed: Boolean, onOpen: () -> Unit) {
+    val saturation by animateFloatAsState(if (isDismissed) 0f else 1f, tween(600), label = "recommendationDismissed")
+    Row(Modifier.plainClickable(onClick = onOpen), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Top) {
+        BookCover(recommendation.cover, coverWidth, Modifier.shadow(18.dp, RoundedCornerShape(3.dp)).saturation(saturation), showsFormatBadge = false, isBound = true)
+        Column(Modifier.weight(1f)) {
+            Row(
+                Modifier
+                    .background(Color.White.copy(alpha = 0.16f), CircleShape)
+                    .border(0.5.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                    .padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AccountAvatarView(recommendation.avatar, recommendation.friendName, 22.dp)
+                Text(
+                    L("Conseillé par %@", recommendation.friendName),
+                    style = Shiori.type.footnote.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(recommendation.title, style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+            Text(
+                recommendation.authors.joinToString(", "),
+                style = Shiori.type.subheadline,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 5.dp),
+            )
+            Text(
+                L("Je te le conseille."),
+                style = Shiori.type.subheadline,
+                color = Color.White,
+                modifier = Modifier
+                    .padding(start = 6.dp, top = 10.dp)
+                    .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+        }
     }
 }
 
@@ -521,6 +636,23 @@ private fun HomeHeroCarouselPreview() = PreviewSurface {
             HomeHeroItem.Release(com.polyforms.shiori.features.home.HomeRelease.Volume(com.polyforms.shiori.features.discover.DiscoveryVolume(DebugFixtures.sagas[0], DebugFixtures.announcedVolume))),
             HomeHeroItem.Discovery(DebugFixtures.discoveries.suggestions[0]),
         ),
+        onOpenRelease = {},
+        onOpen = {},
+        onChoice = { _, _ -> true },
+        choices = androidx.compose.runtime.remember { com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices() },
+        onSeeRelease = {},
+        onUnseeRelease = {},
+        onRate = {},
+        backdropCover = null,
+        discoveryMonth = DebugFixtures.discoveries.month,
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeHeroCarouselRecommendationPreview() = PreviewSurface {
+    HomeHeroCarousel(
+        items = listOf(HomeHeroItem.Recommendation(ReceivedRecommendation.preview), HomeHeroItem.Discovery(DebugFixtures.discoveries.suggestions[0])),
         onOpenRelease = {},
         onOpen = {},
         onChoice = { _, _ -> true },

@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.home
 
+import com.polyforms.shiori.features.friends.FriendBookScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,6 +127,8 @@ fun HomeScreen(
                 prompt = viewModel.shownPrompt,
                 listeningState = { ListeningButtonState.of(it, player) },
                 isDownloaded = isDownloaded,
+                recommendations = viewModel.recommendations,
+                onWishRecommendation = viewModel::wish,
                 onRefresh = viewModel::load,
                 header = {
                     // The settings come up as a sheet, as from every other tab's avatar.
@@ -138,7 +141,7 @@ fun HomeScreen(
                     is HomeAction.OpenSeries -> navigator.push { SeriesScreen(action.id) }
                     is HomeAction.OpenBook -> navigator.push { BookScreen(action.book.id) }
                     HomeAction.ShowStatistics -> navigator.push {
-                        HomeStatisticsScreen(viewModel.dashboard, { router.openLibrary(it) }, viewModel::genreInsights)
+                        HomeStatisticsScreen(viewModel.dashboard, { router.openLibrary(it) }, viewModel.statistics)
                     }
                     is HomeAction.FinishBook -> sheet = HomeSheet.Finished(action.book)
                     is HomeAction.RecordProgress -> sheet = HomeSheet.Progress(action.book)
@@ -163,6 +166,20 @@ fun HomeScreen(
                     }
                     is HomeAction.DismissPrompt -> viewModel.dismiss(action.prompt)
                     is HomeAction.UndismissPrompt -> viewModel.undismiss(action.prompt)
+                    is HomeAction.OpenRecommendation -> action.recommendation.let { recommendation ->
+                        navigator.push {
+                            FriendBookScreen(
+                                recommendation.friendId,
+                                recommendation.bookId,
+                                recommendation.friendName,
+                                onAdded = { scope.launch { viewModel.load() } },
+                                isRecommended = true,
+                            )
+                            // Added or wished from the friend's page: the hero lets it go.
+                            DisposableEffect(Unit) { onDispose { scope.launch { viewModel.load() } } }
+                        }
+                    }
+                    is HomeAction.DismissRecommendation -> viewModel.dismiss(action.recommendation, action.dismissed)
                 }
             }
             error != null -> Box(Modifier.fillMaxSize().statusBarsPadding(), contentAlignment = Alignment.Center) {
@@ -173,13 +190,14 @@ fun HomeScreen(
     }
 
     when (val shown = sheet) {
-        is HomeSheet.Finished -> FinishedBookSheet(shown.book, onDone = { stars ->
+        is HomeSheet.Finished -> FinishedBookSheet(shown.book, onDone = { stars, friendIds ->
             sheet = null
             scope.launch {
                 viewModel.finish(shown.book)
                 if (stars != null) viewModel.rate(shown.book, stars)
+                if (friendIds.isNotEmpty()) viewModel.recommend(shown.book, friendIds)
             }
-        }, onCancel = { sheet = null })
+        }, onCancel = { sheet = null }, loadFriends = { client.friends() })
         is HomeSheet.Progress -> ReadingProgressSheet(shown.book.currentPage, shown.book.pageCount, { sheet = null }) { page, status ->
             viewModel.recordPage(shown.book, page, status)
         }

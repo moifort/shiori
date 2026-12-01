@@ -104,6 +104,8 @@ fun FriendBookPage(
     /** Every edition that may be awaited of it, awaited or not: what "+ Ajouter" says once one is. */
     awaitFormats: List<ReleaseFormat> = emptyList(),
     wished: Boolean = false,
+    /** Opened from the friend's recommendation: their words lead the comments, "Je te le conseille.", as a book's page draws who recommended it. */
+    isRecommended: Boolean = false,
     onAction: suspend (FriendBookAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -190,10 +192,12 @@ fun FriendBookPage(
             book.series?.let { membership ->
                 SeriesVolumesRow(membership.name, listOf(SeriesStripItem.Owned(book)), book.id, { act(FriendBookAction.OpenSeries) }, {})
             }
-            book.note?.takeIf { it.isNotEmpty() }?.let { note ->
+            val note = book.note?.takeIf { it.isNotEmpty() }
+            if (isRecommended || note != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     RowHeader(L("Commentaires"))
-                    MessageBubble(note, sender = friendName)
+                    if (isRecommended) MessageBubble(L("Je te le conseille."), sender = friendName)
+                    note?.let { MessageBubble(it, sender = friendName) }
                 }
             }
         }
