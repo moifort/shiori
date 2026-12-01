@@ -1,0 +1,78 @@
+# Where the statistics page leads: the "sur la pile" pill opens the Library on the books to read,
+# a cover of the years read opens its book's page. Reads only.
+appId: ${APP_ID}
+name: Statistiques, pile et livre d'une année
+---
+# A's pile is empty after the Goodreads import (its "to-read" goes to the wishlist), which greys
+# the pill: a book typed in by hand (no AI call) puts one on it, and is deleted at the end.
+- launchApp:
+    stopApp: true
+- tapOn: "Scanner"
+- tapOn: "Ajouter à la main"
+- inputText: "E2E La Pile"
+- tapOn:
+    point: "50%,57%"
+- inputText: "Jean Martin"
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "E2E La Pile, .*"
+    timeout: 20000
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "STATISTIQUES"
+    timeout: 15000
+# The pill switches to the Library tab and pushes its "Pile à lire": a relaunch comes back home.
+- tapOn: "[1-9]\\d* sur la pile"
+- extendedWaitUntil:
+    visible: "Pile à lire"
+    timeout: 15000
+- assertVisible: "À finir"
+- takeScreenshot: screens/statistiques-pile
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "STATISTIQUES"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Livres lus, année par année"
+    direction: DOWN
+# The covers carry their book's title: one of the Goodreads export, read in 2026, is opened.
+- scrollUntilVisible:
+    element: "The Unselected Journals of Emma M\\. Lion, Vol\\. 5"
+    direction: DOWN
+    centerElement: true
+- tapOn: "The Unselected Journals of Emma M\\. Lion, Vol\\. 5"
+- extendedWaitUntil:
+    visible: "Plus d'actions"
+    timeout: 15000
+- takeScreenshot: screens/statistiques-livre
+- back
+- extendedWaitUntil:
+    visible: "Livres lus, année par année"
+    timeout: 10000
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- extendedWaitUntil:
+    visible: "E2E La Pile.*"
+    timeout: 15000
+- tapOn: "E2E La Pile.*"
+- tapOn: "Plus d'actions"
+- tapOn: "Supprimer"
+- runFlow:
+    when:
+      visible: "Supprimer"
+    commands:
+      - tapOn: "Supprimer"
+- extendedWaitUntil:
+    notVisible: "E2E La Pile.*"
+    timeout: 15000

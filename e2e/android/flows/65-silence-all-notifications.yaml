@@ -1,0 +1,54 @@
+# "Tout désactiver" in the notification settings: every alert goes off, which a relaunch reads
+# back from the server, then turning it off again puts every alert back on. The switches carry no
+# label of their own: each is found right of its title. Inert when the phone blocks the app's
+# notifications (the page says so).
+appId: ${APP_ID}
+name: Toutes les notifications coupées puis rétablies
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Réglages"
+- tapOn: "Notifications"
+- extendedWaitUntil:
+    visible: "Tout désactiver"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: "Notifications désactivées"
+    commands:
+      - tapOn:
+          rightOf: "Tout désactiver"
+      - extendedWaitUntil:
+          visible:
+            checked: true
+            rightOf: "Tout désactiver"
+          timeout: 10000
+      - assertVisible:
+          checked: false
+          rightOf: "Nouveauté hebdomadaire"
+      - assertVisible:
+          checked: false
+          rightOf: "Conseils d'amis"
+      - takeScreenshot: screens/notifications-toutes-coupees
+      - launchApp:
+          stopApp: true
+      - tapOn: "Réglages"
+      - tapOn: "Notifications"
+      - extendedWaitUntil:
+          visible:
+            checked: false
+            rightOf: "Découvertes du mois"
+          timeout: 15000
+      - assertVisible:
+          checked: true
+          rightOf: "Tout désactiver"
+      - tapOn:
+          rightOf: "Tout désactiver"
+      - extendedWaitUntil:
+          visible:
+            checked: true
+            rightOf: "Nouvelle sortie"
+          timeout: 10000
+      - assertVisible:
+          checked: true
+          rightOf: "Conseils d'amis"
