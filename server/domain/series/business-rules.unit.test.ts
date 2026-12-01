@@ -1,23 +1,31 @@
 import { describe, expect, test } from 'bun:test'
 import {
   cataloguesOf,
+  compareWithinSeries,
   editionOf,
   followedSagasOf,
   followedStateOf,
   genreOf,
   inCatalogueOrder,
+  inLovedOrder,
   inTabOrder,
   isForthcoming,
   isHeldVolumeForthcoming,
   isRecentMiss,
+  keepingCorrections,
   keepingReleases,
   matchingFilter,
+  mayRecatalogue,
   numberInCatalogue,
   progressOf,
   provisionalCatalogueOf,
+  publishedSpineOf,
+  RECATALOGUE_COOLDOWN_MS,
+  releaseOf,
   splitBySpine,
   stateOf,
   withBareTitles,
+  withCorrection,
   withoutDuplicateVolumes,
   withReleases,
   withShelvedVolumes,
@@ -25,12 +33,13 @@ import {
 import {
   ReleaseDate,
   SagaKey,
+  SeriesDescription,
   SeriesName,
   seriesIdOf,
   VolumeNumber,
 } from '~/domain/series/primitives'
 import type { Series, Volume } from '~/domain/series/types'
-import { AuthorName, BookTitle, Year } from '~/domain/shared/primitives'
+import { AuthorName, BookTitle, StarRating, Year } from '~/domain/shared/primitives'
 
 const THIS_YEAR = Year(2026)
 
@@ -1069,5 +1078,300 @@ describe('isHeldVolumeForthcoming', () => {
       language: 'fr' as const,
     }
     expect(isHeldVolumeForthcoming(saga([novella]), book, THIS_YEAR, TODAY)).toBe(true)
+  })
+})
+
+describe('releaseOf', () => {
+  const announced = volume({
+    title: 'Four',
+    number: VolumeNumber(4),
+    releases: {
+      fr: ReleaseDate('2027-03'),
+      en: ReleaseDate('2026-12-03'),
+      de: ReleaseDate('2026-11-20'),
+      it: ReleaseDate('2026'),
+    },
+  })
+
+  test("with a language, that edition's date, however precise", () => {
+    expect(releaseOf(announced, 'fr')).toBe(ReleaseDate('2027-03'))
+    expect(releaseOf(announced, 'en')).toBe(ReleaseDate('2026-12-03'))
+  })
+
+  test('with a language the watch never dated, nothing', () => {
+    expect(releaseOf(announced, 'es')).toBeUndefined()
+  })
+
+  test('without a language, the earliest date announced to the day in any edition', () => {
+    expect(releaseOf(announced)).toBe(ReleaseDate('2026-11-20'))
+  })
+
+  // A year or a month sorts before any day of it as a string ("2026" < "2026-11-20"),
+  // which would let a rumour stand in for a known date.
+  test('without a language, a year or a month is ignored', () => {
+    const vague = volume({
+      title: 'Five',
+      releases: { fr: ReleaseDate('2026'), en: ReleaseDate('2026-05') },
+    })
+    expect(releaseOf(vague)).toBeUndefined()
+  })
+
+  test('nothing for a volume with no releases', () => {
+    expect(releaseOf(volume({ title: 'One' }))).toBeUndefined()
+  })
+})
+
+describe('publishedSpineOf', () => {
+  const edition = { language: 'fr' as const, today: '2026-11-01' }
+  const series = saga([
+    volume({ title: 'One', number: VolumeNumber(1), publishedIn: Year(2020) }),
+    volume({
+      title: 'Two',
+      number: VolumeNumber(2),
+      releases: { fr: ReleaseDate('2026-12-03') },
+    }),
+    volume({ title: 'Three', number: VolumeNumber(3), releases: { fr: ReleaseDate('2027-02') } }),
+    volume({ title: 'Four', number: VolumeNumber(4), releases: { en: ReleaseDate('2026-12-10') } }),
+    volume({ title: 'Untold', publishedIn: Year(2021) }),
+    volume({ title: 'Before', kind: 'prequel', number: VolumeNumber(1), publishedIn: Year(2019) }),
+    volume({ title: 'Aside', kind: 'novella', publishedIn: Year(2021) }),
+  ])
+  const spine = publishedSpineOf(series, THIS_YEAR, edition).map((entry) => entry.title)
+
+  test('keeps the numbered main volumes already out', () => {
+    expect(spine).toContain(BookTitle('One'))
+  })
+
+  test('keeps a volume announced to the day in the edition', () => {
+    expect(spine).toContain(BookTitle('Two'))
+  })
+
+  test('leaves out a volume announced only for a month or a year', () => {
+    expect(spine).not.toContain(BookTitle('Three'))
+  })
+
+  test('leaves out a volume announced to the day in another edition only', () => {
+    expect(spine).not.toContain(BookTitle('Four'))
+  })
+
+  test('leaves out unnumbered main volumes and related works', () => {
+    expect(spine).not.toContain(BookTitle('Untold'))
+    expect(spine).not.toContain(BookTitle('Before'))
+    expect(spine).not.toContain(BookTitle('Aside'))
+  })
+
+  test('is exactly the spine, in catalogue order', () => {
+    expect(spine).toEqual([BookTitle('One'), BookTitle('Two')])
+  })
+})
+
+describe('compareWithinSeries', () => {
+  const sorted = (entries: { kind: Volume['kind']; number?: number; title: string }[]) =>
+    [...entries].sort(compareWithinSeries).map((entry) => entry.title)
+
+  test('ranks by kind first: main, prequel, spin-off, novella, companion', () => {
+    expect(
+      sorted([
+        { kind: 'companion', number: 1, title: 'Companion' },
+        { kind: 'novella', number: 1, title: 'Novella' },
+        { kind: 'spin-off', number: 1, title: 'Spin-off' },
+        { kind: 'prequel', number: 1, title: 'Prequel' },
+        { kind: 'main', number: 9, title: 'Main' },
+      ]),
+    ).toEqual(['Main', 'Prequel', 'Spin-off', 'Novella', 'Companion'])
+  })
+
+  test('orders numbers ascending numerically, not as text', () => {
+    expect(
+      sorted([
+        { kind: 'main', number: 10, title: 'Ten' },
+        { kind: 'main', number: 2, title: 'Two' },
+        { kind: 'main', number: 1, title: 'One' },
+      ]),
+    ).toEqual(['One', 'Two', 'Ten'])
+  })
+
+  test('puts numbered entries before unnumbered ones of the same kind', () => {
+    expect(
+      sorted([
+        { kind: 'main', title: 'Aaa' },
+        { kind: 'main', number: 3, title: 'Zzz' },
+      ]),
+    ).toEqual(['Zzz', 'Aaa'])
+  })
+
+  test('breaks ties between unnumbered entries by title', () => {
+    expect(
+      sorted([
+        { kind: 'novella', title: 'Winter' },
+        { kind: 'novella', title: 'Autumn' },
+      ]),
+    ).toEqual(['Autumn', 'Winter'])
+  })
+})
+
+describe('inLovedOrder', () => {
+  const sagaRow = (
+    id: string,
+    shelvedAt: string,
+    opinion?: { favorite?: boolean; rating?: number },
+  ) => ({
+    id,
+    shelvedAt: new Date(shelvedAt),
+    opinion: opinion && {
+      favorite: opinion.favorite,
+      rating: opinion.rating === undefined ? undefined : StarRating(opinion.rating),
+    },
+  })
+
+  test('leaves out the sagas the reader has not judged', () => {
+    const ordered = inLovedOrder([
+      sagaRow('none', '2026-05-01'),
+      sagaRow('empty', '2026-05-01', {}),
+      sagaRow('rated', '2026-05-01', { rating: 3 }),
+    ])
+    expect(ordered.map((row) => row.id)).toEqual(['rated'])
+  })
+
+  test('puts hearts first, then five stars down to one', () => {
+    const ordered = inLovedOrder([
+      sagaRow('one', '2026-05-01', { rating: 1 }),
+      sagaRow('five', '2026-05-01', { rating: 5 }),
+      sagaRow('heart', '2026-01-01', { favorite: true, rating: 3 }),
+      sagaRow('three', '2026-05-01', { rating: 3 }),
+    ])
+    expect(ordered.map((row) => row.id)).toEqual(['heart', 'five', 'three', 'one'])
+  })
+
+  test('within a rank, the saga shelved last comes first', () => {
+    const ordered = inLovedOrder([
+      sagaRow('older', '2026-01-01', { rating: 4 }),
+      sagaRow('newer', '2026-06-01', { rating: 4 }),
+      sagaRow('older heart', '2026-02-01', { favorite: true }),
+      sagaRow('newer heart', '2026-07-01', { favorite: true }),
+    ])
+    expect(ordered.map((row) => row.id)).toEqual(['newer heart', 'older heart', 'newer', 'older'])
+  })
+})
+
+describe('keepingCorrections', () => {
+  const fresh: Series = {
+    ...saga([]),
+    name: SeriesName('Fresh name'),
+    description: SeriesDescription('Fresh description'),
+  }
+
+  test('takes the fresh catalogue whole when there is no previous one', () => {
+    expect(keepingCorrections(fresh, undefined)).toEqual(fresh)
+  })
+
+  test('takes the fresh catalogue whole when nothing was corrected', () => {
+    const previous = { ...saga([]), name: SeriesName('Old name') }
+    expect(keepingCorrections(fresh, previous)).toEqual(fresh)
+    expect(keepingCorrections(fresh, { ...previous, corrected: [] })).toEqual(fresh)
+  })
+
+  test('keeps a corrected name, and the fresh description when it was not corrected', () => {
+    const previous: Series = {
+      ...saga([]),
+      name: SeriesName('Reader name'),
+      description: SeriesDescription('Old description'),
+      corrected: ['name'],
+    }
+    const kept = keepingCorrections(fresh, previous)
+    expect(kept.name).toBe(SeriesName('Reader name'))
+    expect(kept.description).toBe(SeriesDescription('Fresh description'))
+    expect(kept.corrected).toEqual(['name'])
+  })
+
+  test('keeps a corrected description, and the fresh name when it was not corrected', () => {
+    const previous: Series = {
+      ...saga([]),
+      name: SeriesName('Old name'),
+      description: SeriesDescription('Reader description'),
+      corrected: ['description'],
+    }
+    const kept = keepingCorrections(fresh, previous)
+    expect(kept.name).toBe(SeriesName('Fresh name'))
+    expect(kept.description).toBe(SeriesDescription('Reader description'))
+  })
+
+  // A reader who cleared a wrong description meant it gone: the model's next
+  // answer is no better source than its first.
+  test('drops the fresh description when the reader cleared it on purpose', () => {
+    const previous: Series = { ...saga([]), corrected: ['description'] }
+    const kept = keepingCorrections(fresh, previous)
+    expect(kept.description).toBeUndefined()
+    expect('description' in kept).toBe(false)
+    expect(kept.corrected).toEqual(['description'])
+  })
+
+  test('does not modify the fresh catalogue it is given', () => {
+    keepingCorrections(fresh, { ...saga([]), corrected: ['name', 'description'] })
+    expect(fresh.name).toBe(SeriesName('Fresh name'))
+    expect(fresh.description).toBe(SeriesDescription('Fresh description'))
+  })
+})
+
+describe('withCorrection', () => {
+  const series: Series = {
+    ...saga([]),
+    description: SeriesDescription('Model description'),
+  }
+
+  test('writes the name and marks it corrected', () => {
+    const written = withCorrection(series, { name: SeriesName('Reader name') })
+    expect(written.name).toBe(SeriesName('Reader name'))
+    expect(written.description).toBe(SeriesDescription('Model description'))
+    expect(written.corrected).toEqual(['name'])
+  })
+
+  test('writes both fields when both are named', () => {
+    const written = withCorrection(series, {
+      name: SeriesName('Reader name'),
+      description: SeriesDescription('Reader description'),
+    })
+    expect(written.description).toBe(SeriesDescription('Reader description'))
+    expect(written.corrected).toEqual(['name', 'description'])
+  })
+
+  test('clears the description when it is set to undefined, and marks it corrected', () => {
+    const written = withCorrection(series, { description: undefined })
+    expect('description' in written).toBe(false)
+    expect(written.corrected).toEqual(['description'])
+  })
+
+  test('adds to what was corrected before, without duplicates', () => {
+    const written = withCorrection(
+      { ...series, corrected: ['name'] },
+      { name: SeriesName('Again'), description: SeriesDescription('Also') },
+    )
+    expect(written.corrected).toEqual(['name', 'description'])
+  })
+
+  test('an empty correction marks nothing', () => {
+    expect(withCorrection(series, {}).corrected).toEqual([])
+  })
+})
+
+describe('mayRecatalogue', () => {
+  const now = new Date('2026-12-01T12:00:00Z')
+
+  test('a cooldown of one day', () => {
+    expect(RECATALOGUE_COOLDOWN_MS).toBe(24 * 60 * 60 * 1000)
+  })
+
+  test('may when the edition was never catalogued', () => {
+    expect(mayRecatalogue(undefined, now)).toBe(true)
+  })
+
+  test('may not within a day of the last catalogue', () => {
+    expect(mayRecatalogue(new Date(now.getTime() - 60 * 1000), now)).toBe(false)
+    expect(mayRecatalogue(new Date(now.getTime() - RECATALOGUE_COOLDOWN_MS + 1), now)).toBe(false)
+  })
+
+  test('may again exactly one day after, and later', () => {
+    expect(mayRecatalogue(new Date(now.getTime() - RECATALOGUE_COOLDOWN_MS), now)).toBe(true)
+    expect(mayRecatalogue(new Date('2026-11-01T00:00:00Z'), now)).toBe(true)
   })
 })
