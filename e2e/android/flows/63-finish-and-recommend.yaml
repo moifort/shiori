@@ -1,0 +1,79 @@
+# A book finished from the Library's menu (iOS 2e8b993b, ported by 2b2d8efa): the
+# "Lecture terminée" sheet offers "Le conseiller à" with the friends' avatars; B is picked and the
+# book is marked read, which sends the recommendation. The book's page then shows it read, with
+# the paper plane, and the recommendation sheet greys B as "Déjà conseillé". The book is typed in
+# (no AI call) and deleted at the end; A's deletion removes what it sent to B.
+appId: ${APP_ID}
+name: Livre terminé et conseillé depuis la Bibliothèque
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Scanner"
+- tapOn: "Ajouter à la main"
+- inputText: "E2E Le Grand Voyage"
+- tapOn:
+    point: "50%,57%"
+- inputText: "Jean Martin"
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "E2E Le Grand Voyage, .*"
+    timeout: 20000
+# The new book sits in "Pile à lire", under the discovery card and the books in progress: it
+# is scrolled to the middle of the screen, out from under the tab bar, before the tap.
+- scrollUntilVisible:
+    element: "E2E Le Grand Voyage, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn: "E2E Le Grand Voyage, .*"
+- extendedWaitUntil:
+    visible: "Commencer"
+    timeout: 15000
+- tapOn: "Commencer"
+- extendedWaitUntil:
+    visible: "Progression"
+    timeout: 10000
+# A paper book in progress shows "Progression" on its home card, not "Marquer lu" (as on iOS):
+# the book is finished from the Library's menu, which opens the same "Lecture terminée" sheet.
+# The home was scrolled, which folds the tab bar away: a relaunch brings it back.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- extendedWaitUntil:
+    visible: "E2E Le Grand Voyage.*"
+    timeout: 15000
+- longPressOn: "E2E Le Grand Voyage.*"
+- takeScreenshot: screens/bibliotheque-menu-livre
+- tapOn: "J'ai fini ce livre"
+- extendedWaitUntil:
+    visible: "Lecture terminée"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "Le conseiller à"
+    timeout: 15000
+- tapOn: "E2E-B"
+- takeScreenshot: screens/lecture-terminee-conseiller
+- tapOn: "Marquer lu"
+- extendedWaitUntil:
+    notVisible: "Lecture terminée"
+    timeout: 10000
+# The book's page: read, and the paper plane leads to B greyed as already recommended.
+- tapOn: "E2E Le Grand Voyage.*"
+- extendedWaitUntil:
+    visible: "Lu"
+    timeout: 15000
+- tapOn: "Conseiller à un ami"
+- extendedWaitUntil:
+    visible: "Déjà conseillé"
+    timeout: 15000
+- takeScreenshot: screens/conseiller-deja-conseille
+- tapOn: "Annuler"
+- tapOn: "Plus d'actions"
+- tapOn: "Supprimer"
+- runFlow:
+    when:
+      visible: "Supprimer"
+    commands:
+      - tapOn: "Supprimer"
+- extendedWaitUntil:
+    notVisible: "E2E Le Grand Voyage.*"
+    timeout: 15000
