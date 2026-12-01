@@ -55,6 +55,15 @@ data class Dashboard(
 }
 
 /** What the reader's genres say of them: shares, tastes, records, the unexplored. */
+/**
+ * A year the reader finished books in, as the statistics page draws it: a cover per book, the last
+ * finished first. `count` is every book of the year; `books` stops at the sixty-three the page draws.
+ */
+@Serializable
+data class ReadingYear(val year: Int, val count: Int, val books: List<Book>) {
+    val id: Int get() = year
+}
+
 @Serializable
 data class GenreInsights(
     val readCount: Int,

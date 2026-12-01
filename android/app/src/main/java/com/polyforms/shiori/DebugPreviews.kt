@@ -82,7 +82,7 @@ fun DebugPreviews(name: String) {
                     header = { HomeHeader(false, avatar = {}) {} },
                 ) {}
             }
-            "statistics" -> com.polyforms.shiori.features.home.HomeStatisticsScreen(DebugFixtures.dashboard, {}) { DebugFixtures.genreInsights }
+            "statistics" -> com.polyforms.shiori.features.home.HomeStatisticsScreen(DebugFixtures.dashboard, {}, { com.polyforms.shiori.features.home.HomeFixtures.readingYears }) { DebugFixtures.genreInsights }
             "genres" -> com.polyforms.shiori.features.home.GenreInsightsScreen { DebugFixtures.genreInsights }
             "launch" -> com.polyforms.shiori.shared.shell.LaunchCurtain()
             "add" -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.polyforms.shiori.shared.components.styles.Shiori.colors.groupedBackground)) {

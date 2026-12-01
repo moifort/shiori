@@ -406,6 +406,8 @@ class HomeViewModel(
 
     suspend fun genreInsights(): GenreInsights = client.genreInsights()
 
+    suspend fun readingYears(): List<ReadingYear> = client.readingYears()
+
     companion object {
         private const val SEARCH_POLL_MILLIS = 5_000L
         private const val SEARCH_POLLS = 40

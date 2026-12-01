@@ -34,6 +34,8 @@ interface HomeClient {
     suspend fun stopAwaiting(editionId: String)
     suspend fun reconsiderSuggestion(id: String)
     suspend fun genreInsights(): GenreInsights
+    /** The years read, a cover per book: the statistics page's shelves. */
+    suspend fun readingYears(): List<ReadingYear> = emptyList()
     suspend fun addBook(draft: BookDraft): String
     /** Answers the wish's id, which "Envies" on the discovery's page takes back. */
     suspend fun wish(draft: BookDraft): String
@@ -70,6 +72,7 @@ interface HomeClient {
             override suspend fun stopAwaiting(editionId: String) = AwaitedApi.stop(editionId)
             override suspend fun reconsiderSuggestion(id: String) = SuggestionsApi.reconsider(id)
             override suspend fun genreInsights() = HomeApi.genreInsights()
+            override suspend fun readingYears() = HomeApi.readingYears()
             override suspend fun addBook(draft: BookDraft) = BookAddition.add(draft, source = AnalyticsEvent.BookSource.DISCOVER).id
             override suspend fun wish(draft: BookDraft) = WishlistApi.wish(draft, Wish.Origin.DISCOVERY).id
             override suspend fun removeWish(wishId: String) = WishlistApi.remove(wishId)

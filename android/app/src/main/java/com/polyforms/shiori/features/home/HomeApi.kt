@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.home
 
+import com.polyforms.shiori.graphql.ReadingYearsQuery
 import com.polyforms.shiori.features.discover.MonthlyDiscoveries
 import com.polyforms.shiori.features.discover.asDomain
 import com.polyforms.shiori.graphql.DashboardQuery
@@ -51,6 +52,18 @@ object HomeApi {
             HomePrompt.FRIENDS -> GHomePrompt.FRIENDS
         }
         GraphQLClient.perform(DismissHomePromptMutation(value, dismissed), changesLibrary = false)
+    }
+
+    /** The years read, a cover per book: asked by the statistics page alone, counted in the device time zone as the dashboard is. */
+    suspend fun readingYears(): List<ReadingYear> {
+        if (Showcase.isOn) return HomeFixtures.readingYears
+        return GraphQLClient.fetch(ReadingYearsQuery(ZoneId.systemDefault().id)).readingYears.map { year ->
+            ReadingYear(
+                year = year.year,
+                count = year.count,
+                books = year.books.map { book -> book.dashboardBookCard.asBook(ReadingStatus.READ).copy(genre = book.genre?.asDomain) },
+            )
+        }
     }
 
     suspend fun genreInsights(): GenreInsights {
@@ -174,6 +187,15 @@ object HomeFixtures {
     )
 
     val genreInsights = GenreInsights(0, emptyList(), emptyList(), emptyList(), null, null, null, null, null, emptyList())
+
+    /** Four years read, a cover per book, then one more behind « Voir plus », for the previews and the showcase. */
+    val readingYears: List<ReadingYear> by lazy {
+        val shelf = com.polyforms.shiori.DebugFixtures.reading + com.polyforms.shiori.DebugFixtures.toRead
+        fun books(count: Int, year: Int) = (0 until count).map { index ->
+            shelf[index % shelf.size].copy(id = "$year-$index", status = ReadingStatus.READ)
+        }
+        listOf(2026 to 18, 2025 to 16, 2024 to 21, 2023 to 14, 2022 to 12).map { (year, count) -> ReadingYear(year, count, books(count, year)) }
+    }
 }
 
 /** "Il y a N jours", counted in calendar days. */

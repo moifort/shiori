@@ -1,5 +1,9 @@
 package com.polyforms.shiori.features.home
 
+import androidx.compose.ui.graphics.Color
+import com.polyforms.shiori.features.home.components.pages.StatisticsAction
+import com.polyforms.shiori.features.home.components.pages.StatisticsPage
+import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.platform.pageEndRoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,55 +29,57 @@ import com.polyforms.shiori.features.home.components.organisms.FormatsCard
 import com.polyforms.shiori.features.home.components.organisms.GenreRadar
 import com.polyforms.shiori.features.home.components.organisms.GenreRecordsCard
 import com.polyforms.shiori.features.home.components.organisms.GenreSignatureCard
-import com.polyforms.shiori.features.home.components.organisms.GenresWidget
-import com.polyforms.shiori.features.home.components.organisms.LastFinishedCard
-import com.polyforms.shiori.features.home.components.organisms.ReadingChartWidget
-import com.polyforms.shiori.features.home.components.organisms.StatTilesRow
 import com.polyforms.shiori.features.home.components.organisms.TasteMap
 import com.polyforms.shiori.features.home.components.organisms.UnexploredGenresCard
-import com.polyforms.shiori.features.library.LibraryFilter
 import com.polyforms.shiori.features.library.LibraryRequest
-import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.DataChanges
 import com.polyforms.shiori.shared.L
-import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.components.molecules.FailureState
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.platform.ScreenBar
 import com.polyforms.shiori.shared.platform.currentNavigator
 import com.polyforms.shiori.shared.reportError
 
-/** The year's statistics: tiles, genres, the reading chart, the last book finished. */
+/**
+ * The statistics, from the line of figures under the home screen's hero: the dashboard's figures
+ * in full, and the years read, a cover per book, fetched when the page opens. The genres open the
+ * genres read, a cover its book, both pushed on the statistics' stack.
+ */
 @Composable
-fun StatisticsPage(dashboard: Dashboard, onShowLibrary: (LibraryRequest) -> Unit, onOpenGenres: () -> Unit, onOpenBook: (Book) -> Unit) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(top = 64.dp, bottom = pageEndRoom()).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        StatTilesRow(
-            dashboard.readCount,
-            dashboard.favoriteCount,
-            dashboard.toReadCount,
-            onRead = { onShowLibrary(LibraryRequest(filter = LibraryFilter.Status(ReadingStatus.READ))) },
-            onFavorites = { onShowLibrary(LibraryRequest(filter = LibraryFilter.Favorites)) },
-            onPile = { onShowLibrary(LibraryRequest(filter = LibraryFilter.Status(ReadingStatus.TO_READ))) },
-        )
-        GenresWidget(dashboard.genres, onOpenGenres)
-        ReadingChartWidget(dashboard.currentYear, dashboard.booksPerYear, dashboard.pagesPerMonth, dashboard.hoursPerMonth, dashboard.hasAudiobooks, dashboard.hasPrintedBooks)
-        LastFinishedCard(dashboard.lastFinished, onOpenBook)
-    }
-}
-
-@Composable
-fun HomeStatisticsScreen(dashboard: Dashboard?, onShowLibrary: (LibraryRequest) -> Unit, genreInsights: suspend () -> GenreInsights) {
+fun HomeStatisticsScreen(
+    dashboard: Dashboard?,
+    onShowLibrary: (LibraryRequest) -> Unit,
+    readingYears: suspend () -> List<ReadingYear>,
+    genreInsights: suspend () -> GenreInsights,
+) {
     val navigator = currentNavigator
-    Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground)) {
+    // Null while they are fetched; a failure leaves the page without them rather than without its figures.
+    var years by remember { mutableStateOf<List<ReadingYear>?>(null) }
+    suspend fun loadYears() {
+        try {
+            years = readingYears()
+        } catch (error: Exception) {
+            if (isCancellation(error)) throw error
+            reportError(error)
+            if (years == null) years = emptyList()
+        }
+    }
+    LaunchedEffect(Unit) { loadYears() }
+    LaunchedEffect(Unit) { DataChanges.notices.collect { loadYears() } }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (dashboard != null) {
-            StatisticsPage(dashboard, onShowLibrary, { navigator.push { GenreInsightsScreen(genreInsights) } }) { book -> navigator.push { BookScreen(book.id) } }
+            StatisticsPage(dashboard, years) { action ->
+                when (action) {
+                    is StatisticsAction.ShowLibrary -> onShowLibrary(action.request)
+                    StatisticsAction.OpenGenres -> navigator.push { GenreInsightsScreen(genreInsights) }
+                    is StatisticsAction.OpenBook -> navigator.push { BookScreen(action.book.id) }
+                }
+            }
         } else {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
-        ScreenBar(title = L("Statistiques"))
+        // Said by the hero's own label: the bar holds the back button alone.
+        ScreenBar(title = "")
     }
 }
 

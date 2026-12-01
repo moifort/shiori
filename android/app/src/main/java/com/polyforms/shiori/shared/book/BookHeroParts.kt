@@ -250,11 +250,13 @@ fun PosterCover(
     corner: Dp = 8.dp,
     /** Stretched to a card's whole height rather than its 2:3 shape; null keeps the poster's. */
     height: Dp? = null,
+    /** The foot melts into its blur with no line of its own: the caller sets what sits there, as the statistics' genres set a figure. */
+    meltsFoot: Boolean = false,
 ) {
     val shape = RoundedCornerShape(corner)
     val drawnHeight = maxOf(width * 1.5f, height ?: 0.dp)
     // A line, stars or a bar sits in the foot; nothing to say there, no blur either.
-    val hasFoot = caption.isNotEmpty() || rating != null || progress != null
+    val hasFoot = caption.isNotEmpty() || rating != null || progress != null || meltsFoot
     Box(modifier.size(width, drawnHeight).clip(shape)) {
         Box(Modifier.fillMaxSize().saturation(if (isGreyed) 0f else 1f)) {
             BookCover(book, width, showsFormatBadge = false, cornerRadius = corner, showsPlaceholderAuthor = false)
