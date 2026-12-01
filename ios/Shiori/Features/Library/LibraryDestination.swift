@@ -131,7 +131,7 @@ private struct BookQuickActions: ViewModifier {
                 perform(request)
             }
             .sheet(item: $finishing) { book in
-                FinishedBookSheet(book: book) { stars, friendIds in
+                FinishedBookSheet(book: book, loadFriends: { (try? await FriendsAPI.friends()) ?? [] }) { stars, friendIds in
                     finishing = nil
                     write {
                         _ = try await client.setStatus(book.id, .read)

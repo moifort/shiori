@@ -15,6 +15,9 @@ import SwiftUI
 /// Taking a rating back is its own button, offered only where the caller can
 /// honour it: a saga's rating can be withdrawn, a book's cannot.
 struct RatingPromptSheet: View {
+    #if DEBUG
+    @Environment(\.showcaseDemoOn) private var showcaseDemoOn
+    #endif
     enum Subject { case book, series }
 
     var subject: Subject = .book
@@ -67,7 +70,7 @@ struct RatingPromptSheet: View {
                 guard stars > 0, stars != current else { return }
                 #if DEBUG
                 // The demo lets the stars be seen before the sheet goes.
-                if ShowcaseDemo.shared.isOn {
+                if showcaseDemoOn {
                     Task {
                         try? await Task.sleep(for: .seconds(0.8))
                         onRate(stars)

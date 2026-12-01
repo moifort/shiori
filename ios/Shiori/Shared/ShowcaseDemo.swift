@@ -221,6 +221,13 @@ extension View {
             if ShowcaseDemo.shared.isMarking { Color(red: 1, green: 0, blue: 1).ignoresSafeArea() }
         }
         .task { ShowcaseDemo.shared.start() }
+        .environment(\.showcaseDemoOn, ShowcaseDemo.shared.isOn)
     }
+}
+
+extension EnvironmentValues {
+    /// The App Store preview is playing: components that move on their own
+    /// (a count, rising bars, a focused field) wait for its cues instead.
+    @Entry var showcaseDemoOn: Bool = false
 }
 #endif

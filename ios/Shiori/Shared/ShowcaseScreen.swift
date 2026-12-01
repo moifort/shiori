@@ -570,8 +570,8 @@ struct ShowcaseScreen: View {
             inTab(.home) { Color(.systemGroupedBackground) }
                 .sheet(isPresented: .constant(true)) {
                     FinishedBookSheet(
-                        book: Showcase.featured, onDone: { _, _ in }, onCancel: {},
-                        loadFriends: { Showcase.friendsWithAvatars }
+                        book: Showcase.featured, loadFriends: { Showcase.friendsWithAvatars },
+                        onDone: { _, _ in }, onCancel: {}
                     )
                 }
         case "friend-book-recommended":

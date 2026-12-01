@@ -10,6 +10,9 @@ import SwiftUI
 /// books per year are the exception: the hero already says the year's books,
 /// so each bar carries its own count and nothing stands above them.
 struct StatisticsChart: View {
+    #if DEBUG
+    @Environment(\.showcaseDemoOn) private var showcaseDemoOn
+    #endif
     enum Metric: String, CaseIterable, Identifiable {
         case books, pages, hours
         var id: String { rawValue }
@@ -205,7 +208,7 @@ struct StatisticsChart: View {
         .onScrollVisibilityChange(threshold: 0.25) { visible in
             #if DEBUG
             // The App Store preview raises them on its own cue (`bars-rise`).
-            if ShowcaseDemo.shared.isOn { return }
+            if showcaseDemoOn { return }
             #endif
             if visible { risen = true }
         }

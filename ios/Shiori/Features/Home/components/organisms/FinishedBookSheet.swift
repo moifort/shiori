@@ -9,16 +9,15 @@ import SwiftUI
 /// under the stars: those picked get the book recommended once it is read.
 struct FinishedBookSheet: View {
     let book: Book
+    /// Who the reader may recommend it to: read as the sheet opens, and a
+    /// failed read shows no row rather than an error. A book kept to oneself
+    /// is never offered.
+    let loadFriends: @Sendable () async -> [Friend]
     /// The book is finished: the stars given, or nil when none were, and the
     /// friends to recommend it to, none when nobody was picked.
     let onDone: (Double?, [String]) -> Void
     /// The reader changed their mind: the book stays where it was.
     let onCancel: () -> Void
-
-    /// Who the reader may recommend it to: read as the sheet opens, and a
-    /// failed read shows no row rather than an error. A book kept to oneself
-    /// is never offered.
-    var loadFriends: @Sendable () async -> [Friend] = { (try? await FriendsAPI.friends()) ?? [] }
 
     @State private var rating: Double = 0
     @State private var appeared = false
@@ -138,6 +137,6 @@ extension FinishedBookSheet {
 
 #Preview {
     Color.clear.sheet(isPresented: .constant(true)) {
-        FinishedBookSheet(book: Book.preview, onDone: { _, _ in }, onCancel: {}, loadFriends: { Friend.previews })
+        FinishedBookSheet(book: Book.preview, loadFriends: { Friend.previews }, onDone: { _, _ in }, onCancel: {})
     }
 }

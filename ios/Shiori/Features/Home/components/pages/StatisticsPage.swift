@@ -289,6 +289,9 @@ extension ReadingYear {
 /// arrives, and rolls to a new value afterwards. Under "Reduce Motion" it
 /// stands at its value at once.
 private struct CountUp: View {
+    #if DEBUG
+    @Environment(\.showcaseDemoOn) private var showcaseDemoOn
+    #endif
     let value: Int
 
     @State private var shown = 0
@@ -303,7 +306,7 @@ private struct CountUp: View {
             .task {
                 #if DEBUG
                 // The App Store preview counts on its own cue (`hero-count`).
-                if ShowcaseDemo.shared.isOn { return }
+                if showcaseDemoOn { return }
                 #endif
                 await count()
             }

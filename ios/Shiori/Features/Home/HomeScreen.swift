@@ -131,7 +131,7 @@ struct HomeScreen: View {
             }
         }
         .sheet(item: $finishedBook, onDismiss: finishAfterPrompt) { book in
-            FinishedBookSheet(book: book) { stars, friendIds in
+            FinishedBookSheet(book: book, loadFriends: { (try? await FriendsAPI.friends()) ?? [] }) { stars, friendIds in
                 pendingFinish = book
                 finishedRating = stars
                 finishedRecommendTo = friendIds

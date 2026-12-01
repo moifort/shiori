@@ -7,6 +7,9 @@ import SwiftUI
 /// The arrow stays grey while nothing changed. An emptied field is sent as
 /// nil: what was written is taken back.
 struct MessageComposer: View {
+    #if DEBUG
+    @Environment(\.showcaseDemoOn) private var showcaseDemoOn
+    #endif
     let current: String?
     var placeholder: LocalizedStringKey = "Commentaire"
     /// The longest text accepted; past it the arrow stays grey.
@@ -72,7 +75,7 @@ struct MessageComposer: View {
         .onAppear {
             #if DEBUG
             // The demo types without the keyboard, which iOS's recording does not film.
-            if ShowcaseDemo.shared.isOn { return }
+            if showcaseDemoOn { return }
             #endif
             isFocused = true
         }
