@@ -62,6 +62,30 @@ abort() {
   exit 2
 }
 
+# 0. The phone to this run alone. A Mac session may hold it through remote-adb.sh (its relay takes
+# the same lock); wait for it a quarter of an hour, then take the phone back from a session left
+# open for two hours or more, else skip the night. The lock is fd 9: every adb and Maestro call
+# closes it, so an adb server this run starts never inherits it and holds the phone forever.
+LOCK=$E2E_DATA/phone.lock
+HOLDER=$E2E_DATA/phone.holder
+adb() { command adb "$@" 9>&-; }
+exec 9>>"$LOCK"
+if ! flock -n 9; then
+  held=$(cat "$HOLDER" 2>/dev/null)
+  log "phone held by a Mac session ($held): waiting 15 min at most"
+  if ! flock -w 900 9; then
+    held=$(cat "$HOLDER" 2>/dev/null)
+    since=$(sed -n 's/.*since=\([0-9]*\).*/\1/p' <<<"$held")
+    pid=$(sed -n 's/.*pid=\([0-9]*\).*/\1/p' <<<"$held")
+    if [ -n "$since" ] && [ $(($(date +%s) - since)) -ge 7200 ] && [ -n "$pid" ] && kill "$pid" 2>/dev/null && flock -w 30 9; then
+      log "phone taken back from a Mac session left open ($held)"
+    else
+      abort "the phone is in use by a Mac session ($held): run again once it is given back (remote-adb.sh down)"
+    fi
+  fi
+fi
+printf 'who=night-run since=%s pid=%s\n' "$(date +%s)" $$ >"$HOLDER"
+
 # adb's key lives in the persistent volume: the phone trusts it once, across container rebuilds.
 if [ ! -L "$HOME/.android" ]; then
   mkdir -p "$E2E_DATA/android-home"
@@ -71,7 +95,7 @@ fi
 
 # 1. The phone
 adb start-server >/dev/null 2>&1
-state=$(timeout 60 sh -c 'until s=$(adb get-state 2>/dev/null) && [ "$s" = device ]; do sleep 2; done; echo device' || adb get-state 2>&1)
+state=$(timeout 60 sh -c 'until s=$(adb get-state 2>/dev/null) && [ "$s" = device ]; do sleep 2; done; echo device' 9>&- || adb get-state 2>&1)
 [ "$state" = device ] || abort "Pixel $SERIAL not reachable ($state): check the USB cable and the debugging authorisation"
 battery=$(adb shell dumpsys battery | awk -F': ' '/  level/{print $2}' | tr -d '\r')
 log "Pixel ready, battery ${battery}%"
@@ -155,7 +179,7 @@ run_maestro() { # <junit> <flows...>
   local junit=$1; shift
   maestro --device "$SERIAL" test "$@" -e APP_ID=$APP_ID \
     --format junit --output "$RUN/$junit" --test-output-dir "$RUN/artifacts" \
-    >>"$RUN/maestro.log" 2>&1
+    >>"$RUN/maestro.log" 2>&1 9>&-
 }
 
 # A flow of flows/links/ starts from a link the app is handed, as a tapped invitation would be:

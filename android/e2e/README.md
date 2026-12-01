@@ -90,6 +90,43 @@ Output: `~/.claude/taches-donnees/shiori-e2e-android/runs/latest/` (report, JUni
 failure screenshots) and `screens/`, the library of every screen captured, replaced each night.
 `sync.sh <flow>` runs one flow from a Mac checkout while writing flows.
 
+### The Pixel from the Mac
+
+`remote-adb.sh` lends the Pixel to a Mac session as if it were on the Mac's own USB: `adb`,
+logcat, screencap, Maestro, Android Studio and `./gradlew installDebug` run on the Mac and reach
+the phone on pi6.
+
+```sh
+android/e2e/remote-adb.sh up                       # take the phone (refused while it is busy)
+adb shell getprop ro.product.model                 # then adb, Maestro, Gradle as usual
+adb exec-out screencap -p > pixel.png
+maestro test android/e2e/flows/60-tour.yaml -e APP_ID=com.polyforms.shiori.app.e2e
+android/e2e/remote-adb.sh status                   # who holds the phone
+android/e2e/remote-adb.sh down                     # give it back
+```
+
+- **How**: the adb server stays in the holyclaude container, where the USB device is, and is
+  never restarted. `up` sends `adb-relay.py` into the container, which relays that server on
+  the docker bridge address (only pi6 itself reaches it, nothing is published on the network),
+  and opens an SSH tunnel from the Mac's `127.0.0.1:5037` to it.
+- **The port**: 5037, adb's own, because Maestro knows no other (it ignores
+  `ANDROID_ADB_SERVER_PORT`). The Mac's own adb server is stopped for the borrow, so phones on
+  the Mac's USB are hidden until `down`; the next `adb` after it starts that server again.
+  `REMOTE_ADB_PORT=5038 remote-adb.sh up` keeps them, the Pixel then reached through
+  `remote-adb.sh run <cmd>` (or `eval "$(remote-adb.sh env)"`): adb and Gradle, not Maestro.
+- **One holder at a time**: the relay takes `phone.lock` in the run's data directory, the lock
+  `run.sh` holds for a whole run, and writes who holds it in `phone.holder`. `up` is refused
+  while a run (or another Mac) has the phone. A night run that finds a Mac session waits 15
+  minutes, then takes the phone back from a session open for two hours or more, else skips the
+  night (exit 2, "the phone is in use by a Mac session"). The relay ends with the tunnel
+  (`down`, the SSH connection lost, the Mac asleep) and after four hours in any case
+  (`REMOTE_ADB_HOURS`).
+- **Never** `adb kill-server` during a borrow: it stops the container's server. Never open or
+  uninstall the owner's `com.polyforms.shiori.app` on that phone, and leave it as it was
+  (airplane mode off, animations on).
+- Maestro on the Mac: `brew install mobile-dev-inc/tap/maestro`, with a Java 21
+  (`JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`).
+
 ## Writing a flow
 
 - Start with `launchApp: {stopApp: true}`: a relaunch puts the app in a known state.
