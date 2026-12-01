@@ -2,6 +2,23 @@
 
 Traduction française de `CHANGELOG.md`, qui fait foi. Les deux fichiers avancent ensemble.
 
+## 1.2 (2026.12.01)
+
+- Une alerte à chaque nouveau tome de vos séries : à l’annonce, puis le jour de la sortie, en livre, en audio ou en traduction.
+- Importez votre bibliothèque Goodreads. Kindle suit aussi votre progression, chaque nuit.
+- Actualité : les sorties de vos séries, auteurs et narrateurs, et ce que lisent vos amis, sur une seule page.
+- Une liste d’envies pour les livres qui vous tentent et les éditions que vous attendez.
+- Conseillez un livre à un ami, avec un petit mot.
+- Invitez un ami par un simple lien, même s’il n’a pas encore l’app.
+- Vos livres lus, année après année, couverture par couverture.
+- Écoutez vos livres Audible directement depuis l’app, avec une minuterie pour vous endormir.
+- Une page pour chaque narrateur, et vos auteurs et narrateurs préférés.
+- La bibliothèque repensée : pile à lire, coups de cœur, auteurs et narrateurs.
+- Notez la page où vous en êtes dans un livre.
+- L’app s’ouvre sur vos livres même sans connexion.
+- Un seul abonnement, tout compris, avec le premier mois offert.
+- Une nouvelle icône.
+
 ## 1.1 (2026.10.16)
 
 - Photographiez la couverture d’un livre et sa fiche se remplit : titre, auteur, résumé, genre et série.

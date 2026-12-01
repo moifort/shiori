@@ -7,6 +7,23 @@ subtitle has no impact on anyone and stays out.
 Each version heading carries the App Store version and its release date: `## 1.0 (2026.10.01)`.
 Entries are written when an App Store release is cut, never ahead of it.
 
+## 1.2 (2026.12.01)
+
+- An alert for every new volume in your series: when it's announced, then on the day it comes out, in print, in audio or in translation.
+- Import your Goodreads library. Kindle now follows your progress too, every night.
+- News: releases from your series, authors and narrators, and what your friends are reading, on one page.
+- A wishlist for the books you fancy and the editions you're waiting for.
+- Recommend a book to a friend, with a short note.
+- Invite a friend with a simple link, even before they have the app.
+- Your books read, year after year, cover by cover.
+- Listen to your Audible books right from the app, with a sleep timer.
+- A page for every narrator, and your favorite authors and narrators.
+- A redesigned library: to-read pile, favorites, authors and narrators.
+- Note the page you've reached in a book.
+- The app opens on your books even without a connection.
+- One subscription, everything included, with the first month free.
+- A new icon.
+
 ## 1.1 (2026.10.16)
 
 - Photograph a book's cover and its record fills itself in: title, author, summary, genre and series.
