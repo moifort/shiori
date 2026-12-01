@@ -1,0 +1,40 @@
+# Whatever a flow that signs B in left behind, A is signed in at its end: run as that flow's
+# onFlowComplete, which Maestro plays on failure too. On 2026-12-01 a failed account switch left B
+# signed in, and the invitation link and A's deletion that followed failed on B. A path that
+# already ends on A costs one look at the profile.
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*|Continuer avec Google|Une invitation vous attend"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Une invitation vous attend"
+    commands:
+      - tapOn: "Plus tard"
+- runFlow:
+    when:
+      visible: "LUS EN .*"
+    commands:
+      - tapOn: "Réglages"
+      - tapOn: "Profil"
+      - extendedWaitUntil:
+          visible: "Shiori Test .*"
+          timeout: 15000
+# B, or nobody: A signs in from a cleared app (signing up if it is gone).
+- runFlow:
+    when:
+      visible: "Shiori Test B|Continuer avec Google"
+    commands:
+      - runFlow:
+          file: sign-in.yaml
+          env:
+            ACCOUNT: "shiori.e2e.a@gmail.com"
+            NAME: "E2E-A"
+      - runFlow:
+          when:
+            visible: "Une invitation vous attend"
+          commands:
+            - tapOn: "Plus tard"
