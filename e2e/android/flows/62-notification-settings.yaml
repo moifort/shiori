@@ -1,0 +1,46 @@
+# The notification settings, with "Conseils d'amis" added by the catch-up of 2b2d8efa: one alert
+# turned off, read back after a relaunch (the server keeps it), then turned on again.
+# The switches carry no label of their own: each is found right of its title.
+# If the phone does not let the e2e app notify, the page says so, the switches are inert, and
+# the flow stops after its capture.
+appId: ${APP_ID}
+name: Réglages des notifications
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Réglages"
+- tapOn: "Notifications"
+- extendedWaitUntil:
+    visible: "Conseils d'amis"
+    timeout: 15000
+- takeScreenshot: screens/reglages-notifications
+- runFlow:
+    when:
+      notVisible: "Notifications désactivées"
+    commands:
+      - assertVisible:
+          checked: true
+          rightOf: "Conseils d'amis"
+      - tapOn:
+          rightOf: "Conseils d'amis"
+      - extendedWaitUntil:
+          visible:
+            checked: false
+            rightOf: "Conseils d'amis"
+          timeout: 10000
+      - launchApp:
+          stopApp: true
+      - tapOn: "Réglages"
+      - tapOn: "Notifications"
+      - extendedWaitUntil:
+          visible:
+            checked: false
+            rightOf: "Conseils d'amis"
+          timeout: 15000
+      - tapOn:
+          rightOf: "Conseils d'amis"
+      - extendedWaitUntil:
+          visible:
+            checked: true
+            rightOf: "Conseils d'amis"
+          timeout: 10000

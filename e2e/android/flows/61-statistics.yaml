@@ -1,0 +1,37 @@
+# The statistics page (iOS 4812b642, ported by the catch-up of 2b2d8efa): opened from the line of
+# figures under the home's hero, its wall of covers and the year's figure, every year as the covers
+# of its books, then the genres read. A holds the Goodreads books by now, so every part is filled.
+# Reads only: the years read are one library query, the genres come from the books.
+appId: ${APP_ID}
+name: Statistiques, années et genres lus
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "STATISTIQUES"
+    timeout: 15000
+- takeScreenshot: screens/statistiques
+- scrollUntilVisible:
+    element: "Livres lus, année par année"
+    direction: DOWN
+- takeScreenshot: screens/statistiques-annees
+- scrollUntilVisible:
+    element: "Genres lus"
+    direction: DOWN
+- tapOn: "Genres lus"
+- extendedWaitUntil:
+    notVisible: "Livres lus, année par année"
+    timeout: 15000
+- takeScreenshot: screens/statistiques-genres
+- back
+- extendedWaitUntil:
+    visible: "Genres lus"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 10000
