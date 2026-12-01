@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>Scan and track your reading</b><br>
-  iPhone · Free, with Premium
+  iPhone · Free, with Premium<br>
+  <a href="https://shiori.polyforms.co">shiori.polyforms.co</a> · <a href="https://apps.apple.com/app/id6811938144">App Store</a>
 </p>
 
 > 栞 (*shiori*) is Japanese for a bookmark.
