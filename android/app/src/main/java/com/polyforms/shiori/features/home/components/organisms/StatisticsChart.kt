@@ -1,5 +1,8 @@
 package com.polyforms.shiori.features.home.components.organisms
 
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -68,7 +71,8 @@ private const val BAR_HEIGHT = 84
  * Monochrome, as the player and the book pages are: the record's bar in full white, the others
  * half, every bar on a faint track of the same height so an empty month still has its place. The
  * figure that matters is written above; the bars give the shape of the year, so they carry no
- * axis and no count of their own.
+ * axis. The books per year are the exception: the hero already says the year's books, so each bar
+ * carries its own count and nothing stands above them.
  */
 @Composable
 fun StatisticsChart(
@@ -126,14 +130,20 @@ fun StatisticsChart(
     }
 
     Column(modifier.fillMaxWidth().padding(horizontal = 28.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Figure(totalLabel, total, Alignment.Start)
-            Spacer(Modifier.weight(1f).width(12.dp))
-            AnimatedVisibility(record != null, enter = fadeIn(), exit = fadeOut()) {
-                record?.let { Figure(it.first, it.second, Alignment.End) }
+        AnimatedVisibility(metric != StatisticsMetric.BOOKS, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
+                Figure(totalLabel, total, Alignment.Start)
+                Spacer(Modifier.weight(1f).width(12.dp))
+                AnimatedVisibility(record != null, enter = fadeIn(), exit = fadeOut()) {
+                    record?.let { Figure(it.first, it.second, Alignment.End) }
+                }
             }
         }
-        BarRow(bars, recordIndex, Modifier.padding(top = 18.dp))
+        BarRow(
+            bars,
+            recordIndex,
+            counted = if (metric == StatisticsMetric.BOOKS) booksPerYear.map { it.year } else null,
+        )
         Row(Modifier.padding(top = 26.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
             metrics.forEach { item ->
                 ActionButton(
@@ -165,16 +175,31 @@ private fun Figure(label: String, value: Int, alignment: Alignment.Horizontal) {
     }
 }
 
+/** `counted`: the years of the books per year, whose bars each carry their count; null for the months. */
 @Composable
-private fun BarRow(bars: List<Pair<String, Int>>, recordIndex: Int?, modifier: Modifier = Modifier) {
+private fun BarRow(bars: List<Pair<String, Int>>, recordIndex: Int?, modifier: Modifier = Modifier, counted: List<Int>? = null) {
     val peak = maxOf(bars.maxOfOrNull { it.second } ?: 0, 1)
-    // Read out as the figures above say it: the bars only draw them.
-    Row(modifier.fillMaxWidth().clearAndSetSemantics {}, verticalAlignment = Alignment.Bottom) {
+    // Read out as the figures above say it, except the books per year, whose counts only the bars carry.
+    Row(modifier.fillMaxWidth().then(if (counted == null) Modifier.clearAndSetSemantics {} else Modifier), verticalAlignment = Alignment.Bottom) {
         bars.forEachIndexed { index, (label, value) ->
             val isRecord = index == recordIndex
             val filled by animateDpAsState(if (value > 0) maxOf(8f, BAR_HEIGHT * value.toFloat() / peak).dp else 0.dp, label = "bar")
             val shade by animateFloatAsState(if (isRecord) 1f else 0.55f, label = "shade")
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val year = counted?.getOrNull(index)
+            Column(
+                Modifier.weight(1f).then(if (year != null) Modifier.clearAndSetSemantics { contentDescription = L("%@ : %lld livres", year.toString(), value) } else Modifier),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (counted != null) {
+                    Text(
+                        value.grouped(),
+                        style = if (isRecord) Shiori.type.subheadline.copy(fontWeight = FontWeight.Black) else Shiori.type.footnote.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White.copy(alpha = if (isRecord) 1f else if (value > 0) 0.75f else 0.3f),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
                 Box(Modifier.size(8.dp, BAR_HEIGHT.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.BottomCenter) {
                     if (filled > 0.dp) Box(Modifier.width(8.dp).height(filled).background(Color.White.copy(alpha = shade), CircleShape))
                 }

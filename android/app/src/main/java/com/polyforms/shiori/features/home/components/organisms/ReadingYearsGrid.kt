@@ -59,18 +59,21 @@ object ReadingYearsLayout {
     /** About the covers a page of years holds before « Voir plus ». */
     const val COVERS_PER_PAGE = 80
 
-    /** How many of `years` the first `pages` pages hold: a year joins a page while the page stays within [COVERS_PER_PAGE], a page holds one at least. */
+    /**
+     * How many of `years` the first `pages` pages hold: a year joins a page while the covers before
+     * it stay under [COVERS_PER_PAGE], whole even when it runs past them. A year holds 63 covers at
+     * most, so the first page always shows two years when there are two.
+     */
     fun shownCount(years: List<ReadingYear>, pages: Int): Int {
         var page = 1
         var covers = 0
         years.forEachIndexed { index, year ->
-            val cost = year.books.size
-            if (covers > 0 && covers + cost > COVERS_PER_PAGE) {
+            if (covers >= COVERS_PER_PAGE) {
                 page += 1
                 covers = 0
                 if (page > pages) return index
             }
-            covers += cost
+            covers += year.books.size
         }
         return years.size
     }
@@ -81,9 +84,9 @@ object ReadingYearsLayout {
  * beside it, the covers drawing how big it was. The years past stand a little dimmer than the
  * running one.
  *
- * Each year shows all its books; the years are added, the latest first, while they hold about
- * eighty covers between them, always one at least. « Voir plus » adds the next years by the same
- * measure.
+ * Each year shows all its books; the years are added, the latest first, while the covers already
+ * shown stay under eighty: the year that starts below the line is shown whole, past it if need be.
+ * « Voir plus » adds the next years by the same measure.
  *
  * Plain thumbnails, decoded at the size they are drawn: a few dozen of them cost no more to
  * scroll than a library row.
