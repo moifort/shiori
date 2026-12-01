@@ -75,7 +75,7 @@ case "$SCREEN" in
     | site-book | series | shelf | scan-review | player | wishlist | pile | agenda | news-full | suggestion \
     | awaited-series | series-not-heard | statistics | statistics-first \
     | recommend-book | recommend-book-sent | recommend-sheet | recommend-sent | recommend-finished \
-    | friend-book-recommended)
+    | friend-book-recommended | demo-book | demo-series | demo-sync | demo-sync-done | demo-scan)
     SCREEN_FLAG=-showcase-screen ;;
   *) echo "error: unknown screen '$SCREEN' (home, library, news, friends, goodreads…)" >&2; exit 2 ;;
 esac

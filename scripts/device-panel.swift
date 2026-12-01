@@ -16,6 +16,7 @@
 //        swift device-panel.swift header <#RRGGBB> <left.png> <centre.png> <right.png> <out.png>
 
 import CoreGraphics
+import CoreText
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -145,12 +146,81 @@ func drawDevice(_ capture: CGImage, screen: CGRect, in context: CGContext) {
   context.draw(capture, in: screen)
   context.restoreGState()
 
+  if ProcessInfo.processInfo.environment["STATUS_BAR"] == "1" {
+    drawStatusBar(screen: screen, point: point, in: context)
+  }
+
   // The Dynamic Island, over the capture's empty middle of the status bar.
   let island = CGRect(
     x: screen.midX - 63 * point, y: screen.maxY - (11 + 37) * point,
     width: 126 * point, height: 37 * point)
   context.addPath(rounded(island, island.height / 2))
   context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+  context.fillPath()
+}
+
+/// The status bar of a capture taken with it hidden (`-showcase-no-status-bar`):
+/// 9:41, signal, Wi-Fi and a full battery, white over the app's dark screens,
+/// as the App Store preview draws it (compose-app-preview.swift). Points are
+/// measured from the screen's top; the context counts from its bottom.
+func drawStatusBar(screen: CGRect, point: Double, in context: CGContext) {
+  let top = screen.maxY
+  let y = { (fromTop: Double) in top - fromTop * point }
+  let x = { (fromLeft: Double) in screen.minX + fromLeft * point }
+  let centre = 29.5
+  let white = CGColor(red: 1, green: 1, blue: 1, alpha: 1)
+  let dim = CGColor(red: 1, green: 1, blue: 1, alpha: 0.4)
+
+  let font = CTFontCreateUIFontForLanguage(.system, 17 * point, nil)!
+  let bold = CTFontCreateCopyWithSymbolicTraits(font, 17 * point, nil, .traitBold, .traitBold) ?? font
+  let clock = CTLineCreateWithAttributedString(
+    NSAttributedString(string: "9:41", attributes: [
+      kCTFontAttributeName as NSAttributedString.Key: bold,
+      kCTForegroundColorAttributeName as NSAttributedString.Key: white,
+    ]))
+  let bounds = CTLineGetBoundsWithOptions(clock, .useOpticalBounds)
+  context.textPosition = CGPoint(
+    x: x(92) - bounds.width / 2, y: y(centre) - bounds.height / 2 - bounds.minY)
+  CTLineDraw(clock, context)
+
+  var left = 312.0
+  context.setFillColor(white)
+  for (index, height) in [4.5, 6.5, 9.0, 11.5].enumerated() {
+    let bar = CGRect(
+      x: x(left + Double(index) * 5), y: y(centre + 5.75), width: 3 * point, height: height * point)
+    context.addPath(rounded(bar, point))
+  }
+  context.fillPath()
+  left += 23.5
+  let origin = CGPoint(x: x(left + 8), y: y(centre + 5.5))
+  let spread = Double.pi / 4
+  context.move(to: origin)
+  context.addArc(
+    center: origin, radius: 4.4 * point, startAngle: .pi / 2 - spread, endAngle: .pi / 2 + spread,
+    clockwise: false)
+  context.closePath()
+  context.fillPath()
+  context.setStrokeColor(white)
+  context.setLineWidth(2.4 * point)
+  context.setLineCap(.round)
+  for radius in [7.8, 11.4] {
+    context.addArc(
+      center: origin, radius: radius * point, startAngle: .pi / 2 - spread + 0.06,
+      endAngle: .pi / 2 + spread - 0.06, clockwise: false)
+    context.strokePath()
+  }
+  left += 21.5
+  let battery = CGRect(x: x(left), y: y(centre + 6), width: 25 * point, height: 12 * point)
+  context.setStrokeColor(dim)
+  context.setLineWidth(point)
+  context.addPath(rounded(battery.insetBy(dx: point / 2, dy: point / 2), 3.8 * point))
+  context.strokePath()
+  context.setFillColor(dim)
+  context.addPath(
+    rounded(CGRect(x: battery.maxX + point, y: y(centre + 2), width: 1.6 * point, height: 4 * point), 0.8 * point))
+  context.fillPath()
+  context.setFillColor(white)
+  context.addPath(rounded(battery.insetBy(dx: 2 * point, dy: 2 * point), 2.2 * point))
   context.fillPath()
 }
 

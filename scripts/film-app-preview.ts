@@ -115,9 +115,9 @@ if (iPhone) {
   let waited = 0
   while (!(await filmed())) {
     if (waited === 0)
-      console.log('    waiting for the recording (allow it on the iPhone if it asks)')
+      console.log('    waiting for the recording (allow it on the iPhone if it asks: up to 10 min)')
     waited += 2
-    if (waited > 180) throw new Error('The iPhone never finished filming')
+    if (waited > 600) throw new Error('The iPhone never finished filming')
     await Bun.sleep(2000)
   }
   await $`xcrun devicectl device copy from -q --device ${DEVICE} ${container} --source Documents/preview.mp4 --destination ${film}`.quiet()

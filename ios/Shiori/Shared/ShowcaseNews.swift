@@ -52,7 +52,9 @@ extension Showcase {
     /// older than the headlines reach, for the series' rail.
     private static var newsReleased: [UpcomingRelease] {
         [
-            novel("jacaranda", "Jacaranda", "Gaël Faye", days: -2),
+            // A prize novel of the reader's own language, its cover in that language.
+            novel(local("jacaranda", "james"), local("Jacaranda", "James"),
+                  local("Gaël Faye", "Percival Everett"), days: -2),
             novel("anomalie", local("L'Anomalie", "The Anomaly"), "Hervé Le Tellier", days: -6),
             seriesRelease("frieren", 15, local("Frieren", "Frieren"), "Kanehito Yamada", .manga, days: -22),
             seriesRelease("blue-lock", 34, "Blue Lock", "Muneyuki Kaneshiro", .manga, days: -25),

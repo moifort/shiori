@@ -16,7 +16,7 @@ struct ShowcaseScreen: View {
         "goodreads-not-goodreads", "goodreads-empty", "player-sleep", "settings", "preparation", "kindle", "audible",
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "premium-spent",
-        "book", "demo-book", "demo-series", "demo-sync", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
+        "book", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
@@ -650,6 +650,8 @@ struct ShowcaseScreen: View {
         // The App Store preview's opening scenes.
         case "demo-sync":
             ShowcaseDemoSync()
+        case "demo-sync-done":
+            ShowcaseDemoSync(settled: true)
         case "demo-scan":
             ShowcaseDemoScan(cover: Showcase.cover("dcc-06")) { scanReview }
         case "player":

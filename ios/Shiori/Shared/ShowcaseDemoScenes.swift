@@ -18,6 +18,20 @@ struct ShowcaseDemoSync: View {
     /// How many books each library brings, in the showcase.
     private static let totals = ["audible": 84, "kindle": 212, "goodreads": 1424]
 
+    init() {}
+
+    /// The scene caught mid-way, for the App Store panel: the libraries on, the
+    /// wall drifting, Goodreads arriving.
+    init(settled: Bool) {
+        guard settled else { return }
+        _audible = State(initialValue: true)
+        _kindle = State(initialValue: true)
+        _goodreads = State(initialValue: true)
+        _preparing = State(initialValue: true)
+        _done = State(initialValue: ["profile", "audible", "kindle"])
+        _counts = State(initialValue: ["goodreads": 640])
+    }
+
     var body: some View {
         ZStack {
             if preparing {

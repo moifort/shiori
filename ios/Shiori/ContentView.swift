@@ -221,6 +221,8 @@ struct ContentView: View {
             #if DEBUG
             // The App Store preview's scene plays itself (`-showcase-demo`).
             .showcaseDemoStage()
+            // The App Store panels draw their own 9:41 over a capture without one.
+            .statusBarHidden(ProcessInfo.processInfo.arguments.contains("-showcase-no-status-bar"))
             .onShowcaseDemo("welcome") { step in welcomedFriend = step.target }
             .onChange(of: ShowcaseDemo.shared.index, initial: true) { _, _ in
                 switch ShowcaseDemo.shared.scene?.tab {

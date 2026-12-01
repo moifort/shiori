@@ -262,6 +262,22 @@ const ENGLISH_COVERS: Cover[] = [
     avoid: 'deluxe compendium',
   })),
   ...volumes('spy-family', 'spy x family vol', (n) => `spy family vol ${n}`, [1]),
+  // The preview's English take: the books its scenes show.
+  {
+    slug: 'red-rising',
+    term: 'red rising pierce brown',
+    match: 'red rising',
+    avoid: 'golden morning iron dark light',
+  },
+  { slug: 'golden-son', term: 'golden son pierce brown', match: 'golden son' },
+  { slug: 'morning-star', term: 'morning star pierce brown', match: 'morning star' },
+  // Actualités' new novel in English, where the French take has Jacaranda.
+  { slug: 'james', term: 'james percival everett', match: 'james', avoid: 'summary guide' },
+  {
+    slug: 'buffalo-hunter',
+    term: 'the buffalo hunter hunter stephen graham jones',
+    match: 'buffalo hunter hunter',
+  },
   { slug: 'nom-du-vent', term: 'the name of the wind rothfuss', match: 'name of the wind' },
   { slug: 'peur-du-sage', term: 'the wise man s fear rothfuss', match: 'wise man s fear' },
   {

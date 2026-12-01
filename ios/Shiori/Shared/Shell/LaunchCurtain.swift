@@ -59,11 +59,53 @@ struct LaunchCurtain: View {
     /// than on first draw, and shuffled, so every launch deals the rows
     /// different covers.
     nonisolated static func loadCovers() -> [CGImage] {
-        Bundle.main.paths(forResourcesOfType: "jpg", inDirectory: nil)
+        #if DEBUG
+        // The showcase deals its own library's covers, in the language it is
+        // filmed in: an English take must not drift French editions.
+        if let covers = showcaseCovers() { return covers }
+        #endif
+        return Bundle.main.paths(forResourcesOfType: "jpg", inDirectory: nil)
             .filter { ($0 as NSString).lastPathComponent.hasPrefix("launch-cover-") }
             .compactMap { UIImage(contentsOfFile: $0)?.preparingForDisplay()?.cgImage }
             .shuffled()
     }
+
+    #if DEBUG
+    /// The showcase's covers (`screenshots/covers/`, its `en/` editions in
+    /// English): one per series, its first volume, so the wall reads as a
+    /// varied library. Nil outside the showcase or with no cover on disk.
+    nonisolated private static func showcaseCovers() -> [CGImage]? {
+        guard ProcessInfo.processInfo.arguments.contains("-showcase") else { return nil }
+        let english = Bundle.main.preferredLocalizations.first == "en"
+        let repository = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // Shell/
+            .deletingLastPathComponent() // Shared/
+            .deletingLastPathComponent() // Shiori/
+            .deletingLastPathComponent() // ios/
+            .deletingLastPathComponent() // repository root
+            .appending(path: "screenshots/covers", directoryHint: .isDirectory)
+        let device = URL.cachesDirectory.appending(path: "showcase-covers", directoryHint: .isDirectory)
+        let manager = FileManager.default
+        for root in [repository, device] {
+            let folder = english ? root.appending(path: "en", directoryHint: .isDirectory) : root
+            guard let names = try? manager.contentsOfDirectory(atPath: folder.path) else { continue }
+            let picked = names
+                .filter { $0.hasSuffix(".jpg") && !$0.hasPrefix("portrait-") }
+                .filter { name in
+                    // A saga's later volumes stay out: its first stands for it.
+                    let stem = (name as NSString).deletingPathExtension
+                    guard let dash = stem.lastIndex(of: "-"),
+                          let number = Int(stem[stem.index(after: dash)...]) else { return true }
+                    return number == 1
+                }
+                .shuffled()
+                .prefix(84)
+                .compactMap { UIImage(contentsOfFile: folder.appending(path: $0).path)?.preparingForDisplay()?.cgImage }
+            if !picked.isEmpty { return picked }
+        }
+        return nil
+    }
+    #endif
 }
 
 /// The rows of covers, as Core Animation layers. Laid out once, then moved by
