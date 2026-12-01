@@ -30,6 +30,8 @@ struct HomeScreen: View {
     @State private var showSettings = false
     /// Audible or Kindle, connected from the empty shelf's start rows.
     @State private var openSource: ImportSource?
+    /// The Goodreads import, opened from an empty library's hero.
+    @State private var importingGoodreads = false
     /// The book read now, rated from its card on the page.
     @State private var ratedBook: Book?
     /// The book read now, whose page sheet its card opened.
@@ -120,6 +122,12 @@ struct HomeScreen: View {
             switch source {
             case .audible: AudibleImportScreen(onImported: { _ in openSource = nil })
             case .kindle: KindleImportScreen(onImported: { _ in openSource = nil })
+            }
+        }
+        .fullScreenCover(isPresented: $importingGoodreads) {
+            GoodreadsImportScreen(mode: .settings) { _ in
+                importingGoodreads = false
+                Task { await viewModel.load() }
             }
         }
         .sheet(item: $finishedBook, onDismiss: finishAfterPrompt) { book in
@@ -376,6 +384,7 @@ struct HomeScreen: View {
                     case let .recordProgress(book): progressBook = book
                     case .scan: onScan()
                     case let .connectSource(source): openSource = source
+                    case .importGoodreads: importingGoodreads = true
                     case let .openRelease(.volume(volume)): detail = .release(volume)
                     case let .openRelease(.awaited(edition)): detail = .awaited(edition)
                     case let .openDiscovery(suggestion): detail = .discovery(suggestion)

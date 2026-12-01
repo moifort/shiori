@@ -24,8 +24,10 @@ enum HomeAction {
     case listen(Book, ListeningButtonState)
     /// The prompt that leads an empty library.
     case scan
-    /// An empty library's start rows: Audible or Kindle to connect.
+    /// An empty library's imports: Audible or Kindle to connect.
     case connectSource(ImportSource)
+    /// An empty library's Goodreads import.
+    case importGoodreads
     /// A volume just out or announced, or a recording awaited.
     case openRelease(HomeRelease)
     case openDiscovery(Suggestion)
@@ -114,14 +116,12 @@ struct HomePage: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                if opensOnHero {
+                if opensOnHero, !dashboard.libraryIsEmpty {
                     // The figures head the page, over the hero's colours,
-                    // drawn above the backdrop that runs up under them. At
-                    // zero, before the first book, they are dimmed: the shape
-                    // of the page is announced, not its figures.
+                    // drawn above the backdrop that runs up under them. Not
+                    // before the first book: four zeros greet no one.
                     figures
                         .environment(\.colorScheme, .dark)
-                        .opacity(dashboard.libraryIsEmpty ? 0.45 : 1)
                         .padding(.horizontal, 24)
                         .padding(.top, 6)
                         .padding(.bottom, 12)
@@ -149,7 +149,11 @@ struct HomePage: View {
                         pull: pull
                     )
                 } else if dashboard.libraryIsEmpty, opensOnHero {
-                    HomeEmptyHero { onAction(.scan) }
+                    HomeEmptyHero(
+                        onScan: { onAction(.scan) },
+                        onConnect: { onAction(.connectSource($0)) },
+                        onGoodreads: { onAction(.importGoodreads) }
+                    )
                 } else if opensOnBareBackdrop {
                     // No hero: the figures above lead straight into the rows.
                     EmptyView()
@@ -169,11 +173,8 @@ struct HomePage: View {
                 }
                 VStack(alignment: .leading, spacing: 30) {
                     if dashboard.libraryIsEmpty {
-                        if opensOnHero {
-                            startRows
-                        } else {
-                            scanPrompt
-                        }
+                        // A phone's hero holds the scan and the imports.
+                        if !opensOnHero { scanPrompt }
                     } else if !opensOnHero {
                         figures
                     }
@@ -328,18 +329,6 @@ struct HomePage: View {
     /// A phone heads its rows as the TV app does, the chevron after the title.
     private var headerStyle: RowHeader.Style {
         isCompact ? .inline : .trailing
-    }
-
-    // MARK: - Start rows
-
-    /// Before the first book, in place of the shelves: the sources to
-    /// connect. Friends are invited from the Amis tab, never from here: an
-    /// invitation is a link, and the link does the rest.
-    private var startRows: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            RowHeader(title: "Importer vos livres", style: .inline)
-            ImportSourcesRow { onAction(.connectSource($0)) }
-        }
     }
 
     // MARK: - Figures

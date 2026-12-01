@@ -4137,6 +4137,22 @@
         }
       }
     },
+    "Bienvenue dans Shiori" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue dans Shiori"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Shiori"
+          }
+        }
+      }
+    },
     "Bilbo" : {
       "localizations" : {
         "en" : {
@@ -5477,22 +5493,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confidentialité"
-          }
-        }
-      }
-    },
-    "Connecter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecter"
           }
         }
       }
@@ -8793,22 +8793,6 @@
         }
       }
     },
-    "Importer vos livres" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import your books"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importer vos livres"
-          }
-        }
-      }
-    },
     "Importez votre bibliothèque Audible" : {
       "localizations" : {
         "en" : {
@@ -11781,6 +11765,22 @@
         }
       }
     },
+    "Ne ratez plus jamais le prochain tome" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne ratez plus jamais le prochain tome"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never miss the next volume again"
+          }
+        }
+      }
+    },
     "Nemo" : {
       "localizations" : {
         "en" : {
@@ -12497,6 +12497,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ou %@ par mois, sans essai"
+          }
+        }
+      }
+    },
+    "Ou importez tout d'un coup" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou importez tout d'un coup"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or bring everything in at once"
           }
         }
       }
@@ -15349,6 +15365,22 @@
         }
       }
     },
+    "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan a book: Shiori follows its series and tells you as soon as the next one is out."
+          }
+        }
+      }
+    },
     "Scannés" : {
       "localizations" : {
         "en" : {
@@ -17733,22 +17765,6 @@
         }
       }
     },
-    "Une photo de la couverture suffit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A photo of the cover is enough"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une photo de la couverture suffit"
-          }
-        }
-      }
-    },
     "Une photo de la couverture suffit." : {
       "localizations" : {
         "en" : {
@@ -18117,6 +18133,22 @@
         }
       }
     },
+    "Vos ebooks" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos ebooks"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ebooks"
+          }
+        }
+      }
+    },
     "Vos livres arrivent : Shiori lit le fichier pendant que vous continuez." : {
       "localizations" : {
         "en" : {
@@ -18197,22 +18229,6 @@
         }
       }
     },
-    "Vos livres audio, avec leur avancement." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your audiobooks, with how far you got."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos livres audio, avec leur avancement."
-          }
-        }
-      }
-    },
     "Vos livres audio, ici" : {
       "localizations" : {
         "en" : {
@@ -18257,22 +18273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos livres d’%@ arrivent"
-          }
-        }
-      }
-    },
-    "Vos livres lus et en cours, marqués comme tels." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your books read and in progress, marked as such."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos livres lus et en cours, marqués comme tels."
           }
         }
       }
@@ -18549,22 +18549,6 @@
         }
       }
     },
-    "Votre bibliothèque commence ici" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your library starts here"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre bibliothèque commence ici"
-          }
-        }
-      }
-    },
     "Votre bibliothèque est vide" : {
       "localizations" : {
         "en" : {
@@ -18641,6 +18625,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre export Goodreads"
+          }
+        }
+      }
+    },
+    "Votre historique" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre historique"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your reading history"
           }
         }
       }
