@@ -28,10 +28,14 @@ Every night the test Pixel 8, plugged into pi6, plays Shiori's main journeys aga
 | `62-library-filters` | the pile, the Library's format pills, the books' status menu |
 | `63-account-switch` | a book hidden from friends; A signs out, B signs in (A's shelf without it, nothing of B's left on A), A removes B and accepts B's invitation again |
 | `64-subscription` | the Premium sheet and "Restaurer mes achats"; the wall (trial, lapsed) on the debug previews |
-| `65-notifications` | the alerts settings, one turned off, kept after a relaunch, turned on again |
 | `66-avatar` | the avatar changed from the profile, then put back |
 | `60-tour` | every main screen opened and captured |
 | `67-offline` | airplane mode: what the app opens on, then back online |
+| `68-statistics` | the Statistics page, the years and genres read |
+| `69-notification-settings` | the alerts settings, one turned off, kept after a relaunch, turned on again |
+| `70-finish-and-recommend` | a book finished and recommended from the Library |
+| `71-statistics-links` | the Statistics' links: the pile, and a book of one year |
+| `72-silence-all-notifications` | every alert silenced, then back on |
 | monkey | 3,000 random events in the e2e app, seed = the date |
 | `end/90-delete-account` | A deleted from the app |
 
