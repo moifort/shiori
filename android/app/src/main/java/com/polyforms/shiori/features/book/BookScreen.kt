@@ -1,5 +1,10 @@
 package com.polyforms.shiori.features.book
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import com.polyforms.shiori.shared.components.molecules.HeartBurst
 import com.polyforms.shiori.features.friends.Friend
 import com.polyforms.shiori.features.friends.components.pages.RecommendToFriendSheet
 import com.polyforms.shiori.shared.ReadingStatus
@@ -93,6 +98,14 @@ fun BookScreen(
     var showRecommendToFriend by remember { mutableStateOf(false) }
     // Sent from this page: the hero's paper plane fills.
     var hasRecommended by remember { mutableStateOf(false) }
+    // How many times the book was just hearted: each one a burst of hearts.
+    var heartBursts by remember { mutableIntStateOf(0) }
+    var wasFavorite by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(viewModel.book?.favorite) {
+        val favorite = viewModel.book?.favorite
+        if (favorite == true && wasFavorite == false) heartBursts++
+        wasFavorite = favorite
+    }
     // The Audible player, in a build that carries it.
     val player = LocalAudiblePlayer.current
 
@@ -208,10 +221,18 @@ fun BookScreen(
         }
         ScreenBar {
             book?.let { current ->
-                ToolbarIconButton(
-                    if (current.favorite) L("Retirer des favoris") else L("Ajouter aux favoris"),
-                    if (current.favorite) "heart.fill" else "heart",
-                ) { run { viewModel.setFavorite(!current.favorite) } }
+                Box {
+                    ToolbarIconButton(
+                        if (current.favorite) L("Retirer des favoris") else L("Ajouter aux favoris"),
+                        if (current.favorite) "heart.fill" else "heart",
+                    ) { run { viewModel.setFavorite(!current.favorite) } }
+                    // Hearted: hearts fly from the heart in the bar.
+                    if (heartBursts > 0) {
+                        key(heartBursts) {
+                            Box(Modifier.matchParentSize().wrapContentSize(unbounded = true).size(420.dp)) { HeartBurst() }
+                        }
+                    }
+                }
                 BookActionsMenu(current, viewModel.offer, canRecommend = canRecommend(current)) { action ->
                     when (action) {
                         BookMenuAction.Edit -> sheet = Sheet.Edit

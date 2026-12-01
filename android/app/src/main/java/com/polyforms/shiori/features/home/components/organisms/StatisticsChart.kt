@@ -190,8 +190,8 @@ private fun BarRow(bars: List<Pair<String, Int>>, recordIndex: Int?, modifier: M
     val peak = maxOf(bars.maxOfOrNull { it.second } ?: 0, 1)
     val still = reduceMotion()
     // Whether the bars have risen: they grow from nothing, one after the other, the first time the
-    // chart comes into view — once most of the row is on screen, so a chart further down the page
-    // waits for the reader to reach it.
+    // chart comes into view — as soon as a quarter of the row is on screen: with the page's opening
+    // when the chart shows there, as the figure above counts up; further down, it waits for the reader.
     var risen by remember { mutableStateOf(still) }
     Row(
         modifier
@@ -199,7 +199,7 @@ private fun BarRow(bars: List<Pair<String, Int>>, recordIndex: Int?, modifier: M
             .onGloballyPositioned { coordinates ->
                 if (risen) return@onGloballyPositioned
                 val height = coordinates.size.height
-                if (height > 0 && coordinates.boundsInWindow().height / height >= 0.6f) risen = true
+                if (height > 0 && coordinates.boundsInWindow().height / height >= 0.25f) risen = true
             }
             // Read out as the figures above say it, except the books per year, whose counts only the bars carry.
             .then(if (counted == null) Modifier.clearAndSetSemantics {} else Modifier),
@@ -213,8 +213,8 @@ private fun BarRow(bars: List<Pair<String, Int>>, recordIndex: Int?, modifier: M
             LaunchedEffect(risen) {
                 if (!risen || rise.value == 1f) return@LaunchedEffect
                 // Each bar a beat after the one before it.
-                delay(index * 40L)
-                rise.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow))
+                delay(index * 50L)
+                rise.animateTo(1f, spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessVeryLow))
             }
             val year = counted?.getOrNull(index)
             Column(
