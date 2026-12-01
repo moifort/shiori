@@ -33,6 +33,10 @@ enum Showcase {
     /// The home prompts the hero shows, named after `-showcase-prompts`
     /// (`audible,kindle,friends`) to capture them: none by default, the App
     /// Store captures show a reader with everything set up.
+    /// On with `-showcase-empty-library`: a reader on their first day, with
+    /// no book, no saga and no friend yet, so the home opens on its empty shelf.
+    static let isLibraryEmpty = ProcessInfo.processInfo.arguments.contains("-showcase-empty-library")
+
     static var prompts: [HomePrompt] {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-showcase-prompts"), index + 1 < arguments.count

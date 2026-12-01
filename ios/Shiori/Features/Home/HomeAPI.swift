@@ -6,7 +6,7 @@ enum HomeAPI {
     static func dashboard() async throws -> Dashboard {
         #if DEBUG
         if Showcase.isOn {
-            return Showcase.dashboard
+            return Showcase.isLibraryEmpty ? .empty : Showcase.dashboard
         }
         #endif
         let data = try await GraphQLHelpers.fetch(
@@ -21,6 +21,13 @@ enum HomeAPI {
     /// both.
     static func opening() async throws -> HomeOpening {
         #if DEBUG
+        if Showcase.isOn, Showcase.isLibraryEmpty {
+            return HomeOpening(
+                dashboard: .empty,
+                discoveries: MonthlyDiscoveries(month: MonthlyDiscoveries.month(of: .now), status: .none, suggestions: []),
+                prompts: []
+            )
+        }
         if Showcase.isOn {
             return HomeOpening(
                 dashboard: Showcase.dashboard,
@@ -60,6 +67,10 @@ enum HomeAPI {
     /// rows and the editions awaited, in both formats.
     static func releaseSources() async throws -> HomeReleaseSources {
         #if DEBUG
+        if Showcase.isOn, Showcase.isLibraryEmpty {
+            let none = DiscoveryPage(rows: [], authors: [], unwatched: 0, followed: 0)
+            return HomeReleaseSources(books: none, audiobooks: none, awaited: [])
+        }
         if Showcase.isOn {
             return HomeReleaseSources(
                 books: Showcase.discovery(format: .book),

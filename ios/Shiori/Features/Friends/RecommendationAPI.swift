@@ -75,7 +75,7 @@ enum RecommendationAPI {
     /// latest first.
     static func received() async throws -> [ReceivedRecommendation] {
         #if DEBUG
-        if Showcase.isOn { return Showcase.recommendations }
+        if Showcase.isOn { return Showcase.isLibraryEmpty ? [] : Showcase.recommendations }
         #endif
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
