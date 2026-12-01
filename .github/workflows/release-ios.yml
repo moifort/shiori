@@ -192,6 +192,11 @@ jobs:
         if: env.SUBMIT == 'true'
         run: bun scripts/upload-appstore-panels.ts --check
 
+      - name: Answer the age rating
+        if: env.SUBMIT == 'true'
+        # Apple adds age rating questions, and one left unanswered refuses the submission.
+        run: bun scripts/appstore-age-rating.ts
+
       - name: Attach build and submit for review
         if: env.SUBMIT == 'true'
         working-directory: infra

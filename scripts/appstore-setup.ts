@@ -10,7 +10,7 @@
  *   which `bun scripts/appstore-listing.ts` runs alone), the categories, the
  *   copyright;
  * - the age rating (nothing to declare: 4+), the third-party content answer, the
- *   availability in every territory;
+ *   availability in every territory but mainland China;
  * - the App Review contact, copied from Vinarium's so no phone number sits in this
  *   public repository, and the review notes below;
  * - the two subscriptions: the monthly one created, both priced in France and
@@ -24,6 +24,7 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { declareAgeRating } from './appstore/age-rating'
 import {
   api,
   appId,
@@ -37,6 +38,10 @@ import { nameSubscriptions, pushListing } from './appstore/listing'
 import { PREMIUM_PRICES_EUR } from './appstore/prices'
 
 const VINARIUM_APP_ID = '6789688303'
+// Not sold in mainland China: since November 2026 Apple asks there for a filing of the
+// AI-generated content service and a security assessment with the Chinese authorities,
+// which Shiori, built on Gemini and Claude, cannot obtain. Decided 2026-12-01.
+const MAINLAND_CHINA = 'CHN'
 const metadata = join(import.meta.dir, '../infra/fastlane/metadata')
 const paywall = join(import.meta.dir, '../screenshots/captures/fr/paywall.png')
 
@@ -138,49 +143,11 @@ log('copyright set')
 
 // MARK: - Age rating, rights, availability
 
-const rating = await api<Single<Record<string, unknown>>>(
-  `/v1/appInfos/${info.id}/ageRatingDeclaration`,
+// Answered on the app info a release prepares, the only one Apple lets us edit.
+const declared = await declareAgeRating()
+log(
+  declared.length === 0 ? 'age rating already declared' : 'age rating declared: nothing to declare',
 )
-// Nothing to declare: every descriptor at its "none", every yes/no at no. A
-// fresh declaration holds nulls, so the fields are named rather than read back.
-const NO = [
-  'advertising',
-  'ageAssurance',
-  'gambling',
-  'healthOrWellnessTopics',
-  'lootBox',
-  'messagingAndChat',
-  'parentalControls',
-  'socialMedia',
-  'socialMediaAgeRestricted',
-  'unrestrictedWebAccess',
-  'userGeneratedContent',
-]
-const NONE = [
-  'alcoholTobaccoOrDrugUseOrReferences',
-  'contests',
-  'gamblingSimulated',
-  'gunsOrOtherWeapons',
-  'horrorOrFearThemes',
-  'matureOrSuggestiveThemes',
-  'medicalOrTreatmentInformation',
-  'profanityOrCrudeHumor',
-  'sexualContentGraphicAndNudity',
-  'sexualContentOrNudity',
-  'violenceCartoonOrFantasy',
-  'violenceRealistic',
-  'violenceRealisticProlongedGraphicOrSadistic',
-]
-const declaration = Object.fromEntries([
-  ...NO.map((key) => [key, false]),
-  ...NONE.map((key) => [key, 'NONE']),
-])
-await patch(`/v1/ageRatingDeclarations/${rating.data.id}`, {
-  type: 'ageRatingDeclarations',
-  id: rating.data.id,
-  attributes: declaration,
-})
-log('age rating declared: nothing to declare')
 
 await patch(`/v1/apps/${app}`, {
   type: 'apps',
@@ -211,12 +178,12 @@ else {
       included: territories.map((t) => ({
         type: 'territoryAvailabilities',
         id: `\${${t.id}}`,
-        attributes: { available: true },
+        attributes: { available: t.id !== MAINLAND_CHINA },
         relationships: { territory: { data: { type: 'territories', id: t.id } } },
       })),
     }),
   })
-  log(`available in ${territories.length} territories`)
+  log(`available in ${territories.length - 1} territories, mainland China excluded`)
 }
 
 // MARK: - App Review
