@@ -110,7 +110,8 @@ fun StatisticsPage(
                     dashboard.hasPrintedBooks,
                 )
             }
-            Column(Modifier.padding(top = 44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // A failed fetch leaves the years out rather than a title alone.
+            if (!hasRead || years?.isEmpty() != true) Column(Modifier.padding(top = 44.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Header(L("Livres lus, année par année"))
                 val state = when {
                     !hasRead -> YearsState.PLACEHOLDER
@@ -178,12 +179,13 @@ private fun Hero(dashboard: Dashboard, hasRead: Boolean, onAction: (StatisticsAc
     }
 }
 
-/** A shelf the hero opens: its count on glass. */
+/** A shelf the hero opens: its count, and the chevron of a list behind it. */
 @Composable
 private fun Pill(title: String, symbol: String, enabled: Boolean, onClick: () -> Unit) {
-    ActionButton(onClick, fill = ActionFill.GLASS, enabled = enabled) {
+    ActionButton(onClick, fill = ActionFill.GLASS, height = 40.dp, enabled = enabled) {
         Icon(Symbol(symbol), null, Modifier.size(15.dp), tint = LocalContentColor.current)
         Text(title, style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = LocalContentColor.current, maxLines = 1)
+        if (enabled) Icon(Symbol("chevron.right"), null, Modifier.size(11.dp).graphicsLayer { alpha = 0.7f }, tint = LocalContentColor.current)
     }
 }
 

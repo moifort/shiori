@@ -86,7 +86,7 @@ private fun YearRow(year: ReadingYear, isCurrent: Boolean, tile: androidx.compos
             }
             val more = year.count - year.books.size
             if (more > 0) {
-                Text(L("et %lld autres", more), style = Shiori.type.caption, color = Color.White.copy(alpha = 0.6f))
+                Text(if (more == 1) L("et 1 autre") else L("et %lld autres", more), style = Shiori.type.caption, color = Color.White.copy(alpha = 0.6f))
             }
         }
     }
