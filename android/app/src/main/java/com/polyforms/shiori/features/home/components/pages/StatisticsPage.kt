@@ -152,8 +152,21 @@ private fun Hero(dashboard: Dashboard, hasRead: Boolean, onAction: (StatisticsAc
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(dashboard.readCount.grouped(), style = Shiori.type.largeTitle.copy(fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black), color = Color.White)
-                Text(L("livres lus"), style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold), color = Color.White)
+                // The year's books, as the chart's headline and its last bar count them: the list behind it holds every year's.
+                val year = dashboard.currentYear.toString()
+                Text(
+                    dashboard.readThisYear.grouped(),
+                    style = Shiori.type.largeTitle.copy(fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black),
+                    color = Color.White.copy(alpha = if (dashboard.readThisYear == 0) 0.35f else 1f),
+                )
+                Text(
+                    if (dashboard.readThisYear > 1) L("livres lus en %@", year) else L("livre lu en %@", year),
+                    style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
                 Icon(Symbol("chevron.right"), null, Modifier.size(17.dp), tint = Color.White.copy(alpha = 0.7f))
             }
         } else {

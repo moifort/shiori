@@ -71,7 +71,7 @@ object DebugFixtures {
 
     val dashboard = Dashboard(
         currentYear = 2026,
-        booksPerYear = listOf(2022 to 9, 2023 to 14, 2024 to 21, 2025 to 16, 2026 to 18).map { Dashboard.YearCount(it.first, it.second) },
+        booksPerYear = listOf(0, 0, 0, 2, 4, 6, 7, 9, 14, 21, 16, 18).mapIndexed { i, count -> Dashboard.YearCount(2015 + i, count) },
         pagesPerMonth = listOf(410, 720, 380, 910, 760, 600, 1180, 1100, 260, 840, 0, 0).mapIndexed { i, p -> Dashboard.MonthPages(i + 1, p) },
         hoursPerMonth = listOf(6, 11, 4, 0, 9, 14, 7, 12, 3, 5, 0, 0).mapIndexed { i, h -> Dashboard.MonthHours(i + 1, h) },
         reading = reading,
