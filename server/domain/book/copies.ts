@@ -25,7 +25,7 @@ import { slugify } from '~/utils/slug'
 export const shelfKeyOf = (title: string, author: string | undefined): string =>
   `${slugify(title)}--${slugify(author ?? '')}`
 
-export const shelfKeysOf = (books: readonly Book[]): Set<string> =>
+export const shelfKeysOf = (books: readonly Pick<Book, 'title' | 'authors'>[]): Set<string> =>
   new Set(books.map((book) => shelfKeyOf(book.title, book.authors[0])))
 
 /** Whether two names say the same story, looser than the shelf key: the same

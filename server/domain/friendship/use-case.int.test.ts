@@ -93,10 +93,24 @@ describe('the friends’ hearts, asked for together', () => {
     fake.answerQueriesAfter(10)
     const before = reads()
 
-    await inConcurrentFakeRequests<unknown>([favorites, recommendations])
+    await inConcurrentFakeRequests<unknown>([recommendations, favorites])
 
     expect(fake.queryReads - before.queries).toBe(4)
     expect(fake.queriedDocs - before.docs).toBe(1 + 2 + 3)
+  })
+
+  /** The news asks only the names of the reader's books, the shelf the books
+   *  themselves: asked first, the names cannot wait on a read not yet begun,
+   *  and are read beside it — two of the reader's documents more, a seventh of
+   *  their weight. */
+  test('sent together, the names asked first are read beside the library', async () => {
+    fake.answerQueriesAfter(10)
+    const before = reads()
+
+    await inConcurrentFakeRequests<unknown>([favorites, recommendations])
+
+    expect(fake.queryReads - before.queries).toBe(5)
+    expect(fake.queriedDocs - before.docs).toBe(1 + 2 + 3 + 2)
   })
 })
 

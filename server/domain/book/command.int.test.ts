@@ -1073,3 +1073,49 @@ describe('searching the library', () => {
     expect(fake.queryReads - before.queries).toBe(0)
   })
 })
+
+describe('the shelf keys', () => {
+  test('are read from the title and authors alone, in one query', async () => {
+    await BookCommand.add(
+      reader,
+      { title: BookTitle('Gagner la guerre'), authors: [AuthorName('Jean-Philippe Jaworski')] },
+      NOW,
+    )
+    startFakeRequest()
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+    const repository = await import('~/domain/book/infrastructure/repository')
+
+    const names = await repository.findNamesByUser(reader)
+    const keys = await BookQuery.shelfKeys(reader)
+
+    expect(names).toEqual([
+      { title: BookTitle('Gagner la guerre'), authors: [AuthorName('Jean-Philippe Jaworski')] },
+    ])
+    expect(keys).toEqual(new Set(['gagner-la-guerre--jean-philippe-jaworski']))
+    expect(fake.queryReads - before.queries).toBe(1)
+    expect(fake.docReads - before.docs).toBe(0)
+  })
+
+  test('come from the library when the request already holds it', async () => {
+    await add('Le Nom du vent')
+    startFakeRequest()
+    await BookQuery.all(reader)
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+
+    const keys = await BookQuery.shelfKeys(reader)
+
+    expect(keys.size).toBe(1)
+    expect(fake.queryReads - before.queries).toBe(0)
+    expect(fake.docReads - before.docs).toBe(0)
+  })
+
+  test('count a book the same request has just added', async () => {
+    await add('Le Nom du vent')
+    startFakeRequest()
+    expect((await BookQuery.shelfKeys(reader)).size).toBe(1)
+
+    await add('La Peur du sage')
+
+    expect((await BookQuery.shelfKeys(reader)).size).toBe(2)
+  })
+})

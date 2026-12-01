@@ -16,6 +16,7 @@ import { db } from '~/system/firebase'
 import {
   evictFromRequestCache,
   isInRequestCache,
+  isJoinableInFlight,
   memoizedPerRequest,
   reviseInRequestCache,
 } from '~/system/request-cache'
@@ -59,6 +60,7 @@ const asBook = ({ shelvedAt: _, format, media, ...book }: StoredBook): Book =>
 const ownedBy = (userId: UserId) => books().where('userId', '==', userId)
 
 const allCacheKey = (userId: UserId) => `books:all:${userId}`
+const namesCacheKey = (userId: UserId) => `books:names:${userId}`
 
 /** The books this request read or wrote one by one, by id, as it last saw
  *  them: what `save` measures a write against. Outside a request there is
@@ -89,6 +91,31 @@ export const findAllByUser = (userId: UserId): Promise<Book[]> =>
     },
     { shareInFlight: true },
   )
+
+/** The title and authors of every book of the reader, and nothing else: what
+ *  "do they already own it?" asks, read without the rest of each record. A
+ *  library of five hundred books is some 2 MB whole and a seventh of that here,
+ *  and the app opens on requests that each asked it whole side by side, on one
+ *  instance, where decoding it three times over took the home seconds. Taken
+ *  from the whole library when this request already holds it, or another one
+ *  is reading it right now. */
+export const findNamesByUser = async (
+  userId: UserId,
+): Promise<Pick<Book, 'title' | 'authors'>[]> => {
+  if (isInRequestCache(allCacheKey(userId)) || isJoinableInFlight(allCacheKey(userId)))
+    return findAllByUser(userId)
+  return memoizedPerRequest(
+    namesCacheKey(userId),
+    async () => {
+      const snapshot = await books().where('userId', '==', userId).select('title', 'authors').get()
+      return snapshot.docs.map((doc) => {
+        const { title, authors } = doc.data()
+        return { title, authors }
+      })
+    },
+    { shareInFlight: true },
+  )
+}
 
 /** One page of the Library tab, newest on the shelf first, read with a cursor:
  *  `limit + 1` documents a page, whatever the size of the library, the extra
@@ -194,7 +221,7 @@ export const save = async (written: Book, batch?: WriteBatch): Promise<Book> => 
   if (batch) {
     batch.set(ref, stored(book))
     seenCopies(book.userId).delete(book.id)
-    evictFromRequestCache(allCacheKey(book.userId))
+    forgetLibrary(book.userId)
     return book
   }
   const base = await copyRead(book.userId, book.id)
@@ -249,7 +276,7 @@ export const remove = async (userId: UserId, bookId: BookId, batch?: WriteBatch)
   if (batch) {
     batch.delete(ref)
     seenCopies(userId).delete(bookId)
-    evictFromRequestCache(allCacheKey(userId))
+    forgetLibrary(userId)
     return
   }
   await ref.delete()
@@ -257,14 +284,23 @@ export const remove = async (userId: UserId, bookId: BookId, batch?: WriteBatch)
   reviseLibrary(userId, (library) => library.filter((book) => book.id !== bookId))
 }
 
-const reviseLibrary = (userId: UserId, revise: (library: Book[]) => Book[]) =>
+const reviseLibrary = (userId: UserId, revise: (library: Book[]) => Book[]) => {
+  evictFromRequestCache(namesCacheKey(userId))
   reviseInRequestCache<Promise<Book[]>>(allCacheKey(userId), (library) => library.then(revise))
+}
+
+/** A write this request made: neither the library nor its names, as read
+ *  before it, may answer again. */
+const forgetLibrary = (userId: UserId) => {
+  evictFromRequestCache(allCacheKey(userId))
+  evictFromRequestCache(namesCacheKey(userId))
+}
 
 // In batches of a few hundred: a library imported from Audible easily runs past
 // the 500 writes one batch accepts.
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
   await deleteAllOwnedBy(books(), userId)
-  evictFromRequestCache(allCacheKey(userId))
+  forgetLibrary(userId)
 }
 
 // Flat too, keyed by reader, source and ASIN: deleting the same title twice

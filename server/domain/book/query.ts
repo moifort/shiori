@@ -255,7 +255,7 @@ export namespace BookQuery {
   /** The stories the reader already owns, as shelf keys: whether a book seen
    *  elsewhere — a friend's copy, a suggestion — is one they have. */
   export const shelfKeys = async (userId: UserId): Promise<Set<string>> =>
-    shelfKeysOf(await repository.findAllByUser(userId))
+    shelfKeysOf(await repository.findNamesByUser(userId))
 
   /** The record the reader already keeps of a book they are about to add, for
    *  the scan to warn before a second copy lands on the shelf. */
