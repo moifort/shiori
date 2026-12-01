@@ -4139,16 +4139,16 @@
     },
     "Bienvenue dans Shiori" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bienvenue dans Shiori"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welcome to Shiori"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue dans Shiori"
           }
         }
       }
@@ -11767,16 +11767,16 @@
     },
     "Ne ratez plus jamais le prochain tome" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ne ratez plus jamais le prochain tome"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Never miss the next volume again"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne ratez plus jamais le prochain tome"
           }
         }
       }
@@ -12503,16 +12503,16 @@
     },
     "Ou importez tout d'un coup" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ou importez tout d'un coup"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Or bring everything in at once"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou importez tout d'un coup"
           }
         }
       }
@@ -15367,16 +15367,16 @@
     },
     "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort." : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scan a book: Shiori follows its series and tells you as soon as the next one is out."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort."
           }
         }
       }
@@ -18135,16 +18135,16 @@
     },
     "Vos ebooks" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos ebooks"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your ebooks"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos ebooks"
           }
         }
       }
@@ -18631,16 +18631,16 @@
     },
     "Votre historique" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre historique"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your reading history"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre historique"
           }
         }
       }
