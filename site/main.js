@@ -9,7 +9,7 @@
   "use strict";
 
   const lang = document.documentElement.classList.contains("i18n-en") ? "en" : "fr";
-  const version = "20261125k";
+  const version = "20261201a";
 
   // ---------------------------------------------------------------------------
   // The wall of covers
