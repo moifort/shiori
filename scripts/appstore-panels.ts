@@ -252,13 +252,13 @@ for (const panel of PANELS) {
   console.log(`  ${output}`)
 }
 
-// The header (16:9, 5244x2950; Apple crops it to 21:9 and 3:2): the library
-// filling itself, a series, the year's figures, no text. The panels' phone,
+// The header (16:9, 5244x2950; Apple crops it to 21:9 and 3:2): the player,
+// a series, the year's figures, no text: three full-colour screens. The panels' phone,
 // bleeding off the bottom so the tab bar and what scrolls under it stay out.
 const HEADER_WIDTH = 5244
 const HEADER_HEIGHT = 2950
 const headerPhones = [
-  { shot: '02-import', width: 1300, left: 452, top: 760 },
+  { shot: '08-audio', width: 1300, left: 452, top: 760 },
   { shot: '01-serie', width: 1500, left: 1872, top: 440 },
   { shot: '05-statistiques', width: 1300, left: 3492, top: 760 },
 ]
