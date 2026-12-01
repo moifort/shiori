@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.home
 
+import com.polyforms.shiori.features.friends.ReceivedRecommendation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -49,6 +50,11 @@ class HomeViewModel(
         private set
     var discoveries by mutableStateOf(discoveriesCache?.read())
         private set
+    /** The books friends recommended that lead the hero, the latest first. */
+    var recommendations by mutableStateOf(emptyList<ReceivedRecommendation>())
+        private set
+    /** The wishes made from the hero's "Envies", by recommendation: taken back by the same button. */
+    private val recommendationWishes = mutableMapOf<String, String>()
     var isLookingUpDiscoveries by mutableStateOf(false)
         private set
     var isLoading by mutableStateOf(false)
@@ -121,6 +127,7 @@ class HomeViewModel(
     private suspend fun refresh() = coroutineScope {
         errorMessage = null
         val fetchedReleases = async { fetchReleases() }
+        val recommended = async { runCatching { client.recommendations() }.getOrNull() }
         try {
             val fetched = fetchTop()
             dashboard = fetched
@@ -131,6 +138,32 @@ class HomeViewModel(
             if (!isCancellation(error)) errorMessage = reportError(error)
         }
         keep(fetchedReleases.await())
+        recommended.await()?.let { recommendations = it }
+    }
+
+    /** "Envies" on a friend's recommendation, from the hero: wished for, or that wish taken back. Answers whether the server took it. */
+    suspend fun wish(recommendation: ReceivedRecommendation, wish: Boolean): Boolean = try {
+        if (wish) {
+            recommendationWishes[recommendation.id] = client.wishRecommended(recommendation.friendId, recommendation.bookId)
+        } else {
+            recommendationWishes.remove(recommendation.id)?.let { client.removeWish(it) }
+        }
+        true
+    } catch (error: Exception) {
+        if (isCancellation(error)) throw error
+        actionError = reportError(error)
+        false
+    }
+
+    /** The hero's eye on a friend's recommendation: it stays on the page, black and white, until the reader leaves it. */
+    fun dismiss(recommendation: ReceivedRecommendation, dismissed: Boolean) {
+        scope.launch {
+            try {
+                client.dismissRecommendation(recommendation.id, dismissed)
+            } catch (error: Exception) {
+                if (!isCancellation(error)) actionError = reportError(error)
+            }
+        }
     }
 
     /**
@@ -344,6 +377,15 @@ class HomeViewModel(
             client.finish(book.id)
         } catch (error: Exception) {
             actionError = reportError(error)
+        }
+    }
+
+    /** The book just finished, sent to the friends picked under its stars. */
+    suspend fun recommend(book: Book, friendIds: List<String>) {
+        try {
+            client.recommend(book.id, friendIds)
+        } catch (error: Exception) {
+            if (!isCancellation(error)) actionError = reportError(error)
         }
     }
 

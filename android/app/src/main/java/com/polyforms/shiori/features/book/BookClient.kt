@@ -1,5 +1,8 @@
 package com.polyforms.shiori.features.book
 
+import com.polyforms.shiori.features.friends.Friend
+import com.polyforms.shiori.features.friends.FriendsApi
+import com.polyforms.shiori.features.friends.RecommendationApi
 import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.EditionOffer
@@ -34,6 +37,12 @@ interface BookClient {
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem>
     /** The same row with the saga's catalogue built when nobody had: one grounded model call, paid once for every reader. */
     suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?): List<SeriesStripItem> = emptyList()
+    /** The reader's friends, whom a book read may be recommended to. None by default: without a friend, the page offers no recommendation. */
+    suspend fun friends(): List<Friend> = emptyList()
+    /** The friends a book went to already, greyed in the picker. */
+    suspend fun recommendedTo(bookId: String): List<String> = emptyList()
+    /** Recommends a book to friends; answers those it went to now. */
+    suspend fun recommend(bookId: String, friendIds: List<String>): List<String> = friendIds
 
     companion object {
         val live: BookClient = object : BookClient {
@@ -59,6 +68,9 @@ interface BookClient {
             override suspend fun sagaVolumes(seriesId: String, language: BookLanguage?) = BookApi.sagaVolumes(seriesId, language)
             override suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?) =
                 BookApi.cataloguedSagaVolumes(seriesId, language, proposal)
+            override suspend fun friends() = FriendsApi.friends()
+            override suspend fun recommendedTo(bookId: String) = RecommendationApi.recommendedTo(bookId)
+            override suspend fun recommend(bookId: String, friendIds: List<String>) = RecommendationApi.recommend(bookId, friendIds)
         }
     }
 }

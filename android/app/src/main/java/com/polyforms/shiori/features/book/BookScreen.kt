@@ -1,5 +1,8 @@
 package com.polyforms.shiori.features.book
 
+import com.polyforms.shiori.features.friends.Friend
+import com.polyforms.shiori.features.friends.components.pages.RecommendToFriendSheet
+import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.platform.bottomCovered
 
 import androidx.compose.foundation.layout.padding
@@ -83,6 +86,13 @@ fun BookScreen(
     val navigator = currentNavigator
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var composingNote by remember { mutableStateOf(false) }
+    // The reader's friends, whom a book read may be recommended to.
+    var friends by remember { mutableStateOf<List<Friend>>(emptyList()) }
+    // The friends this book went to already, read as the picker opens.
+    var recommendedTo by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showRecommendToFriend by remember { mutableStateOf(false) }
+    // Sent from this page: the hero's paper plane fills.
+    var hasRecommended by remember { mutableStateOf(false) }
     // The Audible player, in a build that carries it.
     val player = LocalAudiblePlayer.current
 
@@ -107,6 +117,17 @@ fun BookScreen(
         if (viewModel.describeIfAwaiting()) viewModel.book?.let(onChanged)
     }
     LaunchedEffect(bookId) { viewModel.loadOffer() }
+    // Who a book read may go to: a convenience, so a failed read offers no recommendation rather than an error.
+    LaunchedEffect(bookId) { friends = runCatching { client.friends() }.getOrDefault(emptyList()) }
+
+    // A book read and shared, for a reader with at least one friend.
+    fun canRecommend(book: Book) = book.status == ReadingStatus.READ && !book.hidden && friends.isNotEmpty()
+
+    // The picker opens at once; the friends the book went to already grey as soon as the server says.
+    fun openRecommendToFriend() {
+        showRecommendToFriend = true
+        scope.launch { runCatching { client.recommendedTo(bookId) }.getOrNull()?.let { recommendedTo = it.toSet() } }
+    }
     LaunchedEffect(bookId) { AwaitedApi.didChange.collect { viewModel.loadOffer() } }
     LaunchedEffect(bookId) { DataChanges.notices.collect { if (it == null) viewModel.refresh() } }
 
@@ -147,6 +168,8 @@ fun BookScreen(
                     listening = ListeningButtonState.of(book, player)?.let { HeroListening(it.title, it.symbol) },
                     onListen = { ListeningButtonState.of(book, player)?.let { state -> player?.press(state, book) } },
                     isDownloaded = false,
+                    onRecommendToFriend = if (canRecommend(book)) ({ openRecommendToFriend() }) else null,
+                    hasRecommended = hasRecommended,
                 )
                 // Back puts the note away, as cancelling it does.
                 BackHandler(enabled = composingNote) { composingNote = false }
@@ -189,12 +212,13 @@ fun BookScreen(
                     if (current.favorite) L("Retirer des favoris") else L("Ajouter aux favoris"),
                     if (current.favorite) "heart.fill" else "heart",
                 ) { run { viewModel.setFavorite(!current.favorite) } }
-                BookActionsMenu(current, viewModel.offer) { action ->
+                BookActionsMenu(current, viewModel.offer, canRecommend = canRecommend(current)) { action ->
                     when (action) {
                         BookMenuAction.Edit -> sheet = Sheet.Edit
                         BookMenuAction.ChooseCover -> sheet = Sheet.Cover
                         BookMenuAction.JoinSeries -> sheet = Sheet.JoinSeries
                         BookMenuAction.Recommend -> sheet = Sheet.Recommendation
+                        BookMenuAction.RecommendToFriend -> openRecommendToFriend()
                         is BookMenuAction.AwaitEdition -> viewModel.awaitEdition(action.format)
                         is BookMenuAction.StopAwaiting -> scope.launch { viewModel.stopAwaiting(action.edition) }
                         is BookMenuAction.SetStatus -> run { viewModel.setStatus(action.status) }
@@ -242,6 +266,27 @@ fun BookScreen(
                 run { viewModel.rate(stars) }
             }
             null -> Unit
+        }
+        if (showRecommendToFriend) {
+            RecommendToFriendSheet(
+                book = book,
+                friends = friends,
+                alreadySent = recommendedTo,
+                onSend = { ids ->
+                    try {
+                        val sent = client.recommend(book.id, ids)
+                        recommendedTo = recommendedTo + ids
+                        hasRecommended = true
+                        sent.isNotEmpty() || ids.isNotEmpty()
+                    } catch (error: Throwable) {
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        viewModel.fail(error)
+                        showRecommendToFriend = false
+                        false
+                    }
+                },
+                onClose = { showRecommendToFriend = false },
+            )
         }
     }
     val error = viewModel.errorMessage

@@ -199,7 +199,8 @@ data class NewsAgenda(
         fun headlines(released: List<ReleasedItem>, moves: List<FriendMove>, upcoming: List<UpcomingRelease>, today: LocalDate): List<NewsShelfItem> {
             val since = today.minusDays(HEADLINE_PAST_DAYS)
             val until = today.plusDays(HEADLINE_FUTURE_DAYS)
-            val past = (moves.filter { it.lead.kind == FeedEventKind.LOVED }.map(NewsCard::Friend) + released.map(NewsCard::Released))
+            // A friend's recommendation leads while the server puts it forward.
+            val past = (moves.filter { it.lead.kind == FeedEventKind.LOVED || (it.lead.kind == FeedEventKind.RECOMMENDED && it.lead.putForward) }.map(NewsCard::Friend) + released.map(NewsCard::Released))
                 .mapNotNull { card ->
                     val date = card.date ?: return@mapNotNull null
                     if (dayOf(date) >= since) date to card else null

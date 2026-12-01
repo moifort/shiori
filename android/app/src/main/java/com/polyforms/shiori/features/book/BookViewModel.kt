@@ -257,6 +257,11 @@ class BookViewModel(
         errorMessage = null
     }
 
+    /** A failure of a call the screen made itself, said by the screen's alert. */
+    fun fail(error: Throwable) {
+        errorMessage = reportError(error)
+    }
+
     suspend fun loadOffer() {
         try {
             offer = client.offer(bookId) ?: EditionOffer()

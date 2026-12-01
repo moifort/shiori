@@ -139,7 +139,8 @@ data class NewsShelves(
          * @param wishlist the editions awaited the wish list rail shows, in the server's order.
          */
         fun of(released: List<ReleasedItem>, moves: List<FriendMove>, upcoming: List<UpcomingRelease>, wishlist: List<UpcomingRelease> = emptyList(), today: LocalDate): NewsShelves {
-            val sorted = moves.sortedByDescending { it.lead.at }
+            // A recommendation is told to the reader alone, at the head of the page and in the agenda: never as a friend's activity.
+            val sorted = moves.filter { it.lead.kind != FeedEventKind.RECOMMENDED }.sortedByDescending { it.lead.at }
             val seenFriends = mutableSetOf<String>()
             val activity = sorted.filter { seenFriends.add(it.lead.friendId) }.take(LIMIT).map { friendItem(it, action(it.lead)) }
             val seenBooks = mutableSetOf<String>()
@@ -230,6 +231,7 @@ data class NewsShelves(
             FeedEventKind.LOVED -> "♥︎ " + L("Adoré")
             FeedEventKind.STARTED -> L("Commencé")
             FeedEventKind.FINISHED -> L("Terminé")
+            FeedEventKind.RECOMMENDED -> L("Conseillé")
         }
 
         /** How long ago: "Aujourd'hui", "Hier", "Il y a 3 jours", "Il y a 2 semaines", "Il y a 1 an". */

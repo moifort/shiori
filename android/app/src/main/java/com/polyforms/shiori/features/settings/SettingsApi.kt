@@ -18,15 +18,16 @@ data class ChangelogEntry(val version: String, val date: Instant?, val notes: Li
     val id: String get() = version
 }
 
-/** The alerts a reader can switch on or off. */
+/** The alerts a reader can switch on or off: a book coming out, the month's discoveries made, or a book a friend recommends. */
 enum class AlertKind {
-    TRANSLATION, DIGEST, DISCOVERIES;
+    TRANSLATION, DIGEST, DISCOVERIES, RECOMMENDATION;
 
     val title: String
         get() = when (this) {
             TRANSLATION -> L("Nouvelle sortie")
             DIGEST -> L("Nouveauté hebdomadaire")
             DISCOVERIES -> L("Découvertes du mois")
+            RECOMMENDATION -> L("Conseils d'amis")
         }
 
     val symbol: String
@@ -34,6 +35,7 @@ enum class AlertKind {
             TRANSLATION -> "book.closed"
             DIGEST -> "calendar"
             DISCOVERIES -> "sparkles"
+            RECOMMENDATION -> "paperplane"
         }
 
     val graphQL: GAlertKind get() = GAlertKind.safeValueOf(name)

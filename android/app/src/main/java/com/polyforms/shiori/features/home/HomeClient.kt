@@ -1,5 +1,9 @@
 package com.polyforms.shiori.features.home
 
+import com.polyforms.shiori.features.friends.Friend
+import com.polyforms.shiori.features.friends.FriendsApi
+import com.polyforms.shiori.features.friends.ReceivedRecommendation
+import com.polyforms.shiori.features.friends.RecommendationApi
 import com.polyforms.shiori.features.book.BookAddition
 import com.polyforms.shiori.features.book.BookApi
 import com.polyforms.shiori.features.book.BookDraft
@@ -43,6 +47,17 @@ interface HomeClient {
     /** A hero prompt turned down from its closed eye, or taken back. */
     suspend fun dismissPrompt(prompt: HomePrompt, dismissed: Boolean) {}
 
+    /** The books friends recommended that lead the hero. None by default. */
+    suspend fun recommendations(): List<ReceivedRecommendation> = emptyList()
+    /** A book just finished, recommended to the friends picked under its stars. */
+    suspend fun recommend(bookId: String, friendIds: List<String>): List<String> = friendIds
+    /** A recommendation's book wished for from the hero; answers the wish's id. */
+    suspend fun wishRecommended(friendId: String, bookId: String): String = ""
+    /** A recommendation turned down from the hero's eye, or taken back. */
+    suspend fun dismissRecommendation(id: String, dismissed: Boolean) {}
+    /** Who a book just finished may be recommended to. None by default. */
+    suspend fun friends(): List<Friend> = emptyList()
+
     companion object {
         val live: HomeClient = object : HomeClient {
             override suspend fun dashboard() = HomeApi.dashboard()
@@ -71,6 +86,11 @@ interface HomeClient {
                 BookApi.rate(bookId, stars)
             }
             override suspend fun dismissPrompt(prompt: HomePrompt, dismissed: Boolean) = HomeApi.dismiss(prompt, dismissed)
+            override suspend fun recommendations() = RecommendationApi.received()
+            override suspend fun recommend(bookId: String, friendIds: List<String>) = RecommendationApi.recommend(bookId, friendIds)
+            override suspend fun wishRecommended(friendId: String, bookId: String) = WishlistApi.wish(friendId, bookId).id
+            override suspend fun dismissRecommendation(id: String, dismissed: Boolean) = RecommendationApi.dismiss(id, dismissed)
+            override suspend fun friends() = FriendsApi.friends()
         }
     }
 }

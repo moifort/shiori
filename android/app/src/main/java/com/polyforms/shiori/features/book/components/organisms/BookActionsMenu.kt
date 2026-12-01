@@ -29,6 +29,8 @@ sealed interface BookMenuAction {
     data object ChooseCover : BookMenuAction
     data object JoinSeries : BookMenuAction
     data object Recommend : BookMenuAction
+    /** Pressed on a friend: "Conseiller à un ami". */
+    data object RecommendToFriend : BookMenuAction
     data class AwaitEdition(val format: ReleaseFormat) : BookMenuAction
     data class StopAwaiting(val edition: AwaitedEdition) : BookMenuAction
     data class SetStatus(val status: ReadingStatus) : BookMenuAction
@@ -38,12 +40,20 @@ sealed interface BookMenuAction {
 
 /** The book page's `…`: edit, cover, saga, recommendation, awaiting, sharing, drop, delete. */
 @Composable
-fun BookActionsMenu(book: Book, offer: EditionOffer, onAction: (BookMenuAction) -> Unit) {
+fun BookActionsMenu(
+    book: Book,
+    offer: EditionOffer,
+    /** A book read and shared, for a reader with a friend: the menu offers to recommend it. */
+    canRecommend: Boolean = false,
+    onAction: (BookMenuAction) -> Unit,
+) {
     var confirmDelete by remember { mutableStateOf(false) }
     val entries = buildList {
         add(MenuEntry.Item(L("Modifier"), "pencil") { onAction(BookMenuAction.Edit) })
         add(MenuEntry.Item(L("Couverture"), "photo") { onAction(BookMenuAction.ChooseCover) })
         if (book.series == null) add(MenuEntry.Item(L("Ajouter à une série"), "square.stack") { onAction(BookMenuAction.JoinSeries) })
+        // The other way round: the reader presses the book on a friend.
+        if (canRecommend) add(MenuEntry.Item(L("Conseiller à un ami"), "paperplane") { onAction(BookMenuAction.RecommendToFriend) })
         add(MenuEntry.Item(L("Conseillé par…"), "person.badge.plus") { onAction(BookMenuAction.Recommend) })
         offer.awaitable.forEach { format ->
             add(MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {

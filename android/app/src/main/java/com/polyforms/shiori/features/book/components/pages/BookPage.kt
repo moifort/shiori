@@ -1,5 +1,10 @@
 package com.polyforms.shiori.features.book.components.pages
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import com.polyforms.shiori.shared.platform.pageEndRoom
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -164,6 +169,10 @@ fun BookPage(
     onListen: () -> Unit = {},
     /** The audiobook is kept on the phone: a tag in the hero says so. */
     isDownloaded: Boolean = false,
+    /** "Conseiller à un ami": a round paper plane at the end of the hero, on a book read and shared, for a reader with a friend. Null draws none. */
+    onRecommendToFriend: (() -> Unit)? = null,
+    /** The book went to a friend from here: the plane fills, white. */
+    hasRecommended: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val scroll = rememberScrollState()
@@ -215,6 +224,18 @@ fun BookPage(
                 }
                 HeroButton(null, "text.bubble", height = HERO_BUTTON_HEIGHT, isRound = true, contentDescription = L("Remarques")) {
                     if (book.note == null) onEditNote() else revealNote++
+                }
+                // The paper plane that recommends the book to a friend: on glass, filled white once
+                // sent from here, still there to send it to another. It slides in as the book becomes read.
+                AnimatedVisibility(onRecommendToFriend != null, enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut()) {
+                    HeroButton(
+                        null,
+                        if (hasRecommended) "paperplane.fill" else "paperplane",
+                        prominent = hasRecommended,
+                        height = HERO_BUTTON_HEIGHT,
+                        isRound = true,
+                        contentDescription = L("Conseiller à un ami"),
+                    ) { onRecommendToFriend?.invoke() }
                 }
             }
         }

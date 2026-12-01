@@ -1,5 +1,7 @@
 package com.polyforms.shiori.features.library
 
+import com.polyforms.shiori.features.friends.FriendsApi
+import com.polyforms.shiori.features.friends.RecommendationApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,13 +41,14 @@ fun rememberBookQuickActions(client: LibraryClient, open: (LibraryDestination) -
         }
     }
     state.finishing?.let { book ->
-        FinishedBookSheet(book, onDone = { stars ->
+        FinishedBookSheet(book, onDone = { stars, friendIds ->
             state.finishing = null
             write {
                 client.setStatus(book.id, ReadingStatus.READ)
                 if (stars != null) client.rate(book.id, stars)
+                if (friendIds.isNotEmpty()) RecommendationApi.recommend(book.id, friendIds)
             }
-        }, onCancel = { state.finishing = null })
+        }, onCancel = { state.finishing = null }, loadFriends = { FriendsApi.friends() })
     }
     state.rating?.let { book ->
         RatingPromptSheet(book.rating, { state.rating = null }) { stars ->
