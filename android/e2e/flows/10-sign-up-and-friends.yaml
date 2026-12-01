@@ -3,6 +3,8 @@
 # on the Amis tab with B as its friend.
 appId: ${APP_ID}
 name: Inscription de A, amitié avec B par lien collé
+onFlowComplete:
+  - runFlow: common/back-to-a.yaml
 ---
 - runFlow:
     file: common/sign-in.yaml

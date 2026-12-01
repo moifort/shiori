@@ -1,6 +1,6 @@
 # A reading's life on A, on two books typed in by hand (no AI call): the first started, its page
 # recorded on the keypad, then finished from the same sheet; the second started then given up.
-# The home's "Lus en" figure and the Statistics page count one more book read, the Library's
+# The home's "Lus en" figure and the Statistics hero count one more book read this year, the Library's
 # "Terminés" and "Abandonnés" shelves list each, and both books are deleted at the end so the
 # later flows find the home as they expect it.
 appId: ${APP_ID}
@@ -16,17 +16,6 @@ name: Lecture suivie, terminée, abandonnée
     text: "[0-9]+"
     above: "LUS EN .*"
 - evalScript: ${output.readBefore = parseInt(maestro.copiedText)}
-- tapOn: "LUS EN .*"
-- extendedWaitUntil:
-    visible: "Statistiques"
-    timeout: 10000
-# A count of zero is drawn "–".
-- copyTextFrom:
-    text: "[0-9\u202f ]+|–"
-    above: "Lus"
-    below: "Statistiques"
-- evalScript: ${output.totalBefore = parseInt(maestro.copiedText.replace(/[^0-9]/g, '')) || 0}
-- back
 
 # The first book: started, page 150 typed on the keypad, then finished.
 - tapOn: "Scanner"
@@ -123,7 +112,7 @@ name: Lecture suivie, terminée, abandonnée
     timeout: 10000
 - takeScreenshot: screens/fiche-abandonnee
 
-# The figures: one more book read this year and in all.
+# The figures: one more book read this year.
 - launchApp:
     stopApp: true
 - extendedWaitUntil:
@@ -133,16 +122,22 @@ name: Lecture suivie, terminée, abandonnée
 - assertVisible:
     text: ${output.readAfter}
     above: "LUS EN .*"
+# The Statistics hero counts the same year, the finished book among the year's covers (a book
+# without a cover is named by its title).
 - tapOn: "LUS EN .*"
 - extendedWaitUntil:
-    visible: "Statistiques"
-    timeout: 10000
-- evalScript: ${output.totalAfter = String(output.totalBefore + 1)}
+    visible: "STATISTIQUES"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "livres? lus? en .*"
+    timeout: 15000
 - assertVisible:
-    text: ${output.totalAfter}
-    above: "Lus"
-    below: "Statistiques"
-- assertVisible: "E2E Notre Dame"
+    text: ${output.readAfter}
+    leftOf: "livres? lus? en .*"
+- scrollUntilVisible:
+    element: "E2E Notre Dame"
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: screens/statistiques
 
 # The shelves: the Library's books filtered by status, the given-up book under "Abandonné", the

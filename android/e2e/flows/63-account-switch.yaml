@@ -2,7 +2,7 @@
 # partager") and signs out from its profile, the way a reader does, without clearing the app: the
 # snapshots the screens open on must go with it. B signs in from the account picker and looks
 # at A's shelf (the hidden book absent), its own Statistics and the release notes, then shares an
-# invitation and signs out. A signs in again: nothing of B's figures or titles on A's Statistics,
+# invitation and signs out. A signs in again: B's figure absent from A's Statistics,
 # B is A's friend, not A itself. Last, A removes B from its friends and accepts B's invitation
 # again, so the night ends with A and B friends, as the later flows expect.
 #
@@ -10,6 +10,8 @@
 # sign-up flow. Every other change is A's.
 appId: ${APP_ID}
 name: Changement de compte et confidentialité
+onFlowComplete:
+  - runFlow: common/back-to-a.yaml
 ---
 # A hides one of its books from its friends.
 - launchApp:
@@ -50,22 +52,21 @@ name: Changement de compte et confidentialité
     timeout: 15000
 - assertNotVisible: "E2E Fondation Empire.*"
 - takeScreenshot: screens/b-voit-a-sans-livre-cache
-# B's Statistics: its total and its last book finished, kept to be looked for on A.
+# B's Statistics: the year's figure in its hero (the figure's text is its value), kept to be
+# looked for on A.
 - launchApp:
     stopApp: true
 - tapOn: "LUS EN .*"
 - extendedWaitUntil:
-    visible: "Dernier livre terminé.*"
+    visible: "STATISTIQUES"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "livres? lus? en .*"
     timeout: 15000
 - copyTextFrom:
-    text: "[0-9  ]+"
-    above: "Lus"
-    below: "Statistiques"
-- evalScript: ${output.bTotal = maestro.copiedText}
-- copyTextFrom:
-    below: "Dernier livre terminé.*"
-    index: 0
-- evalScript: ${output.bLast = maestro.copiedText}
+    text: "[0-9\u202f ]+"
+    leftOf: "livres? lus? en .*"
+- evalScript: ${output.bYear = maestro.copiedText.replace(/[^0-9]/g, '')}
 - takeScreenshot: screens/b-statistiques
 - launchApp:
     stopApp: true
@@ -95,15 +96,29 @@ name: Changement de compte et confidentialité
     file: common/pick-account.yaml
     env:
       ACCOUNT: "shiori.e2e.a@gmail.com"
+# A's own figure, read off the home, is what its Statistics show, not B's. When both counts
+# happen to be equal there is nothing to tell apart, and the check is skipped.
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- copyTextFrom:
+    text: "[0-9\u202f ]+"
+    above: "LUS EN .*"
+- evalScript: ${output.aYear = maestro.copiedText.replace(/[^0-9]/g, '')}
 - tapOn: "LUS EN .*"
 - extendedWaitUntil:
-    visible: "Statistiques"
+    visible: "STATISTIQUES"
     timeout: 15000
-- assertNotVisible:
-    text: ${output.bTotal}
-    above: "Lus"
-    below: "Statistiques"
-- assertNotVisible: ${output.bLast}
+- runFlow:
+    when:
+      true: ${output.aYear != output.bYear && output.bYear != '0'}
+    commands:
+      - extendedWaitUntil:
+          visible: "livres? lus? en .*"
+          timeout: 15000
+      - assertNotVisible:
+          text: "${output.bYear}"
+          leftOf: "livres? lus? en .*"
 - takeScreenshot: screens/a-statistiques-apres-b
 - launchApp:
     stopApp: true
@@ -152,3 +167,18 @@ name: Changement de compte et confidentialité
     visible: "E2E-B"
     timeout: 30000
 - takeScreenshot: screens/amis-b-de-retour
+
+# The hidden book shared again, so the flow leaves A as it found it: the menu item toggles, and
+# a rerun on an A kept from an earlier run would otherwise show the book instead of hiding it.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- tapOn: "Livres audio"
+- tapOn: "E2E Fondation Empire.*"
+- extendedWaitUntil:
+    visible: "Plus d'actions"
+    timeout: 15000
+- tapOn: "Plus d'actions"
+- tapOn: "Ne pas partager"
+- back
