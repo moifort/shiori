@@ -83,6 +83,20 @@ export const memoizedPerRequest = <T>(
   return cache[key]
 }
 
+/** Whether a read under the key, shared in flight, would be joined by this
+ *  request now: a lighter read of the same documents — a library's names
+ *  rather than its books — takes the whole one another request is already
+ *  making instead of starting its own beside it. */
+export const isJoinableInFlight = (key: string): boolean => {
+  const context = contextOrUndefined()
+  if (!context || context._writtenKeys?.has(key)) return false
+  context._arrivedAt ??= performance.now()
+  const pending = inFlight.get(key)
+  return (
+    pending !== undefined && pending.startedAt >= context._arrivedAt - JOINABLE_BEFORE_ARRIVAL_MS
+  )
+}
+
 /** A write under the key: the read in flight may hold what stood before it,
  *  so no request joins it any more, and this one never joins one again. */
 const markWritten = (key: string) => {
