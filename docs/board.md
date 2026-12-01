@@ -154,6 +154,13 @@ wanted it. Before a ticket leaves, the parent:
 3. asks the user, before dispatching, any question whose answer changes the work (a bug or a
    wanted behaviour, which of two readings). A detail the standby can settle is left to it.
 
+**The parent gives its honest opinion, on every session** (user's request, 2026-12-01). On each
+ticket it hands out and each report, question or capture a child sends back, it says what it
+really thinks: it objects when the request or the child's choice looks wrong (a rule broken, a
+better approach, a cost, an inconsistency with what was validated), proposes an alternative and
+recommends one option. A child's question is never relayed bare, and nothing is agreed by
+default: the user decides with the parent's view in hand.
+
 The brief then carries, in this order:
 
 - **Request**: the user's own words, quoted, and the capture's path;

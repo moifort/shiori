@@ -24,6 +24,9 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   the analysis, but verify the lead before building on it: when the code says otherwise, follow
   the code and say so in your report. A brief missing what you need to start is sent back to
   the parent with the question, in one line.
+- **Give your honest opinion.** Every question to the user carries your recommendation and any
+  objection you have to the brief or the request (a rule it breaks, a better approach, a cost).
+  Never ask a bare question, never agree by default.
 
 - **Where you work.** On `main`, unless the parent says another session already changes code:
   then in your own worktree `build/wt-bN`, on your own branch, built with
