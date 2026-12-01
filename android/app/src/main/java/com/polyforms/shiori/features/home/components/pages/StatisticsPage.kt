@@ -1,5 +1,17 @@
 package com.polyforms.shiori.features.home.components.pages
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import com.polyforms.shiori.shared.components.styles.reduceMotion
+import kotlinx.coroutines.delay
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -154,10 +166,10 @@ private fun Hero(dashboard: Dashboard, hasRead: Boolean, onAction: (StatisticsAc
             ) {
                 // The year's books, as the chart's headline and its last bar count them: the list behind it holds every year's.
                 val year = dashboard.currentYear.toString()
-                Text(
-                    dashboard.readThisYear.grouped(),
-                    style = Shiori.type.largeTitle.copy(fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black),
-                    color = Color.White.copy(alpha = if (dashboard.readThisYear == 0) 0.35f else 1f),
+                CountUp(
+                    dashboard.readThisYear,
+                    Shiori.type.largeTitle.copy(fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black),
+                    Color.White.copy(alpha = if (dashboard.readThisYear == 0) 0.35f else 1f),
                 )
                 Text(
                     if (dashboard.readThisYear > 1) L("livres lus en %@", year) else L("livre lu en %@", year),
@@ -190,6 +202,33 @@ private fun Hero(dashboard: Dashboard, hasRead: Boolean, onAction: (StatisticsAc
             }
         }
     }
+}
+
+/**
+ * A figure that counts up to its value when it appears, slowing as it arrives, and stands at a new
+ * value afterwards. Under "Remove animations" it stands at its value at once.
+ */
+@Composable
+private fun CountUp(value: Int, style: TextStyle, color: Color) {
+    val still = reduceMotion()
+    var shown by remember { mutableIntStateOf(0) }
+    var counted by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (still || value <= 0) {
+            counted = true
+            return@LaunchedEffect
+        }
+        val beats = minOf(value, 28)
+        for (beat in 1..beats) {
+            // Ease-out: quick at first, each beat a little longer.
+            val progress = beat.toDouble() / beats
+            shown = (value * (1 - (1 - progress).pow(2))).roundToInt()
+            delay(18L + (34 * progress).toLong())
+        }
+        counted = true
+    }
+    val figure = if (counted) value else shown
+    Text(figure.grouped(), style = style.copy(fontFeatureSettings = "tnum"), color = color, modifier = Modifier.clearAndSetSemantics { contentDescription = value.grouped() })
 }
 
 /** A shelf the hero opens: its count, and the chevron of a list behind it. */

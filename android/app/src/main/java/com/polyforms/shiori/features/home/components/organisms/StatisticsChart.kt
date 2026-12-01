@@ -1,5 +1,14 @@
 package com.polyforms.shiori.features.home.components.organisms
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.polyforms.shiori.shared.components.styles.reduceMotion
+import kotlinx.coroutines.delay
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.semantics.contentDescription
@@ -179,12 +188,34 @@ private fun Figure(label: String, value: Int, alignment: Alignment.Horizontal) {
 @Composable
 private fun BarRow(bars: List<Pair<String, Int>>, recordIndex: Int?, modifier: Modifier = Modifier, counted: List<Int>? = null) {
     val peak = maxOf(bars.maxOfOrNull { it.second } ?: 0, 1)
-    // Read out as the figures above say it, except the books per year, whose counts only the bars carry.
-    Row(modifier.fillMaxWidth().then(if (counted == null) Modifier.clearAndSetSemantics {} else Modifier), verticalAlignment = Alignment.Bottom) {
+    val still = reduceMotion()
+    // Whether the bars have risen: they grow from nothing, one after the other, the first time the
+    // chart comes into view — once most of the row is on screen, so a chart further down the page
+    // waits for the reader to reach it.
+    var risen by remember { mutableStateOf(still) }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                if (risen) return@onGloballyPositioned
+                val height = coordinates.size.height
+                if (height > 0 && coordinates.boundsInWindow().height / height >= 0.6f) risen = true
+            }
+            // Read out as the figures above say it, except the books per year, whose counts only the bars carry.
+            .then(if (counted == null) Modifier.clearAndSetSemantics {} else Modifier),
+        verticalAlignment = Alignment.Bottom,
+    ) {
         bars.forEachIndexed { index, (label, value) ->
             val isRecord = index == recordIndex
             val filled by animateDpAsState(if (value > 0) maxOf(8f, BAR_HEIGHT * value.toFloat() / peak).dp else 0.dp, label = "bar")
             val shade by animateFloatAsState(if (isRecord) 1f else 0.55f, label = "shade")
+            val rise = remember { Animatable(if (still) 1f else 0f) }
+            LaunchedEffect(risen) {
+                if (!risen || rise.value == 1f) return@LaunchedEffect
+                // Each bar a beat after the one before it.
+                delay(index * 40L)
+                rise.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow))
+            }
             val year = counted?.getOrNull(index)
             Column(
                 Modifier.weight(1f).then(if (year != null) Modifier.clearAndSetSemantics { contentDescription = L("%@ : %lld livres", year.toString(), value) } else Modifier),
@@ -201,7 +232,13 @@ private fun BarRow(bars: List<Pair<String, Int>>, recordIndex: Int?, modifier: M
                     )
                 }
                 Box(Modifier.size(8.dp, BAR_HEIGHT.dp).background(Color.White.copy(alpha = 0.14f), CircleShape), contentAlignment = Alignment.BottomCenter) {
-                    if (filled > 0.dp) Box(Modifier.width(8.dp).height(filled).background(Color.White.copy(alpha = shade), CircleShape))
+                    if (filled > 0.dp) {
+                        Box(
+                            Modifier.width(8.dp).height(filled * rise.value.coerceAtLeast(0f))
+                                .graphicsLayer { alpha = rise.value.coerceIn(0f, 1f) }
+                                .background(Color.White.copy(alpha = shade), CircleShape),
+                        )
+                    }
                 }
                 Text(
                     label,
