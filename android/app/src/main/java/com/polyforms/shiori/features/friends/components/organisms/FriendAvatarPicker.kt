@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -142,7 +143,13 @@ private fun FriendAvatar(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.welcome(isWelcomed), contentAlignment = Alignment.Center) {
-                if (isWelcomed) ConfettiBurst(Modifier.requiredSize(420.dp))
+                // Behind the avatar and past it, as iOS's background: it takes no room, or the
+                // row would grow to its 420 points and part the avatar from its name.
+                if (isWelcomed) {
+                    Box(Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
+                        ConfettiBurst(Modifier.requiredSize(420.dp))
+                    }
+                }
                 Box(Modifier.border(ring.dp, Color.White, CircleShape).padding(4.dp)) {
                     AccountAvatarView(item.avatar, item.name, AvatarSize, Modifier.graphicsLayer { alpha = fade })
                 }
