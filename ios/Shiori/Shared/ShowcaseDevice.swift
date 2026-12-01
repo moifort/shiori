@@ -124,5 +124,6 @@ final class ShowcaseOfflineMemory: LaunchMemoryStore {
     }
 
     func write(_ memory: LaunchMemory) {}
+    func forget() {}
 }
 #endif

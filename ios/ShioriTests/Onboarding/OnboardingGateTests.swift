@@ -8,6 +8,7 @@ private final class MemoryStore: LaunchMemoryStore {
     init(_ stored: LaunchMemory? = nil) { self.stored = stored }
     func read() -> LaunchMemory? { stored }
     func write(_ memory: LaunchMemory) { stored = memory }
+    func forget() { stored = nil }
 }
 
 @MainActor
@@ -115,6 +116,16 @@ struct OnboardingGateTests {
         let next = OnboardingGate(memory: store) { throw offline }
         await next.refresh(uid: "reader-1", subscriptions: PlanRecorder())
         #expect(next.state == .ready)
+    }
+
+    @Test func signingOutErasesTheMemory() async {
+        let store = MemoryStore(memory())
+        let gate = OnboardingGate(memory: store) { throw offline }
+        await gate.refresh(uid: "reader-1", subscriptions: PlanRecorder())
+        gate.reset()
+        #expect(store.stored == nil)
+        #expect(gate.state == .loading)
+        #expect(gate.firstName == nil)
     }
 
     @Test func theAvatarSurvivesTheMemory() {

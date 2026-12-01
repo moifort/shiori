@@ -54,6 +54,7 @@ struct LaunchMemory: Codable, Equatable, Sendable {
 protocol LaunchMemoryStore: AnyObject {
     func read() -> LaunchMemory?
     func write(_ memory: LaunchMemory)
+    func forget()
 }
 
 @MainActor
@@ -62,4 +63,5 @@ final class SnapshotLaunchMemoryStore: LaunchMemoryStore {
 
     func read() -> LaunchMemory? { cache.read() }
     func write(_ memory: LaunchMemory) { cache.write(memory) }
+    func forget() { cache.forget() }
 }

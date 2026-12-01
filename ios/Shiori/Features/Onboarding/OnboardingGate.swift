@@ -137,8 +137,11 @@ final class OnboardingGate {
 
     /// Clear the resolved state on sign-out so a different account signing in next
     /// never sees the previous user's state for a frame before `refresh()` runs.
-    /// The memory itself goes with the screens' snapshots, which the sign-out deletes.
+    /// The account's launch memory goes with it: whoever signs in next never has the
+    /// last reader's name, plan or admin flag on the phone, even unread. (The sign-out
+    /// also deletes every snapshot; this does not rely on it.)
     func reset() {
+        memory.forget()
         state = .loading
         isAdmin = false
         firstName = nil
