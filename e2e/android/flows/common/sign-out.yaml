@@ -1,0 +1,19 @@
+# Sign the current account out from Réglages > Profil, the way a reader does: the app is not
+# cleared. Ends on the sign-in screen.
+appId: ${APP_ID}
+---
+- tapOn: "Réglages"
+- tapOn: "Profil"
+- scrollUntilVisible:
+    element: "Se déconnecter"
+- tapOn: "Se déconnecter"
+- runFlow:
+    when:
+      visible: "Se déconnecter ?"
+    commands:
+      - tapOn:
+          text: "Se déconnecter"
+          below: "Se déconnecter ?"
+- extendedWaitUntil:
+    visible: "Continuer avec Google"
+    timeout: 30000

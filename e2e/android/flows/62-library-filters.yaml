@@ -1,0 +1,63 @@
+# The Library's ways of narrowing A's books: the pile (from the home's "Pile à lire" title), the
+# Library page's format pills, and the books' status menu. Runs after the friend flow, which puts
+# 22/11/63 on A's pile. Sorting is left out: Android's Library offers no sort control yet
+# (LibraryMode exists without a picker), reported.
+appId: ${APP_ID}
+name: Pile et filtres de la bibliothèque
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Pile à lire"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Pile à lire"
+- extendedWaitUntil:
+    visible: "22/11/63.*"
+    timeout: 15000
+- takeScreenshot: screens/pile
+# The Library page's format pills.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn:
+    text: "Livres audio"
+    below: "Liste d'envies"
+- takeScreenshot: screens/bibliotheque-livres-audio
+- tapOn:
+    text: "Livres"
+    below: "Liste d'envies"
+- takeScreenshot: screens/bibliotheque-livres-papier
+- tapOn:
+    text: "Tout"
+    below: "Liste d'envies"
+# The books' format pills: the recordings only, among them the one the edit flow made.
+- tapOn:
+    text: "Livres"
+    above: "Séries"
+- tapOn: "Livres audio"
+- extendedWaitUntil:
+    visible: "E2E Fondation Empire.*"
+    timeout: 15000
+- assertNotVisible: "E2E Notre Dame.*"
+- takeScreenshot: screens/livres-audio-filtre
+- back
+# The books' status menu: the books being read.
+- tapOn:
+    text: "Livres"
+    above: "Séries"
+- tapOn: "Tous"
+- tapOn:
+    text: "En cours"
+    below: "Tous"
+# The menu's button now names the status; the books shown carry real covers, drawn without a
+# title (reported), so only the shelf's not being empty is checked.
+- extendedWaitUntil:
+    visible: "[A-Z][a-zé]+ 20[0-9]{2}"
+    timeout: 15000
+- assertVisible: "En cours"
+- assertNotVisible: "Aucun livre.*"
+- takeScreenshot: screens/livres-en-cours

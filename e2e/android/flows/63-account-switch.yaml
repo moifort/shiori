@@ -1,0 +1,154 @@
+# Two readers on one phone, and what each may see of the other. A hides a book ("Ne pas
+# partager") and signs out from its profile, the way a reader does, without clearing the app: the
+# snapshots the screens open on must go with it. B signs in from the account picker and looks
+# at A's shelf (the hidden book absent), its own Statistics and the release notes, then shares an
+# invitation and signs out. A signs in again: nothing of B's figures or titles on A's Statistics,
+# B is A's friend, not A itself. Last, A removes B from its friends and accepts B's invitation
+# again, so the night ends with A and B friends, as the later flows expect.
+#
+# B is only signed in and out and reads; its one write is the invitation it shares, as in the
+# sign-up flow. Every other change is A's.
+appId: ${APP_ID}
+name: Changement de compte et confidentialité
+---
+# A hides one of its books from its friends.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- tapOn: "Livres audio"
+- tapOn: "E2E Fondation Empire.*"
+- extendedWaitUntil:
+    visible: "Plus d'actions"
+    timeout: 15000
+- tapOn: "Plus d'actions"
+- takeScreenshot: screens/fiche-menu-partage
+- tapOn: "Ne pas partager"
+# The menu's checkmark is not exposed to accessibility (reported): the hiding is checked from
+# B's side below.
+- back
+# A signs out from its profile.
+- launchApp:
+    stopApp: true
+- runFlow: common/sign-out.yaml
+
+# B signs in, and sees A's shelf without the hidden book.
+- runFlow:
+    file: common/pick-account.yaml
+    env:
+      ACCOUNT: "shiori.e2e.b@gmail.com"
+- tapOn: "Amis"
+- extendedWaitUntil:
+    visible: "E2E-A"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Livres"
+    direction: DOWN
+- tapOn: "Livres"
+- extendedWaitUntil:
+    visible: "The Unselected Journals.*"
+    timeout: 15000
+- assertNotVisible: "E2E Fondation Empire.*"
+- takeScreenshot: screens/b-voit-a-sans-livre-cache
+# B's Statistics: its total and its last book finished, kept to be looked for on A.
+- launchApp:
+    stopApp: true
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "Dernier livre terminé.*"
+    timeout: 15000
+- copyTextFrom:
+    text: "[0-9  ]+"
+    above: "Lus"
+    below: "Statistiques"
+- evalScript: ${output.bTotal = maestro.copiedText}
+- copyTextFrom:
+    below: "Dernier livre terminé.*"
+    index: 0
+- evalScript: ${output.bLast = maestro.copiedText}
+- takeScreenshot: screens/b-statistiques
+- launchApp:
+    stopApp: true
+- tapOn: "Réglages"
+- tapOn: "Version et nouveautés"
+- extendedWaitUntil:
+    visible: "Nouveautés"
+    timeout: 15000
+- takeScreenshot: screens/nouveautes
+# B shares an invitation; its code is read off the share sheet.
+- launchApp:
+    stopApp: true
+- tapOn: "Amis"
+- tapOn: "Inviter.*"
+- extendedWaitUntil:
+    visible: ".*/invite/.*"
+    timeout: 15000
+- copyTextFrom: ".*/invite/.*"
+- evalScript: ${output.invite = maestro.copiedText.match(/invite\/([A-Za-z0-9]+)/)[1]}
+- back
+- launchApp:
+    stopApp: true
+- runFlow: common/sign-out.yaml
+
+# A signs in again: nothing of B's on its screens.
+- runFlow:
+    file: common/pick-account.yaml
+    env:
+      ACCOUNT: "shiori.e2e.a@gmail.com"
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "Statistiques"
+    timeout: 15000
+- assertNotVisible:
+    text: ${output.bTotal}
+    above: "Lus"
+    below: "Statistiques"
+- assertNotVisible: ${output.bLast}
+- takeScreenshot: screens/a-statistiques-apres-b
+- launchApp:
+    stopApp: true
+- tapOn: "Amis"
+- extendedWaitUntil:
+    visible: "E2E-B"
+    timeout: 20000
+- assertNotVisible: "E2E-A"
+- takeScreenshot: screens/a-amis-apres-b
+
+# A removes B from its friends (an avatar held), then accepts B's invitation again.
+- longPressOn:
+    text: "E2E-B"
+    index: 0
+- tapOn: "Retirer"
+- extendedWaitUntil:
+    visible: "Retirer E2E-B de vos amis ?"
+    timeout: 10000
+- takeScreenshot: screens/amis-retirer
+- tapOn:
+    text: "Retirer"
+    below: "Retirer E2E-B de vos amis ?"
+- extendedWaitUntil:
+    notVisible: "E2E-B"
+    timeout: 15000
+- takeScreenshot: screens/amis-sans-b
+- openLink: "shiori://invite/${output.invite}"
+# Both Shioris answer the scheme: the e2e one is picked, once. Android offers the app used last
+# ("Ouvrir avec Shiori E2E"), or lists both.
+- runFlow:
+    when:
+      visible: "Ouvrir avec Shiori E2E"
+    commands:
+      - tapOn: "Une seule fois"
+- runFlow:
+    when:
+      visible: "Shiori E2E"
+    commands:
+      - tapOn: "Shiori E2E"
+      - runFlow:
+          when:
+            visible: "Une seule fois"
+          commands:
+            - tapOn: "Une seule fois"
+- extendedWaitUntil:
+    visible: "E2E-B"
+    timeout: 30000
+- takeScreenshot: screens/amis-b-de-retour

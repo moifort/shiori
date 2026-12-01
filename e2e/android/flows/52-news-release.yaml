@@ -1,0 +1,41 @@
+# The news on A: the Actu tab, then, from the home's "Prochaines sorties" rail, one announced
+# volume's page, the seventh of A Court of Thorns and Roses, which A follows from the
+# Goodreads import (the unfollow flow takes it away later).
+#
+# Cost: an announced volume's page has the model describe it once, for every reader, then reads
+# that description. Always the same volume, so only the first night pays (one call, about
+# €0.05); never "the first" of a list that moves.
+appId: ${APP_ID}
+name: Actualité et sortie annoncée
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Actu"
+- extendedWaitUntil:
+    visible: "Actualité"
+    timeout: 20000
+- takeScreenshot: screens/actu-fil
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Prochaines sorties"
+    direction: DOWN
+    centerElement: true
+# The rail is swiped along until the volume shows (its posters run by date).
+- repeat:
+    times: 10
+    while:
+      notVisible: "A Court of Forgotten Melody.*"
+    commands:
+      # The title sits mid-screen once centred, its posters just under it.
+      - swipe:
+          start: "90%, 60%"
+          end: "15%, 60%"
+- tapOn: "A Court of Forgotten Melody.*"
+- extendedWaitUntil:
+    visible: "A Court of Thorns and Roses · Tome 7"
+    timeout: 30000
+- takeScreenshot: screens/sortie-annoncee

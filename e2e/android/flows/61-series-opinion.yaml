@@ -1,0 +1,94 @@
+# What A makes of a series, then folding and removing: Zodiac Academy, two volumes of which come
+# with the Goodreads import, is rated and given a heart, then merged into Amgash (one volume from
+# the import); A Court of Thorns and Roses is then deleted from the Library with its volumes.
+#
+# Shared data: none is written. A rating, a heart, a merge and a deletion are A's own (its
+# opinion and its books); the catalogues are left alone, and Zodiac Academy and A Court of Thorns
+# and Roses are catalogued already, so their pages ask no model (README, Cost). The merged series
+# is checked in the Series list only, never opened: a page holding volumes its catalogue does not
+# list has them described by the model (two grounded calls, about €0.10, seen on 2026-11-30).
+# Left out: "Nombre de tomes", offered only on a series nobody catalogued, whose page would build
+# its catalogue (a paid call, written for every reader); "Modifier" (correctSeries), which renames
+# the shared catalogue. Runs after every flow that walks A Court of Thorns and Roses.
+appId: ${APP_ID}
+name: Série notée, favorite, fusionnée, supprimée
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Séries"
+- scrollUntilVisible:
+    element: "Zodiac Academy.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Zodiac Academy.*"
+- extendedWaitUntil:
+    visible: "TOMES"
+    timeout: 20000
+- takeScreenshot: screens/serie-zodiac
+# The rating: the stars expose no label (as on a book), the fourth is tapped by position.
+- tapOn: "Noter"
+- extendedWaitUntil:
+    visible: "Noter cette série|Noter ce livre"
+    timeout: 10000
+- takeScreenshot: screens/serie-noter
+- tapOn:
+    point: "61%,92%"
+- extendedWaitUntil:
+    visible: "Note : 4 sur 5"
+    timeout: 10000
+- tapOn: "Ajouter aux favoris"
+- extendedWaitUntil:
+    visible: "Retirer des favoris"
+    timeout: 10000
+- takeScreenshot: screens/serie-notee-favorite
+# Folded into Amgash, checked from the Series list.
+- tapOn: "Plus d'actions"
+- takeScreenshot: screens/serie-menu
+- tapOn: "Fusionner avec…"
+- extendedWaitUntil:
+    visible: "Amgash"
+    timeout: 15000
+- takeScreenshot: screens/serie-fusion
+- tapOn: "Amgash"
+- extendedWaitUntil:
+    visible: "Fusionner dans « Amgash » ?"
+    timeout: 10000
+- tapOn:
+    text: "Fusionner"
+    below: "Fusionner dans .*"
+- extendedWaitUntil:
+    notVisible: "Fusionner.*"
+    timeout: 20000
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Séries"
+- scrollUntilVisible:
+    element: "Amgash.*"
+    direction: DOWN
+    timeout: 30000
+- assertNotVisible: "Zodiac Academy.*"
+- takeScreenshot: screens/series-apres-fusion
+# A Court of Thorns and Roses deleted with its volumes.
+- runFlow: common/open-acotar-series.yaml
+- tapOn: "Plus d'actions"
+- tapOn: "Supprimer"
+- extendedWaitUntil:
+    visible: "Supprimer la série ?"
+    timeout: 10000
+- takeScreenshot: screens/serie-supprimer
+- tapOn:
+    text: "Supprimer"
+    below: "Supprimer la série ?"
+- extendedWaitUntil:
+    notVisible: "Supprimer la série ?"
+    timeout: 20000
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Séries"
+- extendedWaitUntil:
+    visible: "Séries"
+    timeout: 15000
+- assertNotVisible: "A Court of Thorns and Roses.*"

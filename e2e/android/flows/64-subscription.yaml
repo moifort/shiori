@@ -1,0 +1,61 @@
+# Shiori Premium on A. A is Premium by its email (TEST_USER_EMAILS), so the live screen is the
+# Premium sheet from Réglages: its offers as Google Play prices them, or the notice that they
+# cannot be loaded (the e2e package is not on Google Play, which may refuse it its products),
+# and "Restaurer mes achats", which finds nothing to restore. The wall a reader without Premium
+# meets, in its two forms (a trial offered, a subscription lapsed), is reached through the debug
+# build's previews, on fixture prices.
+#
+# Left out, reported: the gate itself. There is no free plan, a test account is always Premium,
+# and a cover read from the cache spends no scan, so reaching the thirty-scan ceiling would take
+# thirty paid scans a night. A real purchase needs Google Play to sell to this package.
+appId: ${APP_ID}
+name: Abonnement Premium
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Réglages"
+- extendedWaitUntil:
+    visible: "Shiori Premium"
+    timeout: 15000
+- assertVisible: "30 scans par mois"
+- tapOn: "Shiori Premium"
+- extendedWaitUntil:
+    visible: "Restaurer mes achats"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: ".* / an|.* / mois|Les offres ne sont pas disponibles.*"
+    timeout: 20000
+- assertVisible: "Conditions d’utilisation"
+- takeScreenshot: screens/premium-feuille
+- tapOn: "Restaurer mes achats"
+- extendedWaitUntil:
+    notVisible: "Patientez.*"
+    timeout: 20000
+- takeScreenshot: screens/premium-restaurer
+- runFlow:
+    when:
+      visible: "Achat impossible"
+    commands:
+      - tapOn: "OK"
+
+# The wall, on the debug previews.
+- launchApp:
+    stopApp: true
+    arguments:
+      preview: "subscription-trial"
+- extendedWaitUntil:
+    visible: "Restaurer.*"
+    timeout: 15000
+- assertVisible: "Commencer le mois offert"
+- takeScreenshot: screens/abonnement-mur-essai
+- launchApp:
+    stopApp: true
+    arguments:
+      preview: "subscription-lapsed"
+- extendedWaitUntil:
+    visible: "Restaurer.*"
+    timeout: 15000
+- assertVisible: "S'abonner|S’abonner"
+- takeScreenshot: screens/abonnement-mur-expire
+- launchApp:
+    stopApp: true

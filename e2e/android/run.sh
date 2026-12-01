@@ -114,11 +114,17 @@ restore() {
     [ "$1" = null ] && adb shell settings delete global $k >/dev/null || adb shell settings put global $k "$1"
     shift
   done
+  # The offline flow's airplane mode, whatever became of the flow: never a phone offline all night.
+  adb shell cmd connectivity airplane-mode disable
+  adb shell svc wifi enable
   adb shell am force-stop $APP_ID
   adb shell svc power stayon false
   adb shell input keyevent KEYCODE_SLEEP
 }
 trap restore EXIT
+# A night that died in the offline flow may have left airplane mode on.
+adb shell cmd connectivity airplane-mode disable
+adb shell svc wifi enable
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell svc power stayon usb
 adb shell wm dismiss-keyguard
@@ -159,8 +165,17 @@ if [ "$full_run" = 1 ]; then
   adb shell pm revoke $APP_ID android.permission.CAMERA 2>/dev/null
   adb logcat -c
   log "monkey: 3000 events, seed $seed"
+  adb shell touch /sdcard/Download/.e2e-monkey-start
   adb shell monkey -p $APP_ID -s "$seed" --throttle 150 --pct-syskeys 0 --pct-appswitch 0 \
     -v 3000 >"$RUN/monkey.log" 2>&1
+  # A random gesture can take a system screenshot: it would become the gallery's newest photo,
+  # which the scan flow picks, and the next night would pay to read it. Every picture the monkey
+  # left is deleted.
+  for f in $(adb shell "find /sdcard/Pictures /sdcard/DCIM -type f -newer /sdcard/Download/.e2e-monkey-start 2>/dev/null" | tr -d '\r'); do
+    log "monkey left $f: deleted"
+    adb shell rm -f "$f"
+    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null
+  done
   if grep -qE "// CRASH|// NOT RESPONDING|ANR in" "$RUN/monkey.log"; then
     monkey_status=1
     adb logcat -d -b crash >"$RUN/monkey-crash.log" 2>&1

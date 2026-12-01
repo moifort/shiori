@@ -1,5 +1,6 @@
 # The nightly order: A must exist before its journeys. Its deletion (end/) runs after the
-# monkey pass, from run.sh. flowsOrder names each flow by its `name:`, not its file.
+# monkey pass, from run.sh. flowsOrder names each flow by its `name:`, not its file. A flow
+# missing from this list does not run: add every new flow here.
 flows:
   - "*.yaml"
 executionOrder:
@@ -8,11 +9,14 @@ executionOrder:
     - "Remise à zéro du compte A"
     - "Inscription de A, amitié avec B par lien collé"
     - "Livre ajouté, lu, noté, commenté, modifié, supprimé"
+    - "Lecture suivie, terminée, abandonnée"
     - "Scan d'une couverture depuis la galerie"
     - "Import Goodreads de 150 livres"
     - "Bibliothèque de l'ami B vue par A"
     - "Série parcourue de tome en tome"
+    - "Actualité et sortie annoncée"
     - "Liste d'envies, ajout et guet d'une traduction"
+    - "Livres pris et souhaités chez l'ami B"
     - "Fiche modifiée en entier"
     - "Pages auteur et narrateur depuis une fiche"
     - "Couverture d'un livre changée"
@@ -23,4 +27,10 @@ executionOrder:
     - "Livre terminé et conseillé depuis la Bibliothèque"
     - "Statistiques, pile et livre d'une année"
     - "Toutes les notifications coupées puis rétablies"
+    - "Série notée, favorite, fusionnée, supprimée"
+    - "Pile et filtres de la bibliothèque"
+    - "Changement de compte et confidentialité"
+    - "Abonnement Premium"
+    - "Avatar changé"
     - "Tour des écrans principaux"
+    - "Hors ligne puis de retour"

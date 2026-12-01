@@ -26,11 +26,13 @@ name: Pages auteur et narrateur depuis une fiche
 - assertVisible: "Beth Brower"
 - assertVisible: "Livres"
 - takeScreenshot: screens/auteur
-- back
-- back
-- scrollUntilVisible:
-    element: "E2E Fondation Empire.*"
-    direction: DOWN
+# The recording, from the Library's recordings: the "Récemment" rail orders books read the same
+# day as it likes, so it may hold it off-screen.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- tapOn: "Livres audio"
 - tapOn: "E2E Fondation Empire.*"
 - extendedWaitUntil:
     visible: "Lu par Pierre Forest"

@@ -1,0 +1,181 @@
+# A reading's life on A, on two books typed in by hand (no AI call): the first started, its page
+# recorded on the keypad, then finished from the same sheet; the second started then given up.
+# The home's "Lus en" figure and the Statistics page count one more book read, the Library's
+# "Terminés" and "Abandonnés" shelves list each, and both books are deleted at the end so the
+# later flows find the home as they expect it.
+appId: ${APP_ID}
+name: Lecture suivie, terminée, abandonnée
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+# The year's figure before, read off the home's figures line.
+- copyTextFrom:
+    text: "[0-9]+"
+    above: "LUS EN .*"
+- evalScript: ${output.readBefore = parseInt(maestro.copiedText)}
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "Statistiques"
+    timeout: 10000
+# A count of zero is drawn "–".
+- copyTextFrom:
+    text: "[0-9\u202f ]+|–"
+    above: "Lus"
+    below: "Statistiques"
+- evalScript: ${output.totalBefore = parseInt(maestro.copiedText.replace(/[^0-9]/g, '')) || 0}
+- back
+
+# The first book: started, page 150 typed on the keypad, then finished.
+- tapOn: "Scanner"
+- tapOn: "Ajouter à la main"
+- inputText: "E2E Notre Dame"
+- tapOn:
+    point: "50%,57%"
+- inputText: "Victor Hugo"
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "E2E Notre Dame, .*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "E2E Notre Dame, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn: "E2E Notre Dame, .*"
+- extendedWaitUntil:
+    visible: "Commencer"
+    timeout: 15000
+- tapOn: "Commencer"
+- extendedWaitUntil:
+    visible: "Progression"
+    timeout: 10000
+- tapOn: "Progression"
+- extendedWaitUntil:
+    visible: "Où en êtes-vous ?"
+    timeout: 10000
+- tapOn:
+    text: "1"
+    below: "Où en êtes-vous ?"
+- tapOn:
+    text: "5"
+    below: "Où en êtes-vous ?"
+- tapOn:
+    text: "0"
+    below: "Où en êtes-vous ?"
+- takeScreenshot: screens/progression-clavier
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: ".*150.*"
+    timeout: 10000
+- takeScreenshot: screens/fiche-progression
+- tapOn: "Progression"
+- extendedWaitUntil:
+    visible: "Où en êtes-vous ?"
+    timeout: 10000
+- tapOn:
+    text: "Lu"
+    below: "Où en êtes-vous ?"
+# A book finished asks for its rating: left for later.
+- runFlow:
+    when:
+      visible: "Noter ce livre"
+    commands:
+      - takeScreenshot: screens/fiche-termine-noter
+      - back
+- extendedWaitUntil:
+    notVisible: "Où en êtes-vous ?"
+    timeout: 10000
+- assertVisible: "Lu"
+- takeScreenshot: screens/fiche-terminee
+- back
+
+# The second book: started, then given up from its menu.
+- launchApp:
+    stopApp: true
+- tapOn: "Scanner"
+- tapOn: "Ajouter à la main"
+- inputText: "E2E Le Rouge"
+- tapOn:
+    point: "50%,57%"
+- inputText: "Stendhal"
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "E2E Le Rouge, .*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "E2E Le Rouge, .*"
+    direction: DOWN
+    centerElement: true
+- tapOn: "E2E Le Rouge, .*"
+- extendedWaitUntil:
+    visible: "Commencer"
+    timeout: 15000
+- tapOn: "Commencer"
+- extendedWaitUntil:
+    visible: "Progression"
+    timeout: 10000
+- tapOn: "Plus d'actions"
+- tapOn: "Abandonner"
+- extendedWaitUntil:
+    visible: "Abandonné"
+    timeout: 10000
+- takeScreenshot: screens/fiche-abandonnee
+
+# The figures: one more book read this year and in all.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- evalScript: ${output.readAfter = String(output.readBefore + 1)}
+- assertVisible:
+    text: ${output.readAfter}
+    above: "LUS EN .*"
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "Statistiques"
+    timeout: 10000
+- evalScript: ${output.totalAfter = String(output.totalBefore + 1)}
+- assertVisible:
+    text: ${output.totalAfter}
+    above: "Lus"
+    below: "Statistiques"
+- assertVisible: "E2E Notre Dame"
+- takeScreenshot: screens/statistiques
+
+# The shelves: the Library's books filtered by status, the given-up book under "Abandonné", the
+# finished one under "Lu". Each is deleted from there, the given-up one first: the Library holds
+# nothing else yet, and an empty Library has no "Livres" row to come back to.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- tapOn: "Tous"
+- takeScreenshot: screens/livres-statuts
+- tapOn:
+    text: "Abandonné"
+    below: "Tous"
+- extendedWaitUntil:
+    visible: "E2E Le Rouge.*"
+    timeout: 15000
+- assertNotVisible: "E2E Notre Dame.*"
+- takeScreenshot: screens/livres-abandonnes
+- tapOn: "E2E Le Rouge.*"
+- runFlow: common/delete-open-book.yaml
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- tapOn: "Tous"
+- tapOn:
+    text: "Lu"
+    below: "Tous"
+- extendedWaitUntil:
+    visible: "E2E Notre Dame.*"
+    timeout: 15000
+- assertNotVisible: "E2E Le Rouge.*"
+- takeScreenshot: screens/livres-lus
+- tapOn: "E2E Notre Dame.*"
+- runFlow: common/delete-open-book.yaml

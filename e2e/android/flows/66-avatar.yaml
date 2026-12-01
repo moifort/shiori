@@ -1,0 +1,39 @@
+# A's avatar changed from its profile: Réglages > Profil > Modifier, a hero picked (Gandalf), seen
+# on the profile and on the home's avatar after a relaunch, then the coloured initials taken back.
+appId: ${APP_ID}
+name: Avatar changé
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Réglages"
+- tapOn: "Profil"
+- tapOn: "Modifier"
+- extendedWaitUntil:
+    visible: "Avatar"
+    timeout: 10000
+- takeScreenshot: screens/avatar-choix
+- tapOn: "Gandalf"
+- extendedWaitUntil:
+    notVisible: "Fantasy"
+    timeout: 15000
+- takeScreenshot: screens/profil-avatar-change
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+# The home's avatar no longer draws A's initials.
+- assertNotVisible:
+    text: "EA"
+    rightOf: "Accueil"
+- takeScreenshot: screens/accueil-avatar-change
+- tapOn: "Réglages"
+- tapOn: "Profil"
+- tapOn: "Modifier"
+- extendedWaitUntil:
+    visible: "Avatar"
+    timeout: 10000
+- tapOn: "Bleu"
+- extendedWaitUntil:
+    notVisible: "Fantasy"
+    timeout: 15000

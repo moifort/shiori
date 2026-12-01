@@ -1,0 +1,19 @@
+# Delete the book whose page is open, from its menu, confirming when asked. Ends where the page
+# was opened from.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Plus d'actions"
+    timeout: 15000
+- tapOn: "Plus d'actions"
+- tapOn: "Supprimer"
+- runFlow:
+    when:
+      visible: "Supprimer ce livre ?"
+    commands:
+      - tapOn:
+          text: "Supprimer"
+          below: "Supprimer ce livre ?"
+- extendedWaitUntil:
+    notVisible: "Supprimer ce livre ?"
+    timeout: 15000

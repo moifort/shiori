@@ -1,0 +1,76 @@
+# Books taken from a friend, on A: from B's shelf, the newest book is put on A's pile ("À
+# écouter", B's recording kept as A's format) and the third is wished. The copy re-reads B's
+# record and copies its catalogue facts, no model call; B's own book is untouched. A's Library
+# then holds the copy, recommended by B, and its wishlist the wish. Runs after the wishlist flow,
+# which expects an empty wishlist when it ends.
+#
+# B's shelf tiles expose no title (reported to the app): they are tapped by position, and the
+# book's page checked for "Chez E2E-B". B's library is a fixed copy, so the tiles stay put.
+appId: ${APP_ID}
+name: Livres pris et souhaités chez l'ami B
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Amis"
+- extendedWaitUntil:
+    visible: "E2E-B"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Livres"
+    direction: DOWN
+- tapOn: "Livres"
+- extendedWaitUntil:
+    visible: "Novembre 2026"
+    timeout: 15000
+# The newest book, a recording B is listening to, put on A's pile as a recording.
+- tapOn:
+    point: "9%,24%"
+- extendedWaitUntil:
+    visible: "Chez E2E-B"
+    timeout: 15000
+- takeScreenshot: screens/ami-livre
+- tapOn: "Ajouter"
+- takeScreenshot: screens/ami-livre-ajout-menu
+- tapOn: "Livre audio · À écouter"
+- extendedWaitUntil:
+    visible: "Ajouté"
+    timeout: 20000
+- takeScreenshot: screens/ami-livre-pris
+- launchApp:
+    stopApp: true
+- tapOn: "Amis"
+- extendedWaitUntil:
+    visible: "E2E-B"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Livres"
+    direction: DOWN
+- tapOn: "Livres"
+- extendedWaitUntil:
+    visible: "Novembre 2026"
+    timeout: 15000
+# The third book, wished: its tile is found by the rating label it carries, the first one.
+- tapOn:
+    text: "Note : 2,5 sur 5"
+    index: 0
+- extendedWaitUntil:
+    visible: "Chez E2E-B"
+    timeout: 15000
+- tapOn: "Ajouter"
+- tapOn: "Ajouter à la liste d'envies"
+- extendedWaitUntil:
+    visible: "Souhaité|Envie|Dans vos envies"
+    timeout: 20000
+- takeScreenshot: screens/ami-livre-souhaite
+# The recording taken is on A's pile, on the home page. (The Library's grid draws a real cover
+# without its title, so it cannot be found there by text: reported to the app.)
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "22/11/63.*"
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: screens/accueil-pile-livre-pris

@@ -11,17 +11,27 @@ Every night the test Pixel 8, plugged into pi6, plays Shiori's main journeys aga
 | `00-reset` | A, the throwaway account, deleted if a failed night left it |
 | `10-sign-up-and-friends` | B shares an invitation, A signs up and pastes it, they are friends |
 | `20-book-journey` | a book typed in, started, rated, reviewed, favourite, edited, deleted |
+| `22-reading-lifecycle` | a page typed on the keypad, a book finished, another given up; the "Lus en" figure, Statistics and the status filter follow |
 | `30-scan` | the Bel-Ami cover picked from the gallery and read |
 | `40-goodreads` | a 150-book Goodreads export previewed and imported |
 | `50-friend-library` | A looks at B's shelves, books and series |
 | `51-series-volumes` | a series' page, A's own volume, then volume to volume from its volumes row |
+| `52-news-release` | the Actu tab, then an announced volume's page from the home's "Prochaines sorties" |
 | `53-wishlist-watch` | a volume wished from its page, a French edition watched (Guetter), the wishlist, both undone |
+| `54-friend-books` | a recording taken from B's shelf onto A's pile, another book of B's wished |
 | `55-edit-every-field` | every field of the edit form, as a paper book in a series then as a recording, each read back |
 | `56-author-narrator` | the author's page from a book's page, the narrator's page from a recording's |
 | `57-cover` | a book's cover chosen among its candidates, then put back |
 | `58-recommend-to-friend` | a book recommended to B (inert until Android has "Conseiller à un ami") |
 | `59-unfollow-not-interested` | the home's discovery card turned down, a series no longer followed |
+| `61-series-opinion` | a series rated, given a heart, merged into another, then a series deleted |
+| `62-library-filters` | the pile, the Library's format pills, the books' status menu |
+| `63-account-switch` | a book hidden from friends; A signs out, B signs in (A's shelf without it, nothing of B's left on A), A removes B and accepts B's invitation again |
+| `64-subscription` | the Premium sheet and "Restaurer mes achats"; the wall (trial, lapsed) on the debug previews |
+| `65-notifications` | the alerts settings, one turned off, kept after a relaunch, turned on again |
+| `66-avatar` | the avatar changed from the profile, then put back |
 | `60-tour` | every main screen opened and captured |
+| `67-offline` | airplane mode: what the app opens on, then back online |
 | monkey | 3,000 random events in the e2e app, seed = the date |
 | `end/90-delete-account` | A deleted from the app |
 
@@ -46,9 +56,20 @@ Every night the test Pixel 8, plugged into pi6, plays Shiori's main journeys aga
   - "Guetter en français" on A Court of Mist and Fury looks its French edition up once (one
     grounded call, about €0.05) and keeps the watch for every reader; the flow stops watching
     before it ends, so A never enters the release pass;
+  - the announced seventh volume of A Court of Thorns and Roses is described by the model the
+    first time its page opens (about €0.05), then read for everyone; always that volume;
+  - the series flow works on Zodiac Academy and A Court of Thorns and Roses, both catalogued:
+    rating, heart, merge and deletion are A's own and write no shared catalogue. The merged
+    series is never opened: a page holding volumes its catalogue does not list has them
+    described by the model;
+  - a book taken from B copies B's record, no model;
   - covers come from Amazon and Open Library, free; books are typed in, the Goodreads import
     only reads the file.
   Tonight's cost after the first night: €0.
+- **The gallery stays as the run left it**: the scan flow picks the newest photo, so any picture
+  the monkey makes (a random gesture can take a system screenshot) is deleted right after it;
+  otherwise the next night would scan it and pay. The monkey itself can open paid paths (a
+  series page, "Guetter"): a few calls on some nights, the one cost left after the first night.
 - **Data kept off the repository**: the Goodreads export (`goodreads-e2e.csv`, 150 lines,
   reviews and private notes emptied) lives in the task's data directory on pi6 only.
 
@@ -77,7 +98,14 @@ failure screenshots) and `screens/`, the library of every screen captured, repla
   Shiori already holds; never a fictitious series name (an audio series is a catalogue of its
   own, keyed by format).
 - Common paths live in `flows/common/` (`open-acotar-series.yaml` opens A's series through its
-  author).
+  author, `sign-out.yaml` and `pick-account.yaml` switch accounts without clearing the app,
+  `delete-open-book.yaml` deletes the book whose page is open).
+- A new flow is added to `flows/config.yaml` by its `name:`, or it does not run.
+- What a test account cannot reach (it is Premium by email: the subscription wall) is captured
+  on the debug build's previews, `launchApp` with `arguments: {preview: <name>}` (names in
+  `DebugPreviews.kt`).
+- A flow that changes the phone's state puts it back, and `run.sh` puts it back again on exit
+  (airplane mode).
 - Typing goes through Gboard: words it does not know are corrected ("Silverberg" became
   "Silver berg"), so type common words. `back` folds the keyboard after an entry in a form;
   `hideKeyboard` may close the sheet itself. A tap in the middle of a filled field puts the
