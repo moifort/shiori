@@ -1,10 +1,15 @@
 # Delete the signed-in account from the app (Réglages > Profil), the way a reader does it.
-# Ends on the sign-in screen.
+# Ends on the sign-in screen. Only ever A: the profile must name A before anything is tapped,
+# so a flow that failed with B signed in can never delete B (it did on 2026-12-01).
 appId: ${APP_ID}
 ---
 - tapOn: "Accueil"
 - tapOn: "Réglages"
 - tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "Shiori Test A"
+    timeout: 15000
+- assertNotVisible: "Shiori Test B"
 - scrollUntilVisible:
     element: "Supprimer mon compte"
 - tapOn: "Supprimer mon compte"

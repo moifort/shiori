@@ -34,9 +34,17 @@ full_run=$([ $# -eq 0 ] && echo 1 || echo 0)
 [ ${#flows[@]} -eq 0 ] && flows=("$REPO/android/e2e/flows")
 
 stamp=$(date '+%Y-%m-%d_%H%M')
-RUN=$E2E_DATA/runs/$stamp
-mkdir -p "$RUN"
-ln -sfn "$RUN" "$E2E_DATA/runs/latest"
+# A whole night goes to runs/ and is what runs/latest points at; a run of chosen flows (a retry,
+# a flow being written) goes to runs/partial/, so it never pushes a night out of the fourteen kept
+# nor moves runs/latest.
+if [ "$full_run" = 1 ]; then
+  RUN=$E2E_DATA/runs/$stamp
+  mkdir -p "$RUN"
+  ln -sfn "$RUN" "$E2E_DATA/runs/latest"
+else
+  RUN=$E2E_DATA/runs/partial/$stamp
+  mkdir -p "$RUN"
+fi
 log() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" | tee -a "$RUN/run.log"; }
 # Where the night's time goes: each phase's length, for the report.
 run_start=$(date +%s)
@@ -150,10 +158,39 @@ run_maestro() { # <junit> <flows...>
     >>"$RUN/maestro.log" 2>&1
 }
 
-# 4. The journeys (flows/, ordered by flows/config.yaml), the monkey on A, then A's deletion.
-log "Maestro: ${flows[*]}"
-run_maestro junit.xml "${flows[@]}"
-status=$?
+# A flow of flows/links/ starts from a link the app is handed, as a tapped invitation would be:
+# its "# link:" line is sent by adb to the e2e app alone (the owner's Shiori answers the same
+# links, so the package is always named), then the flow plays.
+run_link_flow() { # <flow.yaml>
+  local flow=$1 link
+  link=$(sed -n 's/^# link: //p' "$flow" | head -1)
+  [ -n "$link" ] || { log "no '# link:' line in $flow"; return 1; }
+  log "link: $link → $APP_ID, then $(basename "$flow")"
+  adb shell am start -W -a android.intent.action.VIEW -d "'$link'" $APP_ID >>"$RUN/maestro.log" 2>&1
+  run_maestro "junit-link-$(basename "$flow" .yaml).xml" "$flow"
+}
+
+# 4. The journeys (flows/, ordered by flows/config.yaml; flows/links/ after them, A still
+# signed in), the monkey on A, then A's deletion.
+status=0
+plain=()
+for flow in "${flows[@]}"; do
+  if [[ $flow == */links/*.yaml ]]; then
+    run_link_flow "$flow" || status=1
+  else
+    plain+=("$flow")
+  fi
+done
+if [ ${#plain[@]} -gt 0 ]; then
+  log "Maestro: ${plain[*]}"
+  run_maestro junit.xml "${plain[@]}"
+  status=$(( status || $? ))
+fi
+if [ "$full_run" = 1 ]; then
+  for flow in "$REPO"/android/e2e/flows/links/*.yaml; do
+    [ -e "$flow" ] && { run_link_flow "$flow" || status=1; }
+  done
+fi
 log "Maestro exit $status"
 phase_done "Journeys"
 
@@ -191,8 +228,9 @@ if [ "$full_run" = 1 ]; then
 fi
 
 # The screenshot library: every screen the journeys captured, one file per screen, replaced
-# each night (never piled up night after night).
-rm -rf "$E2E_DATA/screens" && mkdir -p "$E2E_DATA/screens"
+# each night (never piled up night after night). A partial run only refreshes the screens it took.
+[ "$full_run" = 1 ] && rm -rf "$E2E_DATA/screens"
+mkdir -p "$E2E_DATA/screens"
 find "$RUN/artifacts" -path '*/takeScreenshot/screens/*.png' -exec cp {} "$E2E_DATA/screens/" \;
 
 # 5. The report
@@ -201,8 +239,10 @@ find "$RUN/artifacts" -path '*/takeScreenshot/screens/*.png' -exec cp {} "$E2E_D
   printf -- '- APK: main `%s`\n- Android catch-up tonight: %s\n- Battery at start: %s%%\n- Verdict: **%s**\n\n' \
     "${apk_sha:0:8}" "$catch_up" "$battery" "$([ $status -eq 0 ] && echo 'all green' || echo 'FAILED')"
   printf '| Flow | Result | Time |\n|---|---|---|\n'
-  if [ -f "$RUN/junit.xml" ]; then
-    python3 - "$RUN/junit.xml" $(ls "$RUN"/junit-end.xml 2>/dev/null) <<'PY'
+  junits=$(ls "$RUN"/junit.xml "$RUN"/junit-link-*.xml "$RUN"/junit-end.xml 2>/dev/null)
+  if [ -n "$junits" ]; then
+    # shellcheck disable=SC2086 # one path per line, none with a space
+    python3 - $junits <<'PY'
 import sys, xml.etree.ElementTree as ET
 for case in (c for path in sys.argv[1:] for c in ET.parse(path).iter('testcase')):
     failure = case.find('failure') if case.find('failure') is not None else case.find('error')
@@ -227,6 +267,7 @@ PY
 } >"$RUN/report.md"
 cat "$RUN/report.md"
 
-# Fourteen nights kept.
+# Fourteen nights kept, and the partial runs of the last three days.
 ls -1d "$E2E_DATA"/runs/20* 2>/dev/null | head -n -14 | xargs -r rm -rf
+find "$E2E_DATA/runs/partial" -mindepth 1 -maxdepth 1 -type d -mtime +3 -exec rm -rf {} + 2>/dev/null
 [ $status -eq 0 ] && exit 0 || exit 1
