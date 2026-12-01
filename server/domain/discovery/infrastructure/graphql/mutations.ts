@@ -5,7 +5,6 @@ import {
   heldAs,
 } from '~/domain/book/infrastructure/graphql/enums'
 import {
-  AnnouncedVolumePreviewType,
   DiscoveryType,
   ReleaseDescriptionType,
   ReleaseFormatEnum,
@@ -19,7 +18,6 @@ import {
   aiUnavailable,
   badUserInput,
   domainError,
-  notFound,
   premiumRequired,
 } from '~/domain/shared/graphql/errors'
 import { languageOf } from '~/domain/shared/language'
@@ -150,48 +148,6 @@ builder.mutationFields((t) => ({
       const { saga, language } = seriesReferenceOf(args.seriesId, args.language ?? undefined)
       if (!language) return badUserInput('The series id names no edition')
       return DiscoveryUseCase.lookUpSaga(context.userId, saga, language)
-    },
-  }),
-  previewAnnouncedVolume: t.field({
-    type: AnnouncedVolumePreviewType,
-    description:
-      'Describe a volume the release watch announced, for its page before the reader adds ' +
-      'it. A printed volume is described by the web-grounded model; a recording Audible ' +
-      'confirmed is read off Audible’s catalogue first, and the model adds its summary, ' +
-      'genre and first publication. A few seconds. Nothing is saved.\n\n' +
-      'Spends one scan of the allowance, as a typed title does. Fails with `NOT_FOUND` for ' +
-      'a volume no watch announced in that edition, `QUOTA_EXHAUSTED` once nothing is left, ' +
-      'or `SCAN_FAILED` ' +
-      '(`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.',
-    deprecationReason:
-      'The volume page draws what `discovery` already carries, with no model call.',
-    args: {
-      seriesId: t.arg({ type: 'SeriesId', required: true }),
-      language: t.arg({
-        type: BookLanguageEnum,
-        required: false,
-        description: 'Beside a bare saga key: the edition opened.',
-        deprecationReason: DEPRECATED_EDITION_LANGUAGE,
-      }),
-      number: t.arg({ type: 'VolumeNumber', required: true }),
-    },
-    resolve: async (_root, args, context) => {
-      const { saga, language } = seriesReferenceOf(args.seriesId, args.language ?? undefined)
-      if (!language) return badUserInput('The series id names no edition')
-      return match(
-        await DiscoveryUseCase.previewAnnouncedVolume(
-          context.userId,
-          { saga, language, number: args.number },
-          languageOf(context.event),
-        ),
-      )
-        .with('not-found', () => notFound('No such volume announced'))
-        .with('quota-exhausted', () => domainError('QUOTA_EXHAUSTED', 'Scan allowance is used up'))
-        .with('ai-unavailable', aiUnavailable)
-        .with('premium-required', premiumRequired)
-        .with({ failed: P.string }, ({ failed }) => domainError('SCAN_FAILED', failed))
-        .with({ book: P.any }, (preview) => preview)
-        .exhaustive()
     },
   }),
 }))

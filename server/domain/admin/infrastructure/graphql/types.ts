@@ -6,7 +6,6 @@ import type {
   MonthCostsView,
 } from '~/domain/admin/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import { Eur } from '~/domain/shared/primitives'
 
 const AiTokenUsageType = builder.objectRef<AiStepUsage>('AiTokenUsage').implement({
   description:
@@ -113,8 +112,6 @@ const AdminMonthCostsType = builder.objectRef<MonthCostsView>('AdminMonthCosts')
   }),
 })
 
-const replacedByCosts = 'Use `costs`, read from the bill rather than priced from the tokens.'
-
 export const AdminMetricsType = builder.objectRef<AdminMetricsView>('AdminMetrics').implement({
   description:
     "The app's month, for the admin screen: what it costs (the bill, day by day), what it " +
@@ -140,37 +137,6 @@ export const AdminMetricsType = builder.objectRef<AdminMetricsView>('AdminMetric
         'not answered this month.',
       resolve: (metrics) => metrics.sessions,
     }),
-    tokenCostEur: t.field({
-      type: 'Eur',
-      deprecationReason: replacedByCosts,
-      description: 'No longer measured: always `0`.',
-      resolve: () => Eur(0),
-    }),
-    searchCostEur: t.field({
-      type: 'Eur',
-      deprecationReason: replacedByCosts,
-      description: 'No longer measured: always `0`.',
-      resolve: () => Eur(0),
-    }),
-    aiCostEur: t.field({
-      type: 'Eur',
-      deprecationReason: replacedByCosts,
-      description: "This month's Gemini bill so far, `0` while it is unknown.",
-      resolve: (metrics) => metrics.costs?.geminiEur ?? Eur(0),
-    }),
-    infraEur: t.field({
-      type: 'Eur',
-      nullable: true,
-      deprecationReason: replacedByCosts,
-      description: "This month's infrastructure bill so far; null while it is unknown.",
-      resolve: (metrics) => metrics.costs?.infraEur,
-    }),
-    totalCostEur: t.field({
-      type: 'Eur',
-      deprecationReason: replacedByCosts,
-      description: "This month's whole bill so far, `0` while it is unknown.",
-      resolve: (metrics) => metrics.costs?.totalEur ?? Eur(0),
-    }),
     totalUsers: t.int({
       description: 'How many accounts completed onboarding, e.g. `42`',
       resolve: (metrics) => metrics.totalUsers,
@@ -195,16 +161,6 @@ export const AdminMetricsType = builder.objectRef<AdminMetricsView>('AdminMetric
         'Subscriptions that began this month, a free trial included, whether or not they are ' +
         'still active, e.g. `2`',
       resolve: (metrics) => metrics.newPremium,
-    }),
-    premiumMonthly: t.int({
-      deprecationReason: 'The admin screen no longer splits subscribers by plan.',
-      description: 'Active subscribers on the monthly plan, e.g. `2`',
-      resolve: (metrics) => metrics.premium.monthly,
-    }),
-    premiumYearly: t.int({
-      deprecationReason: 'The admin screen no longer splits subscribers by plan.',
-      description: 'Active subscribers on the yearly plan, e.g. `3`',
-      resolve: (metrics) => metrics.premium.yearly,
     }),
     revenueProceedsEur: t.field({
       type: 'Eur',

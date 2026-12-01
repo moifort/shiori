@@ -382,13 +382,6 @@ export const FriendType = builder.objectRef<Friend>('Friend').implement({
       description: 'How many books wait on their pile.',
       resolve: (friend) => Count(friend.shelf?.toReadCount ?? 0),
     }),
-    readingTitle: t.field({
-      type: 'BookTitle',
-      nullable: true,
-      description: 'The book they started most recently, null when they are reading nothing.',
-      deprecationReason: 'Use `recentActivity`, which draws the book in progress as a cover.',
-      resolve: (friend) => friend.shelf?.readingTitle ?? null,
-    }),
     recentActivity: t.field({
       type: [FriendActivityType],
       description:

@@ -180,11 +180,6 @@ builder.queryFields((t) => ({
         required: false,
         description: 'Keep only books in this status. Omit for the whole library.',
       }),
-      favorite: t.arg.boolean({
-        required: false,
-        description: 'Keep only the books they hearted.',
-        deprecationReason: 'Use `loved`, which follows the hearts with the stars.',
-      }),
       loved: t.arg.boolean({
         required: false,
         description:
@@ -213,7 +208,6 @@ builder.queryFields((t) => ({
         },
         {
           status: args.status ?? undefined,
-          favorite: args.favorite ?? undefined,
           loved: args.loved ?? undefined,
           format: heldAs(args.format).format,
         },
@@ -233,11 +227,6 @@ builder.queryFields((t) => ({
         type: SeriesStateEnum,
         required: false,
         description: 'Keep only the sagas where they stand so. Omit for all of them.',
-      }),
-      favorite: t.arg.boolean({
-        required: false,
-        description: 'Keep only the sagas they hearted.',
-        deprecationReason: 'Use `loved`, which follows the hearts with the stars.',
       }),
       loved: t.arg.boolean({
         required: false,
@@ -261,7 +250,6 @@ builder.queryFields((t) => ({
         },
         {
           state: args.state ?? undefined,
-          favorite: args.favorite ?? undefined,
           loved: args.loved ?? undefined,
         },
       ),

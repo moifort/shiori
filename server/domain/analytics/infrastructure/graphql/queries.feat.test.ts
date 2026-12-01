@@ -167,9 +167,7 @@ describe('the genre insights through the API', () => {
         readCount
         shares { genre count }
         formats { format count topGenre }
-        tastes { genre readCount averageRating }
         averageRating
-        hiddenGem
         longest { genre averagePages }
         unexplored { genre pileCount }
       }
@@ -186,9 +184,7 @@ describe('the genre insights through the API', () => {
         { format: 'BOOK', count: 3, topGenre: 'SCIENCE_FICTION' },
         { format: 'AUDIOBOOK', count: 1, topGenre: 'SCIENCE_FICTION' },
       ],
-      tastes: [{ genre: 'SCIENCE_FICTION', readCount: 4, averageRating: 4.7 }],
       averageRating: 4.7,
-      hiddenGem: null,
       longest: null,
       unexplored: { genre: 'HISTORICAL_FICTION', pileCount: 1 },
     })
@@ -224,7 +220,6 @@ describe('the taste map through the API', () => {
       genreInsights {
         tasteMap { genre subgenre readCount }
         gem { genre subgenre averageRating }
-        hiddenGem
       }
     }`)
 
@@ -236,7 +231,6 @@ describe('the taste map through the API', () => {
         { genre: 'HISTORICAL_FICTION', subgenre: 'Uchronie', readCount: 3 },
       ],
       gem: { genre: 'HISTORICAL_FICTION', subgenre: 'Uchronie', averageRating: 5 },
-      hiddenGem: 'HISTORICAL_FICTION',
     })
   })
 })

@@ -451,12 +451,6 @@ export const GenreInsightsType = builder.objectRef<GenreInsights>('GenreInsights
       description: 'The formats read, the most read first.',
       resolve: (insights) => insights.formats,
     }),
-    tastes: t.field({
-      type: [GenreTasteType],
-      description: 'The genres with three rated books, the most read first.',
-      deprecationReason: 'Use tasteMap, which places the subgenres that weigh apart.',
-      resolve: (insights) => insights.tastes,
-    }),
     tasteMap: t.field({
       type: [GenreTasteType],
       description:
@@ -469,15 +463,6 @@ export const GenreInsightsType = builder.objectRef<GenreInsights>('GenreInsights
       nullable: true,
       description: 'The average of every rated finished book: what splits the taste map.',
       resolve: (insights) => insights.averageRating ?? null,
-    }),
-    hiddenGem: t.field({
-      type: GenreEnum,
-      nullable: true,
-      deprecationReason: 'Use gem, which may name a subgenre.',
-      description:
-        "A genre read less than the median and rated half a star above the reader's " +
-        'average, the best rated if several.',
-      resolve: (insights) => insights.hiddenGem ?? null,
     }),
     gem: t.field({
       type: GenreTasteType,

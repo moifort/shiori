@@ -27,9 +27,6 @@ The app's month, for the admin screen: what it costs (the bill, day by day), wha
 The bill, the sessions, the accounts, the subscribers and the revenue come from a projection a scheduler refreshes daily — `refreshedAt` says when, and is null until it has run once. The Gemini call counters (scans, cache hits, searches) are live.
 """
 type AdminMetrics {
-  """This month's Gemini bill so far, `0` while it is unknown."""
-  aiCostEur: Eur! @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
-
   """
   Scan requests served from the cover cache this month, at no cost, e.g. `4`
   """
@@ -55,9 +52,6 @@ type AdminMetrics {
   """
   enrichment: AiTokenUsage!
 
-  """This month's infrastructure bill so far; null while it is unknown."""
-  infraEur: Eur @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
-
   """
   Subscriptions that began this month, a free trial included, whether or not they are still active, e.g. `2`
   """
@@ -66,9 +60,6 @@ type AdminMetrics {
   """Of them, how many completed it this month, e.g. `6`"""
   newUsers: Int!
 
-  """Active subscribers on the monthly plan, e.g. `2`"""
-  premiumMonthly: Int! @deprecated(reason: "The admin screen no longer splits subscribers by plan.")
-
   """Active Premium subscribers right now, e.g. `5`"""
   premiumTotal: Int!
 
@@ -76,9 +67,6 @@ type AdminMetrics {
   Active Premium subscribers still in their free trial, who have paid nothing yet, e.g. `2`. Counted within `premiumTotal`; 0 on metrics refreshed before trials were told apart.
   """
   premiumTrial: Int!
-
-  """Active subscribers on the yearly plan, e.g. `3`"""
-  premiumYearly: Int! @deprecated(reason: "The admin screen no longer splits subscribers by plan.")
 
   """
   When the daily projection last ran, e.g. `"2026-09-20T04:00:00.000Z"`; null before its first run.
@@ -96,9 +84,6 @@ type AdminMetrics {
   """Scans that really reached Gemini this month, e.g. `37`"""
   scans: Int!
 
-  """No longer measured: always `0`."""
-  searchCostEur: Eur! @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
-
   """
   Google searches run this month, e.g. `812` — the line the Gemini bill turns on once the free monthly allowance is spent.
   
@@ -110,12 +95,6 @@ type AdminMetrics {
   This month's sessions per day, in day order; null while GA4 is not configured or has not answered this month.
   """
   sessions: [AdminDailySessions!]
-
-  """No longer measured: always `0`."""
-  tokenCostEur: Eur! @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
-
-  """This month's whole bill so far, `0` while it is unknown."""
-  totalCostEur: Eur! @deprecated(reason: "Use `costs`, read from the bill rather than priced from the tokens.")
 
   """How many accounts completed onboarding, e.g. `42`"""
   totalUsers: Int!
@@ -213,34 +192,6 @@ enum AlertKind {
 type AlertSwitch {
   enabled: Boolean!
   kind: AlertKind!
-}
-
-"""
-A volume announced, described for its page before the reader adds it: the record a scan would propose, and what only a recording has.
-"""
-type AnnouncedVolumePreview {
-  """
-  The recording's page on the reader's Audible store. Null on a printed volume, on a recording Audible never confirmed, and without an Audible account.
-  """
-  audibleUrl: String
-
-  """
-  The record, placed in its saga at its number and in its edition’s language. Hand it to `addBook` to add the volume.
-  """
-  book: ScanResult!
-
-  """The recording’s running time, as Audible gives it."""
-  durationMinutes: Int
-
-  """
-  Who reads the recording, as Audible lists them. Empty for a printed volume.
-  """
-  narrators: [NarratorName!]!
-
-  """
-  When it comes out, as precisely as announced: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.
-  """
-  releaseDate: String
 }
 
 """
@@ -767,11 +718,6 @@ type AwaitedEdition {
   awaitedAt: DateTime!
 
   """
-  The book it was awaited from, on its owner’s shelf. For one awaited from a scan without being added, which is on no shelf, the edition’s own id.
-  """
-  bookId: BookId! @deprecated(reason: "Use `sourceBookId`, null for an edition awaited from a scan without being added.")
-
-  """
   The edition’s own cover once found, else the cover of the book it was awaited from.
   """
   coverUrl: String @deprecated(reason: "Read `release`, which the list and the page draw alike.")
@@ -876,20 +822,6 @@ enum AwardCategory {
   SCIENCE_FICTION_NOVEL
 }
 
-"""One award’s winners, for the full list."""
-type AwardList {
-  award: Award!
-
-  """How many of all its winners the reader has read, in any format."""
-  readCount: Int!
-
-  """How many novels it crowned."""
-  total: Int!
-
-  """Its winners the reader does not hold in that format, the newest first."""
-  winners: [AwardWinner!]!
-}
-
 """One prize a novel won."""
 type AwardMention {
   award: Award!
@@ -914,36 +846,10 @@ type AwardSection {
 }
 
 """
-Découvrir’s award winners: the novels the awards of the reader’s genre crowned, with where their edition stands in the app’s language.
-"""
-type AwardShelf {
-  """Each of the genre’s awards in full, its own first."""
-  awards: [AwardList!]!
-
-  """
-  The genre shown: the one asked for, else the one the reader reads most.
-  """
-  genre: Genre!
-
-  """Every genre with awards the reader reads enough, the most read first."""
-  genres: [Genre!]!
-
-  """
-  The latest winners across the genre’s awards the reader does not hold in that format, twelve at most, the newest first.
-  """
-  recent: [AwardWinner!]!
-}
-
-"""
 A novel crowned at the latest ceremony of one of the awards, as its edition stands in one format and the app’s language. Looked up on the web only once a reader awaits it, shared by every reader.
 """
 type AwardWinner {
   authors: [AuthorName!]! @deprecated(reason: "Read `release`, which the list and the page draw alike.")
-
-  """
-  Whether it may be awaited from its row, with `awaitScannedEdition`: not out, not awaited already, and in a format its edition can be awaited in.
-  """
-  awaitable: Boolean! @deprecated(reason: "Use `awaitableFormats`, which holds `format` when this is true.")
 
   """
   The formats its edition may be awaited in from its page, with `awaitScannedEdition`, whatever the format listed: a novel in another language translated and recorded, one in the app’s language recorded only — each left out once out, or awaited already, in that format.
@@ -2148,11 +2054,6 @@ type Friend {
   readingCount: Count!
 
   """
-  The book they started most recently, null when they are reading nothing.
-  """
-  readingTitle: BookTitle @deprecated(reason: "Use `recentActivity`, which draws the book in progress as a cover.")
-
-  """
   What moved last on their shelf, one book per kind, always in the same order: in progress, read, hearted, added, dropped. The books they keep to themselves are left out.
   """
   recentActivity: [FriendActivity!]!
@@ -2627,11 +2528,6 @@ type GenreInsights {
   The place of tasteMap read less than the median and rated half a star above the reader's average, the best rated if several: a genre or a subgenre.
   """
   gem: GenreTaste
-
-  """
-  A genre read less than the median and rated half a star above the reader's average, the best rated if several.
-  """
-  hiddenGem: Genre @deprecated(reason: "Use gem, which may name a subgenre.")
   longest: LongestGenre
   mostDropped: MostDroppedGenre
 
@@ -2647,9 +2543,6 @@ type GenreInsights {
   The taste map, the most read first and ten places at most, the gem always among them: the six most read head subgenres with three rated books of their own placed apart, every other book in its genre.
   """
   tasteMap: [GenreTaste!]!
-
-  """The genres with three rated books, the most read first."""
-  tastes: [GenreTaste!]! @deprecated(reason: "Use tasteMap, which places the subgenres that weigh apart.")
 
   """
   The genres never finished, OTHER aside, those waiting on the pile first.
@@ -2989,25 +2882,6 @@ Amazon's identifier for one Kindle book: ten upper-case alphanumeric characters.
 Handed out by `kindleLibrary` and passed straight back to `importKindleLibrary` to say which titles to catalogue. Example: "B0G26NZ911".
 """
 scalar KindleAsin
-
-"""
-One title read off an Amazon data export, before anything is saved.
-
-Thin on purpose: the export is a purchase history, not a catalogue. It names the book and who wrote it and carries nothing else — no summary, no cover, no series — so a book catalogued from it is a stub the reader can scan or correct afterwards.
-"""
-type KindleBook {
-  """
-  Already on the shelf under this title and author, whatever the edition. Show it ticked off and untappable rather than hiding it: hidden, it reads as a title the import lost.
-  """
-  alreadyInLibrary: Boolean!
-  authors: [AuthorName!]!
-
-  """
-  What to tick: the title and first author folded together, the way the duplicate check folds them. Pass the ones wanted to `importKindleBooks`.
-  """
-  key: String!
-  title: BookTitle!
-}
 
 """
 A cookie to plant in the web view before loading the sign-in page. They are what makes the request look like the Kindle iOS app, and without them Amazon challenges the sign-in far more often.
@@ -3689,21 +3563,6 @@ type Mutation {
   ): GoodreadsImportOutcome!
 
   """
-  Catalogue the titles the reader ticked, from the keys `readKindleExport` answered with.
-  
-  The file is sent again rather than the records: it is read a second time and the keys only say which of its rows were wanted, so every stored field comes from the export. A title already on the shelf is skipped however it was ticked.
-  
-  Each book lands on the pile as an ebook with its title and author and nothing else: that is all the export carries. Answers the books actually catalogued, which is empty when every ticked title was already owned.
-  """
-  importKindleBooks(
-    """The same export file, as text"""
-    csv: String!
-
-    """The keys of the ticked books"""
-    keys: [String!]!
-  ): [Book!]! @deprecated(reason: "Use `importKindleLibrary`, which reads a connected Kindle library.")
-
-  """
   Catalogue the Kindle titles the reader ticked, and return the books created.
   
   The library is read again from Amazon rather than trusted from the app: the client sends identifiers, every stored field comes from the source. An ASIN the library does not hold matches nothing, and a title already catalogued is skipped — so calling this twice with the same list creates no duplicates.
@@ -3755,18 +3614,6 @@ type Mutation {
   ): Int!
 
   """
-  Describe a volume the release watch announced, for its page before the reader adds it. A printed volume is described by the web-grounded model; a recording Audible confirmed is read off Audible’s catalogue first, and the model adds its summary, genre and first publication. A few seconds. Nothing is saved.
-  
-  Spends one scan of the allowance, as a typed title does. Fails with `NOT_FOUND` for a volume no watch announced in that edition, `QUOTA_EXHAUSTED` once nothing is left, or `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.
-  """
-  previewAnnouncedVolume(
-    """Beside a bare saga key: the edition opened."""
-    language: BookLanguage @deprecated(reason: "The series id names the edition. Read only beside a bare saga key, which builds older than the edition ids send.")
-    number: VolumeNumber!
-    seriesId: SeriesId!
-  ): AnnouncedVolumePreview! @deprecated(reason: "The volume page draws what `discovery` already carries, with no model call.")
-
-  """
   Read a Goodreads library export and answer with its books, each against the library it would join.
   
   Nothing is saved and no paid service is called: this reads a file. A mutation for the size of its argument, not for what it does. Fails with `BAD_USER_INPUT` for a file above ten megabytes, `GOODREADS_NOT_AN_EXPORT` for one that is not a Goodreads export and `GOODREADS_EMPTY_EXPORT` for one with no book.
@@ -3787,18 +3634,6 @@ type Mutation {
   The saga is not checked to exist: a reader reaches it from a volume they own, and a saga the catalogue has never described is still theirs to rate.
   """
   rateSeries(rating: StarRating!, seriesId: SeriesId!): SeriesOpinion!
-
-  """
-  Read an Amazon data export and answer with the books it holds, ticked against the library they would join.
-  
-  Nothing is saved: the answer is a proposal, as a scan is. The app lists the titles, the reader ticks, and `importKindleBooks` catalogues those.
-  
-  No model is called and no scan is spent — this reads a file. Fails with `BAD_USER_INPUT` for a file above one megabyte or one with no title column, which is what the wrong CSV out of the archive looks like.
-  """
-  readKindleExport(
-    """The export file, as text"""
-    csv: String!
-  ): [KindleBook!]! @deprecated(reason: "Connect the Kindle library instead: `startKindleLogin`, then `kindleLibrary`.")
 
   """
   Recommend a book the reader finished to some of their friends, who are told by a push. Answers the friends it went to now: one who had it already is skipped, and pushed nothing. Fails with `NOT_FOUND` for a book the reader does not have, `NOT_RECOMMENDABLE` for one not read or marked "do not share", and `BAD_USER_INPUT` when a friend named is not one, or past fifty friends.
@@ -4527,13 +4362,6 @@ type Query {
   """
   awardSections(format: ReleaseFormat!): [AwardSection!]!
 
-  """
-  The novels the literary awards of the reader’s genre crowned — Hugo, Nebula, Locus, Clarke, World Fantasy, Goncourt — in one format, with where their edition stands in the app’s language. The genre is the one asked for when the reader reads it enough, else the one they read most. Null when they read no genre with awards enough.
-  
-  Only the latest ceremony of each award. Read off shared watches, looked up once a reader awaits the edition, so it answers at once: a novel nobody awaited comes back not `watched`.
-  """
-  awardShelf(format: ReleaseFormat!, genre: Genre): AwardShelf @deprecated(reason: "Use `awardSections`, one section per genre the reader reads most.")
-
   """One book of the reader library. Null when they do not own it."""
   book(id: BookId!): Book
 
@@ -4659,9 +4487,6 @@ type Query {
     """Cursor: the last book of the previous page"""
     after: BookId
 
-    """Keep only the books they hearted."""
-    favorite: Boolean @deprecated(reason: "Use `loved`, which follows the hearts with the stars.")
-
     """Keep only books of this format. Omit for every format."""
     format: BookFormat
 
@@ -4719,9 +4544,6 @@ type Query {
     """Cursor: the id of the last saga of the previous page"""
     after: String
 
-    """Keep only the sagas they hearted."""
-    favorite: Boolean @deprecated(reason: "Use `loved`, which follows the hearts with the stars.")
-
     """Maximum sagas in the page"""
     limit: Int = 30
 
@@ -4761,8 +4583,8 @@ type Query {
   query {
     genreInsights {
       shares { genre count }
-      tastes { genre readCount averageRating }
-      hiddenGem
+      tasteMap { genre readCount averageRating }
+      gem { genre }
     }
   }
   ```
@@ -4942,9 +4764,6 @@ type Query {
   mySeriesPage(
     """Cursor: the `endCursor` of the previous page"""
     after: String
-
-    """Only the hearted sagas"""
-    favorite: Boolean @deprecated(reason: "Use `loved`, which follows the hearts with the stars.")
 
     """Maximum sagas in the page"""
     limit: Int = 40

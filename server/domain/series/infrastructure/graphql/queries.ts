@@ -275,11 +275,6 @@ builder.queryFields((t) => ({
         deprecationReason:
           'Use `after`, which a saga added or removed between two pages does not shift.',
       }),
-      favorite: t.arg.boolean({
-        required: false,
-        description: 'Only the hearted sagas',
-        deprecationReason: 'Use `loved`, which follows the hearts with the stars.',
-      }),
       loved: t.arg.boolean({
         required: false,
         description:
@@ -305,7 +300,6 @@ builder.queryFields((t) => ({
           offset: Math.max(0, args.offset ?? 0),
         },
         {
-          favorite: args.favorite ?? undefined,
           loved: args.loved ?? undefined,
           state: args.state ?? undefined,
         },

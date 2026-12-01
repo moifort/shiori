@@ -37,8 +37,8 @@ builder.queryField('genreInsights', (t) =>
       'query {\n' +
       '  genreInsights {\n' +
       '    shares { genre count }\n' +
-      '    tastes { genre readCount averageRating }\n' +
-      '    hiddenGem\n' +
+      '    tasteMap { genre readCount averageRating }\n' +
+      '    gem { genre }\n' +
       '  }\n' +
       '}\n' +
       '```',

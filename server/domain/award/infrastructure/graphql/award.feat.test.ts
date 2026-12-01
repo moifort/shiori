@@ -56,63 +56,11 @@ beforeEach(() => {
   })
 })
 
-const SHELF = `
-  query ($format: ReleaseFormat!, $genre: Genre) {
-    awardShelf(format: $format, genre: $genre) {
-      genre
-      genres
-      recent { id title originalTitle authors state watched awaitable awaitableFormats awards { award year } }
-      awards { award readCount total winners { title } }
-    }
-  }
-`
-
-describe('awardShelf', () => {
-  test('lists the latest winners of the reader’s genre, in French where found', async () => {
-    const result = await ask(SHELF, { format: 'BOOK' })
-    expect(result.errors).toBeUndefined()
-    const shelf = result.data?.awardShelf as {
-      genre: string
-      genres: string[]
-      recent: {
-        title: string
-        state: string
-        awaitable: boolean
-        awaitableFormats: string[]
-        awards: unknown[]
-      }[]
-      awards: { award: string; readCount: number; total: number; winners: { title: string }[] }[]
-    }
-
-    expect(shelf.genre).toBe('SCIENCE_FICTION')
-    expect(shelf.genres).toEqual(['SCIENCE_FICTION'])
-    expect(shelf.recent[0]).toMatchObject({
-      title: 'The Everlasting',
-      state: 'UNANNOUNCED',
-      watched: false,
-      awaitable: true,
-      awaitableFormats: ['BOOK', 'AUDIOBOOK'],
-      awards: [{ award: 'HUGO', year: 2026 }],
-    })
-    const locus = shelf.awards.find((list) => list.award === 'LOCUS_SF')
-    // Death of the Author is held in French, so it is read and not listed.
-    expect(locus).toMatchObject({ readCount: 1, total: 1, winners: [] })
-  })
-
-  test('is null for a reader who reads no genre with awards enough', async () => {
-    fake = resetFakeFirestore()
-    shelve('one', 'Fondation', 'Isaac Asimov')
-    const result = await ask(SHELF, { format: 'AUDIOBOOK' })
-    expect(result.errors).toBeUndefined()
-    expect(result.data?.awardShelf).toBeNull()
-  })
-})
-
 const SECTIONS = `
   query ($format: ReleaseFormat!) {
     awardSections(format: $format) {
       genre
-      winners { title state awaitable awaitableFormats awards { award year } }
+      winners { title state awaitableFormats awards { award year } }
     }
   }
 `
@@ -123,14 +71,13 @@ describe('awardSections', () => {
     expect(result.errors).toBeUndefined()
     const sections = result.data?.awardSections as {
       genre: string
-      winners: { title: string; state: string; awaitable: boolean; awaitableFormats: string[] }[]
+      winners: { title: string; state: string; awaitableFormats: string[] }[]
     }[]
 
     expect(sections.map((section) => section.genre)).toEqual(['SCIENCE_FICTION'])
     expect(sections[0]?.winners[0]).toMatchObject({
       title: 'The Everlasting',
       state: 'UNANNOUNCED',
-      awaitable: true,
       awaitableFormats: ['BOOK', 'AUDIOBOOK'],
     })
     expect(sections[0]?.winners.map((winner) => winner.title)).not.toContain('La Mort de l’auteur')

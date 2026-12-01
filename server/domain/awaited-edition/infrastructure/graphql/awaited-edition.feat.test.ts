@@ -130,7 +130,7 @@ describe('awaiting a book of one’s own', () => {
 
 describe('awaiting a book from a scan, without adding it', () => {
   const AWAIT_SCANNED = `mutation ($book: ScannedBookInput!) {
-    awaitScannedEdition(book: $book, format: AUDIOBOOK) { id state title bookId sourceBookId }
+    awaitScannedEdition(book: $book, format: AUDIOBOOK) { id state title sourceBookId }
   }`
   const scanned = {
     title: 'Wind and Truth',
@@ -150,7 +150,6 @@ describe('awaiting a book from a scan, without adding it', () => {
       title: 'Vent et vérité',
       sourceBookId: null,
     })
-    expect(awaited.bookId).toBe(awaited.id)
     expect(fake.snapshot('books').size).toBe(0)
     const listed = await as(bob)('{ awaitedEditions(format: AUDIOBOOK) { title sourceBookId } }')
     expect(listed.data?.awaitedEditions).toEqual([{ title: 'Vent et vérité', sourceBookId: null }])
@@ -228,13 +227,13 @@ describe('awaiting a friend’s book', () => {
 
     const awaited = await as(bob)(
       `mutation ($userId: UserId!, $bookId: BookId!) {
-        awaitFriendBookEdition(userId: $userId, bookId: $bookId, format: BOOK) { ownerId bookId }
+        awaitFriendBookEdition(userId: $userId, bookId: $bookId, format: BOOK) { ownerId sourceBookId }
       }`,
       { userId: alice, bookId },
     )
 
     expect(awaited.errors).toBeUndefined()
-    expect(awaited.data?.awaitFriendBookEdition).toEqual({ ownerId: alice, bookId })
+    expect(awaited.data?.awaitFriendBookEdition).toEqual({ ownerId: alice, sourceBookId: bookId })
   })
 
   test('is refused for a stranger’s book', async () => {

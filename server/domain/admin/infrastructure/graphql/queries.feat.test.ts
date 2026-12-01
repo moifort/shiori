@@ -148,33 +148,4 @@ describe('who may read the admin metrics', () => {
       refreshedAt: `${month}-03T04:00:00.000Z`,
     })
   })
-
-  test('still answers the fields the earlier builds ask for, from the bill', async () => {
-    seedProfile(true)
-    fake.seed('admin-metrics', 'current', {
-      totalUsers: 1,
-      newUsers: 0,
-      premium: { total: 1, monthly: 0, yearly: 1 },
-      newPremium: 0,
-      costs: { month, days: [{ day: `${month}-01`, geminiEur: 1, infraEur: 0.5 }] },
-      refreshedAt: new Date(`${month}-02T04:00:00.000Z`),
-    })
-
-    const result = await execute(`query {
-      adminMetrics {
-        tokenCostEur searchCostEur aiCostEur infraEur totalCostEur premiumMonthly premiumYearly
-      }
-    }`)
-
-    expect(result.errors).toBeUndefined()
-    expect(result.data?.adminMetrics).toEqual({
-      tokenCostEur: 0,
-      searchCostEur: 0,
-      aiCostEur: 1,
-      infraEur: 0.5,
-      totalCostEur: 1.5,
-      premiumMonthly: 0,
-      premiumYearly: 1,
-    })
-  })
 })

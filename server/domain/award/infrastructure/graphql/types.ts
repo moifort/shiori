@@ -5,13 +5,7 @@ import {
   READ_RELEASE,
 } from '~/domain/awaited-edition/infrastructure/graphql/types'
 import { categoryOf, releaseShownOf } from '~/domain/award/business-rules'
-import type {
-  AwardedWorkView,
-  AwardList,
-  AwardMention,
-  AwardSection,
-  AwardShelf,
-} from '~/domain/award/types'
+import type { AwardedWorkView, AwardMention, AwardSection } from '~/domain/award/types'
 import { BookLanguageEnum, GenreEnum } from '~/domain/book/infrastructure/graphql/enums'
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import { ReleaseType, releaseViewFor } from '~/domain/release/infrastructure/graphql/types'
@@ -158,13 +152,6 @@ export const AwardWinnerType = builder.objectRef<AwardedWorkView>('AwardWinner')
         return own ?? storeUrlOf(view.format, view.language, found, view.work.authors[0]) ?? null
       },
     }),
-    awaitable: t.boolean({
-      description:
-        'Whether it may be awaited from its row, with `awaitScannedEdition`: not out, not ' +
-        'awaited already, and in a format its edition can be awaited in.',
-      deprecationReason: 'Use `awaitableFormats`, which holds `format` when this is true.',
-      resolve: (view) => view.awaitable,
-    }),
     awaitableFormats: t.field({
       type: [ReleaseFormatEnum],
       description:
@@ -179,53 +166,6 @@ export const AwardWinnerType = builder.objectRef<AwardedWorkView>('AwardWinner')
       nullable: true,
       description: 'The edition the reader awaits already, when they do.',
       resolve: (view) => view.awaitedId ?? null,
-    }),
-  }),
-})
-
-const AwardListType = builder.objectRef<AwardList>('AwardList').implement({
-  description: 'One award’s winners, for the full list.',
-  fields: (t) => ({
-    award: t.field({ type: AwardEnum, resolve: (list) => list.award }),
-    winners: t.field({
-      type: [AwardWinnerType],
-      description: 'Its winners the reader does not hold in that format, the newest first.',
-      resolve: (list) => list.winners,
-    }),
-    readCount: t.int({
-      description: 'How many of all its winners the reader has read, in any format.',
-      resolve: (list) => list.readCount,
-    }),
-    total: t.int({ description: 'How many novels it crowned.', resolve: (list) => list.total }),
-  }),
-})
-
-export const AwardShelfType = builder.objectRef<AwardShelf>('AwardShelf').implement({
-  description:
-    'Découvrir’s award winners: the novels the awards of the reader’s genre crowned, ' +
-    'with where their edition stands in the app’s language.',
-  fields: (t) => ({
-    genre: t.field({
-      type: GenreEnum,
-      description: 'The genre shown: the one asked for, else the one the reader reads most.',
-      resolve: (shelf) => shelf.genre,
-    }),
-    genres: t.field({
-      type: [GenreEnum],
-      description: 'Every genre with awards the reader reads enough, the most read first.',
-      resolve: (shelf) => shelf.genres,
-    }),
-    recent: t.field({
-      type: [AwardWinnerType],
-      description:
-        'The latest winners across the genre’s awards the reader does not hold in that ' +
-        'format, twelve at most, the newest first.',
-      resolve: (shelf) => shelf.recent,
-    }),
-    awards: t.field({
-      type: [AwardListType],
-      description: 'Each of the genre’s awards in full, its own first.',
-      resolve: (shelf) => shelf.awards,
     }),
   }),
 })

@@ -11,7 +11,7 @@
  * removed, on the App Store for two weeks. The Deploy workflow refuses a floor
  * above the build on sale — see docs/api-evolution.md.
  */
-export const MINIMUM_SUPPORTED_IOS_BUILD = 1
+export const MINIMUM_SUPPORTED_IOS_BUILD = 770
 
 /** Direct App Store link, opened by the update screen. */
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6811938144'

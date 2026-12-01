@@ -544,9 +544,6 @@ describe("the reader's own shelf, as friends see it", () => {
     const unread = await as(bob)(
       '{ friendSagaPage(userId: "alice", state: NOT_STARTED) { sagas { name state } } }',
     )
-    const hearted = await as(bob)(
-      '{ friendSagaPage(userId: "alice", favorite: true) { sagas { name } } }',
-    )
 
     expect(first.errors).toBeUndefined()
     expect(first.data?.friendSagaPage).toEqual({
@@ -571,7 +568,6 @@ describe("the reader's own shelf, as friends see it", () => {
         { name: 'Hypérion', state: 'NOT_STARTED' },
       ],
     })
-    expect(hearted.data?.friendSagaPage).toEqual({ sagas: [] })
   })
 
   test("ranks a friend's favourite sagas, hearts first, then their stars", async () => {
@@ -683,7 +679,7 @@ describe('the friends list in figures', () => {
     await befriend()
 
     const result = await as(bob)(
-      '{ friends { userId bookCount favoriteCount readingCount toReadCount readingTitle } }',
+      '{ friends { userId bookCount favoriteCount readingCount toReadCount } }',
     )
 
     expect(result.errors).toBeUndefined()
@@ -694,7 +690,6 @@ describe('the friends list in figures', () => {
         favoriteCount: 1,
         readingCount: 1,
         toReadCount: 2,
-        readingTitle: 'Dune',
       },
     ])
   })

@@ -714,16 +714,10 @@ describe('the Series tab, newest first', () => {
     expect(result.data?.mySeriesPage).toEqual({ items: [{ name: 'Dune' }, { name: 'Wheel' }] })
   })
 
-  test('keeps only the hearted sagas, or those in one state', async () => {
+  test('keeps only the sagas in one state', async () => {
     const finished = await addSaga('Berserk', 'FANTASY')
     await addSaga('Dune', 'SCIENCE_FICTION')
     await setStatus(finished, 'READ')
-    await execute(
-      'mutation { setSeriesFavorite(seriesId: "dune--auteur", favorite: true) { favorite } }',
-    )
-
-    const hearted = await execute('{ mySeriesPage(favorite: true) { items { name } } }')
-    expect(hearted.data?.mySeriesPage).toEqual({ items: [{ name: 'Dune' }] })
 
     // Every owned volume read and no catalogue: unknown, kept with the complete.
     const complete = await execute('{ mySeriesPage(state: COMPLETE) { items { name } } }')
