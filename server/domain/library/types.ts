@@ -16,10 +16,12 @@ export type GenreShelf = { genre: Genre; count: number; cover?: Book }
 
 /** Why the pile offers a book, one section each, in the order the screen
  *  draws them: what the reader began before anything new, then what follows
- *  on from their reading, then what others or the record suggest. */
+ *  on from their reading, then what they added last, then what others or the
+ *  record suggest. */
 export const PILE_SECTIONS = [
   'to-finish',
   'next-volume',
+  'recently-added',
   'recommended',
   'favorite-authors',
   'favorite-narrators',

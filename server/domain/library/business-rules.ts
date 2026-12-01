@@ -106,6 +106,7 @@ export const pileSectionsOf = <T extends Book>(
       ),
     },
     { kind: 'next-volume', picks: picks(nextVolumesOf(pile, read)) },
+    { kind: 'recently-added', picks: picks(pile) },
     {
       kind: 'recommended',
       picks: picks(

@@ -6,6 +6,7 @@ import Foundation
 enum PileSectionKind: String, Sendable, Hashable, Codable, CaseIterable {
     case toFinish = "TO_FINISH"
     case nextVolume = "NEXT_VOLUME"
+    case recentlyAdded = "RECENTLY_ADDED"
     case recommended = "RECOMMENDED"
     case favoriteAuthors = "FAVORITE_AUTHORS"
     case favoriteNarrators = "FAVORITE_NARRATORS"
@@ -16,6 +17,7 @@ enum PileSectionKind: String, Sendable, Hashable, Codable, CaseIterable {
         switch self {
         case .toFinish: String(localized: "À finir")
         case .nextVolume: String(localized: "La suite")
+        case .recentlyAdded: String(localized: "Récemment ajoutés")
         case .recommended: String(localized: "Recommandés")
         case .favoriteAuthors: String(localized: "Auteurs préférés")
         case .favoriteNarrators: String(localized: "Narrateurs préférés")
@@ -70,6 +72,8 @@ extension PileSection {
             )
         case .nextVolume:
             return PosterLabel(caption: book.series?.label ?? book.title)
+        case .recentlyAdded:
+            return PosterLabel.of(book, in: .recent, now: now, calendar: calendar)
         case .recommended:
             guard let name = book.recommendation?.recommenderName else {
                 return PosterLabel(caption: String(localized: "Recommandé"))

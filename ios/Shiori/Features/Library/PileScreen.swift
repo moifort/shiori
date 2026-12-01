@@ -12,8 +12,6 @@ struct PileScreen: View {
     @State private var destination: LibraryDestination?
     @State private var quick: BookQuickRequest?
     @State private var volume: DiscoveryVolume?
-    @State private var wish: Wish?
-    @State private var edition: AwaitedEdition?
 
     init(view: ShelvesView = ShelvesView(), client: LibraryClient = .live, seriesClient: SeriesClient = .live) {
         self.client = client
@@ -24,7 +22,6 @@ struct PileScreen: View {
     var body: some View {
         PilePage(
             pile: viewModel.pile,
-            wished: viewModel.wished.map { .init(book: $0, caption: viewModel.wishlist.caption(of: $0)) },
             upNext: series.upNext.filter(viewModel.view.keeps),
             genres: viewModel.shownGenres,
             selectedGenre: viewModel.view.genre,
@@ -36,27 +33,11 @@ struct PileScreen: View {
         .pushesDetail(item: $destination) { LibraryDestinationScreen(destination: $0, client: client) }
         .performsBookQuickActions($quick, client: client) { destination = $0 }
         .pushesDetail(item: $volume) { AnnouncedVolumeScreen(saga: $0.saga, volume: $0.volume) }
-        .pushesDetail(item: $wish) { WishScreen(wish: $0) }
-        .pushesDetail(item: $edition) { AwaitedEditionScreen(edition: $0) }
         .task { await viewModel.loadOnAppear() }
         .task { await series.loadOnAppear() }
         .onReceive(NotificationCenter.default.publisher(for: .shioriDataDidChange)) { _ in
             Task { await viewModel.load() }
             Task { await series.load() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .shioriWishlistDidChange)) { _ in
-            Task { await viewModel.load() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .shioriAwaitedEditionsDidChange)) { _ in
-            Task { await viewModel.load() }
-        }
-        .alert(
-            "Action impossible",
-            isPresented: .init(get: { viewModel.actionError != nil }, set: { if !$0 { viewModel.actionError = nil } })
-        ) {
-            Button("OK", role: .cancel) { viewModel.actionError = nil }
-        } message: {
-            Text(viewModel.actionError ?? "")
         }
     }
 
@@ -67,14 +48,8 @@ struct PileScreen: View {
         case let .openVolume(volume): self.volume = volume
         case let .selectGenre(genre): Task { await viewModel.select(genre: genre) }
         case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
-        case .openWishlist: destination = .wishlist
-        case let .dropWished(book): Task { await viewModel.dropWished(book) }
-        case let .openWished(book):
-            if let wished = viewModel.wishlist.wish(for: book) {
-                wish = wished
-            } else if let awaited = viewModel.wishlist.edition(for: book) {
-                edition = awaited
-            }
+        case .openRecentlyAdded:
+            destination = .shelf(.recent, viewModel.view, status: .toRead)
         case .refresh:
             Task { await viewModel.load() }
             Task { await series.load() }

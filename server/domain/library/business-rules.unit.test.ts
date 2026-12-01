@@ -95,6 +95,16 @@ describe('the pile sections', () => {
     expect(section(books, 'next-volume')).toEqual(['Frieren 13', 'Red Rising 6'])
   })
 
+  test('offers the pile itself, the book added last first', () => {
+    const books = [
+      book({ title: 'Ancien', days: 40 }),
+      book({ title: 'Récent', days: 1 }),
+      book({ title: 'En cours', status: 'reading', days: 0 }),
+      book({ title: 'Lu', status: 'read', days: 0 }),
+    ]
+    expect(section(books, 'recently-added')).toEqual(['Récent', 'Ancien'])
+  })
+
   test('offers what someone recommended', () => {
     const books = [book({ title: 'Piranesi', recommender: 'Julie' }), book({ title: 'Dune' })]
     expect(section(books, 'recommended')).toEqual(['Piranesi'])
@@ -166,6 +176,7 @@ describe('the pile sections', () => {
     ]
     expect(pileSectionsOf(books, [], {}).map((s) => s.kind)).toEqual([
       'to-finish',
+      'recently-added',
       'recommended',
       'new-authors',
     ])
@@ -192,8 +203,8 @@ describe('the pile sections', () => {
     ]
     const sections = pileSectionsOf(books, [], { format: 'book' })
     const titles = sections.flatMap((s) => s.picks.map((pick) => String(pick.book.title)))
-    expect(titles).toEqual(['Caliban'])
-    expect(sections.map((s) => s.kind)).toEqual(['favorite-authors'])
+    expect([...new Set(titles)]).toEqual(['Caliban'])
+    expect(sections.map((s) => s.kind)).toEqual(['recently-added', 'favorite-authors'])
   })
 
   test('offers the format pills of the pile and the books in progress only', () => {

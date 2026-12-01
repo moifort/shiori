@@ -325,6 +325,7 @@ describe('the pile in sections', () =>
       sections.map((section) => [section.kind, titlesOf(section.picks.map((p) => p.book))]),
     ).toEqual([
       ['to-finish', ['Hypérion']],
+      ['recently-added', ['Les Robots', 'Dune']],
       ['awarded', ['Dune']],
       ['new-authors', ['Dune']],
     ])

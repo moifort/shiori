@@ -75,6 +75,7 @@ extension Showcase {
         let sections: [(PileSectionKind, [Book])] = [
             (.toFinish, offered.filter { $0.status == .reading }.reversed()),
             (.nextVolume, pile.filter { book in firstOfSaga.values.contains { $0.id == book.id } }),
+            (.recentlyAdded, pile),
             (.recommended, pile.filter { $0.recommendation?.recommenderName != nil }),
             (.favoriteAuthors, pile.filter { $0.authors.contains(where: likedAuthors.contains) }),
             (.favoriteNarrators, pile.filter { $0.narrators.contains(where: likedNarrators.contains) }),

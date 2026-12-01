@@ -4384,6 +4384,11 @@ enum PileSectionKind {
   """
   NEXT_VOLUME
 
+  """
+  "Récemment ajoutés": the pile itself, the book added last first, as `libraryPage(status: TO_READ)` lists it. Older builds skip a kind they do not know.
+  """
+  RECENTLY_ADDED
+
   """"Recommandés": the books the reader recorded someone recommending."""
   RECOMMENDED
 

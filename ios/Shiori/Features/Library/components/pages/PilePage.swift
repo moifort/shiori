@@ -8,26 +8,20 @@ enum PileAction {
     case openVolume(DiscoveryVolume)
     case selectGenre(BookGenre?)
     case menu(Book, BookQuickAction)
-    case openWishlist
-    /// A cover of the wishlist's rail: the book wished for, or the edition
-    /// awaited, on its own page.
-    case openWished(Book)
-    /// "Retirer", from a cover's long press in the wishlist's rail.
-    case dropWished(Book)
+    /// The chevron of "Récemment ajoutés": the Library's "Récemment" with its
+    /// "Ajoutés" pill chosen.
+    case openRecentlyAdded
     case refresh
 }
 
 /// "Pile à lire", for choosing the next book: a rail per reason to read one —
 /// what was begun, the next volume of each saga in progress as the series
-/// screen's "Séries à continuer" draws it, what someone recommended, the favourite
+/// screen's "Séries à continuer" draws it, what was added last, what someone recommended, the favourite
 /// authors and narrators, the award winners, the authors never read. The pills narrow every rail to a genre.
 struct PilePage: View {
     let pile: Pile
-    /// What can be had now from the wishlist, each cover labelled with where it
-    /// came from: a rail after the books begun, opening the list.
-    var wished: [PosterRow.Item] = []
     /// The series screen's "Séries à continuer", narrowed to the pills: a rail after
-    /// the books begun, above the wishlist's.
+    /// the books begun, above "Récemment ajoutés".
     var upNext: [(series: FollowedSeries, volume: FollowedSeries.NextVolume)] = []
     var genres: [BookGenre] = []
     var selectedGenre: BookGenre?
@@ -61,12 +55,12 @@ struct PilePage: View {
         pile.sections.filter { $0.kind != .nextVolume }
     }
 
-    /// What comes after the books begun: "Séries à continuer", then the wishlist.
+    /// What comes after the books begun: "Séries à continuer". The server's
+    /// "Récemment ajoutés" follows it.
     @ViewBuilder private var followOn: some View {
         if !upNext.isEmpty {
             SeriesUpNextRail(upNext: upNext) { onAction(.open($0)) }
         }
-        wishRail
     }
 
     @ViewBuilder private var pills: some View {
@@ -80,8 +74,12 @@ struct PilePage: View {
 
     private func rail(_ section: PileSection) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            RowHeader(title: LocalizedStringKey(section.kind.title), style: .inline)
-                .padding(.horizontal, 20)
+            RowHeader(
+                title: LocalizedStringKey(section.kind.title),
+                style: .inline,
+                action: section.kind == .recentlyAdded ? { onAction(.openRecentlyAdded) } : nil
+            )
+            .padding(.horizontal, 20)
             PosterRow(
                 items: section.picks.map { .init(book: $0.book, label: section.label(of: $0)) },
                 onOpen: { onAction(.openBook($0)) },
@@ -90,22 +88,6 @@ struct PilePage: View {
             .contentMargins(.horizontal, 20, for: .scrollContent)
         }
         .accessibilityIdentifier("pile-section-\(section.kind.rawValue)")
-    }
-
-    @ViewBuilder private var wishRail: some View {
-        if !wished.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                RowHeader(title: "Liste d'envies", style: .inline) { onAction(.openWishlist) }
-                    .padding(.horizontal, 20)
-                PosterRow(
-                    items: wished,
-                    onOpen: { onAction(.openWished($0)) },
-                    onDropWished: { onAction(.dropWished($0)) }
-                )
-                    .contentMargins(.horizontal, 20, for: .scrollContent)
-            }
-            .accessibilityIdentifier("pile-section-wishlist")
-        }
     }
 
     @ViewBuilder private var empty: some View {

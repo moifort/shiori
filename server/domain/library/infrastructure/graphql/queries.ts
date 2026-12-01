@@ -160,6 +160,12 @@ const PileSectionKindEnum = builder.enumType('PileSectionKind', {
         '"La suite": in each saga the reader read a volume of, the first main volume of the ' +
         'pile, the saga read last first.',
     },
+    RECENTLY_ADDED: {
+      value: 'recently-added',
+      description:
+        '"Récemment ajoutés": the pile itself, the book added last first, as ' +
+        '`libraryPage(status: TO_READ)` lists it. Older builds skip a kind they do not know.',
+    },
     RECOMMENDED: {
       value: 'recommended',
       description: '"Recommandés": the books the reader recorded someone recommending.',

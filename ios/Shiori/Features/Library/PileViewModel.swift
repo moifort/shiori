@@ -18,8 +18,6 @@ final class PileViewModel {
         openedGenre = view.genre
         let pile = Self.cache(for: view, caching: caching)?.read() ?? Pile()
         self.pile = pile
-        wishlistCache = caching ? .wishlist : nil
-        wishlist = wishlistCache?.read() ?? Wishlist()
         genres = pile.genres
     }
 
@@ -27,15 +25,9 @@ final class PileViewModel {
     private let caching: Bool
 
     private(set) var pile: Pile
-    /// The wishlist, for its rail: what can be had now. It opens on the
-    /// wishlist's own snapshot, so the rail is there on the first frame.
-    private(set) var wishlist: Wishlist
-    private let wishlistCache: SnapshotCache<Wishlist>?
     private(set) var view: ShelvesView
     private(set) var isLoading = false
     private(set) var errorMessage: String?
-    /// Why "Retirer" failed, for the alert; nil once read.
-    var actionError: String?
     /// The pills offered, kept from the view without a pill: choosing one
     /// must not take the others away.
     private(set) var genres: [BookGenre] = []
@@ -57,12 +49,6 @@ final class PileViewModel {
         return SnapshotCache("pile-\(view.cacheKey)", version: 2)
     }
 
-    /// The wishlist's rail: what can be had now, in the format the pile was
-    /// opened in.
-    var wished: [Book] {
-        wishlist.availableNow.filter { view.format == nil || $0.format == view.format }
-    }
-
     /// A genre pill; nil is "Tout".
     func select(genre: BookGenre?) async {
         guard view.genre != genre else { return }
@@ -78,40 +64,15 @@ final class PileViewModel {
 
     /// Loads the view. A failure over sections already on screen says
     /// nothing: they stay as they were, and a pull tries again.
-    /// "Retirer" from the wishlist's rail: a book wished for leaves the
-    /// list, an edition stops being awaited. The cover goes at once; the rail
-    /// is read again on the notice the call posts.
-    func dropWished(_ book: Book) async {
-        do {
-            if let wish = wishlist.wish(for: book) {
-                try await client.removeWish(wish.id)
-                withAnimation(.smooth) { wishlist.wishes.removeAll { $0.id == wish.id } }
-            } else if let edition = wishlist.edition(for: book) {
-                try await client.stopAwaiting(edition.id)
-                withAnimation(.smooth) { wishlist.awaited.removeAll { $0.id == edition.id } }
-            }
-        } catch {
-            guard !isCancellation(error) else { return }
-            actionError = reportError(error)
-        }
-    }
-
     func load() async {
         generation += 1
         let requested = generation
         let asked = view
         isLoading = true
         errorMessage = nil
-        // The wishlist's rail never holds the pile up, nor fails it.
-        async let wishes = try? client.wishlist()
         do {
             let fetched = try await client.pile(asked)
-            let wished = await wishes
             guard requested == generation else { return }
-            if let wished {
-                withAnimation(wishlist.isEmpty ? nil : .smooth) { wishlist = wished }
-                if let cache = wishlistCache { Task.detached { cache.write(wished) } }
-            }
             withAnimation(pile.sections.isEmpty ? nil : .smooth) {
                 pile = fetched
                 let unpicked = asked.genre == openedGenre
