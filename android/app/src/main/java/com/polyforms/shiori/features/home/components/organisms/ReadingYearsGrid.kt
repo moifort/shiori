@@ -1,5 +1,20 @@
 package com.polyforms.shiori.features.home.components.organisms
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.polyforms.shiori.shared.components.styles.ActionButton
+import com.polyforms.shiori.shared.components.styles.ActionFill
+import com.polyforms.shiori.shared.components.styles.Symbol
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,12 +55,35 @@ import com.polyforms.shiori.shared.grouped
 object ReadingYearsLayout {
     const val COLUMNS = 9
     val spacing = 4.dp
+
+    /** About the covers a page of years holds before « Voir plus ». */
+    const val COVERS_PER_PAGE = 80
+
+    /** How many of `years` the first `pages` pages hold: a year joins a page while the page stays within [COVERS_PER_PAGE], a page holds one at least. */
+    fun shownCount(years: List<ReadingYear>, pages: Int): Int {
+        var page = 1
+        var covers = 0
+        years.forEachIndexed { index, year ->
+            val cost = year.books.size
+            if (covers > 0 && covers + cost > COVERS_PER_PAGE) {
+                page += 1
+                covers = 0
+                if (page > pages) return index
+            }
+            covers += cost
+        }
+        return years.size
+    }
 }
 
 /**
  * Every year read as the covers of its books, nine to a row, the latest year first: the figure
  * beside it, the covers drawing how big it was. The years past stand a little dimmer than the
  * running one.
+ *
+ * Each year shows all its books; the years are added, the latest first, while they hold about
+ * eighty covers between them, always one at least. « Voir plus » adds the next years by the same
+ * measure.
  *
  * Plain thumbnails, decoded at the size they are drawn: a few dozen of them cost no more to
  * scroll than a library row.
@@ -56,8 +94,16 @@ fun ReadingYearsGrid(years: List<ReadingYear>, currentYear: Int, modifier: Modif
         BoxWithConstraints(modifier.fillMaxWidth()) {
             val grid = maxWidth - 72.dp
             val tile = maxOf(0.dp, (grid - ReadingYearsLayout.spacing * (ReadingYearsLayout.COLUMNS - 1)) / ReadingYearsLayout.COLUMNS)
-            Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                years.forEach { year -> YearRow(year, year.year == currentYear, tile, onOpen) }
+            var pages by rememberSaveable { mutableIntStateOf(1) }
+            val shown = ReadingYearsLayout.shownCount(years, pages)
+            Column(Modifier.animateContentSize(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                years.take(shown).forEach { year -> key(year.year) { YearRow(year, year.year == currentYear, tile, onOpen) } }
+                if (shown < years.size) {
+                    ActionButton({ pages += 1 }, Modifier.padding(start = 72.dp).offset(y = (-8).dp), fill = ActionFill.GLASS, height = 32.dp) {
+                        Text(L("Voir plus"), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = LocalContentColor.current, maxLines = 1)
+                        Icon(Symbol("chevron.down"), null, Modifier.size(11.dp).graphicsLayer { alpha = 0.7f }, tint = LocalContentColor.current)
+                    }
+                }
             }
         }
     }
@@ -130,7 +176,7 @@ fun ReadingYearsPlaceholder(currentYear: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun ReadingYearsGridPreview() = PreviewSurface(dark = true) {
     Column(Modifier.background(Color.Black).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        ReadingYearsGrid(HomeFixtures.readingYears.take(4), 2026) {}
+        ReadingYearsGrid(HomeFixtures.readingYears, 2026) {}
         ReadingYearsPlaceholder(2026)
     }
 }
