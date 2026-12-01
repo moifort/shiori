@@ -297,6 +297,7 @@ struct ShowcaseScreen: View {
 
     /// Where a long page opens, after `-showcase-anchor top|center|bottom`:
     /// three captures of one page, stitched into the board's full-length artboard.
+    /// A number between 0 and 1 opens it that far down, for an App Store panel.
     private static var anchor: UnitPoint? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-showcase-anchor"), index + 1 < arguments.count
@@ -304,7 +305,7 @@ struct ShowcaseScreen: View {
         switch arguments[index + 1] {
         case "center": return .center
         case "bottom": return .bottom
-        default: return .top
+        case let value: return Double(value).map { UnitPoint(x: 0.5, y: $0) } ?? .top
         }
     }
 

@@ -38,7 +38,6 @@ const captures = join(repoRoot, 'screenshots/captures', LANGUAGE, 'panels')
 const outputDir = join(repoRoot, 'screenshots/appstore', LANGUAGE)
 const headerDir = join(repoRoot, 'screenshots/appstore/header')
 const capture = join(import.meta.dir, 'device-capture.sh')
-const devicePanel = join(import.meta.dir, 'device-panel.swift')
 const logos = join(repoRoot, 'ios/Shiori/Assets.xcassets')
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
@@ -58,6 +57,8 @@ type Panel = {
   /** Audible, Kindle and Goodreads under the title. */
   services?: boolean
   settle?: number
+  /** More launch arguments for this screen. */
+  arguments?: string[]
 }
 
 const PANELS: Panel[] = [
@@ -104,7 +105,9 @@ const PANELS: Panel[] = [
       'Livres, pages et heures d’écoute, année après année',
       'Books, pages and hours listened, year after year',
     ),
-    callout: { x: 0, y: 1120, width: 1179, height: 470 },
+    // Scrolled so the next section, the years of covers, shows under the chart.
+    arguments: ['-showcase-anchor', '0.35'],
+    callout: { x: 0, y: 100, width: 1179, height: 470 },
     // The figure counts up and the bars rise: captured once they have.
     settle: 7,
   },
@@ -146,10 +149,13 @@ const SCREEN_WIDTH = PHONE_WIDTH - 2 * BEZEL
 const CAPTURE_WIDTH = 1179
 const CALLOUT_MARGIN = 56
 
-const escape = (text: string) =>
+const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
+// iOS's scroll edge effect: the screen blurred under the status bar, so the
+// drawn 9:41 stays legible over covers. Blurred, never darkened.
 const statusBar = `
+  <div class="edge"></div>
   <div class="status">
     <span class="clock">9:41</span>
     <svg viewBox="0 0 80 14" class="icons" fill="#fff">
@@ -194,10 +200,11 @@ function page(panel: Panel, shot: string) {
     .services i { display: flex; align-items: center; height: 120px; padding: 0 48px; border-radius: 60px; background: rgba(255,255,255,.12); }
     .services img { height: 60px; filter: brightness(0) invert(1); }
     .phone { position: absolute; left: ${(WIDTH - PHONE_WIDTH) / 2}px; top: ${phoneTop}px; width: ${PHONE_WIDTH}px;
-      box-sizing: border-box; padding: ${BEZEL}px; border-radius: 160px; background: #050507;
+      box-sizing: border-box; padding: ${BEZEL}px; border-radius: 160px; background: #050507; isolation: isolate;
       box-shadow: 0 0 0 12px #a7a29a, 0 120px 240px rgba(0,0,0,.45); }
     .phone > img { display: block; width: 100%; border-radius: 132px; }
-    .island { position: absolute; top: ${BEZEL + 44}px; left: 50%; transform: translateX(-50%); width: 300px; height: 88px; border-radius: 44px; background: #000; }
+    .island { position: absolute; top: ${BEZEL + 44}px; left: 50%; transform: translateX(-50%); width: 300px; height: 88px; border-radius: 44px; background: #000; z-index: 1; }
+    .edge { position: absolute; top: ${BEZEL}px; left: ${BEZEL}px; right: ${BEZEL}px; height: 210px; border-radius: 132px 132px 0 0; backdrop-filter: blur(28px); -webkit-mask-image: linear-gradient(#000 45%, transparent); }
     .status { position: absolute; top: ${BEZEL + 54}px; left: ${BEZEL + 104}px; right: ${BEZEL + 88}px; display: flex; justify-content: space-between; align-items: center; }
     .clock { font-size: 52px; font-weight: 600; letter-spacing: -0.5px; }
     .icons { width: 230px; height: 40px; }
@@ -205,7 +212,7 @@ function page(panel: Panel, shot: string) {
       box-shadow: 0 72px 160px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.18); }
     .callout img { position: absolute; }
   </style></head><body>
-    <div class="headline"><b>${escape(panel.title)}</b>${panel.subtitle ? `<span>${escape(panel.subtitle)}</span>` : ''}${services}</div>
+    <div class="headline"><b>${escapeHtml(panel.title)}</b>${panel.subtitle ? `<span>${escapeHtml(panel.subtitle)}</span>` : ''}${services}</div>
     <div class="phone"><img src="file://${shot}"><div class="island"></div>${statusBar}</div>
     ${callout}
   </body></html>`
@@ -230,7 +237,7 @@ const launch = [
 for (const panel of PANELS) {
   const shot = join(captures, `${panel.file}.png`)
   if (!COMPOSE_ONLY)
-    await $`${capture} ${panel.screen} dark ${shot} -- ${launch}`
+    await $`${capture} ${panel.screen} dark ${shot} -- ${[...launch, ...(panel.arguments ?? [])]}`
       .env({ ...process.env, SETTLE: String(panel.settle ?? 5) })
       .quiet()
   const html = join(captures, `${panel.file}.html`)
@@ -245,9 +252,45 @@ for (const panel of PANELS) {
   console.log(`  ${output}`)
 }
 
-// The header: the library filling itself, a series, the year's figures; no text.
+// The header (16:9, 5244x2950; Apple crops it to 21:9 and 3:2): the library
+// filling itself, a series, the year's figures, no text. The panels' phone,
+// bleeding off the bottom so the tab bar and what scrolls under it stay out.
+const HEADER_WIDTH = 5244
+const HEADER_HEIGHT = 2950
+const headerPhones = [
+  { shot: '02-import', width: 1300, left: 452, top: 760 },
+  { shot: '01-serie', width: 1500, left: 1872, top: 440 },
+  { shot: '05-statistiques', width: 1300, left: 3492, top: 760 },
+]
+const headerHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; width: ${HEADER_WIDTH}px; height: ${HEADER_HEIGHT}px; overflow: hidden; }
+  body { background: radial-gradient(90% 80% at 50% 0%, #22307a 0%, ${MIDNIGHT} 60%, #0c1433 100%);
+    font-family: -apple-system, 'SF Pro Display', system-ui, sans-serif; color: #fff; position: relative; }
+  .phone { position: absolute; width: ${PHONE_WIDTH}px; box-sizing: border-box; padding: ${BEZEL}px;
+    border-radius: 160px; background: #050507; isolation: isolate; transform-origin: top left;
+    box-shadow: 0 0 0 12px #a7a29a, 0 120px 240px rgba(0,0,0,.45); }
+  .phone > img { display: block; width: 100%; border-radius: 132px; }
+  .island { position: absolute; top: ${BEZEL + 44}px; left: 50%; transform: translateX(-50%); width: 300px; height: 88px; border-radius: 44px; background: #000; z-index: 1; }
+  .edge { position: absolute; top: ${BEZEL}px; left: ${BEZEL}px; right: ${BEZEL}px; height: 210px; border-radius: 132px 132px 0 0; backdrop-filter: blur(28px); -webkit-mask-image: linear-gradient(#000 45%, transparent); }
+    .status { position: absolute; top: ${BEZEL + 54}px; left: ${BEZEL + 104}px; right: ${BEZEL + 88}px; display: flex; justify-content: space-between; align-items: center; }
+  .clock { font-size: 52px; font-weight: 600; letter-spacing: -0.5px; }
+  .icons { width: 230px; height: 40px; }
+</style></head><body>
+  ${headerPhones
+    .map(
+      (
+        phone,
+      ) => `<div class="phone" style="left:${phone.left}px;top:${phone.top}px;transform:scale(${phone.width / PHONE_WIDTH})">
+    <img src="file://${join(captures, `${phone.shot}.png`)}"><div class="island"></div>${statusBar}</div>`,
+    )
+    .join('')}
+</body></html>`
+const headerPage = join(captures, 'header.html')
+await Bun.write(headerPage, headerHtml)
+const headerRendered = join(captures, 'header-rendered.png')
+await $`${chrome} --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --allow-file-access-from-files --window-size=${HEADER_WIDTH},${HEADER_HEIGHT} --screenshot=${headerRendered} file://${headerPage}`.quiet()
 const header = join(headerDir, `${LANGUAGE}.png`)
-await $`swift ${devicePanel} header ${MIDNIGHT} ${join(captures, '02-import.png')} ${join(captures, '01-serie.png')} ${join(captures, '05-statistiques.png')} ${header}`
-  .env({ ...process.env, STATUS_BAR: '1' })
-  .quiet()
+await $`ffmpeg -loglevel error -y -i ${headerRendered} -pix_fmt rgb24 ${header}`
+await rm(headerRendered)
+await rm(headerPage)
 console.log(`  ${header}`)
