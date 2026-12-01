@@ -1,21 +1,37 @@
-Shiori is your library in your pocket.
+An alert for every new volume in your series. Shiori shelves your books and keeps watch over your series for you.
 
-Take a photo of a book cover: Shiori recognizes it and fills in its record for you — title, author, publisher, summary, genre and series. Novels, graphic novels, manga, comics or audiobooks: everything has its place.
+NEVER MISS THE NEXT VOLUME
+Shiori watches every series you read. You hear when the next volume is announced, then on the day it comes out: in print, in audio or in translation.
 
-FEATURES
-• Cover scan: one photo is all it takes to catalogue a book
-• Series, volume by volume: your series grouped together, with the volumes you’re missing and the ones still to come
-• New releases: Shiori watches your series and lets you know when the next volume comes out
-• Reading tracker: to read, reading, read or dropped, with your star ratings, favorites and notes
-• Dashboard: books read per year, pages read and hours listened, favorite genres, to-read pile
-• Kindle and Audible: import your existing library and keep it in sync
-• Print and digital together: a book you own on paper and on your e-reader stays a single record
+YOUR LIBRARY FILLS ITSELF
+Import your Kindle, Audible and Goodreads books in one go. Then, every night, your new purchases and your progress arrive on their own.
 
-WITH FRIENDS
-Invite your friends: you each see the other’s library, favorites and current reads. Pick up an idea from their shelves in one tap, and set each other a reading challenge for the year. Your notes stay private, and a hidden book is never shared.
+ONE SCAN, AND IT’S SHELVED
+Take a photo of a cover: title, author, series and volume are recognized. Or a whole shelf at once.
 
-SHIORI PREMIUM
-Shiori is used with a subscription, and the first month is free. It includes the nightly Kindle and Audible sync, release alerts for your series, and 30 scans a month, a cover or a whole shelf. Choose a monthly or a yearly plan; the yearly plan starts with a free month.
+EVERY RELEASE IN ONE PLACE
+Novels, manga and audiobooks: your series’ releases on one page, and the winners of the major awards.
+
+SEE EVERYTHING YOU’VE READ
+Your books read, year after year, with the pages turned and the hours listened.
+
+DISCOVERIES MADE FOR YOU
+Every month, books picked from your favorites.
+
+RECOMMEND YOUR FAVORITES
+Recommend a book to a friend, with a short note, and see what your friends are reading right now.
+
+LISTEN TO YOUR AUDIOBOOKS
+Your Audible books in the app: pick up where you left off, with a sleep timer.
+
+AND ALSO
+• Read, reading, to read or dropped, your star ratings and favorites
+• A book on paper and on Kindle is a single record
+• Novels, graphic novels, manga, comics and audiobooks
+• A hidden book never shows to a friend
+
+ONE SUBSCRIPTION, EVERYTHING INCLUDED
+The first month is free with the yearly plan. Release alerts, Kindle, Audible and Goodreads import, 30 scans a month and everything else. A monthly plan is also available. No ads. You are not charged if you cancel during the free month.
 
 Your subscription renews automatically unless cancelled at least 24 hours before the end of the current period, from your App Store account settings.
 

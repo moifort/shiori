@@ -1,1 +1,1 @@
-livre,manga,bd,bibliothèque,série,tome,roman,comics,kindle,audible,lire,sortie,saga,scan,pile à lire
+livre,manga,bd,bibliothèque,série,roman,comics,kindle,audible,goodreads,sortie,scan,pile à lire
