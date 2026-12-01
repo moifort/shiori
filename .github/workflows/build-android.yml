@@ -3,10 +3,10 @@ name: Build Android
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'shared/schema.graphql', 'ios/Shiori/**/*.graphql', 'scripts/check-android-components.ts', '.github/workflows/build-android.yml']
+    paths: ['android/**', '!android/e2e/**', 'shared/schema.graphql', 'ios/Shiori/**/*.graphql', 'scripts/check-android-components.ts', '.github/workflows/build-android.yml']
   pull_request:
-    paths: ['android/**', 'shared/schema.graphql', 'ios/Shiori/**/*.graphql', 'scripts/check-android-components.ts', '.github/workflows/build-android.yml']
-  # A fresh test APK on demand, for the nightly E2E run (e2e/android/README.md).
+    paths: ['android/**', '!android/e2e/**', 'shared/schema.graphql', 'ios/Shiori/**/*.graphql', 'scripts/check-android-components.ts', '.github/workflows/build-android.yml']
+  # A fresh test APK on demand, for the nightly E2E run (android/e2e/README.md).
   workflow_dispatch:
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
         run: ./gradlew :app:assembleDebug
       - name: Sign in like a real install (main only)
         id: e2e
-        # The nightly E2E run on the test Pixel (e2e/android/) installs the e2e build (application
+        # The nightly E2E run on the test Pixel (android/e2e/) installs the e2e build (application
         # id <package>.e2e, beside the owner's own Shiori) and signs a test account in with Google
         # against production: it needs that Firebase app's config, the web client id and the
         # debug key whose SHA-1 Firebase trusts (repository variable ANDROID_CERT_SHA1), in place

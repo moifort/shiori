@@ -61,7 +61,7 @@ android {
                 signingConfig = signingConfigs.getByName("upload")
             }
         }
-        // The nightly end-to-end run on the test Pixel (e2e/android/): a debug build under its own
+        // The nightly end-to-end run on the test Pixel (android/e2e/): a debug build under its own
         // application id, installed beside the reader's own Shiori with its own session, so the
         // test account never signs the owner's out. Its Firebase app is "Shiori Android E2E".
         create("e2e") {

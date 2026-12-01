@@ -1,5 +1,5 @@
 #!/bin/sh
-# Development helper: copy e2e/android to the holyclaude container on pi6 (/tmp/e2e-dev) and run
+# Development helper: copy android/e2e to the holyclaude container on pi6 (/tmp/e2e-dev) and run
 # the flows given, with the dev runner (no install, no report). Usage: sync.sh [flow.yaml ...]
 set -e
 cd "$(dirname "$0")"

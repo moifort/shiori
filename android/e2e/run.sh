@@ -3,11 +3,11 @@
 #
 # Runs in the holyclaude container on pi6 (taches/shiori-e2e-android), the Pixel on USB. It
 # installs the e2e build of main (application id com.polyforms.shiori.app.e2e, beside the owner's
-# own Shiori, which it never opens), wakes the phone, runs every Maestro flow of e2e/android/flows
+# own Shiori, which it never opens), wakes the phone, runs every Maestro flow of android/e2e/flows
 # with the test account, puts the phone back to sleep and writes a report. No Claude in the loop:
 # the routine only reads the report and analyses a failure.
 #
-# Usage: e2e/android/run.sh [--no-install] [flow.yaml ...]
+# Usage: android/e2e/run.sh [--no-install] [flow.yaml ...]
 # Exit: 0 all green, 1 a flow failed, 2 the run could not start (phone, APK, tools).
 # Output: $E2E_DATA/runs/<stamp>/ with report.md, junit.xml, maestro.log and the screenshots of
 # every failed step; $E2E_DATA/runs/latest points at it.
@@ -31,7 +31,7 @@ install=1
 [ "${1:-}" = --no-install ] && { install=0; shift; }
 flows=("$@")
 full_run=$([ $# -eq 0 ] && echo 1 || echo 0)
-[ ${#flows[@]} -eq 0 ] && flows=("$REPO/e2e/android/flows")
+[ ${#flows[@]} -eq 0 ] && flows=("$REPO/android/e2e/flows")
 
 stamp=$(date '+%Y-%m-%d_%H%M')
 RUN=$E2E_DATA/runs/$stamp
@@ -131,9 +131,9 @@ adb shell wm dismiss-keyguard
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
 
 # The cover the scan flow picks from the gallery: always the same bytes, so after the first
-# night the server answers from its scan cache (no Gemini call, see e2e/android/README.md).
+# night the server answers from its scan cache (no Gemini call, see android/e2e/README.md).
 adb shell mkdir -p /sdcard/Pictures/ShioriE2E
-adb push "$REPO/e2e/android/assets/cover.jpg" /sdcard/Pictures/ShioriE2E/cover.jpg >/dev/null
+adb push "$REPO/android/e2e/assets/cover.jpg" /sdcard/Pictures/ShioriE2E/cover.jpg >/dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
   -d file:///sdcard/Pictures/ShioriE2E/cover.jpg >/dev/null
 # The Goodreads export the import flow picks (150 lines, reviews and notes emptied), kept on
@@ -183,7 +183,7 @@ if [ "$full_run" = 1 ]; then
   fi
   log "monkey exit $monkey_status"
   phase_done "Monkey"
-  run_maestro junit-end.xml "$REPO/e2e/android/flows/end"
+  run_maestro junit-end.xml "$REPO/android/e2e/flows/end"
   end_status=$?
   phase_done "Deletion of A"
   [ $end_status -ne 0 ] && status=1

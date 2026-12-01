@@ -78,8 +78,8 @@ Every night the test Pixel 8, plugged into pi6, plays Shiori's main journeys aga
 On pi6, in the holyclaude container (adb, Java 21 and Maestro in `/opt/outils`):
 
 ```sh
-e2e/android/run.sh                          # the whole night: install, journeys, monkey, deletion
-e2e/android/run.sh --no-install e2e/android/flows/30-scan.yaml   # one flow, installed build
+android/e2e/run.sh                          # the whole night: install, journeys, monkey, deletion
+android/e2e/run.sh --no-install android/e2e/flows/30-scan.yaml   # one flow, installed build
 ```
 
 Output: `~/.claude/taches-donnees/shiori-e2e-android/runs/latest/` (report, JUnit, logs,

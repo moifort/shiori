@@ -13,7 +13,7 @@
  * script holds no credential. Dry run by default: it prints what it would write. `--write` writes,
  * after removing whatever an earlier copy left on the target, so a rerun converges.
  *
- * Usage: bun e2e/android/copy-account.ts --from <email> --to <email> [--write]
+ * Usage: bun android/e2e/copy-account.ts --from <email> --to <email> [--write]
  */
 import { randomUUID } from 'node:crypto'
 

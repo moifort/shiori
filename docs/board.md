@@ -242,7 +242,7 @@ can answer 404 on the frame origin; publish them as support files under `project
 ## Captures E2E Android
 
 The last section of the page "App" (`E2E-Android.dc.html`, under the lowest row) shows every
-screen the nightly Android E2E run captures on the Pixel 8 plugged into pi6 (`e2e/android/`),
+screen the nightly Android E2E run captures on the Pixel 8 plugged into pi6 (`android/e2e/`),
 unsorted, replaced at each run, never kept. The board is at its 512-file limit, so the screens
 travel as ONE sprite, `project/e2e-android/screens.jpg`, cut into tiles by `background-position`:
 a run adds or removes no file.
