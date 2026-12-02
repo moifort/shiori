@@ -1,0 +1,23 @@
+# A new reader's home, before its first book (iOS 0f6db25a, ported by bf8031ce): the welcome over a
+# wall of covers, "Scanner un livre", and the three imports. Runs right after A signs up, when its
+# library is still empty. Until 419d1796 the server asked an empty library for ratings, and the
+# hero's "Notez vos lectures" page took the welcome's place. Reads only.
+appId: ${APP_ID}
+name: Accueil d'une bibliothèque vide
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Ne ratez plus jamais le prochain tome"
+    timeout: 30000
+- assertVisible: "Bienvenue dans Shiori"
+- assertVisible: "Scanner un livre"
+- assertNotVisible: "Notez vos lectures"
+- assertNotVisible: "LUS EN .*"
+- scrollUntilVisible:
+    element: "Ou importez tout d'un coup"
+    direction: DOWN
+- assertVisible: "Audible"
+- assertVisible: "Kindle"
+- assertVisible: "Goodreads"
+- takeScreenshot: screens/accueil-vide

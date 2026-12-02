@@ -1,4 +1,5 @@
-# The Library's ways of narrowing A's books: the pile (from the home's "Pile à lire" title), the
+# The Library's ways of narrowing A's books: the pile (from the home's "Pile à lire" title) and its
+# "Récemment ajoutés" rail, the
 # Library page's format pills, and the books' status menu. Runs after the friend flow, which puts
 # 22/11/63 on A's pile. Sorting is left out: Android's Library offers no sort control yet
 # (LibraryMode exists without a picker), reported.
@@ -19,6 +20,23 @@ name: Pile et filtres de la bibliothèque
     visible: "22/11/63.*"
     timeout: 15000
 - takeScreenshot: screens/pile
+# "Récemment ajoutés" (b203989a, ported by bf8031ce): the pile itself, the book added last
+# first; its chevron opens the Library's "Récemment" on the books to read ("Ajoutés").
+- scrollUntilVisible:
+    element: "Récemment ajoutés"
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: screens/pile-recemment-ajoutes
+- tapOn: "Récemment ajoutés"
+- extendedWaitUntil:
+    visible: "Récemment"
+    timeout: 15000
+- assertVisible: "Ajoutés"
+# Its covers carry no title (reported): the one added today is told by its label.
+- extendedWaitUntil:
+    visible: "Ajouté"
+    timeout: 15000
+- takeScreenshot: screens/recemment-ajoutes
 # The Library page's format pills.
 - launchApp:
     stopApp: true

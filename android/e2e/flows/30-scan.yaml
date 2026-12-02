@@ -17,7 +17,16 @@ name: Scan d'une couverture depuis la galerie
     timeout: 90000
 - assertVisible: "Guy de Maupassant"
 - takeScreenshot: screens/scan-verifier
+# One "Ajouter" menu (iOS 7e23aaea, ported by bf8031ce): the shelf, then the wishlist, then the
+# editions to await. Bel-Ami is no saga's later volume, so the saga's own awaiting is not offered.
 - tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "Déjà lu"
+    timeout: 10000
+- assertVisible: "À lire"
+- assertVisible: "En cours"
+- assertVisible: "Liste d'envies"
+- takeScreenshot: screens/scan-menu-ajouter
 - tapOn: "Déjà lu"
 - tapOn: "Enregistrer"
 - extendedWaitUntil:

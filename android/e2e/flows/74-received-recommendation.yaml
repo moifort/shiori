@@ -1,0 +1,115 @@
+# A book a friend recommends, seen from the one who receives it (iOS 0694a969, ported by
+# bf8031ce): B recommends to A one of the books it read, A finds it on its home's
+# hero ("Conseillé par E2E-B"), takes it with the full "+ Ajouter" menu (the wish list), sees the
+# choice folded into its capsule ("Envie"), then takes it back.
+#
+# B's one write is the recommendation it sends, as the sign-up flow's invitation; A's deletion at
+# the end of the night removes what A received. On an A kept from an earlier run the book may
+# already be recommended ("Déjà conseillé"): nothing is sent again and A's side is checked all
+# the same. A is signed in again at the end, whatever happens (common/back-to-a.yaml).
+appId: ${APP_ID}
+name: Livre conseillé par l'ami B, pris puis rendu
+onFlowComplete:
+  - runFlow: common/back-to-a.yaml
+---
+- launchApp:
+    stopApp: true
+- runFlow: common/sign-out.yaml
+- runFlow:
+    file: common/pick-account.yaml
+    env:
+      ACCOUNT: "shiori.e2e.b@gmail.com"
+# A book of B's Statistics' years that A neither holds nor wishes for (Solo Leveling when this
+# was written): the friend-books flow wishes one of B's newest for A, and a recommendation A
+# already wishes for is not put forward on its home. B's library is a fixed copy, so the same
+# cover comes up every night.
+- tapOn: "LUS EN .*"
+- scrollUntilVisible:
+    element: "2025"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    rightOf: "46"
+    below: "2026"
+    index: 0
+- extendedWaitUntil:
+    visible: "Plus d'actions"
+    timeout: 15000
+- tapOn: "Plus d'actions"
+- tapOn: "Conseiller à un ami"
+- extendedWaitUntil:
+    visible: "E2E-A"
+    timeout: 15000
+- runFlow:
+    when:
+      notVisible: "Déjà conseillé"
+    commands:
+      - tapOn: "E2E-A"
+      - takeScreenshot: screens/b-conseille-a-a
+      - tapOn: "Envoyer"
+      - extendedWaitUntil:
+          visible: "Conseillé à E2E-A"
+          timeout: 15000
+- runFlow:
+    when:
+      visible: "Déjà conseillé"
+    commands:
+      - back
+- launchApp:
+    stopApp: true
+- runFlow: common/sign-out.yaml
+
+# A finds it on its home's hero, among the other pages, and takes it onto its wish list.
+- runFlow:
+    file: common/pick-account.yaml
+    env:
+      ACCOUNT: "shiori.e2e.a@gmail.com"
+# Recommendations lead the hero, but it may open on a later page (it did, on a new A, with the
+# recommendation arriving after the first draw): back to its first pages, then forward.
+- extendedWaitUntil:
+    visible: "Accueil"
+    timeout: 20000
+- repeat:
+    while:
+      notVisible: "Conseillé par E2E-B"
+    times: 5
+    commands:
+      - swipe:
+          start: "15%,30%"
+          end: "90%,30%"
+- repeat:
+    while:
+      notVisible: "Conseillé par E2E-B"
+    times: 30
+    commands:
+      - swipe:
+          start: "85%,30%"
+          end: "10%,30%"
+- assertVisible: "Conseillé par E2E-B"
+- takeScreenshot: screens/accueil-conseil-recu
+- tapOn:
+    text: "Ajouter"
+    below: "Conseillé par E2E-B"
+- extendedWaitUntil:
+    visible: "Ajouter à la liste d'envies"
+    timeout: 10000
+- takeScreenshot: screens/conseil-recu-menu
+- tapOn: "Ajouter à la liste d'envies"
+- extendedWaitUntil:
+    visible: "Envie"
+    timeout: 15000
+- takeScreenshot: screens/conseil-recu-envie
+# Taken back: asked first, then "+ Ajouter" again.
+- tapOn: "Envie"
+- extendedWaitUntil:
+    visible: "Retirer de la liste d'envies ?"
+    timeout: 10000
+- tapOn:
+    text: "Retirer"
+    below: "Retirer de la liste d'envies ?"
+- extendedWaitUntil:
+    visible:
+      text: "Ajouter"
+      below: "Conseillé par E2E-B"
+    timeout: 15000
+- takeScreenshot: screens/conseil-recu-rendu

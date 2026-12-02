@@ -1,5 +1,6 @@
 # Sign in with the Google account named by ${ACCOUNT}, from a cleared app, and finish the
-# onboarding when the account is new. Ends on the home screen, or on the "Une invitation vous
+# onboarding when the account is new. Ends on the home screen (its figures, or an empty
+# library's welcome, which has none), or on the "Une invitation vous
 # attend" sheet a new account is shown when the clipboard holds text (the caller decides). No password: the account is
 # already on the phone, the picker takes a tap.
 appId: ${APP_ID}
@@ -12,7 +13,7 @@ appId: ${APP_ID}
 - tapOn: ${ACCOUNT}
 # A new account is asked once to share its profile with the app.
 - extendedWaitUntil:
-    visible: "Accepter et partager|C'est le prénom.*|LUS EN .*"
+    visible: "Accepter et partager|C'est le prénom.*|LUS EN .*|Ne ratez plus jamais le prochain tome"
     timeout: 30000
 - runFlow:
     when:
@@ -20,7 +21,7 @@ appId: ${APP_ID}
     commands:
       - tapOn: "Accepter et partager"
       - extendedWaitUntil:
-          visible: "C'est le prénom.*|LUS EN .*"
+          visible: "C'est le prénom.*|LUS EN .*|Ne ratez plus jamais le prochain tome"
           timeout: 30000
 - runFlow:
     when:
@@ -39,5 +40,5 @@ appId: ${APP_ID}
       - takeScreenshot: screens/onboarding-bibliotheques
       - tapOn: "Plus tard"
 - extendedWaitUntil:
-    visible: "LUS EN .*|Une invitation vous attend"
+    visible: "LUS EN .*|Ne ratez plus jamais le prochain tome|Une invitation vous attend"
     timeout: 30000
