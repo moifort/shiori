@@ -80,7 +80,11 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 - extendedWaitUntil:
     visible: "Titre"
     timeout: 10000
-- tapOn: "E2E Dune"
+# The title field tapped at its end, or the erase clears nothing and the new title is typed
+# before the old one ("E2E Dune MessieE2E Dune" on 2026-12-02).
+- tapOn:
+    text: "E2E Dune"
+    point: "97%,50%"
 - eraseText: 40
 - inputText: "E2E Dune Messie"
 - takeScreenshot: screens/fiche-modifier

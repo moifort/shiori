@@ -69,6 +69,13 @@ for tool in maestro xcodebuild java; do
   command -v $tool >/dev/null || abort "$tool not found (brew install mobile-dev-inc/tap/maestro openjdk@21)"
 done
 
+# The iOS run has its own throwaway reader and never touches Android's A: on 2026-12-02 the two
+# suites shared it, and the iOS reset deleted A under the running Android suite. Refused before
+# anything starts when a flow names Android's A.
+if grep -rlF 'shiori.e2e.a@gmail.com' "$REPO/ios/e2e/flows" >/dev/null; then
+  abort "a flow names Android's reader shiori.e2e.a@gmail.com: iOS uses shiori.e2e.a+ios@gmail.com only ($(grep -rlF 'shiori.e2e.a@gmail.com' "$REPO/ios/e2e/flows" | tr '\n' ' '))"
+fi
+
 # 1. The simulator to this run alone: one simulator on this Mac, every session in turn.
 LOCK=$MAIN_CHECKOUT/build/ios-simulator.lock
 SLOT=$MAIN_CHECKOUT/build/build-slot-1.lock
@@ -93,7 +100,7 @@ trap 'rm -rf "$LOCK"' EXIT
 # they never travel as a launch argument Maestro would log.
 if [ $build = 1 ]; then
   secrets=$REPO/ios/Shiori/Shared/E2ESecrets.swift
-  E2E_PASSWORD_A='' E2E_PASSWORD_B=''
+  E2E_PASSWORD_IOS='' E2E_PASSWORD_B=''
   # shellcheck disable=SC1090
   [ -f "$SECRETS_ENV" ] && . "$SECRETS_ENV"
   [ -n "$E2E_PASSWORD_B" ] || log "warning: no E2E_PASSWORD_B in $SECRETS_ENV: the account flows will fail at sign-in"
@@ -104,10 +111,10 @@ if [ $build = 1 ]; then
 // Written by ios/e2e/run.sh from $SECRETS_ENV. Gitignored: never commit it.
 enum E2ESecrets {
     static let passwords: [String: String] = [
-        "shiori.e2e.a@gmail.com": "$(esc "$E2E_PASSWORD_A")",
+        "shiori.e2e.a+ios@gmail.com": "$(esc "$E2E_PASSWORD_IOS")",
         "shiori.e2e.b@gmail.com": "$(esc "$E2E_PASSWORD_B")",
     ]
-    static let createdOnDemand: Set<String> = ["shiori.e2e.a@gmail.com"]
+    static let createdOnDemand: Set<String> = ["shiori.e2e.a+ios@gmail.com"]
 }
 #endif
 EOF
@@ -127,7 +134,7 @@ EOF
     -destination "generic/platform=iOS Simulator" -derivedDataPath "$DD" \
     ${packages:+-clonedSourcePackagesDirPath "$packages"} \
     SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) E2E' SWIFT_ENABLE_EXPLICIT_MODULES=NO \
-    CODE_SIGNING_ALLOWED=NO build >"$RUN/build.log" 2>&1
+    CODE_SIGN_IDENTITY=- build >"$RUN/build.log" 2>&1
   build_status=$?
   rm -rf "$SLOT"
   trap 'rm -rf "$LOCK"' EXIT

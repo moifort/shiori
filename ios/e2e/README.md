@@ -13,7 +13,7 @@ existing simulator through DeviceHub, runs the flows, and pi6 copies the report 
 back (`$E2E_DATA/runs/latest/`, `$E2E_DATA/screens/`).
 
 ```sh
-ios/e2e/run.sh                      # the account flows, then A's deletion
+ios/e2e/run.sh                      # the account flows, then the iOS reader's deletion
 ios/e2e/run.sh --showcase           # the showcase flows: no account, no server
 ios/e2e/run.sh --no-build ios/e2e/flows/20-book-journey.yaml   # one flow, last build
 ```
@@ -28,13 +28,25 @@ The e2e build signs the test readers in by **Firebase email and password** inste
 - **The e2e build** is the Debug build compiled with the `E2E` condition
   (`SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) E2E'`, set by `run.sh` on the command
   line, no extra configuration in the project). `UITestEnvironment.swift` then reads
-  `-e2eAccount <email>` at launch and signs that account in. The code sits inside `#if DEBUG`
+  `-e2eAccount <email>` at launch, and `shiori://e2e-sign-in?account=<email>` while it runs,
+  and signs that account in. The flows switch accounts by the link, on the running app: a
+  relaunch ended the process that promised the invitation link B had copied (a share sheet
+  copies a promised `public.url`), and the new reader found nothing to paste. The code sits inside `#if DEBUG`
   and `#if E2E`: no Release build, so no App Store or TestFlight build, contains it (checked by
   `bun run ios:release-check`).
-- **Same accounts as Android.** B is a Google account; a password is added to it
-  (`set-test-passwords.ts`), so the iOS run signs into the same Firebase user: same uid, same
-  friends, same library, same Premium. A is thrown away every night; the iOS run signs it up
-  again by password when it is gone, so on iOS A's uid is that night's own.
+- **B is shared with Android, the throwaway reader is not.** B is a Google account; a password
+  is added to it (`set-test-passwords.ts`), so the iOS run signs into the same Firebase user:
+  same uid, same friends, same library, same Premium. The iOS run only reads B's shelves and
+  has it invite; nothing of B is changed, and the friendship ends with the iOS reader.
+  - **The iOS reader** is `shiori.e2e.a+ios@gmail.com` (first name `E2E-iOS`), password only,
+    thrown away every night and signed up again by the run. It is iOS's own: Android's A
+    (`shiori.e2e.a@gmail.com`) is never signed in or deleted by iOS. On 2026-12-02 the two
+    suites shared A, and the iOS reset deleted it under the running Android suite (26 flows
+    failed). `run.sh` refuses to start if a flow names Android's A, and
+    `common/delete-account.yaml` deletes only a profile named `E2E-iOS`.
+  - The iOS reader must be in `TEST_USER_EMAILS` (the repository variable the Deploy
+    workflow hands the server): Premium, out of the admin metrics, and let in by the password
+    guard.
 - **The passwords** live in `~/Code/.shiori-e2e.env` (mode 600, never in the repository).
   `run.sh` writes them into `ios/Shiori/Shared/E2ESecrets.swift` (gitignored) before the
   build, so they never travel as a launch argument that Maestro would print in its logs.
@@ -59,7 +71,7 @@ The e2e build signs the test readers in by **Firebase email and password** inste
    bun ios/e2e/set-test-passwords.ts
    ```
    It draws two random passwords, writes `~/Code/.shiori-e2e.env` (600) and adds the password
-   to B (and to A if A exists tonight). `--rotate` draws new ones.
+   to B (and to the iOS reader if it exists tonight). `--rotate` draws new ones.
 3. **Let pi6 in over SSH.** Done on 2026-12-02 except the first item, which needs the admin
    password:
    - System Settings > General > Sharing > **Remote Login** on, for this user only (or
@@ -96,15 +108,16 @@ an SSH failure as "Mac unreachable (asleep, off, or off the network)".
 |---|---|---|
 | `showcase/60-tour` | the tour, on the Debug showcase library | yes |
 | `showcase/20-book-page` | a book rated, reviewed, made a favourite, its menu | yes |
-| `00-reset` | A signed in (or up) and deleted | once the provider is on |
-| `10-sign-up-and-friends` | B copies an invitation, A signs up and pastes it | once the provider is on |
-| `20-book-journey` | a book typed in, started, rated, reviewed, edited, deleted | once the provider is on |
-| `60-tour` | every main screen, on A's real data | once the provider is on |
-| `end/90-delete-account` | A deleted, after every night | once the provider is on |
+| `00-reset` | the iOS reader signed in (or up) and deleted | yes |
+| `10-sign-up-and-friends` | B copies an invitation, the iOS reader signs up and pastes it | yes |
+| `20-book-journey` | a book typed in, started, rated, reviewed, edited, deleted | yes |
+| `60-tour` | every main screen, on the iOS reader's data | yes |
+| `end/90-delete-account` | the iOS reader deleted, after every night | yes |
 
-The account flows were written against the screens the showcase shows; the screens that only
-exist on a real account (onboarding, the share sheet, the edit form, deletion) have not been
-played yet and will need a round of fixes on the first real night.
+The account flows were first played against production on 2026-12-02: the sign-in, the
+invitation, the book journey and the tour pass; their first run found two real problems, now
+fixed (the simulator build must be signed to reach the keychain, and a link copied as a URL
+was not offered for pasting).
 
 ## Divergences from the Android flows
 
@@ -120,8 +133,12 @@ played yet and will need a round of fixes on the first real night.
   placeholders ("Titre", "Auteur (facultatif)").
 - **Invitation**: iOS's share sheet copies with "Copier"; the pasted invitation is read by the
   system Paste button ("Coller"), which asks no permission.
-- **Profile guard**: A has no Google name on iOS; the profile shows its onboarding first name
-  `E2E-A`.
+- **Profile guard**: the iOS reader has no Google name; the profile shows its onboarding first
+  name `E2E-iOS`.
+- **Share sheet**: it is a remote view whose elements Maestro places relative to the sheet, so
+  "Copier" is tapped where it sits (`17%,89%`), not by its text.
+- **Library sections**: the iOS reader holds a single typed-in book, so the tour opens Séries,
+  Auteurs and the wishlist only when they exist, as Android does.
 - Typing goes through the simulator's keyboard (no Gboard corrections seen so far).
 
 ## Cost

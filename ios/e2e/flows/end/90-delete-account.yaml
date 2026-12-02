@@ -1,6 +1,6 @@
-# A deleted from the app at the end of the night, as on Android.
+# The iOS reader deleted from the app at the end of the night, as A is on Android.
 appId: ${APP_ID}
-name: Suppression du compte A
+name: Suppression du lecteur iOS
 ---
 - launchApp:
     stopApp: true

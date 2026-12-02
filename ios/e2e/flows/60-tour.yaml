@@ -4,9 +4,13 @@ name: Tour des écrans principaux
 ---
 - launchApp:
     stopApp: true
+# The tab bar rather than the figures: A's library is empty once the book journey deleted its
+# book, and an empty library's home has none.
 - extendedWaitUntil:
-    visible: "LUS EN .*"
+    visible: "Accueil"
     timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 5000
 - takeScreenshot: screens/accueil
 - scroll
 - takeScreenshot: screens/accueil-bas
@@ -21,27 +25,33 @@ name: Tour des écrans principaux
     env:
       SCREEN: bibliotheque-livres
       LOADED: "Récemment"
-- tapOn: "Séries"
+# The Library's sections exist once A holds books of a series, an author's several, a wish:
+# A's library is a single typed-in book at this point of the night, as on Android.
 - runFlow:
-    file: common/shot.yaml
-    env:
-      SCREEN: bibliotheque-series
-      LOADED: "Toutes les séries|.* sur [0-9]+ (lus|écoutés)|Séries indisponibles"
-- runFlow: common/back.yaml
-- tapOn: "Auteurs"
-- runFlow:
-    file: common/shot.yaml
-    env:
-      SCREEN: bibliotheque-auteurs
-      LOADED: "Tous les auteurs"
-- runFlow: common/back.yaml
-- tapOn: "Liste d'envies"
-- runFlow:
-    file: common/shot.yaml
-    env:
-      SCREEN: liste-envies
-      LOADED: "Prochaines sorties|Disponibles|Conseillés par vos amis|Découvertes|Scannés|Pas encore annoncés|Aucune envie|Liste d'envies indisponible"
-- runFlow: common/back.yaml
+    when:
+      visible: "Séries"
+    commands:
+      - tapOn: "Séries"
+      - runFlow:
+          file: common/shot.yaml
+          env:
+            SCREEN: bibliotheque-series
+            LOADED: "Toutes les séries|.* sur [0-9]+ (lus|écoutés)|Séries indisponibles"
+      - runFlow: common/back.yaml
+      - tapOn: "Auteurs"
+      - runFlow:
+          file: common/shot.yaml
+          env:
+            SCREEN: bibliotheque-auteurs
+            LOADED: "Tous les auteurs"
+      - runFlow: common/back.yaml
+      - tapOn: "Liste d'envies"
+      - runFlow:
+          file: common/shot.yaml
+          env:
+            SCREEN: liste-envies
+            LOADED: "Prochaines sorties|Disponibles|Conseillés par vos amis|Découvertes|Scannés|Pas encore annoncés|Aucune envie|Liste d'envies indisponible"
+      - runFlow: common/back.yaml
 - tapOn: "Actu"
 - runFlow:
     file: common/shot.yaml

@@ -1,16 +1,17 @@
 # Delete the signed-in account from the app (Réglages > Profil), the way a reader does it. Only
-# ever A: the profile must name A before anything is tapped, so a flow that failed with B signed
-# in can never delete B (it did on Android on 2026-12-01). On iOS A has no Google profile name:
-# the profile shows the first name the onboarding gave it, E2E-A.
+# ever the iOS reader (shiori.e2e.a+ios@gmail.com, first name E2E-iOS): the profile must name it
+# before anything is tapped, and must name neither B nor Android's A, so a failed flow can never
+# delete another suite's reader. B was deleted that way on Android on 2026-12-01, and on
+# 2026-12-02 the iOS run, then sharing A, deleted it under the running Android suite.
 appId: ${APP_ID}
 ---
 - tapOn: "Accueil"
 - tapOn: "Réglages"
 - tapOn: "Profil"
 - extendedWaitUntil:
-    visible: "E2E-A|Shiori Test A"
+    visible: "E2E-iOS"
     timeout: 15000
-- assertNotVisible: "E2E-B|Shiori Test B"
+- assertNotVisible: "E2E-B|Shiori Test B|E2E-A|Shiori Test A"
 - scrollUntilVisible:
     element: "Supprimer mon compte"
 - tapOn: "Supprimer mon compte"

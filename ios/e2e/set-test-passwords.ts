@@ -1,11 +1,13 @@
 /**
  * Gives the iOS end-to-end run its way in: a password on the permanent test reader B
- * (`shiori.e2e.b@gmail.com`), and the passwords of both test readers written to
+ * (`shiori.e2e.b@gmail.com`), and the passwords of B and of the iOS reader written to
  * `~/Code/.shiori-e2e.env` (mode 600), which `ios/e2e/run.sh` compiles into the e2e build.
  *
  * B keeps its Google sign-in and its uid: the password is one more way into the same account,
- * so the iOS run sees B's friends, library and Premium exactly as the Android run does. A is
- * thrown away every night; the iOS run signs it up again with its password when it is gone.
+ * so the iOS run sees B's friends, library and Premium exactly as the Android run does. The iOS
+ * reader (`shiori.e2e.a+ios@gmail.com`) is iOS's own throwaway, password only, thrown away every
+ * night and signed up again by the run; Android's A is never touched (sharing it let the iOS
+ * reset delete it under the running Android suite on 2026-12-02).
  *
  * Needs the Email/Password provider on (infra/auth.tf) and a server that refuses a password
  * sign-in outside TEST_USER_EMAILS (server/system/auth/password-sign-in.ts), both deployed.
@@ -26,7 +28,7 @@ process.env.GOOGLE_CLOUD_PROJECT ??= 'shiori-polyforms'
 // credentials that name no project to bill.
 process.env.GOOGLE_CLOUD_QUOTA_PROJECT ??= 'shiori-polyforms'
 
-const A = 'shiori.e2e.a@gmail.com'
+const IOS = 'shiori.e2e.a+ios@gmail.com'
 const B = 'shiori.e2e.b@gmail.com'
 const envFile = process.env.SHIORI_E2E_ENV ?? join(homedir(), 'Code/.shiori-e2e.env')
 const rotate = process.argv.includes('--rotate')
@@ -35,7 +37,7 @@ const existing = await readFile(envFile, 'utf8').catch(() => '')
 const read = (key: string) => existing.match(new RegExp(`^${key}='([^']*)'$`, 'm'))?.[1]
 const draw = () => randomBytes(24).toString('base64url')
 const passwords = {
-  E2E_PASSWORD_A: (!rotate && read('E2E_PASSWORD_A')) || draw(),
+  E2E_PASSWORD_IOS: (!rotate && read('E2E_PASSWORD_IOS')) || draw(),
   E2E_PASSWORD_B: (!rotate && read('E2E_PASSWORD_B')) || draw(),
 }
 
@@ -44,18 +46,17 @@ const { getAuth } = await import('firebase-admin/auth')
 
 const b = await getAuth().getUserByEmail(B)
 await getAuth().updateUser(b.uid, { password: passwords.E2E_PASSWORD_B })
-process.stdout.write(
-  `B (${b.uid}): password set, providers ${b.providerData.map((p) => p.providerId).join(', ')} + password\n`,
-)
+const providers = new Set([...b.providerData.map((p) => p.providerId), 'password'])
+process.stdout.write(`B (${b.uid}): password set, providers ${[...providers].join(', ')}\n`)
 
-const a = await getAuth()
-  .getUserByEmail(A)
+const reader = await getAuth()
+  .getUserByEmail(IOS)
   .catch(() => null)
-if (a) {
-  await getAuth().updateUser(a.uid, { password: passwords.E2E_PASSWORD_A })
-  process.stdout.write(`A (${a.uid}): password set\n`)
+if (reader) {
+  await getAuth().updateUser(reader.uid, { password: passwords.E2E_PASSWORD_IOS })
+  process.stdout.write(`iOS reader (${reader.uid}): password set\n`)
 } else {
-  process.stdout.write('A: absent tonight, the iOS run signs it up with its password\n')
+  process.stdout.write('iOS reader: absent tonight, the iOS run signs it up with its password\n')
 }
 
 await writeFile(

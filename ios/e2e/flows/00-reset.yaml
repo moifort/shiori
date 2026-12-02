@@ -1,7 +1,7 @@
-# Whatever a failed night left: A signs in (signed up again if it is gone) and is deleted, so
-# tonight starts from an A that does not exist. B is permanent and never deleted.
+# Whatever a failed night left: the iOS reader signs in (signed up again if it is gone) and is
+# deleted, so tonight starts from a reader that does not exist. Never Android's A, never B.
 appId: ${APP_ID}
-name: Remise à zéro du compte A
+name: Remise à zéro du lecteur iOS
 ---
-- runFlow: common/back-to-a.yaml
+- runFlow: common/back-to-ios-reader.yaml
 - runFlow: common/delete-account.yaml

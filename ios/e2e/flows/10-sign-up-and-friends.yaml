@@ -1,11 +1,13 @@
 # android/e2e/flows/10-sign-up-and-friends.yaml on iOS. B, the permanent account holding a
-# real library, shares an invitation and copies it. A signs up from nothing (by email and
-# password, see common/sign-in.yaml), is offered the copied link once its onboarding is done,
-# pastes it with the system's Paste button and lands on the Amis tab with B as its friend.
+# real library, shares an invitation and copies it. The iOS reader (iOS's own A) signs up from
+# nothing (by email and password, see common/sign-in.yaml), is offered the copied link once its
+# onboarding is done, pastes it with the system's Paste button and lands on the Amis tab with B
+# as its friend. B is only read and invites: its shelves are left as they are, and the
+# friendship ends with the reader's deletion.
 appId: ${APP_ID}
-name: Inscription de A, amitié avec B par lien collé
+name: Inscription du lecteur iOS, amitié avec B par lien collé
 onFlowComplete:
-  - runFlow: common/back-to-a.yaml
+  - runFlow: common/back-to-ios-reader.yaml
 ---
 - runFlow:
     file: common/sign-in.yaml
@@ -20,17 +22,24 @@ onFlowComplete:
       SCREEN: amis-b
       LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
 - tapOn: "Inviter.*"
-# The share sheet is the system's, not Shiori's: never captured. iOS names its copy action
-# "Copier".
+# The share sheet is the system's, not Shiori's: never captured. It is a remote view whose
+# elements Maestro places relative to the sheet, not the screen: tapped by its text, "Copier"
+# was missed (the tap landed at the top of Shiori's page). It is tapped where it sits, the
+# first action of the sheet's second row, and the sheet closes once the link is copied.
 - extendedWaitUntil:
     visible: "Copier"
     timeout: 15000
-- tapOn: "Copier"
+- waitForAnimationToEnd
+- tapOn:
+    point: "17%,89%"
+- extendedWaitUntil:
+    notVisible: "Copier"
+    timeout: 10000
 - runFlow:
     file: common/sign-in.yaml
     env:
-      ACCOUNT: "shiori.e2e.a@gmail.com"
-      NAME: "E2E-A"
+      ACCOUNT: "shiori.e2e.a+ios@gmail.com"
+      NAME: "E2E-iOS"
 - extendedWaitUntil:
     visible: "Une invitation vous attend"
     timeout: 15000

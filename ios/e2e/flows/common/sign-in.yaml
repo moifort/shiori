@@ -1,15 +1,25 @@
 # Sign the test reader ${ACCOUNT} in and finish the onboarding when the account is new. iOS
-# offers Sign in with Apple only, which a test cannot drive: the e2e build reads
-# `-e2eAccount` and signs in by Firebase email and password (UITestEnvironment.swift), the
-# password compiled in by run.sh, never on the command line. Android signs in through Google's
+# offers Sign in with Apple only, which a test cannot drive: the e2e build opens
+# `shiori://e2e-sign-in?account=` (or reads `-e2eAccount` at launch) and signs in by Firebase
+# email and password (UITestEnvironment.swift), the password compiled in by run.sh, never on
+# the command line. Android signs in through Google's
 # account picker instead; the account, and so its uid, friends and library, are the same.
 # Ends on the home screen, or on the "Une invitation vous attend" sheet (the caller decides).
 appId: ${APP_ID}
 ---
+# On the running app, never a relaunch: the link switches accounts in the process (see
+# UITestEnvironment.signInTestReader(from:)), so what the last account copied stays on the
+# pasteboard. A relaunch ended the process that promised the copied invitation link, and A
+# found nothing to paste (2026-12-02).
 - launchApp:
-    stopApp: true
-    arguments:
-      "-e2eAccount": ${ACCOUNT}
+    stopApp: false
+- openLink: "shiori://e2e-sign-in?account=${ACCOUNT}"
+# iOS may ask before a link opens an app.
+- runFlow:
+    when:
+      visible: "Ouvrir"
+    commands:
+      - tapOn: "Ouvrir"
 - extendedWaitUntil:
     visible: "Comment vous appelez-vous.*|Accueil|Une invitation vous attend"
     timeout: 30000
