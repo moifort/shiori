@@ -54,7 +54,6 @@ import com.polyforms.shiori.features.home.components.organisms.HomeFiguresLine
 import com.polyforms.shiori.features.home.components.organisms.HomeHeroCarousel
 import com.polyforms.shiori.features.home.components.organisms.HomeHeroItem
 import com.polyforms.shiori.features.home.components.organisms.HomeSearchingHero
-import com.polyforms.shiori.features.home.components.organisms.ImportSourcesRow
 import com.polyforms.shiori.features.home.components.organisms.PosterRow
 import com.polyforms.shiori.features.home.components.organisms.PosterRowItem
 import com.polyforms.shiori.features.home.components.organisms.ReadingFeatureCard
@@ -97,6 +96,8 @@ sealed interface HomeAction {
     data class Listen(val book: Book, val state: ListeningButtonState) : HomeAction
     data object Scan : HomeAction
     data class ConnectSource(val source: ImportSource) : HomeAction
+    /** An empty library's Goodreads import. */
+    data object ImportGoodreads : HomeAction
     data class OpenRelease(val release: HomeRelease) : HomeAction
     data class OpenDiscovery(val suggestion: Suggestion) : HomeAction
     data class SeeRelease(val release: HomeRelease) : HomeAction
@@ -246,7 +247,9 @@ fun HomePage(
                 ShioriTheme(dark = true) {
                     Column(Modifier.zIndex(1f).statusBarsPadding()) {
                         header(true)
-                        Figures(Modifier.graphicsLayer { alpha = if (dashboard.libraryIsEmpty) 0.45f else 1f }.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 12.dp))
+                        // The figures head the page, over the hero's colours. Not before the first
+                        // book: four zeros greet no one.
+                        if (!dashboard.libraryIsEmpty) Figures(Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 12.dp))
                     }
                 }
                 when {
@@ -268,18 +271,19 @@ fun HomePage(
                         backdropCover = dashboard.leadCoverURL,
                         discoveryMonth = month,
                     )
-                    dashboard.libraryIsEmpty -> HomeEmptyHero { onAction(HomeAction.Scan) }
+                    dashboard.libraryIsEmpty -> HomeEmptyHero(
+                        onScan = { onAction(HomeAction.Scan) },
+                        onConnect = { onAction(HomeAction.ConnectSource(it)) },
+                        onGoodreads = { onAction(HomeAction.ImportGoodreads) },
+                    )
                     else -> HomeSearchingHero(month, dashboard.readCount + dashboard.reading.size + dashboard.toReadCount, dashboard.leadCoverURL)
                 }
             } else {
                 Box(Modifier.statusBarsPadding()) { header(false) }
             }
             Column(Modifier.padding(top = if (onHero) 16.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(30.dp)) {
-                // Before the first book, in place of the shelves: the sources to connect. Friends are
-                // invited from the Amis tab, never from here: an invitation is a link.
-                if (dashboard.libraryIsEmpty) {
-                    Section(L("Importer vos livres")) { Box(Modifier.padding(horizontal = 20.dp)) { ImportSourcesRow { onAction(HomeAction.ConnectSource(it)) } } }
-                } else if (!onHero) {
+                // A phone's hero holds the scan and the imports.
+                if (!dashboard.libraryIsEmpty && !onHero) {
                     Figures(Modifier.padding(horizontal = 20.dp))
                 }
                 ReadingRow(dashboard, listeningState, isDownloaded, onAction)

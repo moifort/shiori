@@ -196,45 +196,6 @@ private fun Modifier.risingAbove(rise: androidx.compose.ui.unit.Dp): Modifier = 
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -up) }
 }
 
-/** The Home of an empty library: three blank covers and the scan button. */
-@Composable
-fun HomeEmptyHero(onScan: () -> Unit) {
-    // Drawn dark in either appearance, as iOS forces `.colorScheme(.dark)` on it.
-    ShioriTheme(dark = true) {
-    Box(Modifier.fillMaxWidth()) {
-        // The wash runs up under the bar and down past the hero, taking no room of its own.
-        Box(Modifier.matchParentSize()) { Box(
-            Modifier.risingAbove(180.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color(0.42f, 0.16f, 0.11f), Color(0.23f, 0.11f, 0.16f), Color(0.05f, 0.07f, 0.09f)),
-                        center = Offset(320f, 500f),
-                        radius = 1400f,
-                    ),
-                ),
-        ) }
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Shiori.colors.groupedBackground)))
-        Column(
-            Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, bottom = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            DoneStack("camera.fill", Modifier.padding(top = 26.dp).size(150.dp, 188.dp), scale = 1f, coverSize = 122.dp to 180.dp)
-            Text(
-                L("Votre bibliothèque commence ici"),
-                style = Shiori.type.title.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 24.dp),
-            )
-            Text(L("Une photo de la couverture suffit"), style = Shiori.type.subheadline, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 4.dp))
-            ActionButton(onScan, Modifier.padding(top = 20.dp).width(220.dp), size = ActionSize.EXTRA_LARGE) {
-                ActionLabel(L("Scanner un livre"), "camera.fill", ActionSize.LARGE.side)
-            }
-        }
-    }
-}
-}
-
 /** The Home while the month's discoveries are being chosen: a turning ring over the wash. */
 @Composable
 fun HomeSearchingHero(month: String, bookCount: Int, backdropCover: String?) {
@@ -302,49 +263,6 @@ fun HomeSearchingHero(month: String, bookCount: Int, backdropCover: String?) {
 }
 }
 
-/** A card of the empty Home: a mark, a title, a line, and its buttons, on a tinted dark ground. */
-@Composable
-private fun StartCard(mark: @Composable () -> Unit, title: String, text: String, tint: Color, modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier.clip(shape).background(Color(0xFF1C1C1C)).background(Brush.linearGradient(listOf(tint.copy(alpha = 0.28f), Color(0xFF1C1C1C))))
-            .border(1.dp, Color.White.copy(alpha = 0.1f), shape).padding(16.dp),
-    ) {
-        Box(Modifier.size(44.dp)) { mark() }
-        Text(title, style = Shiori.type.headline, color = Color.White, modifier = Modifier.padding(top = 12.dp))
-        Text(text, style = Shiori.type.subheadline, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(top = 4.dp))
-        Box(Modifier.padding(top = 14.dp)) { buttons() }
-    }
-}
-
-/** Audible and Kindle, side by side, each with its connect button. */
-@Composable
-fun ImportSourcesRow(onConnect: (ImportSource) -> Unit) {
-    // Drawn dark in either appearance, as iOS forces `.colorScheme(.dark)` on it.
-    ShioriTheme(dark = true) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ImportSource.entries.forEach { source ->
-            val tint = if (source == ImportSource.AUDIBLE) Color(0.97f, 0.6f, 0.11f) else Color(0.34f, 0.71f, 0.91f)
-            StartCard(
-                {
-                    // The service's logo in the card's colour, on a glass tile.
-                    Box(
-                        Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp)).border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(painterResource(if (source == ImportSource.AUDIBLE) R.drawable.logo_audible else R.drawable.logo_kindle), null, Modifier.size(26.dp), tint = tint)
-                    }
-                },
-                source.label,
-                if (source == ImportSource.AUDIBLE) L("Vos livres audio, avec leur avancement.") else L("Vos livres lus et en cours, marqués comme tels."),
-                tint,
-                Modifier.weight(1f),
-            ) { CardProminentButton(L("Connecter"), null) { onConnect(source) } }
-        }
-    }
-}
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun HomeCardsPreview() = PreviewSurface {
@@ -362,6 +280,5 @@ private fun HomeCardsPreview() = PreviewSurface {
             CardProminentButton("Terminé", "checkmark") {}
             CardGlassButton("Page") {}
         }
-        ImportSourcesRow {}
     }
 }
