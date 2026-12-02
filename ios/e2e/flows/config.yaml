@@ -9,4 +9,6 @@ executionOrder:
     - "Remise à zéro du lecteur iOS"
     - "Inscription du lecteur iOS, amitié avec B par lien collé"
     - "Livre ajouté, lu, noté, commenté, modifié, supprimé"
+    - "Scan d'une couverture depuis la photothèque"
+    - "Bibliothèque de l'ami B vue par le lecteur iOS"
     - "Tour des écrans principaux"

@@ -170,6 +170,13 @@ log "simulator $udid ready"
 xcrun simctl install "$udid" "$APP" || abort "install failed"
 # The release-alert permission dialog would cover the first screen.
 xcrun simctl privacy "$udid" grant notifications "$APP_ID" 2>/dev/null || true
+# The scan flow picks the newest photo: the same Bel-Ami cover as Android's, added again every
+# run so it is always the newest (a screenshot or another photo first would be read, and paid).
+# The app re-encodes it (1000 px, JPEG 0.7) the same way every night, so the server answers from
+# its scan cache after the first iOS night: one Gemini scan, once.
+xcrun simctl privacy "$udid" grant photos "$APP_ID" 2>/dev/null || true
+xcrun simctl addmedia "$udid" "$REPO/android/e2e/assets/cover.jpg" 2>>"$RUN/run.log" \
+  || log "the cover could not be added to the photo library: the scan flow will fail"
 # Light, French, as Android's run.
 xcrun simctl ui "$udid" appearance light 2>/dev/null || true
 crashes_before=$(ls ~/Library/Logs/DiagnosticReports/SpringBoard-*.ips 2>/dev/null | wc -l)

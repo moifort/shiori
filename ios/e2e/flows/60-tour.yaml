@@ -24,10 +24,11 @@ name: Tour des écrans principaux
     file: common/shot.yaml
     env:
       SCREEN: bibliotheque-livres
-      # The iOS reader's library is empty by now: the book journey deletes its one book.
+      # The iOS reader holds only the scanned Bel-Ami by now (the book journey deletes its own),
+      # or nothing when the scan flow is not in the run.
       LOADED: "Récemment|Votre bibliothèque est vide"
 # The Library's sections exist once the reader holds books of a series, an author's several,
-# a wish: none tonight on iOS, which scans and imports nothing.
+# a wish: none tonight on iOS, which scans one standalone novel and imports nothing.
 - runFlow:
     when:
       visible: "Séries"

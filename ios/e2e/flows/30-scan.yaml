@@ -1,0 +1,46 @@
+# android/e2e/flows/30-scan.yaml on iOS: a cover read from a photo. run.sh adds the same Bel-Ami
+# cover to the simulator's photo library before every run, so it is the newest; the app
+# re-encodes it identically every night and the server answers from its scan cache after the
+# first iOS night (one Gemini scan, once). The add sheet lists recent photos newest first.
+appId: ${APP_ID}
+name: Scan d'une couverture depuis la photothèque
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Accueil"
+    timeout: 30000
+- tapOn: "Scanner"
+- extendedWaitUntil:
+    visible:
+      id: "add-book-recent-photo-0"
+    timeout: 15000
+- tapOn:
+    id: "add-book-recent-photo-0"
+- extendedWaitUntil:
+    visible: "Bel-Ami"
+    timeout: 90000
+- assertVisible: "Guy de Maupassant"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: scan-verifier
+      LOADED: "Bel-Ami"
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "Déjà lu"
+    timeout: 10000
+- assertVisible: "À lire"
+- assertVisible: "En cours"
+- takeScreenshot: screens/scan-menu-ajouter
+- tapOn: "Déjà lu"
+# "Déjà lu" asks when it was finished; today is kept.
+- runFlow:
+    when:
+      visible: "Terminé le"
+    commands:
+      - tapOn: "Enregistrer|OK|Ajouter"
+- extendedWaitUntil:
+    visible: "Bel-Ami.*"
+    timeout: 20000
+- takeScreenshot: screens/bibliotheque-apres-scan

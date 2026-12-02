@@ -13,7 +13,12 @@ appId: ${APP_ID}
 # found nothing to paste (2026-12-02).
 - launchApp:
     stopApp: false
-- openLink: "shiori://e2e-sign-in?account=${ACCOUNT}"
+# Right after the simulator boots, the first link can fail with Maestro's "Unknown error"
+# (2026-12-02, the reset after a cold boot): tried again, it opens.
+- retry:
+    maxRetries: 2
+    commands:
+      - openLink: "shiori://e2e-sign-in?account=${ACCOUNT}"
 # iOS may ask before a link opens an app.
 - runFlow:
     when:

@@ -120,6 +120,8 @@ an SSH failure as "Mac unreachable (asleep, off, or off the network)".
 | `00-reset` | the iOS reader signed in (or up) and deleted | yes |
 | `10-sign-up-and-friends` | B copies an invitation, the iOS reader signs up and pastes it | yes |
 | `20-book-journey` | a book typed in, started, rated, reviewed, edited, deleted | yes |
+| `30-scan` | the Bel-Ami cover picked from the photo library and read, shelved as read | yes |
+| `50-friend-library` | the iOS reader opens B's shelves: Amis, B's books, B's series | yes |
 | `60-tour` | every main screen, on the iOS reader's data | yes |
 | `end/90-delete-account` | the iOS reader deleted, after every night | yes |
 
@@ -146,12 +148,18 @@ was not offered for pasting).
   name `E2E-iOS`.
 - **Share sheet**: it is a remote view whose elements Maestro places relative to the sheet, so
   "Copier" is tapped where it sits (`17%,89%`), not by its text.
-- **Library sections**: the iOS reader holds a single typed-in book, so the tour opens Séries,
+- **Library sections**: the iOS reader holds only the scanned Bel-Ami, so the tour opens Séries,
   Auteurs and the wishlist only when they exist, as Android does.
+- **Scan**: the add sheet's recent photos (`add-book-recent-photo-0`, the newest) instead of
+  Android's gallery picker; full photo access is granted by `run.sh`.
 - Typing goes through the simulator's keyboard (no Gboard corrections seen so far).
 
 ## Cost
 
-The ported flows call no paid API: the book is typed in (no scan, no title search), the pages
-opened are the account's own, and the tour reads what the server already holds. The showcase
-flows call no server at all. Tonight's cost: €0, as on Android.
+One flow calls a paid API, once: `30-scan` reads Android's Bel-Ami cover
+(`android/e2e/assets/cover.jpg`), which `run.sh` adds to the simulator's photo library before
+every run so it is always the newest photo. The app re-encodes it (1000 px, JPEG 0.7) to the
+same bytes every night, so the server's scan cache answers: the first iOS scan, on 2026-12-02,
+was the only Gemini call (two `[scan] gemini usage` lines in the logs, none on the next run).
+The other flows type their book in, open the accounts' own pages or read what the server
+already holds; the showcase flows call no server at all. Every night after the first: €0.

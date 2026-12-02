@@ -1,0 +1,33 @@
+# android/e2e/flows/50-friend-library.yaml on iOS: the iOS reader looks at its friend B, who
+# holds a real library: the Amis tab, B's books and B's series, computed live from B's shelves.
+# Read only: nothing of B is changed.
+appId: ${APP_ID}
+name: Bibliothèque de l'ami B vue par le lecteur iOS
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Accueil"
+    timeout: 30000
+- tapOn: "Amis"
+- extendedWaitUntil:
+    visible: "E2E-B|Shiori Test B"
+    timeout: 20000
+- takeScreenshot: screens/amis-rails
+- scrollUntilVisible:
+    element: "Livres"
+    direction: DOWN
+- tapOn: "Livres"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: ami-livres
+      LOADED: "(Janvier|Février|Mars|Avril|Mai|Juin|Juillet|Août|Septembre|Octobre|Novembre|Décembre) [0-9]{4}|(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) [0-9]{4}"
+- runFlow: common/back.yaml
+- tapOn: "Séries"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: ami-series
+      LOADED: "Toutes les séries|.* sur [0-9]+ (lus|écoutés)|Séries indisponibles"
+- runFlow: common/back.yaml
