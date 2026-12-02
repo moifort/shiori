@@ -109,6 +109,12 @@ Shiori is used with a subscription, and the first month is free. **Premium** inc
 
 34.99 € a year, the first month free, or 4.99 € a month with no trial.
 
+## License
+
+Shiori is proprietary software. You may keep, copy and run the code for your own private,
+non-commercial use; sharing it, reselling it or publishing an app built from it is forbidden
+without written permission. See [LICENSE](LICENSE).
+
 <p align="center">
   <a href="https://shiori.polyforms.co/">Website</a> ·
   <a href="https://shiori.polyforms.co/privacy.html">Privacy Policy</a> ·

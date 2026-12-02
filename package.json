@@ -1,6 +1,7 @@
 {
   "name": "shiori",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "prepare": "bun run generate:assets && nitro prepare",
     "build": "bun run generate:assets && nitro build",
