@@ -60,14 +60,22 @@ The e2e build signs the test readers in by **Firebase email and password** inste
    ```
    It draws two random passwords, writes `~/Code/.shiori-e2e.env` (600) and adds the password
    to B (and to A if A exists tonight). `--rotate` draws new ones.
-3. **Let pi6 in over SSH** (System Settings, as the Mac's owner; nothing here changes them):
-   - General > Sharing > **Remote Login** on, for this user only.
-   - pi6's public key (`ssh pi6 cat ~/.ssh/id_ed25519.pub`, or the key of the holyclaude
-     container) appended to `~/.ssh/authorized_keys` on the Mac, ideally restricted:
-     `command="cd ~/Code/shiori-e2e && git fetch -q && git checkout -q --detach origin/main && ios/e2e/run.sh",no-port-forwarding,no-pty ssh-ed25519 …`
-   - A checkout for the night run, apart from the working one:
-     `git -C ~/Code/shiori worktree add --detach ~/Code/shiori-e2e origin/main`, with
-     `GoogleService-Info.plist` and `Secrets.swift` copied in (gitignored).
+3. **Let pi6 in over SSH.** Done on 2026-12-02 except the first item, which needs the admin
+   password:
+   - System Settings > General > Sharing > **Remote Login** on, for this user only (or
+     `sudo systemsetup -setremotelogin on`).
+   - pi6's key is its own, made for this alone: `~/.claude/taches-donnees/shiori-e2e-ios/ssh/`
+     in the holyclaude container (user `claude`). The Mac's `~/.ssh/authorized_keys` lets it in
+     from pi6's address only, with no shell, no forwarding and one forced command:
+     `restrict,from="192.168.1.33",command="/Users/thibaut/Code/shiori/ios/e2e/ssh-entry.sh" ssh-ed25519 … shiori-e2e-ios@pi6`
+   - `ssh-entry.sh` takes the action as the SSH command: `run` (clone or update the night
+     checkout `~/Code/shiori-e2e` to origin/main, copy the gitignored files from the working
+     checkout, generate the Apollo code, then `run.sh`), `results` (the last run and the
+     screens as a tar on stdout), `status` (GUI session, locks, passwords, sleep settings).
+     From pi6:
+     `ssh -i ~/.claude/taches-donnees/shiori-e2e-ios/ssh/id_ed25519 -o StrictHostKeyChecking=accept-new thibaut@192.168.1.147 run`
+   - The Mac is reached by its address (the container has no mDNS): keep 192.168.1.147 for it
+     with a DHCP reservation on the UniFi router.
 4. **Keep the Mac reachable at night** (Terminal, the user's own password):
    - `sudo pmset -c sleep 0 disksleep 0 womp 1`: on power, the system never sleeps (the display
      may) and wakes for network access.
