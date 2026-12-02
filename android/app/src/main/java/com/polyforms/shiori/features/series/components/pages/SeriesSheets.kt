@@ -177,7 +177,7 @@ fun MergeSeriesSheet(
     val kept = if (needle.isEmpty()) candidates else candidates.filter { it.name.contains(needle, true) || it.author?.contains(needle, true) == true }
     val shown = if (author == null) kept else kept.filter { it.author == author } + kept.filter { it.author != author }
     ShioriSheet(onDismiss) { dismiss ->
-        SheetBar(L("Fusionner avec…"), leading = { ToolbarIconButton(L("Annuler"), "xmark") { dismiss() } })
+        SheetBar(L("Fusionner avec"), leading = { ToolbarIconButton(L("Annuler"), "xmark") { dismiss() } })
         RoundedTextField(query, { query = it }, L("Rechercher une série"), Modifier.padding(horizontal = 16.dp), leadingSymbol = "magnifyingglass")
         Box(Modifier.fillMaxWidth().heightIn(min = 300.dp).padding(top = 12.dp).navigationBarsPadding()) {
             when {

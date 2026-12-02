@@ -54,7 +54,7 @@ fun BookActionsMenu(
         if (book.series == null) add(MenuEntry.Item(L("Ajouter à une série"), "square.stack") { onAction(BookMenuAction.JoinSeries) })
         // The other way round: the reader presses the book on a friend.
         if (canRecommend) add(MenuEntry.Item(L("Conseiller à un ami"), "paperplane") { onAction(BookMenuAction.RecommendToFriend) })
-        add(MenuEntry.Item(L("Conseillé par…"), "person.badge.plus") { onAction(BookMenuAction.Recommend) })
+        add(MenuEntry.Item(L("Conseillé par"), "person.badge.plus") { onAction(BookMenuAction.Recommend) })
         offer.awaitable.forEach { format ->
             add(MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
                 onAction(BookMenuAction.AwaitEdition(format))

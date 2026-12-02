@@ -5817,22 +5817,6 @@
         }
       }
     },
-    "Conseillé par…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recommended by…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conseillé par…"
-          }
-        }
-      }
-    },
     "Conseillé à %@" : {
       "localizations" : {
         "en" : {
@@ -7673,18 +7657,18 @@
         }
       }
     },
-    "Fusionner avec…" : {
+    "Fusionner avec" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merge with…"
+            "value" : "Merge with"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fusionner avec…"
+            "value" : "Fusionner avec"
           }
         }
       }

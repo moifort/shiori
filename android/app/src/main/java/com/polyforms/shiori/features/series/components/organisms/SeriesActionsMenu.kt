@@ -28,7 +28,7 @@ fun SeriesActionsMenu(isProvisional: Boolean, ownedCount: Int, onAction: (Series
     val entries = buildList {
         add(MenuEntry.Item(L("Modifier"), "pencil") { onAction(SeriesMenuAction.EDIT) })
         if (isProvisional) add(MenuEntry.Item(L("Nombre de tomes"), "number") { onAction(SeriesMenuAction.DECLARE_VOLUME_COUNT) })
-        add(MenuEntry.Item(L("Fusionner avec…"), "arrow.triangle.merge") { onAction(SeriesMenuAction.MERGE) })
+        add(MenuEntry.Item(L("Fusionner avec"), "arrow.triangle.merge") { onAction(SeriesMenuAction.MERGE) })
         add(MenuEntry.Divider)
         add(MenuEntry.Item(L("Supprimer"), "trash", destructive = true) { confirmDelete = true })
     }

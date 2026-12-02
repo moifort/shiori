@@ -65,7 +65,7 @@ struct BookActionsMenu: View {
 
             // Who pressed the book on the reader, picked from their contacts.
             // Once recorded, it is also corrected from its own section.
-            Button("Conseillé par…", systemImage: "person.badge.plus") {
+            Button("Conseillé par", systemImage: "person.badge.plus") {
                 onAction(.recommend)
             }
             .accessibilityIdentifier("book-recommend")

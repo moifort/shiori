@@ -35,7 +35,7 @@ struct SeriesActionsMenu: View {
             }
             // A scan and an import often name one saga twice: the reader keeps
             // one, and this one's volumes move there.
-            Button("Fusionner avec…", systemImage: "arrow.triangle.merge") {
+            Button("Fusionner avec", systemImage: "arrow.triangle.merge") {
                 onAction(.merge)
             }
             .accessibilityIdentifier("series-merge")

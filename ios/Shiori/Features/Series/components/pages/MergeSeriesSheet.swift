@@ -55,7 +55,7 @@ struct MergeSeriesSheet: View {
                     }
                 }
             }
-            .navigationTitle("Fusionner avec…")
+            .navigationTitle("Fusionner avec")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Rechercher une série")
             .toolbar {

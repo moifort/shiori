@@ -1131,9 +1131,6 @@
  "Conseillé par un ami": {
   "en": "Recommended by a friend"
  },
- "Conseillé par…": {
-  "en": "Recommended by…"
- },
  "Conseillé à %@": {
   "en": "Recommended to %@"
  },
@@ -1481,8 +1478,8 @@
  "Fusionner": {
   "en": "Merge"
  },
- "Fusionner avec…": {
-  "en": "Merge with…"
+ "Fusionner avec": {
+  "en": "Merge with"
  },
  "Fusionner dans « %@ » ?": {
   "en": "Merge into “%@”?"
