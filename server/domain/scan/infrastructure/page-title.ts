@@ -1,4 +1,5 @@
 import { createLogger } from '~/system/logger'
+import { fetchPublic } from '~/utils/public-url'
 
 const logger = createLogger('scan')
 
@@ -29,13 +30,12 @@ export const pageTitleOf = async (url: string): Promise<string | undefined> => {
   } catch {
     return undefined
   }
-  // Only the web. A file:// or data: URL reaching this would be a request to
-  // read something the server can see and the reader cannot.
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined
 
   try {
-    const response = await fetch(parsed, {
-      redirect: 'follow',
+    // Only the public web, on every redirect: a file:// URL, a private host or
+    // a link that bounces to one would be a request to read something the
+    // server can see and the reader cannot.
+    const response = await fetchPublic(parsed, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
         // A bookshop serves a different page to something that does not look
@@ -45,7 +45,7 @@ export const pageTitleOf = async (url: string): Promise<string | undefined> => {
         accept: 'text/html,application/xhtml+xml',
       },
     })
-    if (!response.ok) return undefined
+    if (!response?.ok) return undefined
     const type = response.headers.get('content-type') ?? ''
     if (!type.includes('html')) return undefined
 

@@ -130,6 +130,16 @@ describe('isCoverGone', () => {
     expect(await isCoverGone(stored)).toBe(false)
   })
 
+  test('never probes a cover stored on a private host', async () => {
+    const asked: string[] = []
+    spyOn(globalThis, 'fetch').mockImplementation((async (url: URL | string) => {
+      asked.push(String(url))
+      return new Response(null, { status: 404 })
+    }) as unknown as typeof fetch)
+    expect(await isCoverGone(CoverUrl('https://169.254.169.254/latest/meta-data/'))).toBe(false)
+    expect(asked).toEqual([])
+  })
+
   test('is kept when the source answers an error of its own', async () => {
     coverAnswers(new Response(null, { status: 503 }))
     expect(await isCoverGone(stored)).toBe(false)
@@ -238,5 +248,39 @@ describe('isImageAt', () => {
   test('refuses an address that cannot be reached', async () => {
     coverAnswers(new Error('The operation timed out.'))
     expect(await isImageAt(pasted)).toBe(false)
+  })
+  // A pasted address is the reader's: the server must not be made to probe its own network.
+  test('never asks a private or local host', async () => {
+    const asked: string[] = []
+    spyOn(globalThis, 'fetch').mockImplementation((async (url: URL | string) => {
+      asked.push(String(url))
+      return new Response(null, { headers: { 'content-type': 'image/png' } })
+    }) as unknown as typeof fetch)
+    for (const url of [
+      'https://169.254.169.254/latest/meta-data/',
+      'https://localhost:3000/a.png',
+    ]) {
+      expect(await isImageAt(CoverUrl(url))).toBe(false)
+    }
+    expect(asked).toEqual([])
+  })
+
+  test('follows a redirect to a public image, and refuses one to a private host', async () => {
+    const asked: string[] = []
+    spyOn(globalThis, 'fetch').mockImplementation((async (url: URL | string) => {
+      asked.push(String(url))
+      if (String(url) === 'https://short.example/ok')
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'https://cdn.example/cover.jpg' },
+        })
+      if (String(url) === 'https://short.example/bad')
+        return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/x.png' } })
+      return new Response(null, { headers: { 'content-type': 'image/jpeg' } })
+    }) as unknown as typeof fetch)
+
+    expect(await isImageAt(CoverUrl('https://short.example/ok'))).toBe(true)
+    expect(await isImageAt(CoverUrl('https://short.example/bad'))).toBe(false)
+    expect(asked).not.toContain('http://127.0.0.1/x.png')
   })
 })
