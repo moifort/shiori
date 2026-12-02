@@ -9,13 +9,23 @@ name: Lecture suivie, terminée, abandonnée
 - launchApp:
     stopApp: true
 - extendedWaitUntil:
-    visible: "LUS EN .*"
+    visible: "Accueil"
     timeout: 20000
-# The year's figure before, read off the home's figures line.
-- copyTextFrom:
-    text: "[0-9]+"
-    above: "LUS EN .*"
-- evalScript: ${output.readBefore = parseInt(maestro.copiedText)}
+# The year's figure before, read off the home's figures line. An empty library's home has no
+# figures (0f6db25a): A holds nothing at this point of the night, so none means zero.
+- evalScript: ${output.readBefore = 0}
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible: "LUS EN .*"
+    commands:
+      - copyTextFrom:
+          text: "[0-9]+"
+          above: "LUS EN .*"
+      - evalScript: ${output.readBefore = parseInt(maestro.copiedText)}
 
 # The first book: started, page 150 typed on the keypad, then finished.
 - tapOn: "Scanner"

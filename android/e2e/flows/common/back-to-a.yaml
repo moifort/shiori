@@ -6,8 +6,9 @@ appId: ${APP_ID}
 ---
 - launchApp:
     stopApp: true
+# "Accueil" (the tab bar) rather than the figures: an empty library's home has none.
 - extendedWaitUntil:
-    visible: "LUS EN .*|Continuer avec Google|Une invitation vous attend"
+    visible: "Accueil|Continuer avec Google|Une invitation vous attend"
     timeout: 30000
 - runFlow:
     when:
@@ -16,7 +17,7 @@ appId: ${APP_ID}
       - tapOn: "Plus tard"
 - runFlow:
     when:
-      visible: "LUS EN .*"
+      visible: "Accueil"
     commands:
       - tapOn: "Réglages"
       - tapOn: "Profil"

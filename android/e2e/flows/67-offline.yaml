@@ -7,11 +7,28 @@
 # a relaunch brings the app back with its data. Once fixed, drop the
 # "Connexion impossible" branch so the flow guards the snapshots.
 #
-# Runs last of the journeys, so every screen it opens has a snapshot. run.sh turns airplane mode
-# off again whatever happens, so a failure here never leaves the phone offline for the night.
+# Runs last of the journeys, and opens the Library's books online first, so every screen it
+# opens has a snapshot. Airplane mode is turned
+# off by the flow's onFlowComplete, and by run.sh at its exit, so a failure here never leaves the
+# phone offline.
 appId: ${APP_ID}
 name: Hors ligne puis de retour
+# Online again however the flow ends: run.sh's own reset comes only at its exit, after A's
+# deletion, which failed offline on 2026-12-02.
+onFlowComplete:
+  - setAirplaneMode: disabled
 ---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+# The Library's books opened online first, so their snapshot exists whatever ran before.
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- extendedWaitUntil:
+    visible: "[A-Z][a-zé]+ 20[0-9]{2}"
+    timeout: 20000
 - launchApp:
     stopApp: true
 - extendedWaitUntil:
@@ -31,9 +48,9 @@ name: Hors ligne puis de retour
     commands:
       - tapOn: "LUS EN .*"
       - extendedWaitUntil:
-          visible: "Statistiques"
+          visible: "STATISTIQUES"
           timeout: 10000
-      - assertVisible: "Lus"
+      - assertVisible: "livres? lus? en .*|Aucun livre lu"
       - takeScreenshot: screens/hors-ligne-statistiques
       - launchApp:
           stopApp: true
