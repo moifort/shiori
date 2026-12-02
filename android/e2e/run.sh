@@ -244,6 +244,9 @@ if [ "$full_run" = 1 ]; then
   fi
   log "monkey exit $monkey_status"
   phase_done "Monkey"
+  # A's deletion needs the network: online again, whatever the offline flow left.
+  adb shell cmd connectivity airplane-mode disable
+  adb shell svc wifi enable
   run_maestro junit-end.xml "$REPO/android/e2e/flows/end"
   end_status=$?
   phase_done "Deletion of A"
