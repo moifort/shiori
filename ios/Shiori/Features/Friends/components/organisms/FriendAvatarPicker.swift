@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// The friends as a row of avatars, the way the page is narrowed: nobody
-/// picked shows every friend, each avatar tapped picks that friend, tapped
-/// again lets them go. Once one is picked, the picked ones wear a white ring
-/// and the others fade, so the page says at a glance whose books it shows.
+/// picked shows every friend, an avatar tapped picks that friend alone, in
+/// place of the one picked before, tapped again lets them go. Once one is
+/// picked, it wears a white ring and the others fade, so the page says at a
+/// glance whose books it shows.
 ///
 /// A friend an invitation just joined arrives with a welcome: their avatar
 /// grows into its place, ringed in white, in a burst of confetti.
@@ -18,7 +19,7 @@ struct FriendAvatarPicker: View {
     }
 
     let items: [Item]
-    let selected: [String]
+    let selected: String?
     /// The friend just joined, welcomed while it is set.
     var welcomed: String? = nil
     /// A friend removed, once the reader confirmed. Nil offers no menu.
@@ -54,8 +55,8 @@ struct FriendAvatarPicker: View {
     }
 
     private func avatar(_ item: Item) -> some View {
-        let isPicked = selected.contains(item.id)
-        let isFaded = !selected.isEmpty && !isPicked
+        let isPicked = selected == item.id
+        let isFaded = selected != nil && !isPicked
         return Button { onToggle(item.id) } label: {
             VStack(spacing: 6) {
                 AccountAvatarView(avatar: item.avatar, firstName: item.name, size: Self.size)
@@ -135,17 +136,17 @@ private struct Arrival: ViewModifier {
 }
 
 #Preview("Nobody picked") {
-    FriendAvatarPicker(items: FriendAvatarPicker.previewItems, selected: []) { _ in }
+    FriendAvatarPicker(items: FriendAvatarPicker.previewItems, selected: nil) { _ in }
         .preferredColorScheme(.dark)
 }
 
 #Preview("A friend just joined") {
-    FriendAvatarPicker(items: FriendAvatarPicker.previewItems, selected: [], welcomed: "camille") { _ in }
+    FriendAvatarPicker(items: FriendAvatarPicker.previewItems, selected: nil, welcomed: "camille") { _ in }
         .preferredColorScheme(.dark)
 }
 
-#Preview("Two picked") {
-    FriendAvatarPicker(items: FriendAvatarPicker.previewItems, selected: ["marc", "sophie"]) { _ in }
+#Preview("One picked") {
+    FriendAvatarPicker(items: FriendAvatarPicker.previewItems, selected: "sophie") { _ in }
         .preferredColorScheme(.dark)
 }
 

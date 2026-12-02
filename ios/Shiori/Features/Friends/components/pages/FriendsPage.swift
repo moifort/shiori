@@ -15,18 +15,17 @@ enum FriendsAction {
 
 /// The Amis tab, as the Library tab lays itself out: the friends' avatars at
 /// the top, which narrow the whole page — nobody picked shows every friend,
-/// each one tapped narrows it to the friends picked, and an only friend
-/// stands picked — then, for one friend,
-/// the rows of their books and series, and the rails: what they are reading,
-/// what they hearted, what they finished, what waits on their pile. A rail
-/// with nothing in it is not drawn. With more than one friend shown, each
-/// cover says whose it is.
+/// one tapped narrows it to that friend alone, and an only friend stands
+/// picked — then, for one friend, the rows of their books and series, and the
+/// rails: what they are reading, what they hearted, what they finished, what
+/// waits on their pile. A rail with nothing in it is not drawn. With every
+/// friend shown, each cover says whose it is.
 ///
 /// Without a friend, the page invites one: the reader's avatar among empty
 /// places, and what their friends will see of their shelf.
 struct FriendsPage: View {
     let friends: [Friend]
-    let selected: [String]
+    let selected: String?
     let shelf: FriendsShelf
     /// The one friend picked, whose library and series the rows open.
     let soleFriend: Friend?
@@ -108,7 +107,7 @@ struct FriendsPage: View {
         }
     }
 
-    /// One friend shown speaks of them in the singular, several in the plural.
+    /// One friend shown speaks of them in the singular, every friend in the plural.
     private var isOne: Bool { soleFriend != nil }
 
     @ViewBuilder private var rails: some View {
@@ -151,7 +150,7 @@ struct FriendsPage: View {
 #Preview("Every friend") {
     NavigationStack {
         FriendsPage(
-            friends: Friend.previews, selected: [], shelf: .preview, soleFriend: nil, myShelf: nil,
+            friends: Friend.previews, selected: nil, shelf: .preview, soleFriend: nil, myShelf: nil,
             hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
         ) { _ in }
     }
@@ -160,7 +159,7 @@ struct FriendsPage: View {
 #Preview("One friend") {
     NavigationStack {
         FriendsPage(
-            friends: Friend.previews, selected: ["camille"], shelf: FriendsShelf.preview.narrowed(to: ["camille"]),
+            friends: Friend.previews, selected: "camille", shelf: FriendsShelf.preview.narrowed(to: ["camille"]),
             soleFriend: Friend.previews[0], myShelf: nil,
             hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
         ) { _ in }
@@ -170,7 +169,7 @@ struct FriendsPage: View {
 #Preview("Only friend") {
     NavigationStack {
         FriendsPage(
-            friends: [Friend.previews[0]], selected: [Friend.previews[0].userId],
+            friends: [Friend.previews[0]], selected: Friend.previews[0].userId,
             shelf: FriendsShelf.preview.narrowed(to: [Friend.previews[0].userId]),
             soleFriend: Friend.previews[0], myShelf: nil,
             hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
@@ -181,7 +180,7 @@ struct FriendsPage: View {
 #Preview("No friend") {
     NavigationStack {
         FriendsPage(
-            friends: [], selected: [], shelf: FriendsShelf(), soleFriend: nil, myShelf: .preview,
+            friends: [], selected: nil, shelf: FriendsShelf(), soleFriend: nil, myShelf: .preview,
             hasNoFriend: true, isWaiting: false, loadFailed: nil, isInviting: false
         ) { _ in }
     }

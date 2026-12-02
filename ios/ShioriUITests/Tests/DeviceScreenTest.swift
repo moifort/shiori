@@ -9,6 +9,8 @@ import XCTest
 /// the server and off the account (`ShowcaseDevice`). The screen and the
 /// appearance come from `xcodebuild test`'s environment:
 /// `TEST_RUNNER_SHIORI_SCREEN=library TEST_RUNNER_SHIORI_APPEARANCE=dark`.
+/// `TEST_RUNNER_SHIORI_TAPS=Léa,Hugo` then taps those buttons in turn, by
+/// their label, and keeps a screenshot after each one.
 @MainActor
 final class DeviceScreenTest: XCTestCase {
     func testCaptureScreen() throws {
@@ -26,8 +28,20 @@ final class DeviceScreenTest: XCTestCase {
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
         Thread.sleep(forTimeInterval: 2)
 
+        keep(screen)
+        let taps = environment["SHIORI_TAPS"]?.split(separator: ",").map(String.init) ?? []
+        for (index, label) in taps.enumerated() {
+            let button = app.buttons[label].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10))
+            button.tap()
+            Thread.sleep(forTimeInterval: 2)
+            keep("\(screen)-\(index + 1)-\(label)")
+        }
+    }
+
+    private func keep(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = screen
+        attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
     }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Amis tab, connected: loads the friends and the rails for the friends
+/// The Amis tab, connected: loads the friends and the rails for the friend
 /// picked, opens a book, one friend's library and series, the invitation, and
 /// hands the rest to `FriendsPage`.
 ///

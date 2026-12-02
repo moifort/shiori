@@ -10,7 +10,7 @@ struct FriendsTabViewModelTests {
         await viewModel.loadOnAppear()
 
         #expect(viewModel.friends.map(\.userId) == Friend.previews.map(\.userId))
-        #expect(viewModel.selected.isEmpty)
+        #expect(viewModel.selected == nil)
         #expect(viewModel.shelf == FriendsShelf.preview)
         #expect(viewModel.soleFriend == nil)
         #expect(viewModel.loaded)
@@ -28,32 +28,38 @@ struct FriendsTabViewModelTests {
 
         await viewModel.toggle("camille")
 
-        #expect(viewModel.selected == ["camille"])
+        #expect(viewModel.selected == "camille")
         #expect(viewModel.soleFriend?.userId == "camille")
         #expect(viewModel.shelf.reading.allSatisfy { $0.friendId == "camille" })
         #expect(calls.all.last == "camille")
     }
 
-    @Test func twoFriendsPickedHaveNoSoleFriend() async {
-        let viewModel = FriendsViewModel(client: .preview, caching: false)
+    @Test func pickingAnotherFriendReplacesThePick() async {
+        let calls = Calls()
+        var client = FriendsClient.preview
+        client.friendsShelf = { ids in
+            calls.record(ids.joined(separator: ","))
+            return FriendsShelf.preview.narrowed(to: ids)
+        }
+        let viewModel = FriendsViewModel(client: client, caching: false)
         await viewModel.load()
 
         await viewModel.toggle("camille")
         await viewModel.toggle("leo")
 
-        #expect(viewModel.selected == ["camille", "leo"])
-        #expect(viewModel.soleFriend == nil)
+        #expect(viewModel.selected == "leo")
+        #expect(viewModel.soleFriend?.userId == "leo")
+        #expect(calls.all.last == "leo")
     }
 
     @Test func aFriendAskedForFromDecouvrirIsShownAlone() async {
         let viewModel = FriendsViewModel(client: .preview, caching: false)
         await viewModel.load()
         await viewModel.toggle("camille")
-        await viewModel.toggle("leo")
 
         await viewModel.show(only: "leo")
 
-        #expect(viewModel.selected == ["leo"])
+        #expect(viewModel.selected == "leo")
         #expect(viewModel.soleFriend?.userId == "leo")
     }
 
@@ -64,7 +70,7 @@ struct FriendsTabViewModelTests {
         await viewModel.toggle("camille")
         await viewModel.toggle("camille")
 
-        #expect(viewModel.selected.isEmpty)
+        #expect(viewModel.selected == nil)
         #expect(viewModel.shelf == FriendsShelf.preview)
     }
 
@@ -120,7 +126,7 @@ struct FriendsTabViewModelTests {
 
         #expect(calls.all == ["camille"])
         #expect(!viewModel.friends.contains { $0.userId == "camille" })
-        #expect(viewModel.selected.isEmpty)
+        #expect(viewModel.selected == nil)
         #expect(viewModel.errorMessage == nil)
     }
 
@@ -143,7 +149,7 @@ struct FriendsTabViewModelTests {
 
         await viewModel.load()
 
-        #expect(viewModel.picked == [Friend.previews[0].userId])
+        #expect(viewModel.picked == Friend.previews[0].userId)
         #expect(viewModel.soleFriend?.userId == Friend.previews[0].userId)
     }
 
@@ -155,7 +161,7 @@ struct FriendsTabViewModelTests {
 
         await viewModel.toggle(Friend.previews[0].userId)
 
-        #expect(viewModel.selected.isEmpty)
+        #expect(viewModel.selected == nil)
         #expect(viewModel.soleFriend?.userId == Friend.previews[0].userId)
     }
 
@@ -167,7 +173,7 @@ struct FriendsTabViewModelTests {
 
         for id in others { await viewModel.remove(id) }
 
-        #expect(viewModel.selected.isEmpty)
+        #expect(viewModel.selected == nil)
         #expect(viewModel.soleFriend?.userId == Friend.previews[0].userId)
     }
 
@@ -182,7 +188,7 @@ struct FriendsTabViewModelTests {
         friendsNow.value = Array(Friend.previews.prefix(2))
         await viewModel.load()
 
-        #expect(viewModel.picked.isEmpty)
+        #expect(viewModel.picked == nil)
         #expect(viewModel.soleFriend == nil)
     }
 
@@ -197,7 +203,7 @@ struct FriendsTabViewModelTests {
         await viewModel.remove(Friend.previews[0].userId)
 
         #expect(viewModel.hasNoFriend)
-        #expect(viewModel.picked.isEmpty)
+        #expect(viewModel.picked == nil)
         #expect(viewModel.soleFriend == nil)
     }
 }
