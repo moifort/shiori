@@ -1,0 +1,15 @@
+# Whatever a flow that signs B in left behind, A is signed in at its end: run as that flow's
+# onFlowComplete, which Maestro plays on failure too (android/e2e/flows/common/back-to-a.yaml).
+# On iOS signing A in is one launch: the e2e build keeps A when A is already signed in.
+appId: ${APP_ID}
+---
+- runFlow:
+    file: sign-in.yaml
+    env:
+      ACCOUNT: "shiori.e2e.a@gmail.com"
+      NAME: "E2E-A"
+- runFlow:
+    when:
+      visible: "Une invitation vous attend"
+    commands:
+      - tapOn: "Plus tard"

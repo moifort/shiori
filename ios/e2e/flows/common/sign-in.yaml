@@ -1,0 +1,32 @@
+# Sign the test reader ${ACCOUNT} in and finish the onboarding when the account is new. iOS
+# offers Sign in with Apple only, which a test cannot drive: the e2e build reads
+# `-e2eAccount` and signs in by Firebase email and password (UITestEnvironment.swift), the
+# password compiled in by run.sh, never on the command line. Android signs in through Google's
+# account picker instead; the account, and so its uid, friends and library, are the same.
+# Ends on the home screen, or on the "Une invitation vous attend" sheet (the caller decides).
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: true
+    arguments:
+      "-e2eAccount": ${ACCOUNT}
+- extendedWaitUntil:
+    visible: "Comment vous appelez-vous.*|Accueil|Une invitation vous attend"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Comment vous appelez-vous.*"
+    commands:
+      - takeScreenshot: screens/onboarding-prenom
+      - tapOn: "Prénom"
+      - eraseText: 30
+      - inputText: ${NAME}
+      - tapOn: "Continuer"
+      - extendedWaitUntil:
+          visible: "Vos bibliothèques"
+          timeout: 20000
+      - takeScreenshot: screens/onboarding-bibliotheques
+      - tapOn: "Plus tard"
+- extendedWaitUntil:
+    visible: "Accueil|Une invitation vous attend"
+    timeout: 30000

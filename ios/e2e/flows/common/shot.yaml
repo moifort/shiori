@@ -1,0 +1,11 @@
+# Captures a screen once its content has loaded, never its spinner: waits for LOADED, a regex of
+# text the screen draws only once its data is there, then for the covers to settle, and takes
+# screens/SCREEN. Same as android/e2e/flows/common/shot.yaml.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "${LOADED}"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: screens/${SCREEN}

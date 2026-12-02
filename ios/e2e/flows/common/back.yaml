@@ -1,0 +1,21 @@
+# Back one page. Maestro's `back` is Android's alone; iOS has the navigation bar's back button,
+# whose label is the system's "Retour" (or the previous page's title on older systems), and the
+# edge swipe, kept as the fallback.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      visible:
+        id: "BackButton"
+    commands:
+      - tapOn:
+          id: "BackButton"
+- runFlow:
+    when:
+      notVisible:
+        id: "BackButton"
+    commands:
+      - swipe:
+          start: "1%,50%"
+          end: "80%,50%"
+          duration: 300

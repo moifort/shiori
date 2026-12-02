@@ -1,0 +1,72 @@
+# The tour of android/e2e/flows/60-tour.yaml (and of ../60-tour.yaml), played on the Debug build's showcase library
+# (`-showcase`: no account, no server, the same books every run). It needs no test account, so
+# it runs before the email sign-in is set up and measures Maestro on iOS on its own.
+appId: ${APP_ID}
+name: Tour des écrans principaux (showcase)
+---
+- launchApp:
+    stopApp: true
+    arguments:
+      "-showcase": "1"
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      SCREEN: accueil
+      LOADED: "En cours"
+- scroll
+- takeScreenshot: screens/accueil-bas
+# The tab bar folds away while a page scrolls down: back up to bring it back.
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- tapOn: "Bibliothèque"
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      SCREEN: bibliotheque-livres
+      LOADED: "Récemment"
+- tapOn: "Séries"
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      SCREEN: bibliotheque-series
+      LOADED: "Toutes les séries|.* sur [0-9]+ (lus|écoutés)"
+- runFlow: ../common/back.yaml
+- tapOn: "Auteurs"
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      SCREEN: bibliotheque-auteurs
+      LOADED: "Tous les auteurs"
+- runFlow: ../common/back.yaml
+- tapOn: "Liste d'envies"
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      SCREEN: liste-envies
+      LOADED: "Prochaines sorties|Disponibles|Conseillés par vos amis|Découvertes|Scannés|Pas encore annoncés|Aucune envie"
+- runFlow: ../common/back.yaml
+- tapOn: "Actu"
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      SCREEN: actu
+      LOADED: "À la une|L'agenda|Activité des amis|Coups de cœur des amis|Auteurs préférés|Narrateurs préférés|Liste d'envies|Rien de neuf pour l'instant"
+- tapOn: "Amis"
+- runFlow:
+    file: ../common/shot.yaml
+    env:
+      SCREEN: amis
+      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
+- tapOn: "Accueil"
+- tapOn: "Réglages"
+- takeScreenshot: screens/reglages-complets
+- tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "Se déconnecter|Supprimer mon compte"
+    timeout: 10000
+- takeScreenshot: screens/profil

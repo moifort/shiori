@@ -1,0 +1,42 @@
+# android/e2e/flows/10-sign-up-and-friends.yaml on iOS. B, the permanent account holding a
+# real library, shares an invitation and copies it. A signs up from nothing (by email and
+# password, see common/sign-in.yaml), is offered the copied link once its onboarding is done,
+# pastes it with the system's Paste button and lands on the Amis tab with B as its friend.
+appId: ${APP_ID}
+name: Inscription de A, amitié avec B par lien collé
+onFlowComplete:
+  - runFlow: common/back-to-a.yaml
+---
+- runFlow:
+    file: common/sign-in.yaml
+    env:
+      ACCOUNT: "shiori.e2e.b@gmail.com"
+      NAME: "E2E-B"
+- takeScreenshot: screens/accueil-bibliotheque-reelle
+- tapOn: "Amis"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: amis-b
+      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
+- tapOn: "Inviter.*"
+# The share sheet is the system's, not Shiori's: never captured. iOS names its copy action
+# "Copier".
+- extendedWaitUntil:
+    visible: "Copier"
+    timeout: 15000
+- tapOn: "Copier"
+- runFlow:
+    file: common/sign-in.yaml
+    env:
+      ACCOUNT: "shiori.e2e.a@gmail.com"
+      NAME: "E2E-A"
+- extendedWaitUntil:
+    visible: "Une invitation vous attend"
+    timeout: 15000
+- takeScreenshot: screens/invitation-en-attente
+- tapOn: "Coller"
+- extendedWaitUntil:
+    visible: "E2E-B|Shiori Test B"
+    timeout: 20000
+- takeScreenshot: screens/amis-bienvenue

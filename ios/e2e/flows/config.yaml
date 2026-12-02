@@ -1,0 +1,12 @@
+# The order of the account flows (android/e2e/flows/config.yaml for the whole list): A must
+# exist before its journeys; its deletion (end/) runs after them, from run.sh. flowsOrder names
+# each flow by its `name:`. The showcase flows (showcase/) run on their own, `run.sh --showcase`.
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - "Remise à zéro du compte A"
+    - "Inscription de A, amitié avec B par lien collé"
+    - "Livre ajouté, lu, noté, commenté, modifié, supprimé"
+    - "Tour des écrans principaux"

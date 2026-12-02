@@ -1,0 +1,107 @@
+# android/e2e/flows/20-book-journey.yaml on iOS: a book's whole life on A, typed in by hand (no
+# AI call), started, rated, reviewed, made a favourite, edited, found in the Library, deleted.
+# iOS differences: the form's reading status is chosen (À lire) rather than defaulted; the remark
+# is a composer under the page, sent with its arrow; back is common/back.yaml.
+appId: ${APP_ID}
+name: Livre ajouté, lu, noté, commenté, modifié, supprimé
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Accueil"
+    timeout: 30000
+- tapOn: "Scanner"
+- takeScreenshot: screens/ajout-feuille
+- tapOn: "Ajouter à la main"
+- tapOn: "Titre"
+- inputText: "E2E Dune"
+- tapOn: "Auteur (facultatif)"
+- inputText: "Frank Herbert"
+- tapOn: "À lire"
+- takeScreenshot: screens/ajout-manuel
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "E2E Dune.*"
+    timeout: 20000
+- takeScreenshot: screens/accueil-pile
+- tapOn: "E2E Dune.*"
+- extendedWaitUntil:
+    visible: "Commencer"
+    timeout: 15000
+- takeScreenshot: screens/fiche-a-lire
+- tapOn: "Commencer"
+- extendedWaitUntil:
+    visible: "Noter"
+    timeout: 10000
+- takeScreenshot: screens/fiche-en-cours
+- tapOn: "Noter"
+- extendedWaitUntil:
+    visible: "Noter ce livre"
+    timeout: 10000
+- takeScreenshot: screens/fiche-noter
+# The stars read "Favori" and take half stars: the right half of the fourth, by position.
+- tapOn:
+    point: "64%,89%"
+- extendedWaitUntil:
+    visible: "Note : 4 sur 5"
+    timeout: 10000
+- assertVisible: "Lu"
+- tapOn: "Remarques"
+- extendedWaitUntil:
+    visible:
+      id: "composer-text"
+    timeout: 10000
+- inputText: "Avis E2E : un classique"
+- takeScreenshot: screens/fiche-remarque
+# The arrow, by its label, once the typing has settled: tapped at once it was missed and the
+# text stayed in the field. A second tap if the first one was still missed.
+- waitForAnimationToEnd
+- tapOn: "Enregistrer"
+- runFlow:
+    when:
+      visible:
+        id: "composer-text"
+    commands:
+      - waitForAnimationToEnd
+      - tapOn: "Enregistrer"
+- extendedWaitUntil:
+    notVisible:
+      id: "composer-text"
+    timeout: 10000
+- assertVisible: "Avis E2E : un classique"
+- tapOn: "Ajouter aux favoris"
+- extendedWaitUntil:
+    visible: "Retirer des favoris"
+    timeout: 10000
+- takeScreenshot: screens/fiche-lu-note-favori
+- tapOn: "Plus d'actions"
+- takeScreenshot: screens/fiche-menu
+- tapOn: "Modifier"
+- extendedWaitUntil:
+    visible: "Titre"
+    timeout: 10000
+- tapOn: "E2E Dune"
+- eraseText: 40
+- inputText: "E2E Dune Messie"
+- takeScreenshot: screens/fiche-modifier
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    visible: "E2E Dune Messie"
+    timeout: 10000
+- runFlow: common/back.yaml
+- tapOn: "Bibliothèque"
+- extendedWaitUntil:
+    visible: "E2E Dune Messie.*"
+    timeout: 15000
+- takeScreenshot: screens/bibliotheque
+- tapOn: "E2E Dune Messie.*"
+- tapOn: "Plus d'actions"
+- tapOn: "Supprimer"
+- runFlow:
+    when:
+      visible: "Supprimer"
+    commands:
+      - tapOn: "Supprimer"
+- extendedWaitUntil:
+    notVisible: "E2E Dune Messie.*"
+    timeout: 15000

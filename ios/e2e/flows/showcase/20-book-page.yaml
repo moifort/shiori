@@ -1,0 +1,67 @@
+# The book page of android/e2e/flows/20-book-journey.yaml, on the showcase library: rated,
+# reviewed, made a favourite, its menu opened. Adding, starting, editing and deleting a book
+# reach the server, which the showcase never calls: those steps live in the account flow
+# (../20-book-journey.yaml) only.
+appId: ${APP_ID}
+name: Fiche notée, commentée, favorite (showcase)
+---
+- launchApp:
+    stopApp: true
+    arguments:
+      "-showcase": "1"
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- tapOn: "Bibliothèque"
+- tapOn: "Silo, .*"
+- extendedWaitUntil:
+    visible: "Noter"
+    timeout: 15000
+- takeScreenshot: screens/fiche-en-cours
+- tapOn: "Noter"
+- extendedWaitUntil:
+    visible: "Noter ce livre"
+    timeout: 10000
+- takeScreenshot: screens/fiche-noter
+# The stars read "Favori" (their SF Symbol's name) and take half stars: the centre of the fourth
+# gives 3.5, so its right half is tapped by position.
+- tapOn:
+    point: "64%,89%"
+- extendedWaitUntil:
+    visible: "Note : 4 sur 5"
+    timeout: 10000
+- assertVisible: "Lu"
+# On iOS a remark is written in a composer under the page, not a form: typed, then sent.
+- tapOn: "Remarques"
+- extendedWaitUntil:
+    visible:
+      id: "composer-text"
+    timeout: 10000
+- inputText: "Avis E2E : un classique"
+- takeScreenshot: screens/fiche-remarque
+# The arrow, by its label, once the typing has settled: tapped at once it was missed and the
+# text stayed in the field. A second tap if the first one was still missed.
+- waitForAnimationToEnd
+- tapOn: "Enregistrer"
+- runFlow:
+    when:
+      visible:
+        id: "composer-text"
+    commands:
+      - waitForAnimationToEnd
+      - tapOn: "Enregistrer"
+- extendedWaitUntil:
+    notVisible:
+      id: "composer-text"
+    timeout: 10000
+- assertVisible: "Avis E2E : un classique"
+- tapOn: "Ajouter aux favoris"
+- extendedWaitUntil:
+    visible: "Retirer des favoris"
+    timeout: 10000
+- takeScreenshot: screens/fiche-lu-note-favori
+- tapOn: "Plus d'actions"
+- extendedWaitUntil:
+    visible: "Modifier"
+    timeout: 10000
+- takeScreenshot: screens/fiche-menu

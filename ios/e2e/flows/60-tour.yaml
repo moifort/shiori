@@ -1,0 +1,64 @@
+# android/e2e/flows/60-tour.yaml on iOS: every main screen opened and captured.
+appId: ${APP_ID}
+name: Tour des écrans principaux
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- takeScreenshot: screens/accueil
+- scroll
+- takeScreenshot: screens/accueil-bas
+# The tab bar folds away while a page scrolls down: back up to bring it back.
+- swipe:
+    direction: DOWN
+- swipe:
+    direction: DOWN
+- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: bibliotheque-livres
+      LOADED: "Récemment"
+- tapOn: "Séries"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: bibliotheque-series
+      LOADED: "Toutes les séries|.* sur [0-9]+ (lus|écoutés)|Séries indisponibles"
+- runFlow: common/back.yaml
+- tapOn: "Auteurs"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: bibliotheque-auteurs
+      LOADED: "Tous les auteurs"
+- runFlow: common/back.yaml
+- tapOn: "Liste d'envies"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: liste-envies
+      LOADED: "Prochaines sorties|Disponibles|Conseillés par vos amis|Découvertes|Scannés|Pas encore annoncés|Aucune envie|Liste d'envies indisponible"
+- runFlow: common/back.yaml
+- tapOn: "Actu"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: actu
+      LOADED: "À la une|L'agenda|Activité des amis|Coups de cœur des amis|Auteurs préférés|Narrateurs préférés|Liste d'envies|Rien de neuf pour l'instant|Actualité indisponible"
+- tapOn: "Amis"
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: amis
+      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
+- tapOn: "Accueil"
+- tapOn: "Réglages"
+- takeScreenshot: screens/reglages-complets
+- tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "Se déconnecter|Supprimer mon compte"
+    timeout: 10000
+- takeScreenshot: screens/profil

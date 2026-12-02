@@ -1,0 +1,7 @@
+# Whatever a failed night left: A signs in (signed up again if it is gone) and is deleted, so
+# tonight starts from an A that does not exist. B is permanent and never deleted.
+appId: ${APP_ID}
+name: Remise à zéro du compte A
+---
+- runFlow: common/back-to-a.yaml
+- runFlow: common/delete-account.yaml

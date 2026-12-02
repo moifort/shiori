@@ -1,0 +1,7 @@
+# The flows that play on the Debug build's showcase library (`-showcase`: no account, no
+# server, the same books every run): they need no test account, so they run before the email
+# sign-in is set up and measure Maestro on iOS alone. `ios/e2e/run.sh --showcase`.
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true

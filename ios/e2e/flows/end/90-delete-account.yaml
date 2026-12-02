@@ -1,0 +1,10 @@
+# A deleted from the app at the end of the night, as on Android.
+appId: ${APP_ID}
+name: Suppression du compte A
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Accueil"
+    timeout: 30000
+- runFlow: ../common/delete-account.yaml

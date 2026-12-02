@@ -1,0 +1,25 @@
+# Delete the signed-in account from the app (Réglages > Profil), the way a reader does it. Only
+# ever A: the profile must name A before anything is tapped, so a flow that failed with B signed
+# in can never delete B (it did on Android on 2026-12-01). On iOS A has no Google profile name:
+# the profile shows the first name the onboarding gave it, E2E-A.
+appId: ${APP_ID}
+---
+- tapOn: "Accueil"
+- tapOn: "Réglages"
+- tapOn: "Profil"
+- extendedWaitUntil:
+    visible: "E2E-A|Shiori Test A"
+    timeout: 15000
+- assertNotVisible: "E2E-B|Shiori Test B"
+- scrollUntilVisible:
+    element: "Supprimer mon compte"
+- tapOn: "Supprimer mon compte"
+- extendedWaitUntil:
+    visible: "Supprimer définitivement le compte ?"
+    timeout: 10000
+- tapOn:
+    text: "Supprimer mon compte"
+    below: "Supprimer définitivement le compte ?"
+- extendedWaitUntil:
+    visible: "Une photo de la couverture suffit."
+    timeout: 30000
