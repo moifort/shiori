@@ -1,13 +1,14 @@
 # iOS end-to-end tests
 
 The counterpart of the Android nightly run ([android/e2e/README.md](../../android/e2e/README.md)):
-Maestro flows played on the Mac's simulator against **production**, with the same two test
-accounts. Phase 0 (2026-12-02) is a feasibility spike: three journeys ported, the runner, the
-sign-in path. It is not yet scheduled.
+Maestro flows played on the Mac's simulator against **production**, with B shared with Android
+and iOS's own throwaway reader. Scheduled since 2026-12-02: task `shiori-e2e-ios` on pi6 (routine
+`e2e-nightly` of the stack lib, iOS side), every night at 5:45, once Android's phone lock is free.
 
 ## How it is meant to run
 
-The Mac stays on in the workshop, on Wi-Fi. At night pi6 connects to it over SSH and runs
+The Mac stays on in the workshop, on Wi-Fi and on power. At 5:45 pi6 waits for the Android run
+(which shares B) to free its phone lock, connects to the Mac over SSH and runs
 `ios/e2e/run.sh` in a checkout of `main` kept for it; the Mac builds the e2e app, boots the one
 existing simulator through DeviceHub, runs the flows, and pi6 copies the report and the screens
 back (`$E2E_DATA/runs/latest/`, `$E2E_DATA/screens/`).
