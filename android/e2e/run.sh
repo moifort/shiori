@@ -164,8 +164,13 @@ for k in window_animation_scale transition_animation_scale animator_duration_sca
 
 # The cover the scan flow picks from the gallery: always the same bytes, so after the first
 # night the server answers from its scan cache (no Gemini call, see android/e2e/README.md).
+# The picker shows the newest photo first, by date taken or else by date modified; the cover
+# has no date taken and `adb push` keeps the file's own date, so it is touched to now. A
+# checkout older than any picture on the phone (a monkey screenshot of 2026-12-01) made the
+# picker hand that screenshot to the scan, a paid call, on 2026-12-02.
 adb shell mkdir -p /sdcard/Pictures/ShioriE2E
 adb push "$REPO/android/e2e/assets/cover.jpg" /sdcard/Pictures/ShioriE2E/cover.jpg >/dev/null
+adb shell touch /sdcard/Pictures/ShioriE2E/cover.jpg
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
   -d file:///sdcard/Pictures/ShioriE2E/cover.jpg >/dev/null
 # The Goodreads export the import flow picks (150 lines, reviews and notes emptied), kept on

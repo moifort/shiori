@@ -90,6 +90,11 @@ Output: `~/.claude/taches-donnees/shiori-e2e-android/runs/latest/` (report, JUni
 failure screenshots) and `screens/`, the library of every screen captured, replaced each night.
 `sync.sh <flow>` runs one flow from a Mac checkout while writing flows.
 
+While developing, replay only the flow you touched (`run.sh --no-install <flow>`, after
+`00-reset` and `10-sign-up-and-friends` when it needs A, then `flows/end`), never a full run:
+a full run signs A up and deletes it, and holds the phone for an hour. Full runs are the night's
+job.
+
 ### The Pixel from the Mac
 
 `remote-adb.sh` lends the Pixel to a Mac session as if it were on the Mac's own USB: `adb`,
