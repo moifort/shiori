@@ -106,7 +106,10 @@ enum PastedInvitation {
     static let pendingKey = "pastedInvitationPending"
 
     static func pasteboardHoldsALink() async -> Bool {
-        await withCheckedContinuation { continuation in
+        // A link copied as a URL rather than text (a share sheet's "Copier", Safari's among
+        // them) holds no string for the pattern to find; `hasURLs` tells it, unalerted too.
+        if UIPasteboard.general.hasURLs { return true }
+        return await withCheckedContinuation { continuation in
             UIPasteboard.general.detectPatterns(for: [.probableWebURL]) { result in
                 continuation.resume(returning: (try? result.get())?.contains(.probableWebURL) ?? false)
             }
