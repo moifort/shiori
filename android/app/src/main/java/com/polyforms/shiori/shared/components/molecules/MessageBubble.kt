@@ -65,15 +65,20 @@ private fun bubbleShape(tailTrailing: Boolean) = GenericShape { size, _ ->
 @Composable
 fun MessageBubble(text: String, isMine: Boolean = false, sender: String? = null, action: (() -> Unit)? = null) {
     val colors = Shiori.colors
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // As iOS's `Spacer(minLength: 48)`: a fixed gap on the far side, the bubble hugging its own edge.
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, if (isMine) Alignment.End else Alignment.Start),
+    ) {
         if (isMine) {
-            Spacer(Modifier.weight(1f).width(48.dp))
+            Spacer(Modifier.width(48.dp))
         } else {
             Box(Modifier.size(28.dp).background(colors.gray, CircleShape), contentAlignment = Alignment.Center) {
                 Text((sender?.take(1) ?: "?").uppercase(), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
             }
         }
-        Column(horizontalAlignment = if (isMine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(4f, fill = false)) {
+        Column(horizontalAlignment = if (isMine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f, fill = false)) {
             if (!isMine && sender != null) {
                 Text(sender, style = Shiori.type.caption, color = colors.secondaryLabel, modifier = Modifier.padding(start = 12.dp))
             }
@@ -87,7 +92,7 @@ fun MessageBubble(text: String, isMine: Boolean = false, sender: String? = null,
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
-        if (!isMine) Spacer(Modifier.weight(1f).width(48.dp))
+        if (!isMine) Spacer(Modifier.width(48.dp))
     }
 }
 
