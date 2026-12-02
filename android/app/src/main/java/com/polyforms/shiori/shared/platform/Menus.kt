@@ -44,9 +44,14 @@ sealed interface MenuEntry {
     data object Divider : MenuEntry
 }
 
-/** The entries of a menu, drawn in a dropdown. */
+/**
+ * The entries of a menu, drawn in a dropdown. As iOS's menus, the checkmark column exists only
+ * while some entry is checked, and then for every entry: the titles always share one left edge,
+ * whether the menu is a picker or a list of actions holding one unchecked toggle.
+ */
 @Composable
 fun MenuEntries(entries: List<MenuEntry>, expanded: Boolean, onDismiss: () -> Unit) {
+    val checkColumn = entries.any { it is MenuEntry.Item && it.checked == true }
     DropdownMenu(expanded, onDismiss, containerColor = Shiori.colors.secondaryGroupedBackground) {
         entries.forEach { entry ->
             when (entry) {
@@ -58,8 +63,10 @@ fun MenuEntries(entries: List<MenuEntry>, expanded: Boolean, onDismiss: () -> Un
                             entry.subtitle?.let { Text(it, style = Shiori.type.footnote, color = Shiori.colors.secondaryLabel) }
                         }
                     },
-                    leadingIcon = entry.checked?.let { checked ->
-                        { Icon(Symbol("checkmark"), null, Modifier.size(18.dp), tint = if (checked) Shiori.colors.label else androidx.compose.ui.graphics.Color.Transparent) }
+                    leadingIcon = if (checkColumn) {
+                        { Icon(Symbol("checkmark"), null, Modifier.size(18.dp), tint = if (entry.checked == true) Shiori.colors.label else androidx.compose.ui.graphics.Color.Transparent) }
+                    } else {
+                        null
                     },
                     trailingIcon = entry.symbol?.let { symbol ->
                         { Icon(Symbol(symbol), null, Modifier.size(20.dp), tint = if (entry.destructive) Shiori.colors.red else Shiori.colors.label) }
