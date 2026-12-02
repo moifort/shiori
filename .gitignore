@@ -24,6 +24,8 @@ build/
 
 # iOS secrets (contains API tokens)
 ios/Shiori/Shared/Secrets.swift
+# the iOS end-to-end test readers' passwords, written by ios/e2e/run.sh from ~/Code/.shiori-e2e.env
+ios/Shiori/Shared/E2ESecrets.swift
 ios/ShioriUITests/Support/TestSecrets.swift
 
 doc/

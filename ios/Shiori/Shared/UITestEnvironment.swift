@@ -23,6 +23,9 @@ enum UITestEnvironment {
     /// Called from `ShioriApp.init()` right after `FirebaseApp.configure()`,
     /// before anything touches `Auth.auth()`.
     static func bootstrapIfNeeded() {
+        #if E2E
+        if signInTestReaderIfAsked() { return }
+        #endif
         guard
             let emulator = value(for: "-uiTestAuthEmulator"),
             let email = value(for: "-uiTestAccount"),
@@ -52,6 +55,50 @@ enum UITestEnvironment {
             }
         }
     }
+
+    #if E2E
+    /// The iOS end-to-end run against production (`ios/e2e/run.sh`): signs a test
+    /// reader in with Firebase email and password, Apple's sheet being out of a
+    /// test's reach. Compiled only into the e2e build (`-e2e` Debug build with the
+    /// `E2E` condition), never into a build a reader gets; the server lets a password
+    /// sign-in in for the `TEST_USER_EMAILS` alone.
+    ///
+    ///   -e2eAccount shiori.e2e.b@gmail.com
+    ///
+    /// The passwords are compiled in from `E2ESecrets.swift`, gitignored and written
+    /// by the run from `~/Code/.shiori-e2e.env`: never a launch argument, which
+    /// Maestro would print in its logs. A reader already signed in as that account is
+    /// kept; another is signed out first. Account A is thrown away every night, so it
+    /// is created when it does not exist.
+    private static func signInTestReaderIfAsked() -> Bool {
+        guard let email = value(for: "-e2eAccount")?.lowercased() else { return false }
+        if Auth.auth().currentUser?.email?.lowercased() == email { return true }
+        guard let password = E2ESecrets.passwords[email], !password.isEmpty else {
+            print("[E2E] no password for \(email) in E2ESecrets.swift (see ios/e2e/README.md)")
+            return true
+        }
+        try? Auth.auth().signOut()
+        Task {
+            do {
+                _ = try await Auth.auth().signIn(withEmail: email, password: password)
+            } catch let error as NSError
+                where error.domain == AuthErrorDomain
+                && [AuthErrorCode.userNotFound.rawValue, AuthErrorCode.invalidCredential.rawValue]
+                    .contains(error.code)
+                && E2ESecrets.createdOnDemand.contains(email)
+            {
+                do {
+                    _ = try await Auth.auth().createUser(withEmail: email, password: password)
+                } catch {
+                    print("[E2E] sign-up failed for \(email): \(error)")
+                }
+            } catch {
+                print("[E2E] sign-in failed for \(email): \(error)")
+            }
+        }
+        return true
+    }
+    #endif
 
     /// Reads the value following `name` in the launch arguments.
     private static func value(for name: String) -> String? {
