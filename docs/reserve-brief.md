@@ -59,6 +59,11 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   times out, `killall -9 CoreDeviceService remoted 2>/dev/null` (they relaunch on their own),
   then list the devices again and retry. A capture that shows another app means the phone is in
   use: delete it unseen and fall back to the simulator.
+- **E2E runs while developing: only the flows you touched.** A full run (`android/e2e/run.sh`,
+  `ios/e2e/run.sh`) signs the throwaway reader up and deletes it, and holds the phone or the
+  simulator for half an hour; it is the night's job. To check a flow, replay that flow alone on the
+  installed build (`run.sh --no-install <flow>` on Android, `--no-build <flow>` on iOS), never a
+  whole run, and never two suites at once.
 - **Before a commit that touches `ios/`**, run `bun run ios:release-check`: it compiles Release,
   unsigned, under the build slot, and prints only the errors. Every other build compiles Debug,
   so a `#if DEBUG` symbol used outside its block passes them all and breaks the nightly archive
