@@ -52,6 +52,7 @@ data class LaunchMemory(
 interface LaunchMemoryStore {
     fun read(): LaunchMemory?
     fun write(memory: LaunchMemory)
+    fun forget()
 }
 
 class SnapshotLaunchMemoryStore : LaunchMemoryStore {
@@ -59,4 +60,5 @@ class SnapshotLaunchMemoryStore : LaunchMemoryStore {
 
     override fun read(): LaunchMemory? = cache.read()
     override fun write(memory: LaunchMemory) = cache.write(memory)
+    override fun forget() = cache.forget()
 }

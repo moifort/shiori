@@ -17,6 +17,9 @@ private class MemoryStore(var stored: LaunchMemory? = null) : LaunchMemoryStore 
     override fun write(memory: LaunchMemory) {
         stored = memory
     }
+    override fun forget() {
+        stored = null
+    }
 }
 
 private class PlanRecorder : LaunchPlanReceiver {
@@ -141,5 +144,14 @@ class OnboardingGateTest {
         ).forEach { avatar ->
             assertEquals(avatar, LaunchMemory.of("reader-1", null, avatar, true, false, null).avatar)
         }
+    }
+
+    @Test
+    fun `signing out erases the launch memory`() = runBlocking {
+        val store = MemoryStore(memory())
+        val gate = OnboardingGate(store) { launchState() }
+        gate.refresh("reader-1", PlanRecorder())
+        gate.reset()
+        assertNull(store.stored)
     }
 }

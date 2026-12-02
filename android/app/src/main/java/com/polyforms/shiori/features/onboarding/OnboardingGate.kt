@@ -122,8 +122,9 @@ class OnboardingGate(
 
     /**
      * Clears the resolved state on sign-out so a different account signing in next never sees the
-     * previous user's state for a frame. The memory itself goes with the screens' snapshots, which
-     * the sign-out deletes.
+     * previous user's state for a frame. The account's launch memory goes with it: whoever signs in
+     * next never has the last reader's name, plan or admin flag on the phone, even unread. (The
+     * sign-out also deletes every snapshot; this does not rely on it.)
      */
     fun reset() {
         state = State.Loading
@@ -133,6 +134,7 @@ class OnboardingGate(
         uid = null
         completedByWizard = false
         offlineNotice = null
+        memory.forget()
     }
 
     private fun remember(onboardingCompleted: Boolean, isPremium: Boolean?) {
