@@ -16,8 +16,10 @@
 set -uo pipefail
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
-# Locks live in the main checkout, shared by every worktree.
-MAIN_CHECKOUT=$(cd "$(git -C "$REPO" rev-parse --git-common-dir)/.." && pwd)
+# Locks live in the main checkout, shared by every worktree; the night clone (ssh-entry.sh) names
+# the working checkout, so a run and the development sessions see the same locks. The absolute
+# path: git answers a bare ".git" in a plain clone, which a cd from elsewhere cannot follow.
+MAIN_CHECKOUT=${SHIORI_WORKING_CHECKOUT:-$(cd "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)}
 APP_ID=com.polyforms.shiori.app
 E2E_DATA=${E2E_DATA:-$HOME/.claude/taches-donnees/shiori-e2e-ios}
 SECRETS_ENV=${SHIORI_E2E_ENV:-$HOME/Code/.shiori-e2e.env}
@@ -79,7 +81,7 @@ fi
 # 1. The simulator to this run alone: one simulator on this Mac, every session in turn.
 LOCK=$MAIN_CHECKOUT/build/ios-simulator.lock
 SLOT=$MAIN_CHECKOUT/build/build-slot-1.lock
-mkdir -p "$MAIN_CHECKOUT/build"
+[ -n "$MAIN_CHECKOUT" ] && mkdir -p "$MAIN_CHECKOUT/build" || abort "cannot create the lock folder $MAIN_CHECKOUT/build"
 take_lock() { # <dir> <label> <max seconds>: mkdir lock, a dead owner's lock taken over
   local dir=$1 label=$2 max=$3 waited=0 owner
   until mkdir "$dir" 2>/dev/null; do

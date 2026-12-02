@@ -37,7 +37,7 @@ case $action in
       echo "Apollo code generation failed" >&2
       exit 2
     }
-    exec "$NIGHT/ios/e2e/run.sh"
+    SHIORI_WORKING_CHECKOUT=$WORKING exec "$NIGHT/ios/e2e/run.sh"
     ;;
   results)
     latest=$(readlink "$E2E_DATA/runs/latest") || { echo "no run yet" >&2; exit 2; }
