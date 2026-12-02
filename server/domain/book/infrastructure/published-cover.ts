@@ -5,6 +5,7 @@ import { openLibraryCoverOf, openLibraryIsbnsOf } from '~/domain/book/infrastruc
 import type { BookLanguage, CoverUrl, Isbn13 } from '~/domain/book/types'
 import { createLogger } from '~/system/logger'
 import { isPresent } from '~/utils/input'
+import { fetchPublic, isPublicUrl } from '~/utils/public-url'
 
 const logger = createLogger('published-cover')
 
@@ -89,6 +90,9 @@ export const otherEditionCoversOf = async (book: {
  *  could not be reached says nothing either way: the cover is kept, since a
  *  refresh must not drop a cover over a passing outage. Never throws. */
 export const isCoverGone = async (url: CoverUrl): Promise<boolean> => {
+  // A cover an `addBook` caller supplied is stored as given: a private host is
+  // never probed, and says nothing either way, like an unreachable one.
+  if (!isPublicUrl(url)) return false
   try {
     const response = await fetch(url, {
       method: 'HEAD',
@@ -113,19 +117,24 @@ const BOT_WALL_STATUSES = new Set([401, 403, 429])
 /** Whether an address a reader pasted serves an image: the link to a shop's
  *  page about the book, copied in place of its cover's, would be drawn as the
  *  placeholder for good. Asked with HEAD first, then with GET for a server that
- *  refuses HEAD. Following redirects, as the app's image loader does. A server
+ *  refuses HEAD. Following redirects, as the app's image loader does, but only
+ *  to public hosts (`fetchPublic`). A server
  *  that cannot be reached says no: the reader is told at once, rather than left
  *  with a cover that never draws. A server that turns this one away says yes:
  *  it shows nothing either way, and the image is drawn by the phone, which the
  *  wall lets through. Never throws. */
 export const isImageAt = async (url: CoverUrl): Promise<boolean> => {
+  // Every hop is checked: a pasted address must not have the server probe a
+  // private host, directly or through a redirect.
   const answer = (method: 'HEAD' | 'GET') =>
-    fetch(url, { method, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) })
+    fetchPublic(url, { method, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) })
   try {
     let response = await answer('HEAD')
+    if (!response) return false
     if (!response.ok) {
       await response.body?.cancel()
       response = await answer('GET')
+      if (!response) return false
     }
     if (BOT_WALL_STATUSES.has(response.status)) {
       await response.body?.cancel()
