@@ -46,19 +46,45 @@ struct PremiumSheet: View {
     let trigger: PremiumTrigger
     @Environment(SubscriptionStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var managesSubscription = false
+
+    /// A reader already Premium is shown their plan, never sold it again: a comped
+    /// reader who tapped « Restaurer » on the offer was told nothing could be restored.
+    private var isSubscriber: Bool { store.isPremium == true }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 28) {
-                    header
-                    benefits
-                    offers
-                    legal
+                Group {
+                    if store.isPremium == nil && store.isLoading {
+                        // Not yet known: a subscriber must not glimpse the offer.
+                        ProgressView()
+                            .frame(maxWidth: .infinity, minHeight: 320)
+                    } else if isSubscriber {
+                        PremiumMembership(
+                            subscription: store.subscription,
+                            willRenew: store.willRenew,
+                            quota: store.quota
+                        )
+                    } else {
+                        VStack(spacing: 28) {
+                            header
+                            benefits
+                            offers
+                            legal
+                        }
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 24)
+                .animation(.smooth, value: isSubscriber)
             }
+            .safeAreaInset(edge: .bottom) {
+                if isSubscriber, store.subscription != nil {
+                    manage
+                }
+            }
+            .manageSubscriptionsSheet(isPresented: $managesSubscription)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { track(.paywallShown(trigger: trigger.analyticsName)) }
             .toolbar {
@@ -67,7 +93,7 @@ struct PremiumSheet: View {
                 }
             }
             .alert(
-                "Achat impossible",
+                store.errorTitle,
                 isPresented: Binding(
                     get: { store.errorMessage != nil },
                     set: { if !$0 { store.errorMessage = nil } }
@@ -79,6 +105,28 @@ struct PremiumSheet: View {
             }
         }
         .task { await store.refresh() }
+    }
+
+    /// Where an App Store subscriber changes or cancels their plan: Apple's own sheet.
+    private var manage: some View {
+        VStack(spacing: 10) {
+            Button {
+                managesSubscription = true
+            } label: {
+                Text("Gérer l’abonnement")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .contentShape(.capsule)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+            }
+            .buttonStyle(.plain)
+            Text("La résiliation se fait dans les réglages du compte App Store.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 8)
     }
 
     private var header: some View {
@@ -155,7 +203,10 @@ struct PremiumSheet: View {
 
     private var legal: some View {
         VStack(spacing: 12) {
-            AsyncButton("Restaurer mes achats") { await store.restore() }
+            AsyncButton("Restaurer mes achats") {
+                // Premium already, App Store or server: the sheet has nothing left to sell.
+                if await store.restore() { dismiss() }
+            }
                 .font(.footnote)
                 .disabled(store.isPurchasing)
 

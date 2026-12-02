@@ -721,6 +721,22 @@
         }
       }
     },
+    "%@, jusqu’au %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, jusqu’au %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, until %2$@."
+          }
+        }
+      }
+    },
     "%@, record" : {
       "localizations" : {
         "en" : {
@@ -733,6 +749,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, record"
+          }
+        }
+      }
+    },
+    "%@, renouvelé le %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, renouvelé le %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, renews on %2$@."
           }
         }
       }
@@ -1257,6 +1289,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld restantes"
+          }
+        }
+      }
+    },
+    "%lld scans de bienvenue en plus" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld scans de bienvenue en plus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus %lld welcome scans"
           }
         }
       }
@@ -3065,18 +3113,18 @@
         }
       }
     },
-    "Aucun abonnement à restaurer sur ce compte." : {
+    "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No subscription to restore on this account."
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun abonnement à restaurer sur ce compte."
+            "value" : "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Shiori subscription was bought with this Apple Account."
           }
         }
       }
@@ -4805,6 +4853,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chapitre suivant"
+          }
+        }
+      }
+    },
+    "Chaque livre reconnu, avec son résumé et sa série." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque livre reconnu, avec son résumé et sa série."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every book recognised, with its summary and its series."
           }
         }
       }
@@ -8009,6 +8073,22 @@
         }
       }
     },
+    "Gérer l’abonnement" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer l’abonnement"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage Subscription"
+          }
+        }
+      }
+    },
     "Habitudes" : {
       "localizations" : {
         "en" : {
@@ -9589,6 +9669,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La position d'écoute, et les livres finis."
+          }
+        }
+      }
+    },
+    "La résiliation se fait dans les réglages du compte App Store." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La résiliation se fait dans les réglages du compte App Store."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel anytime in your App Store account settings."
           }
         }
       }
@@ -13525,6 +13621,54 @@
         }
       }
     },
+    "Premium annuel" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium annuel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium Yearly"
+          }
+        }
+      }
+    },
+    "Premium mensuel" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium mensuel"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium Monthly"
+          }
+        }
+      }
+    },
+    "Premium vous est offert : tout Shiori est ouvert, sans rien à payer." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium vous est offert : tout Shiori est ouvert, sans rien à payer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium is on us: all of Shiori is open, with nothing to pay."
+          }
+        }
+      }
+    },
     "Première parution" : {
       "localizations" : {
         "en" : {
@@ -14369,6 +14513,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remarques"
+          }
+        }
+      }
+    },
+    "Renouvelés le %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renouvelés le %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renew on %@"
           }
         }
       }
@@ -15409,6 +15569,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scans du mois utilisés"
+          }
+        }
+      }
+    },
+    "Scans restants ce mois-ci" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scans restants ce mois-ci"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scans left this month"
           }
         }
       }
@@ -18837,6 +19013,22 @@
         }
       }
     },
+    "Vous êtes Premium" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes Premium"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’re Premium"
+          }
+        }
+      }
+    },
     "Voyage" : {
       "localizations" : {
         "en" : {
@@ -19713,6 +19905,22 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "sur %1$@ · étape %2$lld sur %3$lld"
+          }
+        }
+      }
+    },
+    "sur %lld" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sur %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %lld"
           }
         }
       }

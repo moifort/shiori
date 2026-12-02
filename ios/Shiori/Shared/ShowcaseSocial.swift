@@ -270,14 +270,33 @@ extension Showcase {
         ),
     ]
 
-    static let entitlement = EntitlementState(
-        isPremium: false, appAccountToken: nil, productId: nil, expiresOn: nil
-    )
+    /// Free, except on the Premium sheet's member screens: given (`premium-member`) or
+    /// bought on the App Store (`premium-member-store`).
+    static var entitlement: EntitlementState {
+        switch ShowcaseDevice.screen {
+        case "premium-member":
+            EntitlementState(isPremium: true, appAccountToken: nil, productId: nil, expiresOn: nil)
+        case "premium-member-store":
+            EntitlementState(
+                isPremium: true, appAccountToken: nil, productId: SubscriptionProducts.yearly,
+                expiresOn: calendar.date(byAdding: .day, value: 300, to: .now)
+            )
+        default:
+            EntitlementState(isPremium: false, appAccountToken: nil, productId: nil, expiresOn: nil)
+        }
+    }
 
-    static let quota = QuotaState(
-        isPremium: false, used: 0, limit: 0, remaining: 0, welcomeRemaining: 38,
-        totalRemaining: 38, renewsOn: calendar.date(byAdding: .day, value: 29, to: .now)
-    )
+    static var quota: QuotaState {
+        entitlement.isPremium
+            ? QuotaState(
+                isPremium: true, used: 3, limit: 30, remaining: 27, welcomeRemaining: 0,
+                totalRemaining: 27, renewsOn: calendar.date(byAdding: .day, value: 29, to: .now)
+            )
+            : QuotaState(
+                isPremium: false, used: 0, limit: 0, remaining: 0, welcomeRemaining: 38,
+                totalRemaining: 38, renewsOn: calendar.date(byAdding: .day, value: 29, to: .now)
+            )
+    }
 
     // MARK: - The month's discoveries
 

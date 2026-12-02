@@ -5,6 +5,9 @@ import SwiftUI
 /// these are what the app is: kept in step with the board's « Premium — plus de compte
 /// gratuit » artboards.
 struct PremiumPromise: View {
+    /// A reader already Premium is not sold the scan counts: their sheet shows what is left.
+    var forSubscriber = false
+
     var body: some View {
         VStack(spacing: 0) {
             row(
@@ -28,7 +31,9 @@ struct PremiumPromise: View {
             row(
                 icon: "camera.viewfinder",
                 title: "Une couverture ou une étagère en photo",
-                detail: "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement."
+                detail: forSubscriber
+                    ? "Chaque livre reconnu, avec son résumé et sa série."
+                    : "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement."
             )
         }
     }

@@ -31,7 +31,7 @@ struct SubscriptionWallScreen: View {
             NavigationStack { ProfileSettingsScreen() }
         }
         .alert(
-            "Achat impossible",
+            store.errorTitle,
             isPresented: Binding(
                 get: { store.errorMessage != nil },
                 set: { if !$0 { store.errorMessage = nil } }

@@ -16,6 +16,7 @@ struct ShowcaseScreen: View {
         "goodreads-not-goodreads", "goodreads-empty", "player-sleep", "settings", "preparation", "kindle", "audible",
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "premium-spent",
+        "premium-member", "premium-member-store",
         "book", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
@@ -26,6 +27,9 @@ struct ShowcaseScreen: View {
     ]
 
     @State private var choices = GoodreadsChoices(preview: .preview)
+    /// Held across redraws: a store made in `body` came back empty on each one, after the
+    /// sheet's `.task` had already filled the first.
+    @State private var subscriptions = SubscriptionStore()
     /// The volume opened from the review's row.
     @State private var reviewVolume: DiscoveryVolume?
 
@@ -390,9 +394,10 @@ struct ShowcaseScreen: View {
             )
             .background { CoverVeil(covering: true) }
             .environment(\.colorScheme, .dark)
-        case "premium", "premium-spent":
-            PremiumSheet(trigger: name == "premium" ? .discover : .scanAllowanceSpent)
-                .environment(SubscriptionStore())
+        case "premium", "premium-spent", "premium-member", "premium-member-store":
+            // The member screens are the same sheet: `Showcase.entitlement` answers Premium.
+            PremiumSheet(trigger: name == "premium-spent" ? .scanAllowanceSpent : .discover)
+                .environment(subscriptions)
                 .environment(\.colorScheme, .dark)
         case "libraries", "libraries-all":
             LibrariesOfferPage(

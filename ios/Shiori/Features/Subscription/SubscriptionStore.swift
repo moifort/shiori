@@ -17,9 +17,18 @@ final class SubscriptionStore: LaunchPlanReceiver {
     private(set) var products: [Product] = []
     private(set) var isLoading = false
     private(set) var isPurchasing = false
+    /// What the store sold, as the server last told us: the plan bought and when its paid
+    /// period ends. Nil while unread, and for a reader given Premium without buying it.
+    private(set) var subscription: StoreSubscription?
+    /// Whether the App Store will renew that subscription, read from StoreKit: nil when
+    /// unknown, false once the reader cancelled it.
+    private(set) var willRenew: Bool?
     /// Set when a purchase or a restore failed in a way worth telling about — a
     /// cancelled purchase is not one.
     var errorMessage: String?
+    /// The alert's title over `errorMessage`: a restore that finds nothing is not a
+    /// purchase that failed.
+    private(set) var errorTitle = String(localized: "Achat impossible")
 
     /// The UUID a purchase must carry so the server can tie it to this account.
     /// It is derived server-side and fetched, never computed here: one algorithm,
@@ -73,16 +82,38 @@ final class SubscriptionStore: LaunchPlanReceiver {
     }
 
     private func apply(_ entitlement: EntitlementState, quota: QuotaState) {
-        isPremium = entitlement.isPremium
-        appAccountToken = entitlement.appAccountToken
+        apply(entitlement)
         self.quota = quota
+    }
+
+    private func apply(_ entitlement: EntitlementState) {
+        isPremium = entitlement.isPremium
+        appAccountToken = entitlement.appAccountToken ?? appAccountToken
+        subscription = StoreSubscription(entitlement)
+    }
+
+    /// A failure the sheet or the wall shows in an alert.
+    private func fail(_ message: String, title: String = String(localized: "Achat impossible")) {
+        errorTitle = title
+        errorMessage = message
     }
 
     private func loadOffers() async {
         products = (try? await Product.products(for: SubscriptionProducts.all)) ?? []
+        willRenew = await renewalOfCurrentSubscription()
         // Re-arm what Apple already sold us: a reinstall, a new device, or a
         // renewal that happened while the app was closed.
         await syncCurrentEntitlements()
+    }
+
+    /// Whether the App Store will renew what it sold this Apple ID, from the renewal
+    /// information of the subscription group. Nil when it sold nothing or cannot say.
+    private func renewalOfCurrentSubscription() async -> Bool? {
+        guard let statuses = try? await products.first?.subscription?.status else { return nil }
+        for status in statuses where status.state == .subscribed || status.state == .inGracePeriod {
+            if case .verified(let renewal) = status.renewalInfo { return renewal.willAutoRenew }
+        }
+        return nil
     }
 
     /// Re-read only the allowance, once a purchase or a restore made the account
@@ -96,7 +127,7 @@ final class SubscriptionStore: LaunchPlanReceiver {
     @discardableResult
     func purchase(_ product: Product) async -> Bool {
         guard let appAccountToken else {
-            errorMessage = String(localized: "Impossible de préparer l’achat. Réessayez dans un instant.")
+            fail(String(localized: "Impossible de préparer l’achat. Réessayez dans un instant."))
             return false
         }
         isPurchasing = true
@@ -112,7 +143,7 @@ final class SubscriptionStore: LaunchPlanReceiver {
                 // Premium, saying nothing is the one thing we must not do: the
                 // subscriber has paid and has nothing to show for it.
                 if !granted {
-                    errorMessage = String(localized: "L’achat a bien été enregistré par Apple, mais nous n’avons pas pu l’activer. Rouvrez l’app dans un instant : il sera repris automatiquement. Si rien ne change, touchez « Restaurer mes achats ».")
+                    fail(String(localized: "L’achat a bien été enregistré par Apple, mais nous n’avons pas pu l’activer. Rouvrez l’app dans un instant : il sera repris automatiquement. Si rien ne change, touchez « Restaurer mes achats »."))
                 }
                 if granted {
                     // The end of the funnel, counted on what our own server
@@ -124,7 +155,7 @@ final class SubscriptionStore: LaunchPlanReceiver {
             case .pending:
                 // Ask-to-buy and other deferred approvals: nothing to do but wait
                 // for Transaction.updates to fire.
-                errorMessage = String(localized: "L’achat est en attente d’approbation.")
+                fail(String(localized: "L’achat est en attente d’approbation."))
                 return false
             case .userCancelled:
                 return false
@@ -132,27 +163,38 @@ final class SubscriptionStore: LaunchPlanReceiver {
                 return false
             }
         } catch {
-            errorMessage = reportError(error)
+            fail(reportError(error))
             return false
         }
     }
 
     /// « Restaurer mes achats » — Apple requires the button to exist. Asking the
     /// App Store to resync is what recovers a subscription bought on another
-    /// device; the entitlements it turns up are then sent to the server.
-    func restore() async {
+    /// device; the entitlements it turns up are then sent to the server. When the
+    /// App Store holds nothing, the server is asked before saying so: an account
+    /// given Premium (TestFlight, the comp list) owns no purchase and is Premium all
+    /// the same, possibly since after the app last read its plan. Returns whether
+    /// the account came out of it Premium.
+    @discardableResult
+    func restore() async -> Bool {
         isPurchasing = true
         defer { isPurchasing = false }
+        let title = String(localized: "Restaurer mes achats")
         do {
             try await AppStore.sync()
-            let granted = await syncCurrentEntitlements()
-            if granted {
+            if await syncCurrentEntitlements() {
                 await refreshQuota()
-            } else {
-                errorMessage = String(localized: "Aucun abonnement à restaurer sur ce compte.")
+                return true
             }
+            if let state = try? await SubscriptionAPI.state() {
+                apply(state.entitlement, quota: state.quota)
+                if state.entitlement.isPremium { return true }
+            }
+            fail(String(localized: "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple."), title: title)
+            return false
         } catch {
-            errorMessage = reportError(error)
+            fail(reportError(error), title: title)
+            return false
         }
     }
 
@@ -179,8 +221,28 @@ final class SubscriptionStore: LaunchPlanReceiver {
         guard case .verified = result else { return false }
         guard let state = try? await SubscriptionAPI.sync(signedTransaction: result.jwsRepresentation)
         else { return false }
-        isPremium = state.isPremium
-        appAccountToken = state.appAccountToken ?? appAccountToken
+        apply(state)
         return state.isPremium
     }
+}
+
+/// A subscription the App Store sold this account and whose paid period is not over:
+/// what « Gérer l’abonnement » manages. Premium given without a purchase has none.
+struct StoreSubscription: Equatable, Sendable {
+    let productId: String
+    let expiresOn: Date?
+
+    init(productId: String, expiresOn: Date?) {
+        self.productId = productId
+        self.expiresOn = expiresOn
+    }
+
+    init?(_ entitlement: EntitlementState, now: Date = .now) {
+        guard entitlement.isPremium, let productId = entitlement.productId else { return nil }
+        if let expiresOn = entitlement.expiresOn, expiresOn <= now { return nil }
+        self.init(productId: productId, expiresOn: entitlement.expiresOn)
+    }
+
+    var isYearly: Bool { productId == SubscriptionProducts.yearly }
+    var isMonthly: Bool { productId == SubscriptionProducts.monthly }
 }

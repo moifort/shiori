@@ -17,7 +17,7 @@
 #              | goodreads-empty | player-sleep | settings | preparation | kindle | audible
 #              | kindle-library | audible-library | kindle-source | audible-source
 #              | review | scan-no-result | scan-failed | shelf-checklist
-#              | settings-blocked | premium-spent | book | friend-book | friend-book-unowned | author-work | reading-progress
+#              | settings-blocked | premium-spent | premium-member | premium-member-store | book | friend-book | friend-book-unowned | author-work | reading-progress
 #              onboarding steps: onboarding-audible | onboarding-kindle | onboarding-goodreads
 #              | onboarding-audible-connected | onboarding-audible-failed | onboarding-amazon
 #              site extras: site-book | series | shelf | scan-review | player | wishlist
@@ -69,7 +69,7 @@ case "$SCREEN" in
     | goodreads-same-book | goodreads-progress | goodreads-not-goodreads | goodreads-empty | player-sleep \
     | settings | preparation | kindle | audible | kindle-library | audible-library | kindle-source \
     | audible-source | review | scan-no-result | scan-failed | shelf-checklist | settings-blocked \
-    | premium-spent | book | friend-book | friend-book-unowned | author-work | reading-progress \
+    | premium-spent | premium-member | premium-member-store | book | friend-book | friend-book-unowned | author-work | reading-progress \
     | onboarding-audible | onboarding-kindle | onboarding-goodreads | onboarding-audible-connected \
     | onboarding-audible-failed | onboarding-amazon \
     | site-book | series | shelf | scan-review | player | wishlist | pile | agenda | news-full | suggestion \
