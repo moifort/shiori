@@ -21,6 +21,12 @@ ios/e2e/run.sh --no-build ios/e2e/flows/20-book-journey.yaml   # one flow, last 
 
 `$E2E_DATA` is `~/.claude/taches-donnees/shiori-e2e-ios` (fourteen runs kept).
 
+**While developing, replay only the flow you touched** (`run.sh --no-build <flow>`), never a
+full run: a full run signs the iOS reader up and deletes it, and holds the simulator for its
+whole length. Full runs are the night's job. A flow that needs the reader signed in (`20`,
+`60`) finds none after a full run's deletion: replay `00-reset` and `10-sign-up-and-friends`
+before it.
+
 ## The sign-in
 
 iOS offers Sign in with Apple only, and Apple's sheet is a system process no test can drive.
