@@ -71,11 +71,30 @@ enum UITestEnvironment {
     /// kept; another is signed out first. Account A is thrown away every night, so it
     /// is created when it does not exist.
     private static func signInTestReaderIfAsked() -> Bool {
-        guard let email = value(for: "-e2eAccount")?.lowercased() else { return false }
-        if Auth.auth().currentUser?.email?.lowercased() == email { return true }
+        guard let email = value(for: "-e2eAccount") else { return false }
+        signInTestReader(email)
+        return true
+    }
+
+    /// `shiori://e2e-sign-in?account=<email>`: the same account switch, on the running app.
+    /// A relaunch would end the process that promised what the share sheet copied (the
+    /// invitation link is a promised `public.url`), and the next account would find the
+    /// pasteboard empty. Returns whether the link was this one.
+    static func signInTestReader(from url: URL) -> Bool {
+        guard url.scheme == "shiori", url.host == "e2e-sign-in",
+              let email = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                  .queryItems?.first(where: { $0.name == "account" })?.value
+        else { return false }
+        signInTestReader(email)
+        return true
+    }
+
+    private static func signInTestReader(_ account: String) {
+        let email = account.lowercased()
+        if Auth.auth().currentUser?.email?.lowercased() == email { return }
         guard let password = E2ESecrets.passwords[email], !password.isEmpty else {
             print("[E2E] no password for \(email) in E2ESecrets.swift (see ios/e2e/README.md)")
-            return true
+            return
         }
         try? Auth.auth().signOut()
         Task {
@@ -96,7 +115,6 @@ enum UITestEnvironment {
                 print("[E2E] sign-in failed for \(email): \(error)")
             }
         }
-        return true
     }
     #endif
 

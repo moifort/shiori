@@ -80,6 +80,9 @@ struct AuthRoot: View {
         // Both shapes of invitation link land here: the universal link, and the
         // shiori:// the web page falls back to.
         .onOpenURL { url in
+            #if DEBUG && E2E
+            if UITestEnvironment.signInTestReader(from: url) { return }
+            #endif
             if let code = InvitationLink.code(from: url) {
                 invitationRequest = InvitationRequest(code: code)
             } else if url.isFileURL, url.pathExtension.lowercased() == "csv" {
