@@ -13,13 +13,17 @@ onFlowComplete:
       NAME: "E2E-B"
 - takeScreenshot: screens/accueil-bibliotheque-reelle
 - tapOn: "Amis"
-- takeScreenshot: screens/amis-b
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: amis-b
+      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
 - tapOn: "Inviter.*"
 - extendedWaitUntil:
     visible:
       id: "com.android.intentresolver:id/copy"
     timeout: 15000
-- takeScreenshot: screens/amis-partage-invitation
+# The share sheet is Android's, not Shiori's: never captured.
 - tapOn:
     id: "com.android.intentresolver:id/copy"
 - runFlow:

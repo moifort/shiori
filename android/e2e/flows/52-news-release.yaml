@@ -11,10 +11,11 @@ name: Actualité et sortie annoncée
 - launchApp:
     stopApp: true
 - tapOn: "Actu"
-- extendedWaitUntil:
-    visible: "Actualité"
-    timeout: 20000
-- takeScreenshot: screens/actu-fil
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: actu-fil
+      LOADED: "À la une|L'agenda|Activité des amis|Coups de cœur des amis|Auteurs préférés|Narrateurs préférés|Liste d'envies|Rien de neuf pour l'instant|Actualité indisponible"
 - launchApp:
     stopApp: true
 - extendedWaitUntil:

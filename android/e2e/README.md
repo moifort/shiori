@@ -133,7 +133,12 @@ android/e2e/remote-adb.sh down                     # give it back
 - Prefer text and accessibility labels; where the app exposes none (the rating stars, some
   full-screen covers), tap by position and say why in a comment.
 - Capture each new screen once with `takeScreenshot: screens/<name>`; never in the photo
-  picker, which shows the owner's own photos.
+  picker, which shows the owner's own photos, nor any other screen that is not Shiori's (the
+  share sheet, the account picker).
+- A screen that loads from the server is captured through `common/shot.yaml`, with `SCREEN` and
+  `LOADED`, a regex of text drawn only once its content is there (a section title, a caption):
+  it waits for it, lets the covers settle, then captures. A bare `takeScreenshot` right after a
+  tap caught spinners and empty covers (`actu`, `ami-livres`, `liste-envies`… on 2026-12-02).
 - No paid call: no new image to scan, no title search, no catalogue build. A page that may
   describe something (an author, a narrator, a series, a volume) is opened only on an entry
   Shiori already holds; never a fictitious series name (an audio series is a catalogue of its

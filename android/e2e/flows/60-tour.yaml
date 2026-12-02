@@ -16,25 +16,49 @@ name: Tour des écrans principaux
 - swipe:
     direction: DOWN
 - tapOn: "Bibliothèque"
-- takeScreenshot: screens/bibliotheque-livres
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: bibliotheque-livres
+      LOADED: "Récemment"
 # The Library's sections exist once A holds books (after the scan and the Goodreads import).
 - runFlow:
     when:
       visible: "Séries"
     commands:
       - tapOn: "Séries"
-      - takeScreenshot: screens/bibliotheque-series
+      - runFlow:
+          file: common/shot.yaml
+          env:
+            SCREEN: bibliotheque-series
+            LOADED: "Toutes les séries|.* sur [0-9]+ (lus|écoutés)|Séries indisponibles"
       - back
       - tapOn: "Auteurs"
-      - takeScreenshot: screens/bibliotheque-auteurs
+      - runFlow:
+          file: common/shot.yaml
+          env:
+            SCREEN: bibliotheque-auteurs
+            LOADED: "Tous les auteurs"
       - back
       - tapOn: "Liste d'envies"
-      - takeScreenshot: screens/liste-envies
+      - runFlow:
+          file: common/shot.yaml
+          env:
+            SCREEN: liste-envies
+            LOADED: "Prochaines sorties|Disponibles|Conseillés par vos amis|Découvertes|Scannés|Pas encore annoncés|Aucune envie|Liste d'envies indisponible"
       - back
 - tapOn: "Actu"
-- takeScreenshot: screens/actu
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: actu
+      LOADED: "À la une|L'agenda|Activité des amis|Coups de cœur des amis|Auteurs préférés|Narrateurs préférés|Liste d'envies|Rien de neuf pour l'instant|Actualité indisponible"
 - tapOn: "Amis"
-- takeScreenshot: screens/amis
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: amis
+      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
 # After a round of the tabs, the home page's content can drop out of the accessibility tree
 # (reported to the app): a relaunch brings it back.
 - launchApp:

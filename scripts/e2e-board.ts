@@ -26,14 +26,20 @@ const commonDir = (await $`git -C ${import.meta.dir} rev-parse --git-common-dir`
 const home = join(dirname(resolve(import.meta.dir, commonDir)), 'build/e2e-board')
 const root = join(home, 'root')
 const imagesDir = join(root, 'project/e2e-android')
-const artboard = 'E2E-Android.dc.html'
+// One artboard per sheet: the canvas clips an artboard past 8000 px a side, and the 119 screens of
+// one grid stood 15275 px tall on 2026-12-02, their bottom half cut. A sheet's 40 screens in 8
+// columns stand 5265 px. The first keeps the original name, so its place and threads stay.
+const artboardOf = (part: number) =>
+  part === 0 ? 'E2E-Android.dc.html' : `E2E-Android-${part + 1}.dc.html`
 const statePath = join(home, 'state.json')
 const pendingPath = join(home, 'pending.json')
 const publishPath = join(home, 'publish.json')
 const remote = '/home/claude/.claude/taches-donnees/shiori-e2e-android/screens'
 
-// Layout on the board's page "App", under its lowest row (y 31043 on 2026-11-30).
+// Layout on the board's page "App", under its lowest row (y 31043 on 2026-11-30); the parts stand
+// side by side, 80 px apart, from the first one's place.
 const origin = { x: 0, y: 31800 }
+const boardGap = 80
 const columns = 8
 const cell = 402
 const gap = 60
@@ -121,50 +127,49 @@ for (let sheet = 0; sheet < sheetCount; sheet++) {
   await $`ffmpeg -loglevel error -y -framerate 1 -i ${join(sheetDir, '%03d.png')} -vf ${`tile=${sheetColumns}x${rowsUsed}`} -frames:v 1 -q:v 5 ${out}`.quiet()
 }
 
-const rows = Math.ceil(screens.length / columns)
-const imageHeight = tileHeight
-const sheetStyles = sheetRowsUsed
-  .map((rowsUsed, sheet) =>
-    rowsUsed === 0
-      ? ''
-      : `.p${sheet}{background-image:url(./${sheetPath(sheet)});background-size:${sheetColumns * tileWidth}px ${rowsUsed * tileHeight}px}`,
-  )
-  .filter(Boolean)
-  .join('\n')
-const width = pad * 2 + columns * cell + (columns - 1) * gap
-const height = pad * 2 + header + rows * (imageHeight + caption) + (rows - 1) * gap
 const runAt = new Date(Math.max(...screens.map((name) => statSync(join(download, name)).mtimeMs)))
 const runLabel = runAt.toLocaleString('fr-FR', {
   dateStyle: 'long',
   timeStyle: 'short',
   timeZone: 'Europe/Paris',
 })
-
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const labels = screens.map((name) => escapeHtml(name.replace(/\.png$/, '')))
-const tiles = labels
-  .map(
-    (label, index) =>
-      `<figure class="tile"><div class="shot p${Math.floor(index / perSheet)} s${index}" role="img" aria-label="${label}"></div><figcaption>${label}</figcaption></figure>`,
-  )
-  .join('\n')
-const positions = labels
-  .map((_, index) => {
-    const slot = index % perSheet
-    const x = (slot % sheetColumns) * tileWidth
-    const y = Math.floor(slot / sheetColumns) * tileHeight
-    return `.s${index}{background-position:-${x}px -${y}px}`
-  })
-  .join('\n')
 
-writeFileSync(
-  join(root, 'project', artboard),
-  `<!doctype html>
+const parts = sheetRowsUsed.flatMap((rowsUsed, sheet) => (rowsUsed === 0 ? [] : [sheet]))
+const width = pad * 2 + columns * cell + (columns - 1) * gap
+const heightOf = (count: number) => {
+  const rows = Math.ceil(count / columns)
+  return pad * 2 + header + rows * (tileHeight + caption) + (rows - 1) * gap
+}
+
+const board: Record<string, { x: number; y: number; w: number; h: number; title: string }> = {}
+for (const sheet of parts) {
+  const names = screens.slice(sheet * perSheet, (sheet + 1) * perSheet)
+  const height = heightOf(names.length)
+  const first = sheet * perSheet + 1
+  const range = `${first}–${first + names.length - 1}`
+  const tiles = names
+    .map((name, index) => {
+      const label = escapeHtml(name.replace(/\.png$/, ''))
+      return `<figure class="tile"><div class="shot s${index}" role="img" aria-label="${label}"></div><figcaption>${label}</figcaption></figure>`
+    })
+    .join('\n')
+  const positions = names
+    .map((_, index) => {
+      const x = (index % sheetColumns) * tileWidth
+      const y = Math.floor(index / sheetColumns) * tileHeight
+      return `.s${index}{background-position:-${x}px -${y}px}`
+    })
+    .join('\n')
+  const title = `Captures E2E Android · ${parts.indexOf(sheet) + 1}/${parts.length}`
+  writeFileSync(
+    join(root, 'project', artboardOf(sheet)),
+    `<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Captures E2E Android</title>
+<title>${title}</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -177,15 +182,14 @@ body{margin:0;background:#000}
 .e2e p{margin:12px 0 0;font-size:26px;color:#a1a1a6}
 .grid{display:grid;grid-template-columns:repeat(${columns},${cell}px);gap:${gap}px;margin-top:${header - 104}px}
 .tile{margin:0}
-.shot{width:${cell}px;height:${imageHeight}px;border-radius:28px;background-color:#111;background-repeat:no-repeat}
-${sheetStyles}
+.shot{width:${cell}px;height:${tileHeight}px;border-radius:28px;background-color:#111;background-repeat:no-repeat;background-image:url(./${sheetPath(sheet)});background-size:${sheetColumns * tileWidth}px ${sheetRowsUsed[sheet] * tileHeight}px}
 ${positions}
 .tile figcaption{height:${caption}px;line-height:${caption}px;font-size:22px;color:#d1d1d6;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </helmet>
-<div class="e2e" style="width: ${width}px; height: ${height}px; box-sizing: border-box; padding: ${pad}px; background: #1c1c1e; border-radius: 40px">
-<h1>Captures E2E Android</h1>
-<p>Pixel 8 · run du ${escapeHtml(runLabel)} · ${screens.length} écrans, remplacés à chaque run</p>
+<div class="e2e" style="width: ${width}px; height: ${height}px; box-sizing: border-box; padding: ${pad}px; background: #000">
+<h1>${title}</h1>
+<p>Pixel 8 · run du ${escapeHtml(runLabel)} · écrans ${range} sur ${screens.length}, remplacés à chaque run</p>
 <div class="grid">
 ${tiles}
 </div>
@@ -199,14 +203,33 @@ class Component extends DCLogic {
 </body>
 </html>
 `,
-)
+  )
+  const slot = parts.indexOf(sheet)
+  board[artboardOf(sheet)] = {
+    x: origin.x + slot * (width + boardGap),
+    y: origin.y,
+    w: width,
+    h: height,
+    title,
+  }
+}
+// A part with no screen tonight is taken off the board (its file and its index entry).
+const removed = Array.from({ length: sheetCount }, (_, sheet) => sheet)
+  .filter((sheet) => !parts.includes(sheet))
+  .map(artboardOf)
+for (const name of removed) rmSync(join(root, 'project', name), { force: true })
 
-const files = Object.fromEntries(
+const files: Record<string, string | null> = Object.fromEntries(
   Array.from({ length: sheetCount }, (_, sheet) => [
     `project/${sheetPath(sheet)}`,
     `project/${sheetPath(sheet)}`,
   ]),
 )
+for (const sheet of parts.slice(1)) {
+  files[`project/${artboardOf(sheet)}`] = `project/${artboardOf(sheet)}`
+}
+for (const name of removed) files[`project/${name}`] = null
+const totalWidth = parts.length * width + (parts.length - 1) * boardGap
 
 writeFileSync(pendingPath, JSON.stringify({ hash: digest }, null, 2))
 writeFileSync(
@@ -214,11 +237,10 @@ writeFileSync(
   JSON.stringify(
     {
       root,
-      file_path: join(root, 'project', artboard),
+      file_path: join(root, 'project', artboardOf(0)),
       files,
-      board: {
-        [artboard]: { ...origin, w: width, h: height, radius: 40, title: 'Captures E2E Android' },
-      },
+      board,
+      removed,
       note: {
         'e2e-android': {
           kind: 'title1',
@@ -226,7 +248,7 @@ writeFileSync(
           x: origin.x,
           y: origin.y - 300,
           w: 240,
-          maxW: width,
+          maxW: totalWidth,
         },
       },
       runAt: runAt.toISOString(),

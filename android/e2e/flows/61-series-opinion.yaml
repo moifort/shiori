@@ -45,7 +45,7 @@ name: Série notée, favorite, fusionnée, supprimée
 # Folded into Amgash, checked from the Series list.
 - tapOn: "Plus d'actions"
 - takeScreenshot: screens/serie-menu
-- tapOn: "Fusionner avec…"
+- tapOn: "Fusionner avec.*"
 - extendedWaitUntil:
     visible: "Amgash"
     timeout: 15000
@@ -69,7 +69,11 @@ name: Série notée, favorite, fusionnée, supprimée
     direction: DOWN
     timeout: 30000
 - assertNotVisible: "Zodiac Academy.*"
-- takeScreenshot: screens/series-apres-fusion
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: series-apres-fusion
+      LOADED: "Amgash.*"
 # A Court of Thorns and Roses deleted with its volumes.
 - runFlow: common/open-acotar-series.yaml
 - tapOn: "Plus d'actions"

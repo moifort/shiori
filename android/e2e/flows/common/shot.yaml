@@ -1,0 +1,12 @@
+# Captures a screen once its content has loaded, never its spinner: waits for LOADED, a regex of
+# text the screen draws only once its data is there (a section title, a caption), then for the
+# covers to finish fading in, and takes screens/SCREEN. Waits on content, not a fixed sleep: a
+# loaded screen costs about a second. A screen that never loads fails the flow, as it should.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "${LOADED}"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: screens/${SCREEN}

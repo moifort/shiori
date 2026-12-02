@@ -261,9 +261,13 @@ can answer 404 on the frame origin; publish them as support files under `project
 
 ## Captures E2E Android
 
-The last section of the page "App" (`E2E-Android.dc.html`, under the lowest row) shows every
-screen the nightly Android E2E run captures on the Pixel 8 plugged into pi6 (`android/e2e/`),
-unsorted, replaced at each run, never kept. The board is capped at 512 files (see "File budget"), so the
+The last section of the page "App" (under the lowest row) shows every screen the nightly Android
+E2E run captures on the Pixel 8 plugged into pi6 (`android/e2e/`), unsorted, replaced at each run,
+never kept. It is one artboard per sheet, side by side (`E2E-Android.dc.html`, then
+`E2E-Android-2.dc.html` … `-4`), 40 screens each in 8 columns, about 5300 px tall: the canvas
+clips an artboard past 8000 px a side, and the single grid of 119 screens (15275 px) lost its
+bottom half on 2026-12-02. A part with no screen is taken off the board. Only Shiori's own screens
+are captured, never a system sheet (the share sheet showed the invitation text). The board is capped at 512 files (see "File budget"), so the
 screens travel as a fixed set of four sheets, `project/e2e-android/screens-1.jpg` … `screens-4.jpg`, cut
 into tiles by `background-position`; an unused sheet is an 8 × 8 placeholder, so a run adds or
 removes no file. Each sheet holds 40 tiles at display size (10 × 4 of 402 × 893 px, 4020 × 3572
@@ -275,4 +279,4 @@ pi6 cannot publish (its Claude has no Artifact tool), so the Mac does: the deskt
 `shiori-e2e-board` runs each morning around 8:00 `bun scripts/e2e-board.ts`, which fetches the
 screens over SSH and stops quietly when pi6 is unreachable or nothing changed; otherwise it builds
 the artboard and the sheets under `build/e2e-board/` of the main checkout, the task publishes them
-with the index's entry, then records the run with `--commit`. It never touches another artboard.
+with the index's entries, then records the run with `--commit`. It never touches another artboard.

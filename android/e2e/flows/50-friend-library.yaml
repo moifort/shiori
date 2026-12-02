@@ -14,11 +14,16 @@ name: Bibliothèque de l'ami B vue par A
     element: "Livres"
     direction: DOWN
 - tapOn: "Livres"
-- extendedWaitUntil:
-    visible: ".*"
-    timeout: 5000
-- takeScreenshot: screens/ami-livres
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: ami-livres
+      LOADED: "(Janvier|Février|Mars|Avril|Mai|Juin|Juillet|Août|Septembre|Octobre|Novembre|Décembre) [0-9]{4}"
 - back
 - tapOn: "Séries"
-- takeScreenshot: screens/ami-series
+- runFlow:
+    file: common/shot.yaml
+    env:
+      SCREEN: ami-series
+      LOADED: "Toutes les séries|.* sur [0-9]+ (lus|écoutés)|Séries indisponibles"
 - back
