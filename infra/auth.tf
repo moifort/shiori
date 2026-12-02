@@ -10,9 +10,13 @@ resource "google_identity_platform_config" "this" {
   sign_in {
     allow_duplicate_emails = false
 
+    # Email and password for the iOS end-to-end run alone: Apple's sheet cannot be driven by
+    # a test, so the e2e build signs the test readers in this way (ios/e2e/README.md). Anyone
+    # could create a password account once this is on; the server refuses every password
+    # sign-in outside TEST_USER_EMAILS (server/system/auth/password-sign-in.ts).
     email {
-      enabled           = false
-      password_required = false
+      enabled           = true
+      password_required = true
     }
 
     anonymous {
