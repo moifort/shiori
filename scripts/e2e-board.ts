@@ -40,11 +40,18 @@ const gap = 60
 const pad = 80
 const header = 160
 const caption = 48
-// The board holds at most 512 files and is nearly full: every screen goes into ONE sprite,
-// cut into tiles by background-position, so a run adds or removes no file.
-const tileWidth = 540
-const tileHeight = 1200
-const sprite = 'e2e-android/screens.jpg'
+// The board holds at most 512 files and is nearly full, so the screens travel as a FIXED number
+// of sheets, cut into tiles by background-position: a run adds or removes no file. One sprite of
+// every screen grew to 4320 x 18000 px on 2026-12-02, past the 16384 px browsers decode, and every
+// tile showed black. Each sheet stays within 4096 px a side (about 14 Mpx); tiles are drawn at
+// display size, so a sheet's pixels are its CSS pixels. An unused sheet is a tiny placeholder.
+const tileWidth = cell
+const tileHeight = 893
+const sheetColumns = 10
+const sheetRows = 4
+const perSheet = sheetColumns * sheetRows
+const sheetCount = 4
+const sheetPath = (sheet: number) => `e2e-android/screens-${sheet + 1}.jpg`
 
 type State = { hash: string }
 
@@ -85,21 +92,45 @@ if (previous?.hash === digest && !process.argv.includes('--force')) {
   process.exit(0)
 }
 
+if (screens.length > sheetCount * perSheet)
+  throw new Error(
+    `${screens.length} screens exceed ${sheetCount} sheets of ${perSheet}: raise sheetCount (one more board file each)`,
+  )
+
 const tilesDir = join(home, 'tiles')
 rmSync(tilesDir, { recursive: true, force: true })
-mkdirSync(tilesDir)
-for (const [index, name] of screens.entries()) {
-  const tile = join(tilesDir, `${String(index).padStart(3, '0')}.png`)
-  await $`sips --resampleHeightWidth ${tileHeight} ${tileWidth} ${join(download, name)} --out ${tile}`.quiet()
-}
-const rows = Math.ceil(screens.length / columns)
 rmSync(imagesDir, { recursive: true, force: true })
 mkdirSync(imagesDir, { recursive: true })
-await $`ffmpeg -loglevel error -y -framerate 1 -i ${join(tilesDir, '%03d.png')} -vf ${`tile=${columns}x${rows}`} -frames:v 1 -q:v 5 ${join(root, 'project', sprite)}`.quiet()
+const sheetRowsUsed: number[] = []
+for (let sheet = 0; sheet < sheetCount; sheet++) {
+  const out = join(root, 'project', sheetPath(sheet))
+  const names = screens.slice(sheet * perSheet, (sheet + 1) * perSheet)
+  if (names.length === 0) {
+    await $`ffmpeg -loglevel error -y -f lavfi -i color=c=0x111111:s=8x8 -frames:v 1 ${out}`.quiet()
+    sheetRowsUsed.push(0)
+    continue
+  }
+  const sheetDir = join(tilesDir, String(sheet))
+  mkdirSync(sheetDir, { recursive: true })
+  for (const [index, name] of names.entries()) {
+    const tile = join(sheetDir, `${String(index).padStart(3, '0')}.png`)
+    await $`sips --resampleHeightWidth ${tileHeight} ${tileWidth} ${join(download, name)} --out ${tile}`.quiet()
+  }
+  const rowsUsed = Math.ceil(names.length / sheetColumns)
+  sheetRowsUsed.push(rowsUsed)
+  await $`ffmpeg -loglevel error -y -framerate 1 -i ${join(sheetDir, '%03d.png')} -vf ${`tile=${sheetColumns}x${rowsUsed}`} -frames:v 1 -q:v 5 ${out}`.quiet()
+}
 
-const scale = cell / tileWidth
-const imageHeight = Math.round(tileHeight * scale)
-const spriteSize = `${columns * cell}px ${+(rows * tileHeight * scale).toFixed(2)}px`
+const rows = Math.ceil(screens.length / columns)
+const imageHeight = tileHeight
+const sheetStyles = sheetRowsUsed
+  .map((rowsUsed, sheet) =>
+    rowsUsed === 0
+      ? ''
+      : `.p${sheet}{background-image:url(./${sheetPath(sheet)});background-size:${sheetColumns * tileWidth}px ${rowsUsed * tileHeight}px}`,
+  )
+  .filter(Boolean)
+  .join('\n')
 const width = pad * 2 + columns * cell + (columns - 1) * gap
 const height = pad * 2 + header + rows * (imageHeight + caption) + (rows - 1) * gap
 const runAt = new Date(Math.max(...screens.map((name) => statSync(join(download, name)).mtimeMs)))
@@ -115,13 +146,14 @@ const labels = screens.map((name) => escapeHtml(name.replace(/\.png$/, '')))
 const tiles = labels
   .map(
     (label, index) =>
-      `<figure class="tile"><div class="shot s${index}" role="img" aria-label="${label}"></div><figcaption>${label}</figcaption></figure>`,
+      `<figure class="tile"><div class="shot p${Math.floor(index / perSheet)} s${index}" role="img" aria-label="${label}"></div><figcaption>${label}</figcaption></figure>`,
   )
   .join('\n')
 const positions = labels
   .map((_, index) => {
-    const x = (index % columns) * cell
-    const y = +(Math.floor(index / columns) * tileHeight * scale).toFixed(2)
+    const slot = index % perSheet
+    const x = (slot % sheetColumns) * tileWidth
+    const y = Math.floor(slot / sheetColumns) * tileHeight
     return `.s${index}{background-position:-${x}px -${y}px}`
   })
   .join('\n')
@@ -145,7 +177,8 @@ body{margin:0;background:#000}
 .e2e p{margin:12px 0 0;font-size:26px;color:#a1a1a6}
 .grid{display:grid;grid-template-columns:repeat(${columns},${cell}px);gap:${gap}px;margin-top:${header - 104}px}
 .tile{margin:0}
-.shot{width:${cell}px;height:${imageHeight}px;border-radius:28px;background-color:#111;background-image:url(./${sprite});background-size:${spriteSize};background-repeat:no-repeat}
+.shot{width:${cell}px;height:${imageHeight}px;border-radius:28px;background-color:#111;background-repeat:no-repeat}
+${sheetStyles}
 ${positions}
 .tile figcaption{height:${caption}px;line-height:${caption}px;font-size:22px;color:#d1d1d6;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
@@ -168,7 +201,12 @@ class Component extends DCLogic {
 `,
 )
 
-const files = { [`project/${sprite}`]: `project/${sprite}` }
+const files = Object.fromEntries(
+  Array.from({ length: sheetCount }, (_, sheet) => [
+    `project/${sheetPath(sheet)}`,
+    `project/${sheetPath(sheet)}`,
+  ]),
+)
 
 writeFileSync(pendingPath, JSON.stringify({ hash: digest }, null, 2))
 writeFileSync(

@@ -244,11 +244,16 @@ can answer 404 on the frame origin; publish them as support files under `project
 The last section of the page "App" (`E2E-Android.dc.html`, under the lowest row) shows every
 screen the nightly Android E2E run captures on the Pixel 8 plugged into pi6 (`android/e2e/`),
 unsorted, replaced at each run, never kept. The board is at its 512-file limit, so the screens
-travel as ONE sprite, `project/e2e-android/screens.jpg`, cut into tiles by `background-position`:
-a run adds or removes no file.
+travel as a fixed set of four sheets, `project/e2e-android/screens-1.jpg` … `screens-4.jpg`, cut
+into tiles by `background-position`; an unused sheet is an 8 × 8 placeholder, so a run adds or
+removes no file. Each sheet holds 40 tiles at display size (10 × 4 of 402 × 893 px, 4020 × 3572
+px, about 14 Mpx), 160 screens in all; the script stops past that. Never one sprite of every
+screen: at 4320 × 18000 px (2026-12-02) it passed the 16384 px browsers decode and every tile
+showed black. With the sheets the board holds exactly 512 files: a new artboard needs a file
+freed first.
 
 pi6 cannot publish (its Claude has no Artifact tool), so the Mac does: the desktop scheduled task
 `shiori-e2e-board` runs each morning around 8:00 `bun scripts/e2e-board.ts`, which fetches the
 screens over SSH and stops quietly when pi6 is unreachable or nothing changed; otherwise it builds
-the artboard and the sprite under `build/e2e-board/` of the main checkout, the task publishes them
+the artboard and the sheets under `build/e2e-board/` of the main checkout, the task publishes them
 with the index's entry, then records the run with `--commit`. It never touches another artboard.
