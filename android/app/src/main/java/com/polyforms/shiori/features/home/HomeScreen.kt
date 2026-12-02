@@ -128,7 +128,7 @@ fun HomeScreen(
                 listeningState = { ListeningButtonState.of(it, player) },
                 isDownloaded = isDownloaded,
                 recommendations = viewModel.recommendations,
-                onWishRecommendation = viewModel::wish,
+                onTakeRecommendation = viewModel::take,
                 onRefresh = viewModel::load,
                 header = {
                     // The settings come up as a sheet, as from every other tab's avatar.

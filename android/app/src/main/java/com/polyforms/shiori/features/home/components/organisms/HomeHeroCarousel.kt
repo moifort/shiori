@@ -1,9 +1,16 @@
 package com.polyforms.shiori.features.home.components.organisms
 
 import com.polyforms.shiori.features.friends.ReceivedRecommendation
+import androidx.compose.ui.graphics.graphicsLayer
+import com.polyforms.shiori.shared.components.molecules.AddMenuButton
+import com.polyforms.shiori.shared.components.molecules.AddMenuSize
+import com.polyforms.shiori.shared.components.molecules.NotInterestedToggle
+import com.polyforms.shiori.shared.components.molecules.TakenState
+import com.polyforms.shiori.features.friends.components.organisms.bookAddMenu
+import com.polyforms.shiori.features.series.components.pages.takenAs
+import com.polyforms.shiori.features.friends.CopiedStatus
+import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.shared.components.atoms.AccountAvatarView
-import com.polyforms.shiori.shared.components.styles.ActionFill
-import com.polyforms.shiori.shared.components.styles.ActionShape
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.polyforms.shiori.shared.components.styles.ShioriTheme
@@ -91,6 +98,24 @@ import java.util.Locale
 import androidx.compose.ui.tooling.preview.Preview
 import com.polyforms.shiori.DebugFixtures
 import com.polyforms.shiori.PreviewSurface
+
+/**
+ * What the reader takes of a friend's recommendation from the hero's "+ Ajouter": onto the pile or
+ * among the books read, in a format; onto the wish list; its edition in the app's language awaited.
+ */
+sealed interface RecommendationTake {
+    data class Add(val status: CopiedStatus, val format: BookFormat) : RecommendationTake
+    data object Wish : RecommendationTake
+    data class AwaitEdition(val format: ReleaseFormat) : RecommendationTake
+
+    /** What the button says once it went through. */
+    val taken: TakenState
+        get() = when (this) {
+            is Add -> if (status == CopiedStatus.READ) TakenState.Read(format == BookFormat.AUDIOBOOK) else TakenState.ToRead(format == BookFormat.AUDIOBOOK)
+            Wish -> TakenState.Wished
+            is AwaitEdition -> TakenState.Awaited(format)
+        }
+}
 
 /**
  * One page of the Home hero: a release, a discovery, the page that asks for a rating, or, last,
@@ -245,8 +270,11 @@ fun HomeHeroCarousel(
     onUndismissPrompt: (HomePrompt) -> Unit = {},
     /** A friend's recommendation opened: their copy's page, where it is added. */
     onOpenRecommendation: (ReceivedRecommendation) -> Unit = {},
-    /** "Envies" on a recommendation: wished for, or taken back. Answers whether the server took it: the button changes only then. */
-    onWishRecommendation: suspend (ReceivedRecommendation, Boolean) -> Boolean = { _, _ -> true },
+    /**
+     * A choice from a recommendation's "+ Ajouter", or null when its capsule takes the last one
+     * back. Answers whether the server took it: the button changes only then.
+     */
+    onTakeRecommendation: suspend (ReceivedRecommendation, RecommendationTake?) -> Boolean = { _, _ -> true },
     /** The closed eye on a recommendation: turned down, or taken back. */
     onDismissRecommendation: (ReceivedRecommendation, Boolean) -> Unit = { _, _ -> },
     backdropCover: String?,
@@ -258,10 +286,45 @@ fun HomeHeroCarousel(
     val topHeights = remember { mutableStateMapOf<String, Dp>() }
     val seen = remember { mutableStateMapOf<String, Boolean>() }
     val dismissedPrompts = remember { mutableStateMapOf<HomePrompt, Boolean>() }
-    // The recommendations just wished for, and just turned down: their buttons say so until they leave the line.
-    val wishedRecommendations = remember { mutableStateMapOf<String, Boolean>() }
-    val dismissedRecommendations = remember { mutableStateMapOf<String, Boolean>() }
+    // What the reader just took of each recommendation, and the ones just turned down: their
+    // buttons say so until they leave the line. A choice taken back is kept as null, so the
+    // server's "in the wish list" no longer shows.
+    val takenRecommendations = remember { mutableStateMapOf<String, TakenState?>() }
+    // The recommendations whose choice the server is answering, and how often each was refused:
+    // the button spins, then shakes.
     val scope = rememberCoroutineScope()
+    val workingRecommendations = remember { mutableStateMapOf<String, Boolean>() }
+    val refusedRecommendations = remember { mutableStateMapOf<String, Int>() }
+    val dismissedRecommendations = remember { mutableStateMapOf<String, Boolean>() }
+
+    // What the reader made of a recommendation: the choice made here, or what the server knows —
+    // held already, or on the wish list.
+    fun taken(recommendation: ReceivedRecommendation): TakenState? = when {
+        recommendation.id in takenRecommendations -> takenRecommendations[recommendation.id]
+        recommendation.inLibrary -> TakenState.Owned
+        recommendation.wished -> TakenState.Wished
+        else -> null
+    }
+    // Only a choice made from here is taken back from here: the server's own "in the wish list"
+    // names no wish to remove.
+    fun canUndo(recommendation: ReceivedRecommendation) = takenRecommendations[recommendation.id] != null
+    // A choice from the menu, or null to take the last one back: the button spins while the server
+    // answers, then says it, or shakes when refused.
+    fun take(recommendation: ReceivedRecommendation, choice: RecommendationTake?) {
+        val id = recommendation.id
+        scope.launch {
+            workingRecommendations[id] = true
+            val accepted = onTakeRecommendation(recommendation, choice)
+            workingRecommendations.remove(id)
+            if (accepted) takenRecommendations[id] = choice?.taken
+            else refusedRecommendations[id] = (refusedRecommendations[id] ?: 0) + 1
+        }
+    }
+    // The eye, or the greyed "+ Ajouter": turned down, or taken back.
+    fun turnDown(recommendation: ReceivedRecommendation, dismissed: Boolean) {
+        if (dismissed) dismissedRecommendations[recommendation.id] = true else dismissedRecommendations.remove(recommendation.id)
+        onDismissRecommendation(recommendation, dismissed)
+    }
     val density = LocalDensity.current
     val shownId = items.getOrNull(pager.currentPage)?.id
     val top = maxOf(coverHeight, shownId?.let { topHeights[it] } ?: 0.dp)
@@ -313,41 +376,37 @@ fun HomeHeroCarousel(
                     Row(Modifier.fillMaxWidth().height(buttonsHeight), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         when (item) {
                             is HomeHeroItem.Recommendation -> {
+                                // "+ Ajouter", the one button of every book the reader does not
+                                // hold, at its own width, and the barred eye that turns it down.
                                 val recommendation = item.recommendation
-                                val isWished = wishedRecommendations[recommendation.id] == true
                                 val isDismissed = dismissedRecommendations[recommendation.id] == true
-                                ActionButton(
-                                    {
-                                        scope.launch {
-                                            val wish = !isWished
-                                            if (onWishRecommendation(recommendation, wish)) {
-                                                if (wish) wishedRecommendations[recommendation.id] = true else wishedRecommendations.remove(recommendation.id)
-                                            }
-                                        }
-                                    },
-                                    Modifier.weight(1f),
-                                    size = ActionSize.LARGE,
-                                    spansWidth = true,
-                                    enabled = !isDismissed,
-                                ) { ActionLabel(if (isWished) L("Envie") else L("Envies"), if (isWished) "bookmark.fill" else "bookmark", ActionSize.LARGE.side) }
-                                ActionButton(
-                                    { onOpenRecommendation(recommendation) },
-                                    fill = ActionFill.GLASS,
-                                    shape = ActionShape.CIRCLE,
-                                    size = ActionSize.LARGE,
-                                    enabled = !isDismissed,
-                                ) { ActionLabel(L("Ajouter"), "plus", ActionSize.LARGE.side, iconOnly = true) }
-                                ActionToggle(
+                                val done = taken(recommendation)
+                                AddMenuButton(
+                                    bookAddMenu(
+                                        formats = recommendation.format.takenAs,
+                                        owned = false,
+                                        awaitable = recommendation.awaitableFormats,
+                                        wished = false,
+                                        onAdd = { status, format -> take(recommendation, RecommendationTake.Add(status, format)) },
+                                        onWish = { take(recommendation, RecommendationTake.Wish) },
+                                        onAwait = { format -> take(recommendation, RecommendationTake.AwaitEdition(format)) },
+                                    ),
+                                    size = AddMenuSize.PAGE,
+                                    done = done,
+                                    isTurnedDown = isDismissed,
+                                    onReconsider = { turnDown(recommendation, false) },
+                                    isWorking = workingRecommendations[recommendation.id] == true,
+                                    refusals = refusedRecommendations[recommendation.id] ?: 0,
+                                    onUndo = if (canUndo(recommendation)) ({ take(recommendation, null) }) else null,
+                                )
+                                val locked = done != null && !isDismissed
+                                NotInterestedToggle(
                                     isOn = isDismissed,
-                                    symbol = "eye.slash",
-                                    offSymbol = "eye",
-                                    turnOnLabel = L("Pas intéressé"),
-                                    turnOffLabel = L("Plus intéressé"),
-                                    gesture = IconGesture.BLINK,
-                                ) { dismissed ->
-                                    if (dismissed) dismissedRecommendations[recommendation.id] = true else dismissedRecommendations.remove(recommendation.id)
-                                    onDismissRecommendation(recommendation, dismissed)
-                                }
+                                    modifier = Modifier.graphicsLayer { alpha = if (locked) 0.45f else 1f },
+                                    size = AddMenuSize.PAGE,
+                                ) { dismissed -> if (!locked) turnDown(recommendation, dismissed) }
+                                // The row keeps to the left edge, as on every book page.
+                                Spacer(Modifier.weight(1f))
                             }
                             is HomeHeroItem.Release -> {
                                 HeroButton(L("Voir la sortie"), "calendar", Modifier.weight(1f)) { onOpenRelease(item.release) }

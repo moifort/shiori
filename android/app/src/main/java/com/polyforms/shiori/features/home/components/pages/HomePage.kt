@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.home.components.pages
 
+import com.polyforms.shiori.features.home.components.organisms.RecommendationTake
 import com.polyforms.shiori.features.friends.ReceivedRecommendation
 import com.polyforms.shiori.shared.platform.pageEndRoom
 import androidx.compose.ui.graphics.graphicsLayer
@@ -187,8 +188,8 @@ fun HomePage(
     isDownloaded: (Book) -> Boolean = { false },
     /** The books friends recommended that lead the hero. */
     recommendations: List<ReceivedRecommendation> = emptyList(),
-    /** "Envies" on a friend's recommendation: wished for, or taken back. */
-    onWishRecommendation: suspend (ReceivedRecommendation, Boolean) -> Boolean = { _, _ -> true },
+    /** A choice from a friend's recommendation's "+ Ajouter", or null when it is taken back. Answers whether the server took it. */
+    onTakeRecommendation: suspend (ReceivedRecommendation, RecommendationTake?) -> Boolean = { _, _ -> true },
     onAction: (HomeAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -262,7 +263,7 @@ fun HomePage(
                         onDismissPrompt = { onAction(HomeAction.DismissPrompt(it)) },
                         onUndismissPrompt = { onAction(HomeAction.UndismissPrompt(it)) },
                         onOpenRecommendation = { onAction(HomeAction.OpenRecommendation(it)) },
-                        onWishRecommendation = onWishRecommendation,
+                        onTakeRecommendation = onTakeRecommendation,
                         onDismissRecommendation = { recommendation, dismissed -> onAction(HomeAction.DismissRecommendation(recommendation, dismissed)) },
                         backdropCover = dashboard.leadCoverURL,
                         discoveryMonth = month,
