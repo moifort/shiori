@@ -483,6 +483,10 @@ Previews check how a view looks; unit tests check what the app decides. They do 
 - **Colours that mean something**: an upcoming or announced date is orange, an available one
   green. A destructive button's icon is red too — with `.labelStyle(.row)` it stays accent
   blue unless coloured.
+- **Gold means Premium, and only Premium.** Pills and labels stay white on glass, with one
+  exception chosen by the user on 2026-12-02: the reader's Premium status is drawn in gold
+  (`PremiumGold`), as the ring of `PremiumAvatar` and the `PremiumBadge` beside their name on
+  the settings' profile row. Gold is never used for anything else.
 - **A rail holding one card draws it full width**: the screen's width less its 20 pt margins,
   with no page dots. From two cards on, each is 10 pt narrower so the next one peeks in.
 - **Large cards keep one fixed height.** Every large card of a page — the shelves', the

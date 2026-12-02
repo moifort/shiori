@@ -11,6 +11,8 @@ struct SettingsHomeScreen: View {
     @Environment(AuthSession.self) private var authSession
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accountFirstName) private var firstName
+    @Environment(\.accountAvatar) private var avatar
     @State private var premiumShown = false
     @State private var feedbackShown = false
     @State private var openSource: ImportSource?
@@ -20,6 +22,8 @@ struct SettingsHomeScreen: View {
     var body: some View {
         NavigationStack {
             SettingsHomePage(
+                firstName: firstName,
+                avatar: avatar,
                 profileSubtitle: authSession.user?.displayName ?? authSession.user?.email,
                 isPremium: subscriptions.isPremium,
                 notificationsBlocked: notificationsBlocked,
