@@ -24,9 +24,10 @@ name: Tour des écrans principaux
     file: common/shot.yaml
     env:
       SCREEN: bibliotheque-livres
-      LOADED: "Récemment"
-# The Library's sections exist once A holds books of a series, an author's several, a wish:
-# A's library is a single typed-in book at this point of the night, as on Android.
+      # The iOS reader's library is empty by now: the book journey deletes its one book.
+      LOADED: "Récemment|Votre bibliothèque est vide"
+# The Library's sections exist once the reader holds books of a series, an author's several,
+# a wish: none tonight on iOS, which scans and imports nothing.
 - runFlow:
     when:
       visible: "Séries"
