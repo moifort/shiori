@@ -93,6 +93,9 @@ data class Confirmation(val symbol: String, val label: String, val id: String = 
 
         /** An edition is awaited: it shows on the wishlist among those awaited. */
         val awaited get() = Confirmation("binoculars", L("Ajouté à la liste d'envies"))
+
+        /** The app opened on what it last showed, the server out of reach. */
+        val offline get() = Confirmation("wifi.slash", L("Hors ligne"))
     }
 }
 

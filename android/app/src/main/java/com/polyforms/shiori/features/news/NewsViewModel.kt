@@ -200,8 +200,8 @@ class NewsViewModel(private val client: NewsClient, private val scope: Coroutine
         opening.discoveries.onSuccess { suggestions = it }
         opening.wishlist.onSuccess { wishlistReleases = it }
         opening.feed.exceptionOrNull()?.takeIf { !isCancellation(it) }?.let {
-            if (events.isEmpty()) errorMessage = it.localizedMessage
-            reportError(it)
+            val message = reportError(it)
+            if (events.isEmpty()) errorMessage = message
         }
         listOf(opening.upcoming, opening.narratorNews, opening.yearReleases, opening.awards, opening.discoveries, opening.wishlist)
             .mapNotNull { it.exceptionOrNull() }

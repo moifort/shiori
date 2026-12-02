@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  * handed to the server, which is the only one that grants Premium: the app takes nothing from
  * Play on its own word.
  */
-class SubscriptionStore(context: Context) {
+class SubscriptionStore(context: Context) : com.polyforms.shiori.features.onboarding.LaunchPlanReceiver {
     var isPremium by mutableStateOf<Boolean?>(null)
         private set
     var quota by mutableStateOf<QuotaState?>(null)
@@ -67,7 +67,7 @@ class SubscriptionStore(context: Context) {
         }
     }
 
-    suspend fun start(entitlement: EntitlementState, quota: QuotaState) {
+    override suspend fun start(entitlement: EntitlementState, quota: QuotaState) {
         isLoading = true
         try {
             apply(entitlement, quota)
@@ -75,6 +75,14 @@ class SubscriptionStore(context: Context) {
         } finally {
             isLoading = false
         }
+    }
+
+    /**
+     * The plan the last launch read, drawn while the server cannot be asked: offline, a subscriber
+     * is not shown the paywall. Never over an answer the server already gave.
+     */
+    override fun remember(isPremium: Boolean) {
+        if (this.isPremium == null) this.isPremium = isPremium
     }
 
     private fun apply(entitlement: EntitlementState, quota: QuotaState) {

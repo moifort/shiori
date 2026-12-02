@@ -271,7 +271,7 @@ fun Symbol(name: String): ImageVector = when (name) {
     "arrow.up.circle.fill" -> Icons.Filled.ArrowCircleUp
     "arrow.right.circle.fill" -> Icons.Filled.ArrowCircleRight
     "rectangle.portrait.and.arrow.right" -> Icons.AutoMirrored.Outlined.Logout
-    "wifi.exclamationmark" -> Icons.Outlined.WifiOff
+    "wifi.exclamationmark", "wifi.slash" -> Icons.Outlined.WifiOff
     "water.waves" -> Icons.Outlined.Waves
     "text.bubble" -> Icons.Outlined.ChatBubbleOutline
     "text.quote" -> Icons.Outlined.FormatQuote
