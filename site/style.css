@@ -797,9 +797,16 @@ img { -webkit-user-drag: none; user-select: none; }
 
 /* A chapter told in words and emblems, no phone. */
 .chapter-plain { padding-bottom: 120px; }
-.awards { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 36px 44px; max-width: 760px; margin: 0 auto; }
-/* White emblems on black: screened onto the backdrop, the black drops out. */
-.awards img { height: 72px; width: auto; mix-blend-mode: screen; opacity: 0.92; }
+.awards { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 36px 40px; max-width: 980px; margin: 0 auto; }
+/* One-colour emblems drawn as masks: the text colour fills them, the backdrop shows through.
+   Heights are optical, so a wordmark and a round seal weigh the same in the row. */
+.award { display: block; height: var(--h); aspect-ratio: var(--r); background: currentColor; color: #fff; opacity: 0.92; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.award-goncourt { --h: 40px; --r: 271.9 / 74; -webkit-mask-image: url(awards/goncourt.svg); mask-image: url(awards/goncourt.svg); }
+.award-hugo { --h: 78px; --r: 90.4 / 104; -webkit-mask-image: url(awards/hugo.svg); mask-image: url(awards/hugo.svg); }
+.award-nebula { --h: 68px; --r: 1; -webkit-mask-image: url(awards/nebula.svg); mask-image: url(awards/nebula.svg); }
+.award-locus { --h: 54px; --r: 172 / 92; -webkit-mask-image: url(awards/locus.svg); mask-image: url(awards/locus.svg); }
+.award-clarke { --h: 54px; --r: 217.5 / 94; -webkit-mask-image: url(awards/clarke.svg); mask-image: url(awards/clarke.svg); }
+.award-wfc { --h: 40px; --r: 249.8 / 68; -webkit-mask-image: url(awards/wfc.svg); mask-image: url(awards/wfc.svg); }
 
 /* ---------- And everything else ---------- */
 
