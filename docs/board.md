@@ -227,6 +227,25 @@ The services' logos are files, never redrawn: `project/logos/audible.svg` and
 `audible-logo` and `kindle-logo` ([ios-guide.md](ios-guide.md#design-conventions)). An
 artboard inlines their paths in white, at the size the screen draws them.
 
+## File budget
+
+The board takes at most 512 files, counted, not weighed: a lighter image frees nothing, only a
+removed file does. It filled up silently because publishes added images and never removed the
+ones they replaced. So every publish that touches images:
+
+- **removes what it replaces**: an image an artboard stops naming is mapped to `null` in the
+  same publish;
+- **reuses before adding**: a new image is first compared with the existing ones (same cover,
+  same capture), and an existing file is named rather than a copy uploaded;
+- **inlines the small ones**: an icon, logo or avatar under ~15 KB used by one artboard goes in
+  as a data URI, not a file;
+- **checks the room first**: read the board's files (`Artifact` `read` with `paths`) and run
+  `bun scripts/board-files.ts <dir>`. It counts the files, lists duplicates, unreferenced files
+  and inlinable images, and warns under 50 free slots. Nothing is removed without the user's OK.
+
+Kept although no artboard names them: `project/logos/*.svg` (the reference logos, below) and
+`project/e2e-android/screens-4.jpg` (the nightly E2E publish always sends four sheets).
+
 ## Capturing artboards
 
 Artboards reference images as `/_blob/<id>`, served only by the board's frame origin.
