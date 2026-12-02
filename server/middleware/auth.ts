@@ -1,7 +1,8 @@
-import { getAuth } from 'firebase-admin/auth'
+import { type DecodedIdToken, getAuth } from 'firebase-admin/auth'
 import { UserId } from '~/domain/shared/primitives'
 // Side-effect import: ensures firebase-admin is initialized before verifyIdToken.
 import '~/system/firebase'
+import { isSignInAllowed } from '~/system/auth/password-sign-in'
 import { config } from '~/system/config'
 
 export default defineEventHandler(async (event) => {
@@ -60,15 +61,23 @@ export default defineEventHandler(async (event) => {
   const token = auth?.startsWith('Bearer ') ? auth.slice(7) : null
   if (!token) throw createError({ statusCode: 401, statusMessage: 'Missing bearer token' })
 
+  let decoded: DecodedIdToken
   try {
-    const decoded = await getAuth().verifyIdToken(token)
-    event.context.userId = UserId(decoded.uid)
-    // The sign-in's email, when the provider gave one (Apple's may be a relay): what
-    // tells a TestFlight tester's account apart.
-    if (decoded.email) event.context.userEmail = decoded.email
+    decoded = await getAuth().verifyIdToken(token)
   } catch {
     throw createError({ statusCode: 401, statusMessage: 'Invalid token' })
   }
+  // A password sign-in is the iOS end-to-end run's alone: refused for every other email.
+  const allowed = isSignInAllowed({
+    provider: decoded.firebase.sign_in_provider,
+    email: decoded.email,
+    testUserEmails: config().testUserEmails,
+  })
+  if (!allowed) throw createError({ statusCode: 401, statusMessage: 'Sign-in method not allowed' })
+  event.context.userId = UserId(decoded.uid)
+  // The sign-in's email, when the provider gave one (Apple's may be a relay): what
+  // tells a TestFlight tester's account apart.
+  if (decoded.email) event.context.userEmail = decoded.email
 })
 
 declare module 'h3' {
