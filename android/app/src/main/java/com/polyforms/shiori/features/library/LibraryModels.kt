@@ -105,7 +105,7 @@ data class LibraryRequest(
 @Serializable
 enum class PileSectionKind(val graphQLName: String) {
     TO_FINISH("TO_FINISH"), NEXT_VOLUME("NEXT_VOLUME"), RECOMMENDED("RECOMMENDED"), FAVORITE_AUTHORS("FAVORITE_AUTHORS"),
-    FAVORITE_NARRATORS("FAVORITE_NARRATORS"), AWARDED("AWARDED"), NEW_AUTHORS("NEW_AUTHORS");
+    FAVORITE_NARRATORS("FAVORITE_NARRATORS"), AWARDED("AWARDED"), NEW_AUTHORS("NEW_AUTHORS"), RECENTLY_ADDED("RECENTLY_ADDED");
 
     val title: String
         get() = when (this) {
@@ -116,6 +116,7 @@ enum class PileSectionKind(val graphQLName: String) {
             FAVORITE_NARRATORS -> L("Narrateurs préférés")
             AWARDED -> L("Primés")
             NEW_AUTHORS -> L("Nouveaux auteurs")
+            RECENTLY_ADDED -> L("Récemment ajoutés")
         }
 }
 
@@ -145,6 +146,7 @@ data class PileSection(val kind: PileSectionKind, val picks: List<PilePick>) {
             PileSectionKind.FAVORITE_AUTHORS, PileSectionKind.NEW_AUTHORS -> PosterLabel(book.authors.firstOrNull()?.let(::surname) ?: "")
             PileSectionKind.FAVORITE_NARRATORS -> PosterLabel(book.narrators.firstOrNull()?.let(::surname) ?: "")
             PileSectionKind.AWARDED -> PosterLabel(pick.award?.let { "${it.award.stripName} ${it.year}" } ?: "")
+            PileSectionKind.RECENTLY_ADDED -> PosterLabel.of(book, PosterLabel.Context.RECENT, now)
         }
     }
 

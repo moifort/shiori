@@ -1,5 +1,8 @@
 package com.polyforms.shiori.features.home
 
+import com.polyforms.shiori.features.goodreads.GoodreadsImportMode
+import com.polyforms.shiori.features.goodreads.GoodreadsImportScreen
+import com.polyforms.shiori.shared.platform.FullScreenCover
 import com.polyforms.shiori.features.friends.FriendBookScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -73,6 +76,8 @@ fun HomeScreen(
     val router = LocalAppRouter.current
     val account = LocalAccount.current
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
+    // The Goodreads import, opened from an empty library's hero.
+    var importingGoodreads by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         if (LibraryPreparation.isActive) {
@@ -128,7 +133,7 @@ fun HomeScreen(
                 listeningState = { ListeningButtonState.of(it, player) },
                 isDownloaded = isDownloaded,
                 recommendations = viewModel.recommendations,
-                onWishRecommendation = viewModel::wish,
+                onTakeRecommendation = viewModel::take,
                 onRefresh = viewModel::load,
                 header = {
                     // The settings come up as a sheet, as from every other tab's avatar.
@@ -147,6 +152,7 @@ fun HomeScreen(
                     is HomeAction.RecordProgress -> sheet = HomeSheet.Progress(action.book)
                     HomeAction.Scan -> router.showAddSheet = true
                     is HomeAction.ConnectSource -> connect(action.source)
+                    HomeAction.ImportGoodreads -> importingGoodreads = true
                     is HomeAction.Listen -> player?.press(action.state, action.book)
                     is HomeAction.OpenRelease -> when (val release = action.release) {
                         is HomeRelease.Volume -> navigator.push { AnnouncedVolumeScreen(release.release.saga, release.release.volume) }
@@ -202,6 +208,14 @@ fun HomeScreen(
             viewModel.recordPage(shown.book, page, status)
         }
         null -> Unit
+    }
+    if (importingGoodreads) {
+        FullScreenCover(onDismiss = { importingGoodreads = false }) {
+            GoodreadsImportScreen(GoodreadsImportMode.SETTINGS) {
+                importingGoodreads = false
+                scope.launch { viewModel.load() }
+            }
+        }
     }
     val audible = BackgroundSync.audible
     val kindle = BackgroundSync.kindle

@@ -47,6 +47,8 @@ enum class ReleaseFormat {
     val graphQL: GReleaseFormat get() = if (this == BOOK) GReleaseFormat.BOOK else GReleaseFormat.AUDIOBOOK
 
     val awaitLabel: String get() = if (this == BOOK) L("Guetter en français") else L("Guetter en audio")
+    /** Awaiting a saga's first volume in this edition, from a later volume. */
+    val seriesAwaitLabel: String get() = if (this == BOOK) L("Guetter la série en français") else L("Guetter la série en audio")
     val awaitedTitle: String get() = if (this == BOOK) L("Bientôt en FR") else L("Bientôt en audio")
     val storeName: String get() = if (this == BOOK) "Amazon" else "Audible"
     val usesAudibleTint: Boolean get() = this == AUDIOBOOK

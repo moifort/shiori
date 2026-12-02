@@ -24,14 +24,25 @@ fun reportError(error: Throwable): String {
     if (!ignored && Sentry.isEnabled()) Sentry.captureException(error)
     // A debug build has no Sentry: the failure goes to logcat, so a device test can read it.
     if (com.polyforms.shiori.BuildConfig.DEBUG) android.util.Log.w("Shiori", "reported error", error)
+    return readerMessage(error)
+}
+
+/**
+ * What a reader is told about a failure, in their language: a lost network is said once, in the
+ * app's words, rather than in the English the HTTP stack or Firebase use.
+ */
+fun readerMessage(error: Throwable): String {
+    if (isConnectivityLoss(error)) return L("Pas de connexion internet. Réessayez une fois en ligne.")
     return error.localizedMessage ?: L("Une erreur est survenue")
 }
 
 fun isCancellation(error: Throwable): Boolean = error is CancellationException
 
-private fun isConnectivityLoss(error: Throwable): Boolean {
+fun isConnectivityLoss(error: Throwable): Boolean {
     var current: Throwable? = error
     while (current != null) {
+        // Firebase's own network failure, when it carries no socket error beneath.
+        if (current is com.google.firebase.FirebaseNetworkException) return true
         if (current is UnknownHostException || current is SocketTimeoutException || current is java.net.ConnectException) return true
         if (current is IOException && current.message?.contains("connection", ignoreCase = true) == true) return true
         current = current.cause

@@ -1,6 +1,7 @@
 package com.polyforms.shiori.features.home
 
 import com.polyforms.shiori.features.friends.ReceivedRecommendation
+import com.polyforms.shiori.features.home.components.organisms.RecommendationTake
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -53,8 +54,11 @@ class HomeViewModel(
     /** The books friends recommended that lead the hero, the latest first. */
     var recommendations by mutableStateOf(emptyList<ReceivedRecommendation>())
         private set
-    /** The wishes made from the hero's "Envies", by recommendation: taken back by the same button. */
-    private val recommendationWishes = mutableMapOf<String, String>()
+    /**
+     * What the hero's "+ Ajouter" made of each recommendation, with the id of what it made — the
+     * book, the wish, the edition awaited — which its capsule takes back.
+     */
+    private val recommendationTakes = mutableMapOf<String, Pair<RecommendationTake, String>>()
     var isLookingUpDiscoveries by mutableStateOf(false)
         private set
     var isLoading by mutableStateOf(false)
@@ -141,12 +145,28 @@ class HomeViewModel(
         recommended.await()?.let { recommendations = it }
     }
 
-    /** "Envies" on a friend's recommendation, from the hero: wished for, or that wish taken back. Answers whether the server took it. */
-    suspend fun wish(recommendation: ReceivedRecommendation, wish: Boolean): Boolean = try {
-        if (wish) {
-            recommendationWishes[recommendation.id] = client.wishRecommended(recommendation.friendId, recommendation.bookId)
-        } else {
-            recommendationWishes.remove(recommendation.id)?.let { client.removeWish(it) }
+    /**
+     * A choice from a friend's recommendation's "+ Ajouter", in the hero, or null to take the last
+     * one back. Answers whether the server took it.
+     */
+    suspend fun take(recommendation: ReceivedRecommendation, choice: RecommendationTake?): Boolean = try {
+        val friendId = recommendation.friendId
+        val bookId = recommendation.bookId
+        when (choice) {
+            is RecommendationTake.Add ->
+                recommendationTakes[recommendation.id] = choice to client.addRecommended(friendId, bookId, choice.status, choice.format)
+            RecommendationTake.Wish ->
+                recommendationTakes[recommendation.id] = choice to client.wishRecommended(friendId, bookId)
+            is RecommendationTake.AwaitEdition ->
+                recommendationTakes[recommendation.id] = choice to client.awaitRecommended(friendId, bookId, choice.format)
+            null -> recommendationTakes[recommendation.id]?.let { (made, id) ->
+                when (made) {
+                    is RecommendationTake.Add -> client.deleteBook(id)
+                    RecommendationTake.Wish -> client.removeWish(id)
+                    is RecommendationTake.AwaitEdition -> client.stopAwaiting(id)
+                }
+                recommendationTakes.remove(recommendation.id)
+            }
         }
         true
     } catch (error: Exception) {

@@ -465,9 +465,6 @@
  "Ajouter aux favoris": {
   "en": "Add to favorites"
  },
- "Ajouter la série": {
-  "en": "Add series"
- },
  "Ajouter un livre": {
   "en": "Add a book"
  },
@@ -816,6 +813,9 @@
  "Bientôt en audio": {
   "en": "Coming to audio"
  },
+ "Bienvenue dans Shiori": {
+  "en": "Welcome to Shiori"
+ },
  "Bilbo": {
   "en": "Bilbo"
  },
@@ -1070,9 +1070,6 @@
  },
  "Confidentialité": {
   "en": "Privacy Policy"
- },
- "Connecter": {
-  "en": "Connect"
  },
  "Connecter Audible": {
   "en": "Connect Audible"
@@ -1538,6 +1535,12 @@
  "Guetter en français": {
   "en": "Watch for the English edition"
  },
+ "Guetter la série en audio": {
+  "en": "Watch for the series audiobook"
+ },
+ "Guetter la série en français": {
+  "en": "Watch for the series in English"
+ },
  "Guetté": {
   "en": "Watched"
  },
@@ -1592,6 +1595,9 @@
    "one": "%lld book outside this filter matches.",
    "other": "%lld books outside this filter match."
   }
+ },
+ "Hors ligne": {
+  "en": "Offline"
  },
  "Hors-série": {
   "en": "Spin-off"
@@ -1688,9 +1694,6 @@
  },
  "Importer un nouvel export": {
   "en": "Import a new export"
- },
- "Importer vos livres": {
-  "en": "Import your books"
  },
  "Importez votre bibliothèque Audible": {
   "en": "Import your Audible library"
@@ -1990,9 +1993,6 @@
  "Les prochaines sorties de vos séries, de vos auteurs et de vos livres guettés s'afficheront ici.": {
   "en": "Upcoming releases from your series, authors and awaited books will show up here."
  },
- "Les tomes parus, sur la pile": {
-  "en": "Volumes out, onto the pile"
- },
  "Les étoiles que vous avez données.": {
   "en": "The stars you gave."
  },
@@ -2254,6 +2254,9 @@
  "Ne plus être prévenu": {
   "en": "Stop alerts"
  },
+ "Ne ratez plus jamais le prochain tome": {
+  "en": "Never miss the next volume again"
+ },
  "Nemo": {
   "en": "Nemo"
  },
@@ -2392,6 +2395,9 @@
  "Ou %@ par mois, sans essai": {
   "en": "Or %@ a month, no trial"
  },
+ "Ou importez tout d'un coup": {
+  "en": "Or bring everything in at once"
+ },
  "Ouvre la fiche de l'auteur": {
   "en": "Opens the author's page"
  },
@@ -2467,6 +2473,9 @@
  },
  "Pas assez de scans": {
   "en": "Not enough scans"
+ },
+ "Pas de connexion internet. Réessayez une fois en ligne.": {
+  "en": "No internet connection. Try again once you're online."
  },
  "Pas encore": {
   "en": "Not yet"
@@ -2849,6 +2858,9 @@
  "Récemment": {
   "en": "Recently"
  },
+ "Récemment ajoutés": {
+  "en": "Recently added"
+ },
  "Récents": {
   "en": "Recent"
  },
@@ -2920,6 +2932,9 @@
  },
  "Scannez la couverture d'un livre pour commencer. Chaque rangée ci-dessous se remplira avec vos lectures.": {
   "en": "Scan a book's cover to begin. Every row below will fill up with your reading."
+ },
+ "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort.": {
+  "en": "Scan a book: Shiori follows its series and tells you as soon as the next one is out."
  },
  "Scannés": {
   "en": "Scanned"
@@ -3369,9 +3384,6 @@
  "Une invitation vous attend": {
   "en": "An invitation is waiting for you"
  },
- "Une photo de la couverture suffit": {
-  "en": "A photo of the cover is enough"
- },
  "Une photo de la couverture suffit.": {
   "en": "A photo of the cover is all it takes."
  },
@@ -3441,6 +3453,9 @@
  "Vos dates de lecture": {
   "en": "Your reading dates"
  },
+ "Vos ebooks": {
+  "en": "Your ebooks"
+ },
  "Vos livres arrivent : Shiori lit le fichier pendant que vous continuez.": {
   "en": "Your books are on their way: Shiori reads the file while you carry on."
  },
@@ -3456,9 +3471,6 @@
  "Vos livres audio, avec ce que vous avez déjà écouté.": {
   "en": "Your audiobooks, with what you’ve already listened to."
  },
- "Vos livres audio, avec leur avancement.": {
-  "en": "Your audiobooks, with how far you got."
- },
  "Vos livres audio, ici": {
   "en": "Your audiobooks, here"
  },
@@ -3467,9 +3479,6 @@
  },
  "Vos livres d’%@ arrivent": {
   "en": "Your %@ books are on their way"
- },
- "Vos livres lus et en cours, marqués comme tels.": {
-  "en": "Your books read and in progress, marked as such."
  },
  "Vos livres numériques": {
   "en": "Your ebooks"
@@ -3522,9 +3531,6 @@
  "Votre bibliothèque Kindle": {
   "en": "Your Kindle library"
  },
- "Votre bibliothèque commence ici": {
-  "en": "Your library starts here"
- },
  "Votre bibliothèque est vide": {
   "en": "Your library is empty"
  },
@@ -3539,6 +3545,9 @@
  },
  "Votre export Goodreads": {
   "en": "Your Goodreads export"
+ },
+ "Votre historique": {
+  "en": "Your reading history"
  },
  "Votre mois offert": {
   "en": "Your free month"

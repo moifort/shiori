@@ -34,6 +34,7 @@ import com.polyforms.shiori.shared.services.AppSupportGate
 import com.polyforms.shiori.shared.shell.CoverVeil
 import com.polyforms.shiori.shared.shell.CoverWall
 import com.polyforms.shiori.shared.shell.LaunchCurtainHost
+import com.polyforms.shiori.shared.components.molecules.ConfirmationHost
 import com.polyforms.shiori.shared.shell.OpeningProgress
 import com.polyforms.shiori.shared.shell.UpdateRequiredView
 
@@ -59,9 +60,13 @@ fun AuthRoot() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (!showcase) scope.launch { support.check() } }
     // The library steps still ahead of the account, read when it signs in.
     var librariesPending by remember { mutableStateOf(false) }
+    // The launch curtain is gone: a word meant to be seen waits for it.
+    var curtainLifted by remember { mutableStateOf(false) }
+    // The account the launch is remembered for: the signed-in reader, or the showcase's.
+    val accountID = if (showcase) "showcase" else session.user?.uid
     LaunchedEffect(session.user?.uid) {
         librariesPending = !showcase && OnboardingLibrariesPending.isPending(session.user?.uid)
-        if (session.user != null || showcase) gate.refresh(subscriptions, session.isFirstAuthorization) else gate.reset()
+        if (session.user != null || showcase) gate.refresh(accountID, subscriptions, session.isFirstAuthorization) else gate.reset()
     }
 
     val update = support.state as? AppSupportGate.State.UpdateRequired
@@ -79,7 +84,7 @@ fun AuthRoot() {
         LocalSubscriptionStore provides subscriptions,
         LocalAccount provides AccountEnvironment(gate.isAdmin, gate.firstName, gate.avatar, gate::showAvatar),
     ) {
-        LaunchCurtainHost(ready = session.user == null || gate.state != OnboardingGate.State.Loading) {
+        LaunchCurtainHost(ready = session.user == null || gate.state != OnboardingGate.State.Loading, onLifted = { curtainLifted = true }) {
             Box(Modifier.fillMaxSize()) {
                 if (showsWall) CoverWall()
                 when {
@@ -116,6 +121,9 @@ fun AuthRoot() {
                             }
                         } else Box(Modifier.fillMaxSize()) {
                             ContentView()
+                            // Opened on its memory, the network out of reach: said once, in the
+                            // middle, gone by itself.
+                            ConfirmationHost(if (curtainLifted) gate.offlineNotice else null) { gate.offlineNotice = null }
                             if (com.polyforms.shiori.features.home.LibraryPreparation.isActive) {
                                 ShioriTheme(dark = true) {
                                     Box(Modifier.fillMaxSize()) {
@@ -126,7 +134,7 @@ fun AuthRoot() {
                             }
                         }
                         is OnboardingGate.State.Failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            FailureState(L("Connexion impossible"), route.message) { gate.refresh(subscriptions) }
+                            FailureState(L("Connexion impossible"), route.message) { gate.refresh(accountID, subscriptions) }
                         }
                     }
                 }

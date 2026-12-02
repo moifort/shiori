@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.auth
 
+import com.polyforms.shiori.shared.readerMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +75,7 @@ fun LoginScreen() {
             } catch (_: GetCredentialCancellationException) {
                 // The reader closed Google's sheet: nothing went wrong.
             } catch (failure: Exception) {
-                error = failure.localizedMessage
+                error = readerMessage(failure)
             } finally {
                 signingIn = false
             }

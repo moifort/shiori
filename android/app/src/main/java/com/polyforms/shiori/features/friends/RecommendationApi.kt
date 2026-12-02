@@ -2,6 +2,7 @@
 
 package com.polyforms.shiori.features.friends
 
+import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.graphql.BookRecommendedToQuery
 import com.polyforms.shiori.graphql.DismissRecommendationMutation
 import com.polyforms.shiori.graphql.ReceivedRecommendationsQuery
@@ -48,6 +49,8 @@ data class ReceivedRecommendation(
     val coverURL: String? = null,
     val inLibrary: Boolean = false,
     val wished: Boolean = false,
+    /** The formats its edition in the app's language may be awaited in, as the page of the friend's book offers them: the server's rule. */
+    val awaitableFormats: List<ReleaseFormat> = emptyList(),
 ) {
     val avatar: AccountAvatar
         get() = avatarHero?.let { AccountAvatar.Hero(it) } ?: avatarColor?.let { AccountAvatar.Tinted(it) } ?: AccountAvatar.Initials
@@ -69,6 +72,7 @@ data class ReceivedRecommendation(
             authors = listOf("Andy Weir"),
             format = BookFormat.BOOK,
             coverURL = "https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg",
+            awaitableFormats = listOf(ReleaseFormat.AUDIOBOOK),
         )
     }
 }
@@ -119,5 +123,6 @@ private val ReceivedRecommendationFields.asDomain: ReceivedRecommendation?
             coverURL = coverUrl,
             inLibrary = inLibrary,
             wished = wished,
+            awaitableFormats = awaitableFormats.mapNotNull { ReleaseFormat.of(it) },
         )
     }

@@ -64,9 +64,9 @@ fun LaunchCurtain(fading: Boolean = false, onFaded: () -> Unit = {}) {
     }
 }
 
-/** The curtain over the app until it is ready, shown at least two seconds, then faded. */
+/** The curtain over the app until it is ready, shown at least two seconds, then faded; `onLifted` runs once it is gone, for what must be seen rather than hidden under it. */
 @Composable
-fun LaunchCurtainHost(ready: Boolean, content: @Composable () -> Unit) {
+fun LaunchCurtainHost(ready: Boolean, onLifted: () -> Unit = {}, content: @Composable () -> Unit) {
     var entranceOver by remember { mutableStateOf(false) }
     var gone by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -75,7 +75,10 @@ fun LaunchCurtainHost(ready: Boolean, content: @Composable () -> Unit) {
     }
     Box(Modifier.fillMaxSize()) {
         content()
-        if (!gone) LaunchCurtain(fading = ready && entranceOver, onFaded = { gone = true })
+        if (!gone) LaunchCurtain(fading = ready && entranceOver, onFaded = {
+            gone = true
+            onLifted()
+        })
     }
 }
 

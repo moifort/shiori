@@ -100,11 +100,6 @@ fun ScanScreen(
         ) {
             when (action) {
                 is ScanReviewAction.Save -> on.save(action.draft, action.series)?.let { book -> said(Confirmation.addedToLibrary) { onAdded(book) } }
-                is ScanReviewAction.SaveSeries -> when (val saved = on.saveSeries(action.draft, action.edition)) {
-                    is ScanViewModel.SeriesSaved.Series -> said(Confirmation.addedSeries) { onAddedSeries(saved.seriesId) }
-                    is ScanViewModel.SeriesSaved.Alone -> said(Confirmation.addedToLibrary) { onAdded(saved.book) }
-                    null -> Unit
-                }
                 ScanReviewAction.Retake -> on.retake()
                 is ScanReviewAction.AwaitEdition -> said(Confirmation.awaited) { onAwait(action.draft, action.format) }
                 is ScanReviewAction.Wish -> if (on.wish(action.draft)) said(Confirmation.addedToWishlist, onWished)
@@ -147,7 +142,6 @@ fun ScanScreen(
                         viewModel::subgenres,
                         viewModel::vocabulary,
                         sagaVolumes = viewModel.sagaVolumes,
-                        isCataloguingSaga = viewModel.isCataloguingSaga,
                         onClose = onDismiss,
                     ) { action ->
                         perform(action, viewModel, ::confirm) { lacking ->
