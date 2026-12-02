@@ -3,11 +3,6 @@ package com.polyforms.shiori.features.library.components.pages
 import com.polyforms.shiori.shared.platform.pageEndRoom
 import com.polyforms.shiori.features.discover.DiscoveryVolume
 import com.polyforms.shiori.features.series.UpNextTarget
-import com.polyforms.shiori.shared.book.PosterCover
-import com.polyforms.shiori.shared.book.WishContextMenuBox
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,11 +56,8 @@ sealed interface PileAction {
     data class Menu(val book: Book, val action: BookQuickAction) : PileAction
     /** A volume the reader lacks, on its own page. */
     data class OpenVolume(val volume: DiscoveryVolume) : PileAction
-    data object OpenWishlist : PileAction
-    /** A cover of the wishlist's rail: the book wished for, or the edition awaited, on its own page. */
-    data class OpenWished(val book: Book) : PileAction
-    /** "Retirer", from a cover's long press in the wishlist's rail. */
-    data class DropWished(val book: Book) : PileAction
+    /** The chevron of "Récemment ajoutés": the Library's "Récemment" with its "Ajoutés" pill chosen. */
+    data object OpenRecentlyAdded : PileAction
     data object Refresh : PileAction
 
     companion object
@@ -78,12 +70,11 @@ fun PileAction.Companion.open(target: UpNextTarget): PileAction = when (target) 
     is UpNextTarget.Series -> PileAction.OpenSeries(target.series)
 }
 
-/** The pile to read: what to finish, the sagas to follow on, the wishes, then the picks. */
+/** The pile to read: what to finish, the sagas to follow on, what was added last, then the picks. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PilePage(
     pile: Pile,
-    wished: List<PosterRowItem>,
     upNext: List<Pair<FollowedSeries, NextVolume>>,
     genres: List<BookGenre>,
     selectedGenre: BookGenre?,
@@ -101,12 +92,6 @@ fun PilePage(
     @Composable
     fun FollowOn() {
         if (upNext.isNotEmpty()) SeriesUpNextRail(upNext) { send(PileAction.open(it)) }
-        if (wished.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                RowHeader(L("Liste d'envies"), Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE) { send(PileAction.OpenWishlist) }
-                WishRail(wished, onOpen = { send(PileAction.OpenWished(it)) }, onDrop = { send(PileAction.DropWished(it)) })
-            }
-        }
     }
 
     PullToRefreshBox(refreshing, onRefresh = {
@@ -140,26 +125,15 @@ fun PilePage(
     }
 }
 
-/** The wishlist's rail: a cover opens its own page, a long press offers "Retirer". */
-@Composable
-private fun WishRail(items: List<PosterRowItem>, onOpen: (Book) -> Unit, onDrop: (Book) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(13.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        items(items, key = { it.id }) { item ->
-            WishContextMenuBox(onOpen = { onOpen(item.book) }, onDrop = { onDrop(item.book) }) {
-                PosterCover(item.book, item.label, width = 102.dp)
-            }
-        }
-    }
-}
-
 @Composable
 private fun Rail(section: PileSection, send: (PileAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        RowHeader(section.kind.title, Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE)
+        RowHeader(
+            section.kind.title,
+            Modifier.padding(horizontal = 20.dp),
+            style = RowHeaderStyle.INLINE,
+            action = if (section.kind == PileSectionKind.RECENTLY_ADDED) ({ send(PileAction.OpenRecentlyAdded) }) else null,
+        )
         PosterRow(
             section.picks.map { PosterRowItem(it.book, section.label(it)) },
             onMenu = { book, action -> send(PileAction.Menu(book, action)) },
@@ -172,7 +146,6 @@ private fun Rail(section: PileSection, send: (PileAction) -> Unit) {
 private fun PilePagePreview() = PreviewSurface {
     PilePage(
         pile = com.polyforms.shiori.features.library.Pile(),
-        wished = emptyList(),
         upNext = listOf(DebugFixtures.followedSeries[0] to com.polyforms.shiori.features.series.NextVolume.Owned(DebugFixtures.reading[2])),
         genres = emptyList(),
         selectedGenre = null,
