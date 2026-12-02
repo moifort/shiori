@@ -3179,7 +3179,7 @@ type MonthlyDiscoveries {
   month: String!
 
   """
-  Nothing in the library rated, loved, dropped or dismissed: no selection is made until the reader rates a book, so the app asks for one instead of waiting.
+  Nothing in the library rated, loved, dropped or dismissed: no selection is made until the reader rates a book, so the app asks for one instead of waiting. False for an empty library, which has nothing to rate.
   """
   needsRatings: Boolean!
   status: DiscoveriesStatus!

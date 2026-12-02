@@ -241,7 +241,8 @@ export const MonthlyDiscoveriesType = builder
       needsRatings: t.boolean({
         description:
           'Nothing in the library rated, loved, dropped or dismissed: no selection is made until ' +
-          'the reader rates a book, so the app asks for one instead of waiting.',
+          'the reader rates a book, so the app asks for one instead of waiting. False for an ' +
+          'empty library, which has nothing to rate.',
         resolve: (discoveries) => discoveries.needsRatings,
       }),
     }),

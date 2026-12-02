@@ -390,6 +390,15 @@ describe('the month’s discoveries', () => {
     expect(prompts).toHaveLength(1)
   })
 
+  test('an empty library is not asked for ratings: it has nothing to rate', async () => {
+    fake = resetFakeFirestore()
+
+    const discoveries = await look()
+
+    expect(prompts).toHaveLength(0)
+    expect(discoveries.needsRatings).toBe(false)
+  })
+
   test('dismissing a suggestion the reader does not have is not-found', async () => {
     expect(await SuggestionUseCase.dismiss(reader, 'nothing', 'disliked')).toBe('not-found')
   })
