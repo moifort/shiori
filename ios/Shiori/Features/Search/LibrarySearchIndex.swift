@@ -31,19 +31,29 @@ final class LibrarySearchIndex {
     private let cache: SnapshotCache<Stored>?
     private let now: @Sendable () -> Date
     private var fetchedAt: Date?
-    private var stale = false
+    /// The library changed since the last fetch: the next opening asks again.
+    private(set) var stale = false
     private var refreshing: Task<Void, Never>?
     /// Bumped by `forget`: an answer for the account signed out is dropped.
     private var generation = 0
 
-    /// - Parameter caching: off in tests and previews, which must neither read
-    ///   nor leave an index on disk.
-    init(client: LibrarySearchClient, caching: Bool = true, now: @escaping @Sendable () -> Date = { Date() }) {
+    /// - Parameters:
+    ///   - caching: off in tests and previews, which must neither read nor
+    ///     leave an index on disk.
+    ///   - changes: where the library's change notices come from. Tests pass a
+    ///     centre of their own: a notice another test posts on the shared one
+    ///     would mark this index stale between two of its calls.
+    init(
+        client: LibrarySearchClient,
+        caching: Bool = true,
+        now: @escaping @Sendable () -> Date = { Date() },
+        changes: NotificationCenter = .default
+    ) {
         self.client = client
         cache = caching ? SnapshotCache("library-search", version: 1) : nil
         self.now = now
         Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: .shioriDataDidChange) {
+            for await _ in changes.notifications(named: .shioriDataDidChange) {
                 self?.stale = true
             }
         }

@@ -32,6 +32,18 @@ private func serving(_ books: [Book] = shelf, indexCalls: Calls = Calls(), cover
     )
 }
 
+/// An index deaf to the app-wide change notices: other tests running alongside
+/// post them (removing a friend does), and one landing between two refreshes
+/// would make a fresh index ask again.
+@MainActor
+private func isolatedIndex(
+    _ client: LibrarySearchClient,
+    changes: NotificationCenter = NotificationCenter(),
+    now: @escaping @Sendable () -> Date = { Date() }
+) -> LibrarySearchIndex {
+    LibrarySearchIndex(client: client, caching: false, now: now, changes: changes)
+}
+
 private func viewedStore() -> RecentlyViewed {
     let suite = "viewed-tests-\(UUID().uuidString)"
     return RecentlyViewed(key: "viewed", defaults: { UserDefaults(suiteName: suite)! })
@@ -45,7 +57,7 @@ private func recents() -> RecentSearches {
 @MainActor
 struct LibrarySearchViewModelTests {
     @Test func preparesUntilTheFirstIndexArrives() async {
-        let index = LibrarySearchIndex(client: serving(), caching: false)
+        let index = isolatedIndex(serving())
         let viewModel = LibrarySearchViewModel(index: index, client: serving(), recents: recents(), coverDelay: .zero)
         #expect(viewModel.isPreparing)
 
@@ -59,7 +71,7 @@ struct LibrarySearchViewModelTests {
     @Test func aFailedFirstLoadOffersARetry() async {
         let fails = Flag()
         fails.isOn = true
-        let index = LibrarySearchIndex(client: serving(fails: fails), caching: false)
+        let index = isolatedIndex(serving(fails: fails))
         let viewModel = LibrarySearchViewModel(index: index, client: serving(), recents: recents(), coverDelay: .zero)
 
         await viewModel.appear()
@@ -73,7 +85,7 @@ struct LibrarySearchViewModelTests {
 
     @Test func aFreshIndexIsNotAskedAgain() async {
         let calls = Calls()
-        let index = LibrarySearchIndex(client: serving(indexCalls: calls), caching: false)
+        let index = isolatedIndex(serving(indexCalls: calls))
         await index.refreshIfNeeded()
 
         await index.refreshIfNeeded()
@@ -83,7 +95,7 @@ struct LibrarySearchViewModelTests {
 
     @Test func aStaleIndexIsAskedAgain() async {
         let calls = Calls()
-        let index = LibrarySearchIndex(client: serving(indexCalls: calls), caching: false)
+        let index = isolatedIndex(serving(indexCalls: calls))
         await index.refreshIfNeeded()
 
         index.markStale()
@@ -92,10 +104,23 @@ struct LibrarySearchViewModelTests {
         #expect(calls.all.count == 2)
     }
 
+    @Test func aLibraryChangeMakesTheIndexAskAgain() async {
+        let calls = Calls()
+        let changes = NotificationCenter()
+        let index = isolatedIndex(serving(indexCalls: calls), changes: changes)
+        await index.refreshIfNeeded()
+
+        changes.post(name: .shioriDataDidChange, object: nil)
+        await eventually { index.stale }
+        await index.refreshIfNeeded()
+
+        #expect(calls.all.count == 2)
+    }
+
     @Test func anHourOldIndexIsAskedAgain() async {
         let calls = Calls()
         let clock = Clock()
-        let index = LibrarySearchIndex(client: serving(indexCalls: calls), caching: false, now: { clock.now })
+        let index = isolatedIndex(serving(indexCalls: calls), now: { clock.now })
         await index.refreshIfNeeded()
 
         clock.now += LibrarySearchIndex.freshFor + 1
