@@ -8,6 +8,7 @@ executionOrder:
   flowsOrder:
     - "Remise à zéro du compte A"
     - "Inscription de A, amitié avec B par lien collé"
+    - "Accueil d'une bibliothèque vide"
     - "Livre ajouté, lu, noté, commenté, modifié, supprimé"
     - "Lecture suivie, terminée, abandonnée"
     - "Scan d'une couverture depuis la galerie"
@@ -30,6 +31,7 @@ executionOrder:
     - "Série notée, favorite, fusionnée, supprimée"
     - "Pile et filtres de la bibliothèque"
     - "Changement de compte et confidentialité"
+    - "Livre conseillé par l'ami B, pris puis rendu"
     - "Abonnement Premium"
     - "Avatar changé"
     - "Tour des écrans principaux"

@@ -1,9 +1,10 @@
 # Sign an existing account in from the sign-in screen, the app not cleared: Google's account
-# picker takes a tap on ${ACCOUNT}. Ends on the home screen.
+# picker takes a tap on ${ACCOUNT}. Ends on the home screen (its figures, or an empty library's
+# welcome).
 appId: ${APP_ID}
 ---
 - tapOn: "Continuer avec Google"
 - tapOn: ${ACCOUNT}
 - extendedWaitUntil:
-    visible: "LUS EN .*"
+    visible: "LUS EN .*|Ne ratez plus jamais le prochain tome"
     timeout: 30000
