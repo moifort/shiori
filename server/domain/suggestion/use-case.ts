@@ -69,7 +69,8 @@ export namespace SuggestionUseCase {
    *  home page only reads what there is. A selection that ran out is `ready`
    *  and empty until next month. `none`, and nothing asked, without an
    *  Anthropic key. `needsRatings` when the library gives the model nothing to
-   *  go on: no selection is made until the reader rates a book. */
+   *  go on: no selection is made until the reader rates a book. Never for an
+   *  empty library, which has nothing to rate: its home greets it instead. */
   export const monthly = async (
     userId: UserId,
     format: ReleaseFormat,
@@ -109,7 +110,7 @@ export namespace SuggestionUseCase {
         opinions,
         awaited,
       }),
-      needsRatings: !tasteDigestOf(books, opinions, dismissals),
+      needsRatings: books.length > 0 && !tasteDigestOf(books, opinions, dismissals),
     }
   }
 
