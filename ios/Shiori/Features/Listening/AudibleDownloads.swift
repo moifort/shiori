@@ -67,6 +67,12 @@ final class AudibleDownloads {
 
     func record(_ asin: String) -> Record? { records[asin] }
 
+    #if DEBUG
+    /// A title noted as on the iPhone, for tests: held in memory, never
+    /// written to the index, which on the reader's iPhone is theirs.
+    func keepForTesting(_ record: Record) { records[record.asin] = record }
+    #endif
+
     // MARK: - Downloading
 
     /// Download a title as it plays: the asset handed in is the one the

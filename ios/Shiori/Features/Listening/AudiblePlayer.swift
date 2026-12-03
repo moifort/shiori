@@ -2,6 +2,7 @@ import AVFoundation
 import MediaPlayer
 import Network
 import Observation
+import OSLog
 import SwiftUI
 import UIKit
 
@@ -17,7 +18,7 @@ import UIKit
 ///
 /// A title downloads as it plays, under a download licence whose key the
 /// iPhone keeps, and is removed once finished: from then on it plays with no
-/// network. Before that, a cut shows as a wait for the network, which takes
+/// network, and its play never waits on one. Before that, a cut shows as a wait for the network, which takes
 /// the listening up again by itself, and a position saved offline waits on
 /// the iPhone until Audible can have it.
 ///
@@ -64,7 +65,7 @@ final class AudiblePlayer {
     static let sleepChoices = [15, 20, 30]
 
     private let client: ListeningClient
-    private let positions = ListeningPositions()
+    private let positions: ListeningPositions
     private let pathMonitor = NWPathMonitor()
     private var isOnline = true
     /// Whether the reader wants the listening to play: set by play, cleared by
@@ -95,7 +96,13 @@ final class AudiblePlayer {
     private var lastProgressAt = Date.distantPast
     private var lastTickPosition: TimeInterval = -1
     /// Rebuilds the watchdog made since the sound last came: the second gives up.
-    private var watchdogStrikes = 0
+    private var silentPlays = SilentPlays()
+    /// Whether `elapsed` is where the reader stands in this title: false from a
+    /// play until the stream or the iPhone says where to start. A rebuild
+    /// before then must not start the title at 0, nor save it there.
+    private var isPositionKnown = false
+    /// Asks Audible, away from the play, whether another player went further.
+    private var reconcileTask: Task<Void, Never>?
     /// How long a ready player may take to make sound before it is rebuilt.
     private let silentPlayLimit: TimeInterval
     #if DEBUG
@@ -143,6 +150,7 @@ final class AudiblePlayer {
         self.licenceDeadline = licenceDeadline
         self.downloads = downloads ?? AudibleDownloads()
         lastTitle = LastListenedTitle(defaults: defaults)
+        positions = ListeningPositions(defaults: defaults)
         player.automaticallyWaitsToMinimizeStalling = true
         observeNetwork()
         observePlayer()
@@ -187,9 +195,10 @@ final class AudiblePlayer {
         hasRetriedLocal = false
         resumesOnReconnect = true
         lastSaved = nil
+        isPositionKnown = false
         loadArtwork(for: title)
         loadingSince = .now
-        watchdogStrikes = 0
+        silentPlays.readerAskedToPlay()
         armPlayWatchdog()
         start(at: fromStart ? 0 : nil)
     }
@@ -224,13 +233,9 @@ final class AudiblePlayer {
             return
         }
         resumesOnReconnect = true
-        watchdogStrikes = 0
+        silentPlays.readerAskedToPlay()
         armPlayWatchdog()
-        if phase == .ready, let item = player.currentItem, item.status != .failed {
-            activateSession()
-            player.play()
-            return
-        }
+        if playIfReady() { return }
         isPlaying = true
         updateNowPlaying()
         switch phase {
@@ -241,8 +246,21 @@ final class AudiblePlayer {
             // Nothing to play from here: the network's return plays it.
             break
         default:
-            rebuild(at: elapsed)
+            rebuild()
         }
+    }
+
+    /// The sound, now, when the stream is ready for it. A play the player makes
+    /// by itself — once a rebuilt stream is ready — goes through here alone:
+    /// it is no new request from the reader, and the watchdog keeps counting
+    /// the silences. Counting them again from zero there rebuilt a silent
+    /// downloaded title every few seconds, for good, on 2026-12-03.
+    @discardableResult
+    private func playIfReady() -> Bool {
+        guard phase == .ready, let item = player.currentItem, item.status != .failed else { return false }
+        activateSession()
+        player.play()
+        return true
     }
 
     /// Pause, at once. The position is kept on the iPhone and sent in the
@@ -259,21 +277,24 @@ final class AudiblePlayer {
         saveNow()
     }
 
-    /// The stream again, from `position`: from the iPhone's copy when there is
-    /// one, otherwise under a fresh licence. A rebuild the reader asks for may
-    /// retry what an automatic one already tried.
-    private func rebuild(at position: TimeInterval) {
+    /// The stream again, from where the reader stands: from the iPhone's copy
+    /// when there is one, otherwise under a fresh licence. A rebuild the reader
+    /// asks for may retry what an automatic one already tried.
+    private func rebuild() {
         hasRetried = false
         hasRetriedLocal = false
-        restart(at: position)
+        restart()
     }
 
-    private func restart(at position: TimeInterval) {
+    /// From `elapsed` once the position is known; before that, from where the
+    /// reader stopped, as a first play does — never from 0 for want of a
+    /// position.
+    private func restart() {
         waitingRetryTask?.cancel()
         teardownStream()
         phase = .loading
         loadingSince = .now
-        start(at: position)
+        start(at: isPositionKnown ? elapsed : nil)
     }
 
     /// After a play, the sound must come. A player that stays silent — a
@@ -293,7 +314,7 @@ final class AudiblePlayer {
                 case .waiting, .failed: return
                 case .ready where self.player.timeControlStatus == .playing
                     && self.lastProgressAt > self.watchedSince:
-                    self.watchdogStrikes = 0
+                    self.silentPlays.soundCame()
                     return
                 default: break
                 }
@@ -310,7 +331,7 @@ final class AudiblePlayer {
 
     private func silentPlay() {
         let item = player.currentItem
-        let failure = NSError(domain: "AudiblePlayer.silentPlay", code: watchdogStrikes, userInfo: [
+        let state: [String: Any] = [
             "phase": "\(phase)",
             "timeControlStatus": player.timeControlStatus.rawValue,
             "reasonForWaitingToPlay": player.reasonForWaitingToPlay?.rawValue ?? "none",
@@ -318,22 +339,26 @@ final class AudiblePlayer {
             "itemError": item?.error.map { "\($0)" } ?? "none",
             "isDownloaded": title.map { downloads.isDownloaded($0.asin) } ?? false,
             "isOnline": isOnline,
-        ])
-        _ = reportError(failure)
-        watchdogStrikes += 1
-        guard watchdogStrikes < 2 else {
+        ]
+        let answer = silentPlays.silence()
+        // Sentry runs in Release builds only: the device log keeps it for a
+        // Debug build on the iPhone too.
+        playerLog.error("silent play (\(String(describing: answer), privacy: .public)): \(state.description, privacy: .public)")
+        _ = reportError(NSError(domain: "AudiblePlayer.silentPlay", code: silentPlays.count, userInfo: state))
+        switch answer {
+        case .giveUp:
             teardownStream()
             isPlaying = false
             isBuffering = false
             phase = .failed(String(localized: "Lecture impossible"))
             updateNowPlaying()
-            return
+        case .rebuild:
+            replacePlayer()
+            hasRetried = false
+            hasRetriedLocal = false
+            restart()
+            armPlayWatchdog()
         }
-        replacePlayer()
-        hasRetried = false
-        hasRetriedLocal = false
-        restart(at: elapsed)
-        armPlayWatchdog()
     }
 
     func skip(by seconds: TimeInterval) {
@@ -358,6 +383,7 @@ final class AudiblePlayer {
         guard phase == .ready else {
             // No stream to move: the rebuilt one starts there.
             if phase == .waiting, duration > 0 {
+                isPositionKnown = true
                 withAnimation(.smooth(duration: 0.35)) { elapsed = target }
                 updateNowPlaying()
             }
@@ -533,33 +559,58 @@ final class AudiblePlayer {
         }
     }
 
-    /// A title wholly on the iPhone plays from there at once. With a network,
-    /// Audible is asked first, briefly, whether another player went further.
+    /// A title wholly on the iPhone plays from there at once, from where the
+    /// iPhone says the reader stopped, with no network call on the way: the
+    /// key is on the iPhone too. Audible is asked afterwards, in the
+    /// background, whether another player went further; when it did and the
+    /// reader has not moved since, the listening goes there.
     private func startDownloaded(
         _ title: ListeningTitle,
         asset: AVURLAsset,
         record: AudibleDownloads.Record,
         at position: TimeInterval?
     ) {
-        startTask = Task { [weak self, client] in
-            var audible: Playback?
-            if position == nil, self?.isOnline == true {
-                audible = try? await withDeadline(seconds: 4) { try await client.start(title.asin) }
-            }
-            guard let self, !Task.isCancelled, self.title?.asin == title.asin else { return }
-            let local = self.positions.entry(title.asin)
-            let resume = position
-                ?? ListeningPositions.resume(audible: audible?.resumeAt, savedAt: audible?.resumeSavedAt, local: local)
-            let playback = Playback(
-                asin: record.asin,
-                contentReference: record.contentReference,
-                streamURL: asset.url,
-                certificate: record.certificate,
-                duration: record.duration,
-                chapters: record.chapters,
-                resumeAt: resume
-            )
-            self.open(playback, asset: asset, at: resume ?? 0)
+        let local = positions.entry(title.asin)
+        let opening = position ?? local?.position ?? 0
+        let playback = Playback(
+            asin: record.asin,
+            contentReference: record.contentReference,
+            streamURL: asset.url,
+            certificate: record.certificate,
+            duration: record.duration,
+            chapters: record.chapters,
+            resumeAt: opening
+        )
+        open(playback, asset: asset, at: opening)
+        guard position == nil, isOnline else { return }
+        reconcileTask = Task { [weak self, client, licenceDeadline] in
+            guard let audible = try? await withDeadline(seconds: licenceDeadline, {
+                try await client.start(title.asin)
+            }) else { return }
+            guard let self, !Task.isCancelled, self.title?.asin == title.asin,
+                  let resume = ListeningPositions.resume(
+                      audible: audible.resumeAt, savedAt: audible.resumeSavedAt, local: local
+                  ),
+                  abs(resume - opening) >= 1,
+                  // The reader moved, or has listened on: that wins.
+                  abs(self.elapsed - opening) < Self.reconcileWindow
+            else { return }
+            self.moveOpened(to: resume)
+        }
+    }
+
+    /// How far a downloaded title may have played from where it opened and
+    /// still jump to a position Audible answered later.
+    static let reconcileWindow: TimeInterval = 10
+
+    /// Where a stream just opened starts, changed before or after it is ready.
+    private func moveOpened(to position: TimeInterval) {
+        if phase == .ready {
+            seek(to: position)
+        } else {
+            elapsed = position
+            lastSaved = position
+            updateNowPlaying()
         }
     }
 
@@ -571,7 +622,10 @@ final class AudiblePlayer {
     /// reader wants to listen.
     private func waitForNetwork(at position: TimeInterval?) {
         teardownStream()
-        if let position { elapsed = position }
+        if let position {
+            elapsed = position
+            isPositionKnown = true
+        }
         phase = .waiting
         isPlaying = resumesOnReconnect
         updateNowPlaying()
@@ -581,7 +635,7 @@ final class AudiblePlayer {
             try? await Task.sleep(for: .seconds(Self.waitingRetry))
             guard !Task.isCancelled, let self, self.phase == .waiting,
                   self.isOnline, self.resumesOnReconnect else { return }
-            self.restart(at: self.elapsed)
+            self.restart()
         }
     }
 
@@ -590,6 +644,7 @@ final class AudiblePlayer {
         duration = playback.duration
         chapters = playback.chapters
         elapsed = position
+        isPositionKnown = true
         lastSaved = position
 
         let keys = FairPlayKeys(asin: playback.asin, certificate: playback.certificate, client: client)
@@ -650,7 +705,12 @@ final class AudiblePlayer {
             let start = CMTime(seconds: elapsed, preferredTimescale: 1000)
             let autoplay = resumesOnReconnect
             player.seek(to: start, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
-                Task { @MainActor in if autoplay { self?.resume() } }
+                Task { @MainActor in
+                    guard autoplay, let self else { return }
+                    // Watched as any play is, its silences still counted.
+                    self.armPlayWatchdog()
+                    self.playIfReady()
+                }
             }
             updateNowPlaying()
         case .failed:
@@ -658,7 +718,7 @@ final class AudiblePlayer {
             // whatever the network does.
             if let title, downloads.isDownloaded(title.asin), !hasRetriedLocal {
                 hasRetriedLocal = true
-                restart(at: elapsed)
+                restart()
                 return
             }
             // The network went: wait for it rather than give up.
@@ -670,7 +730,7 @@ final class AudiblePlayer {
             // again, from where it stopped, before giving up.
             if hasPlayed, !hasRetried {
                 hasRetried = true
-                restart(at: elapsed)
+                restart()
                 return
             }
             isPlaying = false
@@ -684,6 +744,7 @@ final class AudiblePlayer {
 
     private func teardownStream() {
         startTask?.cancel()
+        reconcileTask?.cancel()
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
         observations.removeAll()
@@ -833,7 +894,7 @@ final class AudiblePlayer {
         guard online else { return }
         sendPendingPositions()
         if phase == .waiting {
-            restart(at: elapsed)
+            restart()
         }
     }
 
@@ -853,7 +914,7 @@ final class AudiblePlayer {
                 guard let self, self.isOnline else { return }
                 self.sendPendingPositions()
                 if self.phase == .waiting, self.resumesOnReconnect {
-                    self.restart(at: self.elapsed)
+                    self.restart()
                 }
             }
         }
@@ -913,7 +974,7 @@ final class AudiblePlayer {
     private func mediaServicesWereReset() {
         replacePlayer()
         guard title != nil, !isFailed else { return }
-        restart(at: elapsed)
+        restart()
     }
 
     /// A new AVPlayer in place of the old one, which may be dead.
@@ -1054,6 +1115,26 @@ final class AudiblePlayer {
             self.updateNowPlaying()
         }
     }
+}
+
+private let playerLog = Logger(subsystem: "com.polyforms.shiori.app", category: "player")
+
+/// How the player answers a play that stays silent: the first silence
+/// rebuilds the stream, the second in a row gives up and says so. Only sound
+/// coming out, or the reader asking again, counts from zero: a play the player
+/// makes by itself after a rebuild is the same request, still unanswered.
+struct SilentPlays: Equatable {
+    enum Answer: Equatable { case rebuild, giveUp }
+
+    private(set) var count = 0
+
+    mutating func silence() -> Answer {
+        count += 1
+        return count < 2 ? .rebuild : .giveUp
+    }
+
+    mutating func soundCame() { count = 0 }
+    mutating func readerAskedToPlay() { count = 0 }
 }
 
 /// Answers AVFoundation's FairPlay key requests: the SPC is built from the
