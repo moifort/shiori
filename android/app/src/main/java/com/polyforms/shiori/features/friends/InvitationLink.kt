@@ -113,7 +113,7 @@ object InstallInvitation {
 /**
  * Whether the first opening should offer to paste an invitation: only for a reader who has just
  * been through onboarding — a new install — whom Play brought no invitation, and only when the
- * clipboard holds text, which its description tells without reading it (no "pasted" toast).
+ * clipboard holds text or a link, which its description tells without reading it (no "pasted" toast).
  */
 object PastedInvitation {
     private const val PREFERENCES = "invitations"
@@ -134,7 +134,10 @@ object PastedInvitation {
 
     fun clipboardHoldsText(context: Context): Boolean {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-        return clipboard.primaryClipDescription?.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) == true
+        val description = clipboard.primaryClipDescription ?: return false
+        // A link copied as a URL rather than text (a share sheet's "Copier") is a uri-list clip.
+        return description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) ||
+            description.hasMimeType(ClipDescription.MIMETYPE_TEXT_URILIST)
     }
 
     /** What the Coller button hands over: read only when the reader presses it. */
