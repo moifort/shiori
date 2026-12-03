@@ -5,7 +5,7 @@ appId: ${APP_ID}
 ---
 - tapOn: "Accueil"
 - tapOn: "Réglages"
-- tapOn: "Profil"
+- tapOn: "Shiori Test .*"
 - extendedWaitUntil:
     visible: "Shiori Test A"
     timeout: 15000
