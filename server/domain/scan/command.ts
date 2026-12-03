@@ -4,6 +4,7 @@ import { BookUseCase } from '~/domain/book/use-case'
 import {
   editionsToShow,
   inReadingOrder,
+  likeliestEdition,
   MAX_DETECTED_BOOKS,
   searchedQueryOf,
   typedQueryOf,
@@ -371,15 +372,56 @@ export namespace ScanCommand {
     })
   }
 
-  /** A described book with its published cover: see `coverOf`. */
+  /** The ISBN of a printed book the grounded step found none for — told to
+   *  leave it null rather than guess, it does so for editions it cannot pin
+   *  down: the one a free catalogue lists under its title and author, the
+   *  BnF's for a French edition (`likeliestEdition`), else Open Library's first
+   *  in its language. Without it the book had no cover and no edition to
+   *  refresh from (2026-12-03). No model call, no search billed. Undefined for
+   *  a recording, which has no ISBN to find, for a book with no author, too
+   *  loose a search, and when no catalogue lists one. Never throws. */
+  export const isbnOf = async (
+    book: Pick<
+      ScanResult,
+      'title' | 'authors' | 'format' | 'language' | 'series' | 'publisher' | 'pageCount'
+    >,
+    language: ScanLanguage,
+  ): Promise<Isbn13Type | undefined> => {
+    const author = book.authors[0]
+    if (!author || !book.title || book.format === 'audiobook') return undefined
+    const edition = book.language ?? language
+    const volume = book.series?.volume
+    const catalogued =
+      edition === 'fr'
+        ? likeliestEdition(await bnfEditionsOf({ title: book.title, author, volume }), book)?.isbn13
+        : undefined
+    const isbn13 =
+      catalogued ??
+      (await BookQuery.isbnsOfWork({ title: book.title, author, volume, language: edition }))[0]
+    if (isbn13) logger.info('ISBN found by catalogue', { title: book.title, isbn13 })
+    return isbn13
+  }
+
+  /** A described book with an ISBN, when the grounded step named none, and
+   *  its published cover: see `withIsbnFound` and `coverOf`. */
   const withPublishedCover = async (
     enriched: ScanResult,
     regularEdition: Isbn13Type | undefined,
     language: ScanLanguage,
-  ): Promise<ScanResult> => ({
-    ...enriched,
-    coverUrl: await coverOf(enriched, regularEdition, language),
-  })
+  ): Promise<ScanResult> => {
+    const described = await withIsbnFound(enriched, language)
+    return { ...described, coverUrl: await coverOf(described, regularEdition, language) }
+  }
+
+  /** A book with the ISBN `isbnOf` finds, when it had none. */
+  const withIsbnFound = async (
+    enriched: ScanResult,
+    language: ScanLanguage,
+  ): Promise<ScanResult> => {
+    if (enriched.isbn13) return enriched
+    const isbn13 = await isbnOf(enriched, language)
+    return isbn13 ? { ...enriched, isbn13 } : enriched
+  }
 
   /** The catalogue call on its own, for a saga named but never described — or
    *  described once and asked again. The series screen runs it for a saga an Audible import named, since an import

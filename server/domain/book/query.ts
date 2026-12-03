@@ -7,6 +7,7 @@ import {
   inLibraryView,
   inSagaOrder,
   languageOfIsbn as isbnLanguage,
+  isbnsInLanguage,
   isLovedBook,
   lovedRankOfBook,
   outsideHeartedSagas,
@@ -20,7 +21,10 @@ import {
   subgenresOf,
   vocabularyOf,
 } from '~/domain/book/business-rules'
-import { openLibraryCoverByTitle } from '~/domain/book/infrastructure/open-library'
+import {
+  openLibraryCoverByTitle,
+  openLibraryIsbnsOf,
+} from '~/domain/book/infrastructure/open-library'
 import {
   publishedCoverOf as publishedCover,
   isImageAt as servesImage,
@@ -221,6 +225,16 @@ export namespace BookQuery {
     const { coverPath, publishedCoverUrl } = coverSourcesOf(book)
     return coverPath ? objectStore().downloadUrl(coverPath) : publishedCoverUrl
   }
+
+  /** The ISBNs Open Library files under a work's title and author, in its
+   *  edition's language: for a book no other lookup found an ISBN for. Never
+   *  throws. */
+  export const isbnsOfWork = async (book: {
+    title: string
+    author: string
+    volume?: number
+    language: BookLanguage
+  }): Promise<Isbn13[]> => isbnsInLanguage(await openLibraryIsbnsOf(book), book.language)
 
   /** The language an ISBN's registration group publishes in, if it says. */
   export const languageOfIsbn = (isbn: string): BookLanguage | undefined => isbnLanguage(isbn)

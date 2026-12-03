@@ -2,11 +2,25 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+mock.module('~/system/config', () => ({ config: () => ({ googleApiKey: 'test-key' }) }))
+/** The editions the BnF lists, and the ISBNs Open Library files, by title. */
+const bnf: Record<string, unknown[]> = {}
+const openLibrary: Record<string, string[]> = {}
+mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfEditionsOf: async (book: { title: string }) => bnf[book.title] ?? [],
+}))
+mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryIsbnsOf: async (book: { title: string }) => openLibrary[book.title] ?? [],
+  openLibraryCoverOf: async () => undefined,
+  openLibraryCoverByTitle: async () => undefined,
+}))
+/** The published covers by ISBN. */
+const isbnCovers: Record<string, string> = {}
 /** The covers found by title, and every title asked. */
 const titleCovers: Record<string, string> = {}
 const asked: string[] = []
 mock.module('~/domain/book/infrastructure/published-cover', () => ({
-  publishedCoverOf: async () => undefined,
+  publishedCoverOf: async (isbn13: string) => isbnCovers[isbn13],
   shelfCoverOf: async (book: { title: string }) => {
     asked.push(book.title)
     return titleCovers[book.title]
@@ -40,6 +54,9 @@ beforeEach(() => {
   fake = resetFakeFirestore()
   asked.length = 0
   for (const title of Object.keys(titleCovers)) delete titleCovers[title]
+  for (const key of Object.keys(bnf)) delete bnf[key]
+  for (const key of Object.keys(openLibrary)) delete openLibrary[key]
+  for (const key of Object.keys(isbnCovers)) delete isbnCovers[key]
 })
 
 describe('the books saved with no cover', () => {
@@ -53,6 +70,33 @@ describe('the books saved with no cover', () => {
     expect(fake.data('books', 'Fondation')?.publishedCoverUrl).toBe(
       'https://covers.example/fondation.jpg',
     )
+  })
+
+  test('take the ISBN the BnF lists for their publisher, and its cover', async () => {
+    seed('Fondation', { publisher: 'Gallimard' })
+    bnf.Fondation = [
+      { isbn13: '9782070415700', publisher: 'Denoël', year: '2009' },
+      { isbn13: '9782070360536', publisher: 'Gallimard', year: '2000' },
+    ]
+    isbnCovers['9782070360536'] = 'https://covers.example/folio.jpg'
+
+    const result = await coverlessBooksSoughtByTitle.migrate({ db: fakeDb() })
+
+    expect(result).toEqual({ ok: true, transformed: 1 })
+    expect(fake.data('books', 'Fondation')).toMatchObject({
+      isbn13: '9782070360536',
+      publishedCoverUrl: 'https://covers.example/folio.jpg',
+    })
+    expect(asked).toEqual([])
+  })
+
+  test('take the ISBN Open Library files when the BnF lists none', async () => {
+    seed('Fille de cendre', {})
+    openLibrary['Fille de cendre'] = ['9780000000002', '9782221252055']
+
+    await coverlessBooksSoughtByTitle.migrate({ db: fakeDb() })
+
+    expect(fake.data('books', 'Fille de cendre')?.isbn13).toBe('9782221252055')
   })
 
   test('leave alone a covered book, a store import, a recording and an authorless one', async () => {

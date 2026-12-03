@@ -685,6 +685,18 @@ describe('finding the cover', () => {
     ])
   })
 
+  test('finds the ISBN the grounded step left out in the BnF’s catalogue, and its cover', async () => {
+    bnfEditions = [{ isbn13: '9782352943556', publisher: 'Bragelonne', year: '2009' }]
+    covers = { '9782352943556': nameOfTheWindCover }
+    answers = [aCover, { ...anEnrichment, isbn13: undefined }, aCatalogue]
+
+    const { result } = await ScanCommand.scanWithCache(image, 'fr')
+
+    expect(String(result.isbn13)).toBe('9782352943556')
+    expect(String(result.coverUrl)).toBe(nameOfTheWindCover)
+    expect(titleLookups).toEqual([])
+  })
+
   test('does not seek it by title once the ISBN found one', async () => {
     covers = { '9782352943556': nameOfTheWindCover }
     answers = [aCover, anEnrichment, aCatalogue]

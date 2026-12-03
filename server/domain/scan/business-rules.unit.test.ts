@@ -6,10 +6,12 @@ import {
   editionsToShow,
   heldFormatOf,
   inReadingOrder,
+  likeliestEdition,
   searchedQueryOf,
   typedQueryOf,
   withTypedCandidate,
 } from '~/domain/scan/business-rules'
+import type { LibraryEdition } from '~/domain/scan/types'
 import { SagaKey, SeriesName, VolumeNumber } from '~/domain/series/primitives'
 
 describe('boxOf', () => {
@@ -154,5 +156,36 @@ describe('editionsToShow', () => {
   test('shows at most EDITIONS_SHOWN', () => {
     const many = Array.from({ length: EDITIONS_SHOWN + 5 }, () => unnumbered)
     expect(editionsToShow(many, {}, undefined)).toHaveLength(EDITIONS_SHOWN)
+  })
+})
+
+describe('the likeliest edition of a book found with no ISBN', () => {
+  const edition = (isbn13: string, extra: Partial<LibraryEdition> = {}) =>
+    ({ isbn13, ...extra }) as LibraryEdition
+
+  test('is the one of the publisher the scan named', () => {
+    const editions = [
+      edition('9782070415700', { publisher: 'Denoël', year: '2020' }),
+      edition('9782070360536', { publisher: 'Éditions Gallimard', year: '2000' }),
+    ]
+    expect(
+      likeliestEdition(editions, { publisher: 'Gallimard' as never })?.isbn13 as string | undefined,
+    ).toBe('9782070360536')
+  })
+
+  test('is the nearest page count, then the most recent', () => {
+    const editions = [
+      edition('1', { pageCount: 600 as never, year: '2001' }),
+      edition('2', { pageCount: 260 as never, year: '1990' }),
+      edition('3', { year: '2024' }),
+    ]
+    expect(
+      likeliestEdition(editions, { pageCount: 251 as never })?.isbn13 as string | undefined,
+    ).toBe('2')
+    expect(likeliestEdition(editions, {})?.isbn13 as string | undefined).toBe('3')
+  })
+
+  test('is none when the catalogue lists none', () => {
+    expect(likeliestEdition([], {})).toBeUndefined()
   })
 })

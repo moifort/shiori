@@ -124,3 +124,33 @@ export const editionsToShow = (
   const numbered = kept.filter((edition) => Number.parseInt(edition.volume ?? '', 10) === volume)
   return (numbered.length > 0 ? numbered : kept).slice(0, EDITIONS_SHOWN)
 }
+
+/** The edition a book the grounded step found no ISBN for most likely is,
+ *  among those a free catalogue lists under its title and author: this volume's
+ *  when the catalogue numbers them (`editionsToShow`), the publisher the scan
+ *  named when one matches, the page count nearest the scan's, then the most
+ *  recent. Possibly another printing of the same text — the cover and the
+ *  facts an ISBN leads to are still this book's, where no ISBN left it with
+ *  none (2026-12-03, « Fondation » and « Fille de cendre »). */
+export const likeliestEdition = (
+  editions: readonly LibraryEdition[],
+  seen: Pick<ScanResult, 'series' | 'publisher' | 'pageCount'>,
+  hints?: EditionHints,
+): LibraryEdition | undefined => {
+  const shown = editionsToShow(editions, seen, hints)
+  const publisher = seen.publisher ? foldedText(seen.publisher) : undefined
+  const byPublisher = (edition: LibraryEdition) => {
+    if (!publisher || !edition.publisher) return false
+    const theirs = foldedText(edition.publisher)
+    return theirs.includes(publisher) || publisher.includes(theirs)
+  }
+  const sameHouse = shown.filter(byPublisher)
+  const pool = sameHouse.length > 0 ? sameHouse : shown
+  const pagesOff = (edition: LibraryEdition) =>
+    seen.pageCount && edition.pageCount
+      ? Math.abs(Number(edition.pageCount) - Number(seen.pageCount))
+      : Number.POSITIVE_INFINITY
+  return pool.toSorted(
+    (a, b) => pagesOff(a) - pagesOff(b) || Number(b.year ?? 0) - Number(a.year ?? 0),
+  )[0]
+}
