@@ -320,6 +320,22 @@ describe('adding a book the reader holds on another medium', () => {
 
     expect(fake.snapshot('books').size).toBe(3)
   })
+
+  test('joins the very edition scanned again rather than shelving it twice', async () => {
+    const isbn13 = Isbn13('9782330082314')
+    const first = await aBook({ isbn13 })
+
+    const again = await BookUseCase.add(reader, {
+      title: BookTitle('Le Nom du vent'),
+      authors: [AuthorName('Patrick Rothfuss')],
+      isbn13,
+      status: 'read',
+    })
+
+    expect(again.id).toBe(first.id)
+    expect(fake.snapshot('books').size).toBe(1)
+    expect(fake.data('books', first.id)).toMatchObject({ media: ['print'], status: 'read' })
+  })
 })
 
 describe('changing where a book is held', () => {

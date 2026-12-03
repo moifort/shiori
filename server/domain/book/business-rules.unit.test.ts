@@ -1292,6 +1292,19 @@ describe('the record a book arriving on another medium joins', () => {
     expect(recordJoinedBy([held()], { ...arriving, media: ['print'] })).toBeUndefined()
   })
 
+  test('is the very edition scanned again, even on no new medium', () => {
+    const isbn13 = Isbn13('9782330082314')
+    const paperback = held({ isbn13 })
+    expect(recordJoinedBy([paperback], { ...arriving, media: ['print'], isbn13 })).toBe(paperback)
+    expect(
+      recordJoinedBy([paperback], {
+        ...arriving,
+        media: ['print'],
+        isbn13: Isbn13('9782266320481'),
+      }),
+    ).toBeUndefined()
+  })
+
   test('is none across a recording, another language or another volume', () => {
     expect(recordJoinedBy([held({ format: 'audiobook', media: [] })], arriving)).toBeUndefined()
     expect(recordJoinedBy([held()], { ...arriving, format: 'audiobook' })).toBeUndefined()

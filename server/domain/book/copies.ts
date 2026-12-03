@@ -188,7 +188,12 @@ export const mediaFor = (format: BookFormat, media: readonly BookMedium[] = []):
  *  not yet held on every medium the arrival brings. The paperback scanned after
  *  the Kindle copy is one book, not two; a French paperback and an English
  *  Kindle copy are two editions, as their sagas are. The earliest on the shelf
- *  wins, as for `copyOf`. */
+ *  wins, as for `copyOf`.
+ *
+ *  The very edition the reader keeps — the same ISBN on both — joins even when
+ *  it brings no new medium: it cannot be the second edition a reader keeps on
+ *  purpose, only the same book scanned twice. On 2026-12-03 a reader scanned
+ *  « La Forêt sombre » twice in a minute and kept two records of one paperback. */
 export const recordJoinedBy = <T extends Book>(
   books: readonly T[],
   arriving: Pick<Book, 'title' | 'authors' | 'isbn13' | 'format' | 'media' | 'language'> & {
@@ -205,7 +210,8 @@ export const recordJoinedBy = <T extends Book>(
           (arriving.isbn13 !== undefined && book.isbn13 === arriving.isbn13)) &&
         agrees(book.series?.volume, arriving.series?.volume) &&
         agrees(book.language, arriving.language) &&
-        arriving.media.some((medium) => !book.media.includes(medium)),
+        (arriving.media.some((medium) => !book.media.includes(medium)) ||
+          (arriving.isbn13 !== undefined && book.isbn13 === arriving.isbn13)),
     )
     .toSorted((a, b) => a.addedAt.getTime() - b.addedAt.getTime())[0]
 }
