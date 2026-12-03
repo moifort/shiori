@@ -948,7 +948,7 @@ type Book {
   authors: [AuthorName!]!
 
   """
-  Added from a shelf photo and not described yet: the record holds what its spine printed — no summary, genre or ISBN — and maybe another printing's cover. The app calls `describeBook` when its page opens.
+  Not described yet: added from a shelf photo, holding what its spine printed — no summary, genre or ISBN — and maybe another printing's cover, or added through `addBook` without a genre. The app calls `describeBook` when its page opens.
   """
   awaitingDescription: Boolean!
 
@@ -3233,7 +3233,7 @@ type Mutation {
   ): Book!
 
   """
-  Catalogue a book without scanning it — typed by hand, or taken from a series catalogue. Consumes no scan credit. BAD_USER_INPUT when a reading date is in the future, precedes the start, or is one the status does not carry.
+  Catalogue a book without scanning it — typed by hand, or taken from a series catalogue. Consumes no scan credit. A printed book sent without an ISBN takes the ISBN, page count, publisher, blurb and cover the free catalogues (BnF, Open Library) list for it, and one sent without a genre is `awaitingDescription` until its page first opens; what was sent always stands. BAD_USER_INPUT when a reading date is in the future, precedes the start, or is one the status does not carry.
   """
   addBook(input: NewBookInput!): Book!
 
@@ -3453,7 +3453,7 @@ type Mutation {
   ): Int!
 
   """
-  Describe a book added from a shelf photo (`awaitingDescription`), the first time its page opens: looked up on the web as `refreshBook` looks it up, and its summary, genre, subgenres, page count, first publication, ISBN and published cover written, the cover sought again by the ISBN found. `awaitingDescription` is then false.
+  Describe a book saved before anything described it (`awaitingDescription`): a shelf pick, or a book `addBook` took without a genre. The first time its page opens: looked up on the web as `refreshBook` looks it up, and its summary, genre, subgenres, page count, first publication, ISBN and published cover written, the cover sought again by the ISBN found. `awaitingDescription` is then false.
   
   Spends nothing, and is not refused once the allowance is used up: the scan was spent on adding the book. A book not awaiting its description comes back as it is, with no lookup. Fails with `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors — the record is then untouched and still awaiting.
   """

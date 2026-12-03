@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { graphql } from 'graphql'
 import type { UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
+import { offlineCatalogues } from '~/test/offline-catalogues'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+offlineCatalogues()
 
 // The reader's own photo is signed by the object store, which needs a bucket.
 mock.module('~/system/object-store', () => ({

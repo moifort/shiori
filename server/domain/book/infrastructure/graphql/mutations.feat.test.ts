@@ -4,8 +4,10 @@ import type { AudibleAsin } from '~/domain/audible/types'
 import type { BookId } from '~/domain/book/types'
 import type { UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firestore'
+import { offlineCatalogues } from '~/test/offline-catalogues'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+offlineCatalogues()
 
 // Covers are signed by the real object store, which needs a bucket. The library
 // is what is under test here, not the signing, so it is stubbed away.

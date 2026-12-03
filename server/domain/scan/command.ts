@@ -50,6 +50,7 @@ import {
 import { STUBBED_SCAN, STUBBED_SHELF } from '~/domain/scan/stub'
 import type {
   EditionHints,
+  LibraryEdition,
   ScanLanguage,
   ScanResult,
   ScanUsage,
@@ -77,6 +78,12 @@ import { createLogger } from '~/system/logger'
 import { isSubscriptionRequired } from '~/system/subscriber-gate'
 import { isPresent, optionally as optional } from '~/utils/input'
 import { slugify } from '~/utils/slug'
+
+/** What names a printed book to a free catalogue. */
+type CataloguedEdition = Pick<
+  ScanResult,
+  'title' | 'authors' | 'format' | 'language' | 'series' | 'publisher' | 'pageCount'
+>
 
 const logger = createLogger('scan')
 
@@ -381,25 +388,33 @@ export namespace ScanCommand {
    *  a recording, which has no ISBN to find, for a book with no author, too
    *  loose a search, and when no catalogue lists one. Never throws. */
   export const isbnOf = async (
-    book: Pick<
-      ScanResult,
-      'title' | 'authors' | 'format' | 'language' | 'series' | 'publisher' | 'pageCount'
-    >,
+    book: CataloguedEdition,
     language: ScanLanguage,
-  ): Promise<Isbn13Type | undefined> => {
+  ): Promise<Isbn13Type | undefined> => (await catalogueEditionOf(book, language))?.isbn13
+
+  /** The edition a free catalogue lists for a printed book, as `isbnOf` finds
+   *  it, with what the catalogue says of it: the BnF's record brings its page
+   *  count, its publisher and often the publisher's blurb; Open Library's
+   *  brings the ISBN alone. No model call, no search billed. Never throws. */
+  export const catalogueEditionOf = async (
+    book: CataloguedEdition,
+    language: ScanLanguage,
+  ): Promise<LibraryEdition | undefined> => {
     const author = book.authors[0]
     if (!author || !book.title || book.format === 'audiobook') return undefined
     const edition = book.language ?? language
     const volume = book.series?.volume
     const catalogued =
       edition === 'fr'
-        ? likeliestEdition(await bnfEditionsOf({ title: book.title, author, volume }), book)?.isbn13
+        ? likeliestEdition(await bnfEditionsOf({ title: book.title, author, volume }), book)
         : undefined
-    const isbn13 =
+    const found =
       catalogued ??
-      (await BookQuery.isbnsOfWork({ title: book.title, author, volume, language: edition }))[0]
-    if (isbn13) logger.info('ISBN found by catalogue', { title: book.title, isbn13 })
-    return isbn13
+      (await BookQuery.isbnsOfWork({ title: book.title, author, volume, language: edition }))
+        .slice(0, 1)
+        .map((isbn13): LibraryEdition => ({ isbn13 }))[0]
+    if (found) logger.info('ISBN found by catalogue', { title: book.title, isbn13: found.isbn13 })
+    return found
   }
 
   /** A described book with an ISBN, when the grounded step named none, and

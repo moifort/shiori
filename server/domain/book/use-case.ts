@@ -1,6 +1,7 @@
 import type { WriteBatch } from 'firebase-admin/firestore'
 import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import {
+  completedByCatalogue,
   coverCandidatesOf,
   mediaFor,
   mendedNames,
@@ -39,6 +40,7 @@ import { QuotaCommand } from '~/domain/quota/command'
 import { QuotaQuery } from '~/domain/quota/query'
 import { releaseKeyOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
+import { ScanCommand } from '~/domain/scan/command'
 import type { ScanResult } from '~/domain/scan/types'
 import { logRefusal, ScanUseCase } from '~/domain/scan/use-case'
 import { numberInCatalogue } from '~/domain/series/business-rules'
@@ -84,6 +86,52 @@ const withReleaseCover = async (book: NewBook, format: BookFormat): Promise<NewB
   return chosen ? { ...book, chosenCover: { source: 'url', url: chosen.url } } : book
 }
 
+/** A book added from the app with what the free catalogues say of it, when
+ *  it came without an ISBN: the edition the BnF or Open Library lists under
+ *  its title and author, its page count, publisher and blurb where the
+ *  catalogue has them, and the published cover the ISBN leads to. Whatever
+ *  the app sent stands (`completedByCatalogue`). A printed book still without
+ *  a genre waits for its first opening to be described, as a shelf pick
+ *  does: no free source knows genres. No model call here. */
+const withCatalogueFacts = async (book: NewBook): Promise<NewBook> => {
+  const format = book.format ?? 'book'
+  const author = book.authors?.[0]
+  // A recording has no ISBN, and a title alone is too loose a search to trust.
+  if (format === 'audiobook' || !author) return book
+  const language = book.language ?? DEFAULT_BOOK_LANGUAGE
+  const edition = book.isbn13
+    ? undefined
+    : await ScanCommand.catalogueEditionOf(
+        {
+          title: book.title,
+          authors: book.authors ?? [],
+          format,
+          language,
+          publisher: book.publisher,
+          pageCount: book.pageCount,
+        },
+        // Only stands in when the book names no language, which it always does here.
+        language === 'fr' ? 'fr' : 'en',
+      )
+  const completed = completedByCatalogue(book, edition)
+  const publishedCoverUrl =
+    completed.publishedCoverUrl ??
+    (completed.chosenCover || completed.kindleCoverUrl || completed.coverPath
+      ? undefined
+      : await BookQuery.coverOfBook({
+          isbn13: completed.isbn13,
+          title: completed.title,
+          author,
+          volume: completed.series?.volume,
+          language,
+        }))
+  return {
+    ...completed,
+    ...(publishedCoverUrl ? { publishedCoverUrl } : {}),
+    ...(completed.genre ? {} : { awaitingDescription: true as const }),
+  }
+}
+
 export namespace BookUseCase {
   /** The saga is named as its catalogue names it, when it has one.
    *
@@ -113,6 +161,13 @@ export namespace BookUseCase {
       return book
     })
   }
+
+  /** A book the reader adds from a screen of the app — typed, taken from a
+   *  suggestion, a prize, a wish, a saga — completed by the free catalogues
+   *  before it is saved (`withCatalogueFacts`), so it never lands without the
+   *  ISBN, pages and cover a catalogue could have given it. */
+  export const addFromApp = async (userId: UserId, input: NewBook) =>
+    add(userId, await withCatalogueFacts(input))
 
   export const edit = (userId: UserId, bookId: BookId, edit: BookEdit) =>
     withAnalytics(userId, (batch) => BookCommand.edit(userId, bookId, edit, undefined, batch))

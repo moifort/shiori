@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { graphql } from 'graphql'
 import type { UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
+import { offlineCatalogues } from '~/test/offline-catalogues'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+offlineCatalogues()
 
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),

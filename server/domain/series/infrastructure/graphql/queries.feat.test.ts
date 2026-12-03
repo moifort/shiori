@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } fr
 import { graphql } from 'graphql'
 import type { UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
+import { offlineCatalogues } from '~/test/offline-catalogues'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+offlineCatalogues()
 // The BnF is a network call: a French edition falls through to the grounded step.
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 

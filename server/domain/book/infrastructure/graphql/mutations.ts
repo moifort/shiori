@@ -51,7 +51,10 @@ builder.mutationFields((t) => ({
     type: BookType,
     description:
       'Catalogue a book without scanning it — typed by hand, or taken from a ' +
-      'series catalogue. Consumes no scan credit. BAD_USER_INPUT when a reading ' +
+      'series catalogue. Consumes no scan credit. A printed book sent without an ISBN ' +
+      'takes the ISBN, page count, publisher, blurb and cover the free catalogues (BnF, ' +
+      'Open Library) list for it, and one sent without a genre is `awaitingDescription` ' +
+      'until its page first opens; what was sent always stands. BAD_USER_INPUT when a reading ' +
       'date is in the future, precedes the start, or is one the status does not carry.',
     args: { input: t.arg({ type: NewBookInput, required: true }) },
     resolve: async (_root, args, context) => {
@@ -64,7 +67,7 @@ builder.mutationFields((t) => ({
         new Date(),
       )
       if (dates === 'bad-dates') return badUserInput('These reading dates cannot be true')
-      const book = await BookUseCase.add(context.userId, {
+      const book = await BookUseCase.addFromApp(context.userId, {
         ...dates,
         title: args.input.title,
         authors: args.input.authors ?? undefined,
@@ -255,7 +258,8 @@ builder.mutationFields((t) => ({
   describeBook: t.field({
     type: BookType,
     description:
-      'Describe a book added from a shelf photo (`awaitingDescription`), the first time ' +
+      'Describe a book saved before anything described it (`awaitingDescription`): ' +
+      'a shelf pick, or a book `addBook` took without a genre. The first time ' +
       'its page opens: looked up on the web as `refreshBook` looks it up, and its ' +
       'summary, genre, subgenres, page count, first publication, ISBN and published ' +
       'cover written, the cover sought again by the ISBN found. `awaitingDescription` ' +

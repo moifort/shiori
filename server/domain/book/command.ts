@@ -105,7 +105,8 @@ export type NewBook = {
   /** The cover a reader picked for the book before it was theirs — on its
    *  release, shown to every reader — drawn before any other. */
   chosenCover?: ChosenCover
-  /** Only a book added from a shelf photo, saved before anything looked it up. */
+  /** A book saved before anything described it: a shelf pick, or a book added
+   *  from the app without a genre (`addFromApp`). Its first opening describes it. */
   awaitingDescription?: true
   status?: ReadingStatus
   hidden?: boolean

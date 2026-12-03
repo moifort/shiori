@@ -361,9 +361,9 @@ export const BookType = builder.objectRef<BookView>('Book').implement({
     }),
     awaitingDescription: t.boolean({
       description:
-        'Added from a shelf photo and not described yet: the record holds what its ' +
-        "spine printed — no summary, genre or ISBN — and maybe another printing's " +
-        'cover. The app calls `describeBook` when its page opens.',
+        'Not described yet: added from a shelf photo, holding what its spine printed ' +
+        "— no summary, genre or ISBN — and maybe another printing's cover, or added " +
+        'through `addBook` without a genre. The app calls `describeBook` when its page opens.',
       resolve: (book) => book.awaitingDescription ?? false,
     }),
     addedAt: t.field({ type: 'DateTime', resolve: (book) => book.addedAt }),

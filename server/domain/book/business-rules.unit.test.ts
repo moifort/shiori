@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   amazonUrlOf,
+  completedByCatalogue,
   copyOf,
   coverCandidatesOf,
   coverSourcesOf,
@@ -1894,5 +1895,44 @@ describe('languageOfIsbn', () => {
 
   test('says nothing for a group that names no language', () => {
     expect(languageOfIsbn('9789500000000')).toBeUndefined()
+  })
+})
+
+describe('completedByCatalogue', () => {
+  const book = { title: BookTitle('Circé'), authors: [AuthorName('Madeline Miller')] }
+  const edition = {
+    isbn13: Isbn13('9782253934455'),
+    publisher: 'Le Livre de poche',
+    pageCount: PageCount(528),
+    summary: 'Fille du dieu Hélios…',
+  }
+
+  test('fills what the book lacks from the edition the catalogue lists', () => {
+    expect(completedByCatalogue(book, edition)).toEqual({
+      ...book,
+      isbn13: Isbn13('9782253934455'),
+      publisher: Publisher('Le Livre de poche'),
+      pageCount: PageCount(528),
+      synopsis: Synopsis('Fille du dieu Hélios…'),
+    })
+  })
+
+  test('never overwrites what the screen sent', () => {
+    const sent = {
+      ...book,
+      publisher: Publisher('Gallmeister'),
+      pageCount: PageCount(400),
+      synopsis: Synopsis('Their own.'),
+    }
+    expect(completedByCatalogue(sent, edition)).toEqual({ ...sent, isbn13: edition.isbn13 })
+  })
+
+  test('leaves the book as it is when no catalogue lists it', () => {
+    expect(completedByCatalogue(book, undefined)).toBe(book)
+  })
+
+  test('drops a blurb too long to be a synopsis', () => {
+    const completed = completedByCatalogue(book, { ...edition, summary: 'x'.repeat(5000) })
+    expect(completed.synopsis).toBeUndefined()
   })
 })

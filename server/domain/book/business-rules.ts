@@ -1,5 +1,10 @@
+import type { NewBook } from '~/domain/book/command'
 import { lettersApart, withoutAbsent } from '~/domain/book/copies'
-import { Isbn13 as Isbn13Of } from '~/domain/book/primitives'
+import {
+  Isbn13 as Isbn13Of,
+  Publisher as PublisherOf,
+  Synopsis as SynopsisOf,
+} from '~/domain/book/primitives'
 import type {
   Book,
   BookFormat,
@@ -27,6 +32,7 @@ import type {
   TaggedSubgenre,
 } from '~/domain/book/types'
 import { DRAWN_FORMATS, READING_STATUSES } from '~/domain/book/types'
+import type { LibraryEdition } from '~/domain/scan/types'
 import { compareWithinSeries } from '~/domain/series/business-rules'
 import { isAudioSeries, sagaKeyFor, seriesIdOf, seriesKeyOf } from '~/domain/series/primitives'
 import type { SagaKey, SeriesName } from '~/domain/series/types'
@@ -1058,4 +1064,20 @@ export const isbnsInLanguage = (isbns: readonly string[], language: BookLanguage
     .filter((isbn) => groups.some((group) => isbn.startsWith(group)))
     .map((isbn) => optionally(isbn, Isbn13Of))
     .filter(isPresent)
+}
+
+/** A new book with what a free catalogue lists for its edition laid under it:
+ *  the ISBN, page count, publisher and blurb fill only what the book lacks —
+ *  what the reader's screen sent is never overwritten. */
+export const completedByCatalogue = (book: NewBook, edition?: LibraryEdition): NewBook => {
+  if (!edition) return book
+  const publisher = optionally(edition.publisher, PublisherOf)
+  const synopsis = optionally(edition.summary, SynopsisOf)
+  return {
+    ...book,
+    isbn13: book.isbn13 ?? edition.isbn13,
+    ...(book.pageCount || !edition.pageCount ? {} : { pageCount: edition.pageCount }),
+    ...(book.publisher || !publisher ? {} : { publisher }),
+    ...(book.synopsis || !synopsis ? {} : { synopsis }),
+  }
 }
