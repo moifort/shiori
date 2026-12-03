@@ -125,7 +125,7 @@ const catalogueFactsOf = async (book: Book) => {
           language: book.language ?? DEFAULT_BOOK_LANGUAGE,
           volume: book.series?.volume,
         },
-        await otherVolumesIsbnsOf(book.userId, book),
+        { taken: await otherVolumesIsbnsOf(book.userId, book) },
       )
   const filled = completedByCatalogue(
     {

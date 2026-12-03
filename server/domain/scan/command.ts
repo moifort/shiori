@@ -8,6 +8,7 @@ import {
   inReadingOrder,
   isConfirmedEdition,
   isSameAuthor,
+  isSamePublisher,
   isSameTitle,
   likeliestEdition,
   MAX_DETECTED_BOOKS,
@@ -403,6 +404,12 @@ export namespace ScanCommand {
    *  count, its publisher and often the publisher's blurb; Open Library's
    *  brings the ISBN alone. No model call, no search billed. Never throws.
    *
+   *  The match is `confirmedEditionOf`'s, strict: a guessed ISBN brings another
+   *  edition's cover, pages and blurb, and the scan's looser pick gave a reader's
+   *  « L'Heure du loup », a 2026 two-volume edition no free catalogue lists yet,
+   *  Milady's 2008 cover (2026-12-03). The publisher the scan read stands
+   *  against an edition from another house.
+   *
    *  `taken` holds the ISBNs of the reader's other volumes of the saga: a
    *  comic's volumes are often all titled after it, and a search by title
    *  answers volume 1 for each. An edition that is one of them is no answer. */
@@ -411,23 +418,17 @@ export namespace ScanCommand {
     language: ScanLanguage,
     taken?: ReadonlySet<string>,
   ): Promise<LibraryEdition | undefined> => {
-    const author = book.authors[0]
-    if (!author || !book.title || book.format === 'audiobook') return undefined
-    const edition = book.language ?? language
-    const volume = book.series?.volume
-    const catalogued =
-      edition === 'fr'
-        ? likeliestEdition(await bnfEditionsOf({ title: book.title, author, volume }), book)
-        : undefined
-    const found =
-      catalogued ??
-      (await BookQuery.isbnsOfWork({ title: book.title, author, volume, language: edition }))
-        .slice(0, 1)
-        .map((isbn13): LibraryEdition => ({ isbn13 }))[0]
-    if (found && taken?.has(found.isbn13)) {
-      logger.info('catalogue ISBN is another volume', { title: book.title, isbn13: found.isbn13 })
-      return undefined
-    }
+    if (!book.title) return undefined
+    const found = await confirmedEditionOf(
+      {
+        title: book.title,
+        authors: book.authors,
+        format: book.format ?? 'book',
+        language: book.language ?? language,
+        volume: book.series?.volume,
+      },
+      { publisher: book.publisher, pageCount: book.pageCount, taken },
+    )
     if (found) logger.info('ISBN found by catalogue', { title: book.title, isbn13: found.isbn13 })
     return found
   }
@@ -443,9 +444,12 @@ export namespace ScanCommand {
    *  ISBN read back as its own edition so a box set filed under a volume is
    *  seen for what it is. No model call, no search billed. Never throws.
    *
-   *  `taken` holds the ISBNs of the reader's other volumes of the saga, as for
-   *  `catalogueEditionOf`: an edition that states no number passes the volume
-   *  check, and one of them is no answer. */
+   *  `seen` is what a scan read of the edition: an edition from another house
+   *  than its publisher is not it (`isSamePublisher`), and among the rest the
+   *  nearest page count, then the most recent, is taken (`likeliestEdition`).
+   *  `taken` holds ISBNs that are known to be other books — the reader's other
+   *  volumes of the saga, as for `catalogueEditionOf`: an edition that states
+   *  no number passes the volume check, and one of them is no answer. */
   export const confirmedEditionOf = async (
     book: {
       title: string
@@ -454,23 +458,26 @@ export namespace ScanCommand {
       language: BookLanguage
       volume?: number
     },
-    taken?: ReadonlySet<string>,
+    seen: {
+      publisher?: ScanResult['publisher']
+      pageCount?: ScanResult['pageCount']
+      taken?: ReadonlySet<string>
+    } = {},
   ): Promise<LibraryEdition | undefined> => {
     const author = book.authors[0]
     if (!author || !book.title || book.format === 'audiobook') return undefined
     const wanted = { ...book, title: book.title }
+    const fits = (edition: LibraryEdition) =>
+      isConfirmedEdition(edition, wanted) &&
+      !seen.taken?.has(edition.isbn13) &&
+      isSamePublisher(edition, seen.publisher)
     // A novel's title is its own, "Glint" and not "Glint 2": the number goes in
     // the search only for a drawn volume, titled after its saga. It is still
     // checked against an edition that states one.
     const volume = book.format === 'book' ? undefined : book.volume
     if (book.language === 'fr') {
       const editions = await bnfEditionsOf({ title: book.title, author, volume })
-      const found = likeliestEdition(
-        editions.filter(
-          (edition) => !taken?.has(edition.isbn13) && isConfirmedEdition(edition, wanted),
-        ),
-        {},
-      )
+      const found = likeliestEdition(editions.filter(fits), { pageCount: seen.pageCount })
       if (found) return found
     }
     const works = await BookQuery.worksOf({
@@ -486,7 +493,7 @@ export namespace ScanCommand {
     if (!work) return undefined
     // Three editions read back at most: past them the work's list is other
     // languages and printings, and each read is one more call to a free service.
-    const untaken = work.isbns.filter((isbn13) => !taken?.has(isbn13))
+    const untaken = work.isbns.filter((isbn13) => !seen.taken?.has(isbn13))
     for (const isbn13 of isbnsInLanguage(untaken, book.language).slice(0, 3)) {
       const record = await BookQuery.editionOfIsbn(isbn13)
       if (!record?.printed) continue
@@ -497,7 +504,7 @@ export namespace ScanCommand {
       }
       const pageCount = optional(record.pageCount ?? work.pageCount, PageCount)
       if (pageCount) edition.pageCount = pageCount
-      if (isConfirmedEdition(edition, wanted)) return edition
+      if (fits(edition)) return edition
     }
     return undefined
   }

@@ -689,7 +689,15 @@ describe('finding the cover', () => {
   })
 
   test('finds the ISBN the grounded step left out in the BnF’s catalogue, and its cover', async () => {
-    bnfEditions = [{ isbn13: '9782352943556', publisher: 'Bragelonne', year: '2009' }]
+    bnfEditions = [
+      {
+        isbn13: '9782352943556',
+        title: 'Le Nom du vent',
+        publisher: 'Bragelonne',
+        year: '2009',
+        pageCount: 662,
+      },
+    ]
     covers = { '9782352943556': nameOfTheWindCover }
     answers = [aCover, { ...anEnrichment, isbn13: undefined }, aCatalogue]
 

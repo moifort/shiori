@@ -7,7 +7,9 @@ mock.module('~/system/config', () => ({ config: () => ({ googleApiKey: 'test-key
 /** The editions the BnF lists and the ISBNs Open Library files, by title, and
  *  every title either was asked for. */
 const bnf: Record<string, unknown[]> = {}
-const openLibrary: Record<string, string[]> = {}
+/** The works Open Library's search answers, by title, and its editions by ISBN. */
+const works: Record<string, unknown[]> = {}
+const editions: Record<string, unknown> = {}
 const asked: string[] = []
 /** The volume number each search named, BnF and Open Library alike. */
 const searched: (number | undefined)[] = []
@@ -19,13 +21,13 @@ mock.module('~/domain/scan/infrastructure/bnf', () => ({
   },
 }))
 mock.module('~/domain/book/infrastructure/open-library', () => ({
-  openLibraryWorksOf: async () => [],
-  openLibraryEditionOf: async () => undefined,
-  openLibraryIsbnsOf: async (book: { title: string; volume?: number }) => {
+  openLibraryIsbnsOf: async () => [],
+  openLibraryWorksOf: async (book: { title: string; volume?: number }) => {
     asked.push(book.title)
     searched.push(book.volume)
-    return openLibrary[book.title] ?? []
+    return works[book.title] ?? []
   },
+  openLibraryEditionOf: async (isbn13: string) => editions[isbn13],
   openLibraryCoverOf: async () => undefined,
   openLibraryCoverByTitle: async () => undefined,
 }))
@@ -41,7 +43,9 @@ mock.module('~/domain/book/infrastructure/published-cover', () => ({
 }))
 
 const { BookUseCase } = await import('~/domain/book/use-case')
-const { CoverUrl, Isbn13, PageCount, Synopsis } = await import('~/domain/book/primitives')
+const { CoverUrl, Isbn13, PageCount, Publisher, Synopsis } = await import(
+  '~/domain/book/primitives'
+)
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
 const { SeriesName, VolumeNumber, seriesKeyOf } = await import('~/domain/series/primitives')
 
@@ -53,7 +57,8 @@ beforeEach(() => {
   asked.length = 0
   searched.length = 0
   for (const key of Object.keys(bnf)) delete bnf[key]
-  for (const key of Object.keys(openLibrary)) delete openLibrary[key]
+  for (const key of Object.keys(works)) delete works[key]
+  for (const key of Object.keys(editions)) delete editions[key]
   for (const key of Object.keys(isbnCovers)) delete isbnCovers[key]
 })
 
@@ -62,6 +67,7 @@ describe('a book added from a screen of the app', () => {
     bnf.Circé = [
       {
         isbn13: '9782253934455',
+        title: 'Circé',
         publisher: 'Le Livre de poche',
         pageCount: 528,
         year: '2023',
@@ -88,8 +94,43 @@ describe('a book added from a screen of the app', () => {
     })
   })
 
+  test('takes no edition from another house than the one the book names', async () => {
+    // A reader's « L'Heure du loup » (2026-12-03): Monsieur Toussaint Louverture's
+    // 2026 edition, which no free catalogue lists yet, took Milady's 2008 cover.
+    bnf["L'Heure du loup"] = [
+      { isbn13: '9782811200169', title: "L'heure du loup", publisher: 'Milady', pageCount: 693 },
+    ]
+
+    const added = await BookUseCase.addFromApp(reader, {
+      title: BookTitle("L'Heure du loup"),
+      authors: [AuthorName('Robert McCammon')],
+      language: 'fr',
+      publisher: Publisher('Monsieur Toussaint Louverture'),
+    })
+
+    expect(fake.data('books', added.id)?.isbn13).toBeUndefined()
+  })
+
+  test('takes no edition too short to be the novel, nor one titled otherwise', async () => {
+    bnf['Le Hobbit'] = [
+      { isbn13: '9782869679955', title: 'Le Hobbit', publisher: "Vents d'Ouest", pageCount: 71 },
+      { isbn13: '9782070612888', title: 'Bilbo le Hobbit', publisher: 'Gallimard', pageCount: 390 },
+    ]
+
+    const added = await BookUseCase.addFromApp(reader, {
+      title: BookTitle('Le Hobbit'),
+      authors: [AuthorName('J.R.R. Tolkien')],
+      language: 'fr',
+    })
+
+    expect(fake.data('books', added.id)?.isbn13).toBeUndefined()
+  })
+
   test('takes the ISBN Open Library files for an English edition', async () => {
-    openLibrary['Kim Jiyoung, Born 1982'] = ['9781631496707']
+    works['Kim Jiyoung, Born 1982'] = [
+      { title: 'Kim Jiyoung, Born 1982', authors: ['Cho Nam-joo'], isbns: ['9781631496707'] },
+    ]
+    editions['9781631496707'] = { title: 'Kim Jiyoung, Born 1982', pageCount: 176, printed: true }
     isbnCovers['9781631496707'] = 'https://covers.example/kim.jpg'
 
     const added = await BookUseCase.addFromApp(reader, {
@@ -177,7 +218,8 @@ describe('a saga volume added from the app', () => {
   test('never takes the ISBN, cover or blurb of a volume the reader holds', async () => {
     await BookUseCase.addFromApp(reader, { ...blacksad(1), isbn13: Isbn13(firstVolume) })
     bnf.Blacksad = [{ isbn13: firstVolume, pageCount: 56, summary: 'Quelque part…' }]
-    openLibrary.Blacksad = [firstVolume]
+    works.Blacksad = [{ title: 'Blacksad', authors: ['Juan Díaz Canales'], isbns: [firstVolume] }]
+    editions[firstVolume] = { title: 'Blacksad', pageCount: 56, printed: true }
     isbnCovers[firstVolume] = 'https://covers.example/blacksad-1.jpg'
 
     const added = await BookUseCase.addFromApp(reader, blacksad(2))

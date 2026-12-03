@@ -5,14 +5,15 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/system/config', () => ({ config: () => ({ googleApiKey: 'test-key' }) }))
 /** The editions the BnF lists, and the ISBNs Open Library files, by title. */
 const bnf: Record<string, unknown[]> = {}
-const openLibrary: Record<string, string[]> = {}
+const works: Record<string, unknown[]> = {}
+const editions: Record<string, unknown> = {}
 mock.module('~/domain/scan/infrastructure/bnf', () => ({
   bnfEditionsOf: async (book: { title: string }) => bnf[book.title] ?? [],
 }))
 mock.module('~/domain/book/infrastructure/open-library', () => ({
-  openLibraryWorksOf: async () => [],
-  openLibraryEditionOf: async () => undefined,
-  openLibraryIsbnsOf: async (book: { title: string }) => openLibrary[book.title] ?? [],
+  openLibraryIsbnsOf: async () => [],
+  openLibraryWorksOf: async (book: { title: string }) => works[book.title] ?? [],
+  openLibraryEditionOf: async (isbn13: string) => editions[isbn13],
   openLibraryCoverOf: async () => undefined,
   openLibraryCoverByTitle: async () => undefined,
 }))
@@ -57,7 +58,8 @@ beforeEach(() => {
   asked.length = 0
   for (const title of Object.keys(titleCovers)) delete titleCovers[title]
   for (const key of Object.keys(bnf)) delete bnf[key]
-  for (const key of Object.keys(openLibrary)) delete openLibrary[key]
+  for (const key of Object.keys(works)) delete works[key]
+  for (const key of Object.keys(editions)) delete editions[key]
   for (const key of Object.keys(isbnCovers)) delete isbnCovers[key]
 })
 
@@ -77,8 +79,8 @@ describe('the books saved with no cover', () => {
   test('take the ISBN the BnF lists for their publisher, and its cover', async () => {
     seed('Fondation', { publisher: 'Gallimard' })
     bnf.Fondation = [
-      { isbn13: '9782070415700', publisher: 'Denoël', year: '2009' },
-      { isbn13: '9782070360536', publisher: 'Gallimard', year: '2000' },
+      { isbn13: '9782070415700', title: 'Fondation', publisher: 'Denoël', pageCount: 280 },
+      { isbn13: '9782070360536', title: 'Fondation', publisher: 'Gallimard', pageCount: 251 },
     ]
     isbnCovers['9782070360536'] = 'https://covers.example/folio.jpg'
 
@@ -94,7 +96,14 @@ describe('the books saved with no cover', () => {
 
   test('take the ISBN Open Library files when the BnF lists none', async () => {
     seed('Fille de cendre', {})
-    openLibrary['Fille de cendre'] = ['9780000000002', '9782221252055']
+    works['Fille de cendre'] = [
+      {
+        title: 'Fille de cendre',
+        authors: ['Isaac Asimov'],
+        isbns: ['9780000000002', '9782221252055'],
+      },
+    ]
+    editions['9782221252055'] = { title: 'Fille de cendre', pageCount: 480, printed: true }
 
     await coverlessBooksSoughtByTitle.migrate({ db: fakeDb() })
 

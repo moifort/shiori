@@ -226,3 +226,21 @@ export const isSameAuthor = (credited: readonly string[], author: string): boole
   const wanted = surnameOf(author)
   return wanted !== '' && credited.some((name) => surnameOf(name) === wanted)
 }
+
+/** Whether a catalogue edition can be the one whose cover named `publisher`:
+ *  the same house, or the collection the house prints it in (« Folio » is
+ *  Gallimard's). Either side unknown says nothing against it. A cover that
+ *  names its publisher rules out every other house's printing, whose cover is
+ *  another (2026-12-03). */
+export const isSamePublisher = (
+  edition: Pick<LibraryEdition, 'publisher' | 'collection'>,
+  publisher: string | undefined,
+): boolean => {
+  const ours = publisher ? foldedText(publisher) : ''
+  const theirs = [edition.publisher, edition.collection]
+    .filter((name): name is string => Boolean(name))
+    .map(foldedText)
+    .filter(Boolean)
+  if (!ours || theirs.length === 0) return true
+  return theirs.some((name) => name.includes(ours) || ours.includes(name))
+}

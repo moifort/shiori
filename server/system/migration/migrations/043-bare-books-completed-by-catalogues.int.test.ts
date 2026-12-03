@@ -5,7 +5,8 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 mock.module('~/system/config', () => ({ config: () => ({ googleApiKey: 'test-key' }) }))
 /** The editions the BnF lists, and the ISBNs Open Library files, by title. */
 const bnf: Record<string, unknown[]> = {}
-const openLibrary: Record<string, string[]> = {}
+const works: Record<string, unknown[]> = {}
+const editions: Record<string, unknown> = {}
 const asked: string[] = []
 mock.module('~/domain/scan/infrastructure/bnf', () => ({
   bnfEditionsOf: async (book: { title: string }) => {
@@ -14,12 +15,12 @@ mock.module('~/domain/scan/infrastructure/bnf', () => ({
   },
 }))
 mock.module('~/domain/book/infrastructure/open-library', () => ({
-  openLibraryWorksOf: async () => [],
-  openLibraryEditionOf: async () => undefined,
-  openLibraryIsbnsOf: async (book: { title: string }) => {
+  openLibraryIsbnsOf: async () => [],
+  openLibraryWorksOf: async (book: { title: string }) => {
     asked.push(book.title)
-    return openLibrary[book.title] ?? []
+    return works[book.title] ?? []
   },
+  openLibraryEditionOf: async (isbn13: string) => editions[isbn13],
   openLibraryCoverOf: async () => undefined,
   openLibraryCoverByTitle: async () => undefined,
 }))
@@ -57,7 +58,8 @@ beforeEach(() => {
   fake = resetFakeFirestore()
   asked.length = 0
   for (const key of Object.keys(bnf)) delete bnf[key]
-  for (const key of Object.keys(openLibrary)) delete openLibrary[key]
+  for (const key of Object.keys(works)) delete works[key]
+  for (const key of Object.keys(editions)) delete editions[key]
   for (const key of Object.keys(isbnCovers)) delete isbnCovers[key]
 })
 
@@ -67,6 +69,7 @@ describe('the books added from the app with no ISBN', () => {
     bnf.Circé = [
       {
         isbn13: '9782253934455',
+        title: 'Circé',
         publisher: 'Le Livre de poche',
         pageCount: 528,
         summary: 'Hélios…',
@@ -89,7 +92,10 @@ describe('the books added from the app with no ISBN', () => {
 
   test('take the cover the ISBN found leads to when they had none', async () => {
     seed('Spark of the Everflame', { language: 'en', authors: ['Penn Cole'] })
-    openLibrary['Spark of the Everflame'] = ['9781957514017']
+    works['Spark of the Everflame'] = [
+      { title: 'Spark of the Everflame', authors: ['Penn Cole'], isbns: ['9781957514017'] },
+    ]
+    editions['9781957514017'] = { title: 'Spark of the Everflame', pageCount: 500, printed: true }
     isbnCovers['9781957514017'] = 'https://covers.example/spark.jpg'
 
     await bareBooksCompletedByCatalogues.migrate({ db: fakeDb() })
@@ -137,7 +143,10 @@ describe('a saga volume with no ISBN', () => {
       title: 'Sweet Tooth',
       series: { saga: 'sweet-tooth', name: 'Sweet Tooth', volume: 2, kind: 'main' },
     })
-    openLibrary['Sweet Tooth'] = ['9782365777148']
+    works['Sweet Tooth'] = [
+      { title: 'Sweet Tooth', authors: ['Madeline Miller'], isbns: ['9782365777148'] },
+    ]
+    editions['9782365777148'] = { title: 'Sweet Tooth', pageCount: 200, printed: true }
 
     await bareBooksCompletedByCatalogues.migrate({ db: fakeDb() })
 

@@ -8,6 +8,7 @@ import {
   inReadingOrder,
   isConfirmedEdition,
   isSameAuthor,
+  isSamePublisher,
   isSameTitle,
   likeliestEdition,
   searchedQueryOf,
@@ -286,5 +287,25 @@ describe('two catalogues agreeing on an author', () => {
   test('never on another name', () => {
     expect(isSameAuthor(['Laurie Gilmore'], 'Lana Ferguson')).toBe(false)
     expect(isSameAuthor([], 'Lana Ferguson')).toBe(false)
+  })
+})
+
+describe('the publisher a cover named', () => {
+  test('rules out an edition from another house', () => {
+    expect(isSamePublisher({ publisher: 'Milady' }, 'Monsieur Toussaint Louverture')).toBe(false)
+  })
+
+  test('accepts the same house, however the catalogue spells it', () => {
+    expect(isSamePublisher({ publisher: 'Éditions Gallimard' }, 'Gallimard')).toBe(true)
+    expect(isSamePublisher({ publisher: 'Presses pocket' }, 'Pocket')).toBe(true)
+  })
+
+  test('accepts the collection a house prints it in', () => {
+    expect(isSamePublisher({ publisher: 'Gallimard', collection: 'Folio' }, 'Folio')).toBe(true)
+  })
+
+  test('says nothing when either side is unknown', () => {
+    expect(isSamePublisher({ publisher: 'Milady' }, undefined)).toBe(true)
+    expect(isSamePublisher({}, 'Milady')).toBe(true)
   })
 })
