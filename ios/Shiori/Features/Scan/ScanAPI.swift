@@ -210,7 +210,11 @@ extension ScannedBook {
                     kind: series.kind.asDomain
                 )
             },
-            ownedCopy: result.ownedCopy?.fragments.bookSummary.asBook
+            ownedCopy: result.ownedCopy.map { copy in
+                var book = copy.fragments.bookSummary.asBook
+                book.isbn13 = copy.isbn13
+                return book
+            }
         )
     }
 }

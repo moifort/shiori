@@ -289,9 +289,9 @@ struct ShowcaseScreen: View {
         "review", "scan-no-result", "scan-failed", "shelf-checklist",
     ]
 
-    /// The review's saga, after `-showcase-review cataloguing|held|later`: its
-    /// catalogue being built, a book the reader holds already, or a later
-    /// volume scanned.
+    /// The review's saga, after `-showcase-review cataloguing|held|held-edition|later`:
+    /// its catalogue being built, a book the reader holds already (another
+    /// edition, or the very one by its ISBN), or a later volume scanned.
     private static var reviewState: String? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-showcase-review"), index + 1 < arguments.count
@@ -523,8 +523,12 @@ struct ShowcaseScreen: View {
             NavigationStack {
                 ScanReviewPage(
                     draft: Self.reviewState == "later" ? ReviewShowcase.later : ReviewShowcase.scanned,
-                    ownedCopy: Self.reviewState == "held"
-                        ? Book(id: "kkc-1", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], status: .read)
+                    ownedCopy: Self.reviewState == "held" || Self.reviewState == "held-edition"
+                        ? Book(
+                            id: "kkc-1", title: "Le Nom du vent", authors: ["Patrick Rothfuss"],
+                            isbn13: Self.reviewState == "held-edition" ? ReviewShowcase.scanned.isbn13 : nil,
+                            status: .read
+                        )
                         : nil,
                     isSaving: false, awaitable: [.audiobook],
                     // While the catalogue is built, the scanned book alone.

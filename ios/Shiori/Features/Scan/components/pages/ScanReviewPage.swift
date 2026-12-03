@@ -135,14 +135,19 @@ struct ScanReviewPage: View {
         return choices + [language]
     }
 
-    /// The media this book brings to the copy the reader already keeps, which
-    /// it then joins rather than doubles — as the server decides: read rather
-    /// than heard, in the same language wherever both say. Empty when it
-    /// brings none, and saving shelves a second copy.
-    private func mediaJoining(_ copy: Book) -> [BookMedium] {
-        guard draft.format != .audiobook, copy.format != .audiobook else { return [] }
-        if let language = draft.language, let held = copy.language, language != held { return [] }
-        return draft.media.filter { !copy.media.contains($0) }
+    /// What saving does with the copy the reader already keeps, as the server
+    /// decides it: read rather than heard, in the same language and volume
+    /// wherever both say, the book joins that copy when it brings a medium the
+    /// copy lacks, or when it is the very edition, the same ISBN on both.
+    /// Otherwise saving shelves a second copy, a second edition kept on purpose.
+    private func fate(of copy: Book) -> OwnedCopyFate {
+        guard draft.format != .audiobook, copy.format != .audiobook else { return .secondCopy }
+        if let language = draft.language, let held = copy.language, language != held { return .secondCopy }
+        if let volume = draft.series?.volume, let held = copy.series?.volume, volume != held { return .secondCopy }
+        let media = draft.media.filter { !copy.media.contains($0) }
+        if !media.isEmpty { return .joins(media) }
+        if let isbn13 = draft.isbn13, isbn13 == copy.isbn13 { return .sameEdition }
+        return .secondCopy
     }
 
     private var canSave: Bool {
@@ -299,7 +304,7 @@ struct ScanReviewPage: View {
                 }
                 VStack(alignment: .leading, spacing: 28) {
                     if let ownedCopy {
-                        OwnedCopyBlock(copy: ownedCopy, joining: mediaJoining(ownedCopy))
+                        OwnedCopyBlock(copy: ownedCopy, fate: fate(of: ownedCopy))
                     }
                     if let synopsis = draft.synopsis {
                         BookSynopsisBlock(synopsis: synopsis)
@@ -534,13 +539,23 @@ private struct ReviewButtonLabel: View {
     }
 }
 
+/// What saving a book the reader already keeps does with their copy.
+enum OwnedCopyFate: Equatable {
+    /// It joins the copy, which gains these media: paper or screen, one book.
+    case joins([BookMedium])
+    /// The very edition scanned again, the same ISBN: it joins the copy and
+    /// adds nothing.
+    case sameEdition
+    /// It lands beside the copy, a second edition kept on purpose.
+    case secondCopy
+}
+
 /// The reader already keeps this book, opening their copy: a warning when
-/// saving would shelve a second one, a note when it joins the copy on another
-/// medium — paper or screen, it is one book.
+/// saving would shelve a second one, a note when it joins the copy — on
+/// another medium, or as the very edition scanned again.
 private struct OwnedCopyBlock: View {
     let copy: Book
-    /// The media saving adds to the copy. Empty when it adds none.
-    let joining: [BookMedium]
+    let fate: OwnedCopyFate
 
     var body: some View {
         NavigationLink {
@@ -549,7 +564,7 @@ private struct OwnedCopyBlock: View {
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 Group {
-                    if joining.isEmpty {
+                    if fate == .secondCopy {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.primary)
                     } else {
                         Image(systemName: "link").foregroundStyle(.tint)
@@ -564,10 +579,13 @@ private struct OwnedCopyBlock: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     Group {
-                        if joining.isEmpty {
+                        switch fate {
+                        case let .joins(media):
+                            Text("Il rejoindra votre fiche, désormais en \(BookMedium.label(of: copy.media + media)). Un seul livre, quel que soit le support.")
+                        case .sameEdition:
+                            Text("Même édition : il rejoindra votre fiche.")
+                        case .secondCopy:
                             Text("Vous pouvez l'ajouter une seconde fois, pour une autre édition par exemple.")
-                        } else {
-                            Text("Il rejoindra votre fiche, désormais en \(BookMedium.label(of: copy.media + joining)). Un seul livre, quel que soit le support.")
                         }
                     }
                     .font(.footnote)
@@ -643,6 +661,18 @@ private extension BookCorrection.Change {
         ScanReviewPage(
             draft: BookDraft(title: "Dune", authors: ["Frank Herbert"], genre: .scienceFiction),
             ownedCopy: Book(id: "dune", title: "Dune", authors: ["Frank Herbert"], status: .read),
+            isSaving: false
+        ) { _ in }
+    }
+}
+
+#Preview("Same edition owned") {
+    NavigationStack {
+        ScanReviewPage(
+            draft: BookDraft(title: "Dune", authors: ["Frank Herbert"], isbn13: "9782266320481"),
+            ownedCopy: Book(
+                id: "dune", title: "Dune", authors: ["Frank Herbert"], isbn13: "9782266320481", status: .read
+            ),
             isSaving: false
         ) { _ in }
     }

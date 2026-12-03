@@ -65,8 +65,10 @@ fragment ScannedRecord on ScanResult {
     kind
   }
   # The copy the reader already keeps, for the review to warn before a second
-  # one lands on the shelf.
+  # one lands on the shelf. Its ISBN tells the very edition scanned again,
+  # which joins it rather than doubling it.
   ownedCopy {
     ...BookSummary
+    isbn13
   }
 }
