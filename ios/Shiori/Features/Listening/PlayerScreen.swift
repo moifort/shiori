@@ -72,7 +72,7 @@ extension PlayerPage.Item {
             coverURL: title.coverURL,
             progress: player.progress,
             isPlaying: player.isPlaying,
-            isLoading: player.phase == .loading,
+            isLoading: player.phase == .loading || player.isBuffering,
             failure: failure,
             sleepMinutes: player.sleepTimer?.minutes,
             sleepEndsAt: player.sleepTimer?.endsAt,
@@ -96,7 +96,7 @@ extension PlayerAccessory.Item {
             shortLine: player.phase == .ready || player.phase == .waiting ? ListeningText.shortLine(player.progress) : nil,
             coverURL: title.coverURL,
             isPlaying: player.isPlaying,
-            isLoading: player.phase == .loading
+            isLoading: player.phase == .loading || player.isBuffering
         )
     }
 }

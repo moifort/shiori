@@ -3,6 +3,10 @@ import os
 import Testing
 @testable import Shiori
 
+/// A title no reader owns: the test runs on the reader's own iPhone, where the
+/// player starts downloading what it plays.
+private let silentASIN = "SHIORI-TEST-SILENT"
+
 /// How many licences the player asked for, and how each one answers.
 private final class Licences: Sendable {
     private let asked = OSAllocatedUnfairLock(initialState: 0)
@@ -11,6 +15,23 @@ private final class Licences: Sendable {
     /// A client whose licence fails as an offline iPhone's does.
     func offline() -> ListeningClient {
         client { throw URLError(.notConnectedToInternet) }
+    }
+
+    /// A client whose licence answers a stream that never sends a byte: the
+    /// player is asked to play and stays silent.
+    func silent() -> ListeningClient {
+        client {
+            Playback(
+                asin: silentASIN,
+                contentReference: "silent",
+                // Unroutable: the connection neither answers nor fails.
+                streamURL: URL(string: "http://10.255.255.1/silent.m3u8")!,
+                certificate: Data(),
+                duration: 3_600,
+                chapters: [],
+                resumeAt: 120
+            )
+        }
     }
 
     /// A client whose licence never answers, and ignores being cancelled.
@@ -38,12 +59,45 @@ private final class Licences: Sendable {
 @MainActor
 @Suite("Play after a pause", .serialized)
 struct AudiblePlayerResumeTests {
-    private func player(_ client: ListeningClient, licenceDeadline: TimeInterval = 20) -> AudiblePlayer {
+    private func player(
+        _ client: ListeningClient,
+        licenceDeadline: TimeInterval = 20,
+        silentPlayLimit: TimeInterval = 8
+    ) -> AudiblePlayer {
         AudiblePlayer(
             client: client,
             defaults: UserDefaults(suiteName: "player-\(UUID().uuidString)")!,
-            licenceDeadline: licenceDeadline
+            licenceDeadline: licenceDeadline,
+            silentPlayLimit: silentPlayLimit
         )
+    }
+
+    // FairPlay throws on the simulator, where CI runs: this one runs on the iPhone.
+    @Test(
+        "a play that stays silent is rebuilt in place, then says it failed, never a pause over silence",
+        .disabled(if: ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] != nil, "FairPlay needs a device")
+    )
+    func silentPlayRebuildsThenFails() async {
+        let licences = Licences()
+        let player = player(licences.silent(), licenceDeadline: 0.2, silentPlayLimit: 0.5)
+        defer {
+            player.stop()
+            player.downloads.remove(silentASIN)
+        }
+        let silent = ListeningTitle(asin: silentASIN, title: "Silence", subtitle: nil, coverURL: nil)
+
+        player.play(silent)
+        // Rebuilt once, with a fresh licence: what relaunching the app did.
+        await eventually(within: .seconds(10)) { licences.count == 2 }
+        #expect(licences.count == 2)
+        // Silent again: the player says so, and a tap starts it over.
+        await eventually(within: .seconds(10)) { player.phase == .failed(String(localized: "Lecture impossible")) }
+        #expect(player.phase == .failed(String(localized: "Lecture impossible")))
+        #expect(!player.isPlaying)
+        player.togglePlayPause()
+        #expect(player.phase == .loading)
+        await eventually(within: .seconds(5)) { licences.count == 3 }
+        #expect(licences.count == 3)
     }
 
     @Test("a play after a pause takes a lost stream up again at once, rather than doing nothing")

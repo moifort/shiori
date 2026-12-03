@@ -39,7 +39,11 @@ final class AudiblePlayer {
     /// What is being listened to. Nil when nothing is: the accessory is gone.
     private(set) var title: ListeningTitle?
     private(set) var phase: Phase = .loading
+    /// Sound is coming out: the player plays, not merely asked to.
     private(set) var isPlaying = false
+    /// Asked to play but waiting for data: the button shows the loader, never
+    /// a pause over silence.
+    private(set) var isBuffering = false
     private(set) var elapsed: TimeInterval = 0
     private(set) var duration: TimeInterval = 0
     private(set) var chapters: [ListeningChapter] = []
@@ -84,6 +88,16 @@ final class AudiblePlayer {
     private var waitingRetryTask: Task<Void, Never>?
     /// A downloaded title whose item failed is rebuilt from the iPhone once.
     private var hasRetriedLocal = false
+    /// Watches, after each play, that the sound really comes.
+    private var playWatchdog: Task<Void, Never>?
+    /// When the watchdog was armed, and when the clock last moved while playing.
+    private var watchedSince = Date.now
+    private var lastProgressAt = Date.distantPast
+    private var lastTickPosition: TimeInterval = -1
+    /// Rebuilds the watchdog made since the sound last came: the second gives up.
+    private var watchdogStrikes = 0
+    /// How long a ready player may take to make sound before it is rebuilt.
+    private let silentPlayLimit: TimeInterval
     #if DEBUG
     /// Shown by `showPreview`, with no stream behind it: nothing to rebuild.
     private var isShowingPreview = false
@@ -121,8 +135,10 @@ final class AudiblePlayer {
         downloads: AudibleDownloads? = nil,
         restoresLastTitle: Bool = false,
         defaults: UserDefaults = .standard,
-        licenceDeadline: TimeInterval = 20
+        licenceDeadline: TimeInterval = 20,
+        silentPlayLimit: TimeInterval = 8
     ) {
+        self.silentPlayLimit = silentPlayLimit
         self.client = client
         self.licenceDeadline = licenceDeadline
         self.downloads = downloads ?? AudibleDownloads()
@@ -173,6 +189,8 @@ final class AudiblePlayer {
         lastSaved = nil
         loadArtwork(for: title)
         loadingSince = .now
+        watchdogStrikes = 0
+        armPlayWatchdog()
         start(at: fromStart ? 0 : nil)
     }
 
@@ -181,7 +199,7 @@ final class AudiblePlayer {
     }
 
     func togglePlayPause() {
-        isPlaying ? pause() : resume()
+        isPlaying || isBuffering ? pause() : resume()
     }
 
     /// Play, from whatever state the player is in, and never after a network
@@ -206,6 +224,8 @@ final class AudiblePlayer {
             return
         }
         resumesOnReconnect = true
+        watchdogStrikes = 0
+        armPlayWatchdog()
         if phase == .ready, let item = player.currentItem, item.status != .failed {
             activateSession()
             player.play()
@@ -230,6 +250,8 @@ final class AudiblePlayer {
     func pause() {
         player.pause()
         resumesOnReconnect = false
+        playWatchdog?.cancel()
+        isBuffering = false
         if phase != .ready {
             isPlaying = false
             updateNowPlaying()
@@ -252,6 +274,66 @@ final class AudiblePlayer {
         phase = .loading
         loadingSince = .now
         start(at: position)
+    }
+
+    /// After a play, the sound must come. A player that stays silent — a
+    /// stream whose signed links expired during a long pause, an item stalled
+    /// for good, a key never answered — is rebuilt in place, a new AVPlayer
+    /// included, from where it stopped: what a relaunch of the app did by
+    /// hand. A second silence in a row gives up and says so, and a tap tries
+    /// again.
+    private func armPlayWatchdog() {
+        playWatchdog?.cancel()
+        watchedSince = .now
+        playWatchdog = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self, self.resumesOnReconnect else { return }
+                switch self.phase {
+                case .waiting, .failed: return
+                case .ready where self.player.timeControlStatus == .playing
+                    && self.lastProgressAt > self.watchedSince:
+                    self.watchdogStrikes = 0
+                    return
+                default: break
+                }
+                let limit = self.phase == .ready
+                    ? self.silentPlayLimit
+                    : self.licenceDeadline + self.silentPlayLimit
+                let since = max(self.watchedSince, self.loadingSince, self.lastProgressAt)
+                guard Date.now.timeIntervalSince(since) >= limit else { continue }
+                self.silentPlay()
+                return
+            }
+        }
+    }
+
+    private func silentPlay() {
+        let item = player.currentItem
+        let failure = NSError(domain: "AudiblePlayer.silentPlay", code: watchdogStrikes, userInfo: [
+            "phase": "\(phase)",
+            "timeControlStatus": player.timeControlStatus.rawValue,
+            "reasonForWaitingToPlay": player.reasonForWaitingToPlay?.rawValue ?? "none",
+            "itemStatus": item?.status.rawValue ?? -1,
+            "itemError": item?.error.map { "\($0)" } ?? "none",
+            "isDownloaded": title.map { downloads.isDownloaded($0.asin) } ?? false,
+            "isOnline": isOnline,
+        ])
+        _ = reportError(failure)
+        watchdogStrikes += 1
+        guard watchdogStrikes < 2 else {
+            teardownStream()
+            isPlaying = false
+            isBuffering = false
+            phase = .failed(String(localized: "Lecture impossible"))
+            updateNowPlaying()
+            return
+        }
+        replacePlayer()
+        hasRetried = false
+        hasRetriedLocal = false
+        restart(at: elapsed)
+        armPlayWatchdog()
     }
 
     func skip(by seconds: TimeInterval) {
@@ -388,6 +470,7 @@ final class AudiblePlayer {
     func stop() {
         saveNow()
         waitingRetryTask?.cancel()
+        playWatchdog?.cancel()
         sleepTask?.cancel()
         sleepTimer = nil
         player.volume = 1
@@ -688,6 +771,10 @@ final class AudiblePlayer {
 
     private func tick(_ time: CMTime) {
         guard phase == .ready, time.isNumeric, pendingSeeks == 0 else { return }
+        if player.timeControlStatus == .playing, abs(time.seconds - lastTickPosition) > 0.1 {
+            lastProgressAt = .now
+        }
+        lastTickPosition = time.seconds
         // Over the half second to the next tick, so the bar glides.
         withAnimation(isPlaying ? .linear(duration: 0.5) : nil) { elapsed = time.seconds }
         // The first tick of sound sends the position at once: the server takes
@@ -714,11 +801,17 @@ final class AudiblePlayer {
             MainActor.assumeIsolated { self?.tick(time) }
         }
         rateObservation = player.observe(\.timeControlStatus) { @Sendable [weak self] player, _ in
-            let playing = player.timeControlStatus != .paused
+            let status = player.timeControlStatus
             Task { @MainActor in
                 guard let self, self.phase != .waiting else { return }
-                guard self.isPlaying != playing else { return }
+                let playing = status == .playing
+                let buffering = status == .waitingToPlayAtSpecifiedRate
+                guard self.isPlaying != playing || self.isBuffering != buffering else { return }
                 self.isPlaying = playing
+                self.isBuffering = buffering
+                // A stall in the middle of a listening is watched as a play
+                // is: rebuilt if the sound does not come back.
+                if buffering, self.resumesOnReconnect { self.armPlayWatchdog() }
                 self.updateNowPlaying()
             }
         }
@@ -818,15 +911,23 @@ final class AudiblePlayer {
     }
 
     private func mediaServicesWereReset() {
+        replacePlayer()
+        guard title != nil, !isFailed else { return }
+        restart(at: elapsed)
+    }
+
+    /// A new AVPlayer in place of the old one, which may be dead.
+    private func replacePlayer() {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         rateObservation = nil
         teardownStream()
+        let volume = player.volume
         player = AVPlayer()
+        player.volume = volume
         player.automaticallyWaitsToMinimizeStalling = true
+        isBuffering = false
         observePlayer()
-        guard title != nil, !isFailed else { return }
-        restart(at: elapsed)
     }
 
     /// The audio session, before each play. A refusal is reported rather than
