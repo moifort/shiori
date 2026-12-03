@@ -1289,6 +1289,21 @@ describe('the Découvrir projection', () => {
     ])
   })
 
+  test('tells a reader who opened the tab lately by their opening, not by the last rewrite', () => {
+    const now = new Date('2026-09-27T01:00:00Z')
+    const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000)
+    const lately = state({ userId: 'ann' as UserId, openedAt: daysAgo(13), builtAt: daysAgo(1) })
+    const left = state({ userId: 'cid' as UserId, openedAt: daysAgo(15), builtAt: daysAgo(1) })
+    // Stored before the openings were: its build stands for the last one.
+    const before = state({ userId: 'dan' as UserId, builtAt: daysAgo(13) })
+    const beforeLeft = state({ userId: 'eve' as UserId, builtAt: daysAgo(15) })
+
+    expect(projectionsToRefreshOf([lately, left, before, beforeLeft], new Map(), now)).toEqual([
+      lately,
+      before,
+    ])
+  })
+
   test('changes with the sagas and the authors a reader follows', () => {
     const reader = (userId: string, authors?: DiscoveryReader['authors']): DiscoveryReader => ({
       userId: userId as UserId,

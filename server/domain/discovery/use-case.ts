@@ -39,6 +39,7 @@ import {
   newWorkAnnouncementsOf,
   passStateUnchanged,
   possiblyUnwatchedOf,
+  projectionOpenedAt,
   projectionsToRefreshOf,
   readerIsStale,
   readersFollowingOf,
@@ -75,6 +76,7 @@ import type {
   Discovery,
   DiscoveryPassState,
   DiscoveryProjection,
+  DiscoveryProjectionState,
   DiscoveryReader,
   FoundVolume,
   ReleaseDescription,
@@ -188,9 +190,11 @@ export namespace DiscoveryUseCase {
       DiscoveryQuery.projection(userId, format),
       DiscoveryQuery.libraryChange(userId),
     ])
-    if (projection && isProjectionFresh(projection, change, language, todayOf(now)))
+    if (projection && isProjectionFresh(projection, change, language, todayOf(now))) {
+      await recordOpening(projection, now)
       return projection.discovery
-    return projectDiscovery(userId, language, format, now)
+    }
+    return projectDiscovery(userId, language, format, now, now)
   }
 
   /** What came out since the start of the year for the reader: the volumes of
@@ -239,7 +243,15 @@ export namespace DiscoveryUseCase {
     )
     await lookUpAllAuthors(unwatchedAuthors, authorWatches, now, overBudget)
     const discovery = await discoveryOf(library, watches, authorWatches, awaited, format, now)
-    await keepProjection({ userId, format, language, day: todayOf(now), builtAt: now, discovery })
+    await keepProjection({
+      userId,
+      format,
+      language,
+      day: todayOf(now),
+      builtAt: now,
+      openedAt: now,
+      discovery,
+    })
     return discovery
   }
 
@@ -642,7 +654,14 @@ export namespace DiscoveryUseCase {
         return { refreshed, failed, deferred: due.length - index }
       try {
         await withRequestCacheScope(() =>
-          projectDiscovery(state.userId, state.language, state.format, now),
+          // The pass's own rewrite is no opening: the reader's last one stands.
+          projectDiscovery(
+            state.userId,
+            state.language,
+            state.format,
+            now,
+            projectionOpenedAt(state),
+          ),
         )
         refreshed += 1
       } catch (error) {
@@ -835,12 +854,14 @@ type Library = {
 }
 
 /** The tab in one format worked out from the library and the watches, and
- *  kept as the reader's projection for the next openings. */
+ *  kept as the reader's projection for the next openings, with when the reader
+ *  last opened the tab. */
 const projectDiscovery = async (
   userId: UserId,
   language: Language,
   format: ReleaseFormat,
   now: Date,
+  openedAt: Date,
 ): Promise<Discovery> => {
   // `now` is taken before the first read: a change made while the tab is
   // worked out leaves the projection stale.
@@ -848,8 +869,32 @@ const projectDiscovery = async (
   await rememberReader(userId, library, language, now)
   const { watches, authorWatches } = await watchesOf(library, format)
   const discovery = await discoveryOf(library, watches, authorWatches, awaited, format, now)
-  await keepProjection({ userId, format, language, day: todayOf(now), builtAt: now, discovery })
+  await keepProjection({
+    userId,
+    format,
+    language,
+    day: todayOf(now),
+    builtAt: now,
+    openedAt,
+    discovery,
+  })
   return discovery
+}
+
+/** The reader opened the tab off a fresh projection: noted once a day, so the
+ *  hourly pass keeps rewriting it while they come back, and opening the tab
+ *  every few minutes does not cost a write each time. Best effort: an opening
+ *  not noted only lets the projection age out sooner. */
+const recordOpening = async (projection: DiscoveryProjectionState, now: Date) => {
+  if (projection.openedAt && todayOf(projection.openedAt) === todayOf(now)) return
+  try {
+    await DiscoveryCommand.recordProjectionOpened(projection.userId, projection.format, now)
+  } catch (error) {
+    logger.warn('discovery projection opening not recorded', {
+      error,
+      userId: projection.userId,
+    })
+  }
 }
 
 /** Best effort: a projection not kept is worked out again at the next opening. */
@@ -1111,10 +1156,6 @@ const withTheRestRead = async <W extends { key: string }>(
   return { watches, keys: new Set([...watches.keys(), ...missing]) }
 }
 
-/** The readers whose account still exists, by id; the others are forgotten. A
- *  pass that read an account just before it was deleted writes its reader back
- *  after the deletion erased it, and the reader's sagas would then be looked
- *  up every two weeks for nobody. One that cannot be forgotten now is next hour. */
 /** The readers the alerts go to: subscribers only, there being no free plan. */
 const subscribingReaders = async (now: Date): Promise<DiscoveryReader[]> => {
   const [readers, subscribers] = await Promise.all([
@@ -1124,6 +1165,10 @@ const subscribingReaders = async (now: Date): Promise<DiscoveryReader[]> => {
   return readers.filter((reader) => subscribers.has(reader.userId))
 }
 
+/** The readers whose account still exists, by id; the others are forgotten. A
+ *  pass that read an account just before it was deleted writes its reader back
+ *  after the deletion erased it, and the reader's sagas would then be looked
+ *  up every two weeks for nobody. One that cannot be forgotten now is next hour. */
 const withoutAccountsGone = async (
   stored: readonly DiscoveryReader[],
   userIds: readonly UserId[],

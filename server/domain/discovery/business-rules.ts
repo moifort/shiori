@@ -1338,8 +1338,10 @@ export const releaseDescriptionOf = (
   }
 }
 
-/** How long a projection nobody opens is still rewritten by the hourly pass:
- *  past that the reader has left the tab, and their next opening works it out. */
+/** How long after the reader last opened the tab the hourly pass still
+ *  rewrites their projection: past that they have left the tab, and their next
+ *  opening works it out. Counted from the opening, never from the pass's own
+ *  rewrite, or a projection once rewritten would be rewritten every day. */
 export const PROJECTION_KEPT_FRESH_MS = 14 * 86_400_000
 
 /** A projection still says what the tab would: worked out today, in the app's
@@ -1356,6 +1358,11 @@ export const isProjectionFresh = (
   // by it: the stamp is written once the change is committed.
   (change === undefined || projection.builtAt.getTime() >= change.changedAt.getTime())
 
+/** When the reader last opened the tab: the build stands for it on a
+ *  projection stored before the openings were. */
+export const projectionOpenedAt = (projection: DiscoveryProjectionState) =>
+  projection.openedAt ?? projection.builtAt
+
 /** The projections the hourly pass rewrites: the stale ones of readers who
  *  opened the tab lately. */
 export const projectionsToRefreshOf = (
@@ -1365,7 +1372,7 @@ export const projectionsToRefreshOf = (
 ) =>
   states.filter(
     (state) =>
-      now.getTime() - state.builtAt.getTime() < PROJECTION_KEPT_FRESH_MS &&
+      now.getTime() - projectionOpenedAt(state).getTime() < PROJECTION_KEPT_FRESH_MS &&
       !isProjectionFresh(state, changes.get(state.userId), state.language, todayOf(now)),
   )
 

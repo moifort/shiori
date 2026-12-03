@@ -5,6 +5,7 @@ import type {
   DiscoveryProjection,
   DiscoveryReader,
   NarratorWatch,
+  ReleaseFormat,
   SagaWatch,
 } from '~/domain/discovery/types'
 import type { UserId } from '~/domain/shared/types'
@@ -60,6 +61,14 @@ export namespace DiscoveryCommand {
   /** Keeps the reader's tab as worked out; false when too large to keep. */
   export const saveProjection = (projection: DiscoveryProjection): Promise<boolean> =>
     repository.saveProjection(projection)
+
+  /** The reader opened the tab off their projection as kept: the hourly pass
+   *  keeps rewriting it for two more weeks. */
+  export const recordProjectionOpened = (
+    userId: UserId,
+    format: ReleaseFormat,
+    openedAt = new Date(),
+  ): Promise<void> => repository.recordProjectionOpened(userId, format, openedAt)
 
   /** Something these readers' tabs are drawn from changed just now: their
    *  projections are worked out again before they are read. */

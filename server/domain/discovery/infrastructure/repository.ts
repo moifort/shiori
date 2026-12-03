@@ -3,6 +3,7 @@ import type {
   CollectionReference,
   DocumentData,
   QueryDocumentSnapshot,
+  Timestamp,
 } from 'firebase-admin/firestore'
 import type {
   AuthorWatch,
@@ -202,8 +203,15 @@ const projections = () =>
     })
 
 // Not the generic converter: it would walk the rows character by character.
-const storedProjectionOf = ({ builtAt, ...rest }: DocumentData): StoredProjection =>
-  ({ ...rest, builtAt: builtAt instanceof Date ? builtAt : builtAt.toDate() }) as StoredProjection
+const storedProjectionOf = ({ builtAt, openedAt, ...rest }: DocumentData): StoredProjection =>
+  ({
+    ...rest,
+    builtAt: instantOf(builtAt),
+    ...(openedAt ? { openedAt: instantOf(openedAt) } : {}),
+  }) as StoredProjection
+
+const instantOf = (value: Date | Timestamp): Date =>
+  value instanceof Date ? value : value.toDate()
 
 const projectionIdOf = (userId: UserId, format: ReleaseFormat) => compositeId(userId, format)
 
@@ -233,9 +241,19 @@ export const findProjection = async (
 
 /** Every projection without its rows, for the hourly pass to tell the stale. */
 export const findProjectionStates = async (): Promise<DiscoveryProjectionState[]> =>
-  (await projections().select('userId', 'format', 'language', 'day', 'builtAt').get()).docs.map(
-    (doc) => storedProjectionOf(doc.data()),
-  )
+  (
+    await projections().select('userId', 'format', 'language', 'day', 'builtAt', 'openedAt').get()
+  ).docs.map((doc) => storedProjectionOf(doc.data()))
+
+/** The reader opened the tab: one field, not the rows. Fails if the projection
+ *  is gone, which a deleted account must not see come back. */
+export const recordProjectionOpened = async (
+  userId: UserId,
+  format: ReleaseFormat,
+  openedAt: Date,
+): Promise<void> => {
+  await projections().doc(projectionIdOf(userId, format)).update({ openedAt })
+}
 
 /** Keeps the projection; false when it is too large to keep. */
 export const saveProjection = async ({
