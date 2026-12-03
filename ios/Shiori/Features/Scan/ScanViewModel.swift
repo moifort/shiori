@@ -67,7 +67,7 @@ final class ScanViewModel {
                 return
             }
             track(.scanSucceeded)
-            draft = scanned.asDraft
+            draft = await scanned.draft(photographed: jpeg)
             ownedCopy = scanned.ownedCopy
             step = .review
         } catch let error as APIError where error.opensSubscription {

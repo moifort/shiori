@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// What a scan proposes, before the reader has approved anything.
 struct ScannedBook {
@@ -23,6 +24,11 @@ struct ScannedBook {
     var language: BookLanguage?
     /// The publisher's cover, found by ISBN server-side and already checked to exist.
     var coverURL: URL?
+    /// Where the cover sits in the photo sent, as fractions of it.
+    var coverBox: CGRect?
+    /// The web lookup named no ISBN: the edition, and its cover, are a free
+    /// catalogue's guess, so the photographed cover is kept as the book's.
+    var editionGuessed = false
     var series: SeriesMembership?
     /// The record the reader already keeps of this book — same title and
     /// author, or same ISBN. A warning on the review, never a refusal: a
@@ -55,6 +61,28 @@ struct ScannedBook {
             coverURL: coverURL,
             series: series
         )
+    }
+
+    /// The draft with the cover cropped out of the photo scanned, when the
+    /// edition is only guessed and the scan framed the cover: a reissue no
+    /// catalogue lists yet otherwise takes an older printing's cover. Kept at
+    /// 900 pixels on its long side, some 100 KB.
+    func draft(photographed jpeg: Data) async -> BookDraft {
+        var draft = asDraft
+        guard editionGuessed, let coverBox else { return draft }
+        let cropped = await Task.detached(priority: .userInitiated) {
+            UIImage(data: jpeg)?
+                .crop(to: coverBox)?
+                .resized(maxDimension: 900)
+                .jpegData(compressionQuality: 0.8)
+        }.value
+        guard let cropped else { return draft }
+        let file = URL.temporaryDirectory.appending(path: "scan-cover-\(UUID().uuidString).jpg")
+        // Drawn from disk on the review; the bytes still go to the server without it.
+        try? cropped.write(to: file, options: .atomic)
+        draft.coverPhoto = cropped
+        draft.coverPhotoFile = FileManager.default.fileExists(atPath: file.path()) ? file : nil
+        return draft
     }
 }
 
@@ -202,6 +230,10 @@ extension ScannedBook {
             isbn13: result.isbn13,
             language: result.language?.asDomain,
             coverURL: result.coverUrl.flatMap(URL.init(string:)),
+            coverBox: result.coverBox.map { box in
+                CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
+            },
+            editionGuessed: result.editionGuessed,
             series: result.series.map { series in
                 SeriesMembership(
                     id: series.id,

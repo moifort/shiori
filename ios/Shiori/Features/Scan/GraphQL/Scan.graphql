@@ -58,6 +58,15 @@ fragment ScannedRecord on ScanResult {
   isbn13
   language
   coverUrl
+  # Where the cover sits in the photo sent, and whether the edition is a
+  # catalogue's guess: the app then keeps the photographed cover as the book's.
+  coverBox {
+    x
+    y
+    width
+    height
+  }
+  editionGuessed
   series {
     id
     name

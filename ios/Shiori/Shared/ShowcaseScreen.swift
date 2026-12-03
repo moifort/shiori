@@ -289,9 +289,10 @@ struct ShowcaseScreen: View {
         "review", "scan-no-result", "scan-failed", "shelf-checklist",
     ]
 
-    /// The review's saga, after `-showcase-review cataloguing|held|held-edition|later`:
+    /// The review's saga, after `-showcase-review cataloguing|held|held-edition|later|guessed`:
     /// its catalogue being built, a book the reader holds already (another
-    /// edition, or the very one by its ISBN), or a later volume scanned.
+    /// edition, or the very one by its ISBN), a later volume scanned, or an
+    /// edition only guessed, drawn with the reader's photo.
     private static var reviewState: String? {
         let arguments = ProcessInfo.processInfo.arguments
         guard let index = arguments.firstIndex(of: "-showcase-review"), index + 1 < arguments.count
@@ -522,7 +523,7 @@ struct ShowcaseScreen: View {
         case "review":
             NavigationStack {
                 ScanReviewPage(
-                    draft: Self.reviewState == "later" ? ReviewShowcase.later : ReviewShowcase.scanned,
+                    draft: ReviewShowcase.draft(for: Self.reviewState),
                     ownedCopy: Self.reviewState == "held" || Self.reviewState == "held-edition"
                         ? Book(
                             id: "kkc-1", title: "Le Nom du vent", authors: ["Patrick Rothfuss"],
@@ -532,7 +533,7 @@ struct ShowcaseScreen: View {
                         : nil,
                     isSaving: false, awaitable: [.audiobook],
                     // While the catalogue is built, the scanned book alone.
-                    sagaVolumes: Self.reviewState == "cataloguing" ? [] : ReviewShowcase.volumes
+                    sagaVolumes: ["cataloguing", "guessed"].contains(Self.reviewState) ? [] : ReviewShowcase.volumes
                 ) { action in
                     await ReviewShowcase.perform(action) { reviewVolume = $0 }
                 }
@@ -843,6 +844,29 @@ private enum ReviewShowcase {
             series: SeriesMembership(id: "kkc~fr", name: "Chronique du tueur de roi", volume: 1, kind: .main)
         )
         draft.language = .fr
+        return draft
+    }()
+
+    /// The draft a review state opens on.
+    static func draft(for state: String?) -> BookDraft {
+        switch state {
+        case "later": later
+        case "guessed": guessed
+        default: scanned
+        }
+    }
+
+    /// A reissue no catalogue lists yet, after `-showcase-review guessed`: the
+    /// scan only guessed its edition, so the review draws the cover the reader
+    /// photographed rather than the older printing's the guess led to.
+    static let guessed: BookDraft = {
+        var draft = BookDraft(
+            title: "L'Heure du loup", authors: ["Robert McCammon"],
+            synopsis: "Un loup-garou au service des Alliés, à la veille du Débarquement.",
+            genre: .fantasy, isbn13: "9782811200169"
+        )
+        draft.language = .fr
+        draft.coverPhotoFile = Showcase.cover("heure-du-loup-photo")
         return draft
     }()
 
