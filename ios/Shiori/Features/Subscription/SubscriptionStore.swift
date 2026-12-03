@@ -163,6 +163,8 @@ final class SubscriptionStore: LaunchPlanReceiver {
                 return false
             }
         } catch {
+            // The reader closed the App Store's sheet: nothing to tell them.
+            guard !isCancellation(error) else { return false }
             fail(reportError(error))
             return false
         }
@@ -193,6 +195,9 @@ final class SubscriptionStore: LaunchPlanReceiver {
             fail(String(localized: "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple."), title: title)
             return false
         } catch {
+            // The reader closed the Apple ID sign-in the resync asks for: nothing
+            // to restore, nothing to tell them.
+            guard !isCancellation(error) else { return false }
             fail(reportError(error), title: title)
             return false
         }

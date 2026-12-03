@@ -1,5 +1,6 @@
 import Foundation
 import Sentry
+import StoreKit
 
 func reportError(_ error: Error) -> String {
     let nsError = error as NSError
@@ -25,9 +26,12 @@ func readerMessage(for error: Error) -> String {
 
 /// The request was called off rather than refused: its task was cancelled —
 /// the reader left the screen that asked — and URLSession says so with its own
-/// error rather than a `CancellationError`. Nothing failed.
+/// error rather than a `CancellationError`. The App Store's own sheet closed by
+/// the reader — the Apple ID sign-in a restore asks for, a purchase let go — is
+/// called off the same way, with StoreKit's `userCancelled`. Nothing failed.
 func isCancellation(_ error: Error) -> Bool {
     let nsError = error as NSError
+    if let storeError = error as? StoreKitError, case .userCancelled = storeError { return true }
     return error is CancellationError
         || (nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled)
 }
