@@ -63,11 +63,31 @@ final class AudiblePlayer {
     private let positions = ListeningPositions()
     private let pathMonitor = NWPathMonitor()
     private var isOnline = true
-    /// Whether the listening takes up again once the network is back: a tap
-    /// while it waits says no.
+    /// Whether the reader wants the listening to play: set by play, cleared by
+    /// pause. A stream rebuilt while it is set — the network back, a failed
+    /// item, a licence asked again — plays as soon as it is ready; one rebuilt
+    /// while it is clear waits, paused, for the reader.
     private var resumesOnReconnect = true
     private var playback: Playback?
-    private let player = AVPlayer()
+    /// Replaced when the system resets its media services: the old one is dead.
+    private var player = AVPlayer()
+    /// How long the licence may take before the player stops waiting for it
+    /// and shows the wait for the network.
+    private let licenceDeadline: TimeInterval
+    /// When the current load started: a play after a load that hung rebuilds it.
+    private var loadingSince = Date.now
+    /// A load that has not ended after this long is rebuilt by a play.
+    static let stuckLoad: TimeInterval = 10
+    /// How often a wait for the network is tried again while the system says
+    /// the network is there: no change of network comes to end it.
+    static let waitingRetry: TimeInterval = 10
+    private var waitingRetryTask: Task<Void, Never>?
+    /// A downloaded title whose item failed is rebuilt from the iPhone once.
+    private var hasRetriedLocal = false
+    #if DEBUG
+    /// Shown by `showPreview`, with no stream behind it: nothing to rebuild.
+    private var isShowingPreview = false
+    #endif
     private var keys: FairPlayKeys?
     private var keySession: AVContentKeySession?
     private var observations: [NSKeyValueObservation] = []
@@ -100,9 +120,11 @@ final class AudiblePlayer {
         client: ListeningClient = .live,
         downloads: AudibleDownloads? = nil,
         restoresLastTitle: Bool = false,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        licenceDeadline: TimeInterval = 20
     ) {
         self.client = client
+        self.licenceDeadline = licenceDeadline
         self.downloads = downloads ?? AudibleDownloads()
         lastTitle = LastListenedTitle(defaults: defaults)
         player.automaticallyWaitsToMinimizeStalling = true
@@ -130,7 +152,7 @@ final class AudiblePlayer {
     /// Play a title, from where the reader stopped on any Audible player. The
     /// accessory shows it at once, with a loader, while the licence is asked.
     func play(_ title: ListeningTitle, fromStart: Bool = false) {
-        if title.asin == self.title?.asin, phase == .ready {
+        if title.asin == self.title?.asin, phase != .loading, !isFailed {
             if fromStart { seek(to: 0) }
             resume()
             return
@@ -146,36 +168,90 @@ final class AudiblePlayer {
         artwork = nil
         hasPlayed = false
         hasRetried = false
+        hasRetriedLocal = false
         resumesOnReconnect = true
         lastSaved = nil
         loadArtwork(for: title)
+        loadingSince = .now
         start(at: fromStart ? 0 : nil)
     }
 
+    private var isFailed: Bool {
+        if case .failed = phase { true } else { false }
+    }
+
     func togglePlayPause() {
-        if phase == .waiting {
-            resumesOnReconnect.toggle()
-            isPlaying = resumesOnReconnect
-            updateNowPlaying()
+        isPlaying ? pause() : resume()
+    }
+
+    /// Play, from whatever state the player is in, and never after a network
+    /// call. Ready, it plays at once. A stream lost while paused — a wait for
+    /// the network, a failed item, a load that never ended, media services the
+    /// system reset — is rebuilt from where it stopped, from the iPhone's copy
+    /// when there is one, and plays as soon as it is ready. Only a title that
+    /// is not on the iPhone, with no network at all, waits for it, and the
+    /// accessory says so.
+    func resume() {
+        guard let title else { return }
+        #if DEBUG
+        if isShowingPreview {
+            activateSession()
+            player.play()
             return
         }
-        if case .failed = phase, let title {
+        #endif
+        if isFailed {
             self.title = nil
             play(title)
             return
         }
-        isPlaying ? pause() : resume()
+        resumesOnReconnect = true
+        if phase == .ready, let item = player.currentItem, item.status != .failed {
+            activateSession()
+            player.play()
+            return
+        }
+        isPlaying = true
+        updateNowPlaying()
+        switch phase {
+        case .loading where Date.now.timeIntervalSince(loadingSince) < Self.stuckLoad:
+            // On its way: it plays once ready.
+            break
+        case .waiting where !isOnline && !downloads.isDownloaded(title.asin):
+            // Nothing to play from here: the network's return plays it.
+            break
+        default:
+            rebuild(at: elapsed)
+        }
     }
 
-    func resume() {
-        guard phase == .ready else { return }
-        activateSession()
-        player.play()
-    }
-
+    /// Pause, at once. The position is kept on the iPhone and sent in the
+    /// background: nothing here waits on the network.
     func pause() {
         player.pause()
+        resumesOnReconnect = false
+        if phase != .ready {
+            isPlaying = false
+            updateNowPlaying()
+        }
         saveNow()
+    }
+
+    /// The stream again, from `position`: from the iPhone's copy when there is
+    /// one, otherwise under a fresh licence. A rebuild the reader asks for may
+    /// retry what an automatic one already tried.
+    private func rebuild(at position: TimeInterval) {
+        hasRetried = false
+        hasRetriedLocal = false
+        restart(at: position)
+    }
+
+    private func restart(at position: TimeInterval) {
+        waitingRetryTask?.cancel()
+        teardownStream()
+        phase = .loading
+        loadingSince = .now
+        start(at: position)
     }
 
     func skip(by seconds: TimeInterval) {
@@ -196,8 +272,15 @@ final class AudiblePlayer {
     /// in between; and Audible hears of it once the taps have settled, not
     /// once per tap.
     func seek(to seconds: TimeInterval) {
-        guard phase == .ready else { return }
         let target = min(max(0, seconds), max(0, duration - 1))
+        guard phase == .ready else {
+            // No stream to move: the rebuilt one starts there.
+            if phase == .waiting, duration > 0 {
+                withAnimation(.smooth(duration: 0.35)) { elapsed = target }
+                updateNowPlaying()
+            }
+            return
+        }
         withAnimation(.smooth(duration: 0.35)) { elapsed = target }
         pendingSeeks += 1
         player.seek(
@@ -304,6 +387,7 @@ final class AudiblePlayer {
     /// Stop listening: the position is saved and the accessory goes.
     func stop() {
         saveNow()
+        waitingRetryTask?.cancel()
         sleepTask?.cancel()
         sleepTimer = nil
         player.volume = 1
@@ -322,6 +406,7 @@ final class AudiblePlayer {
     func showPreview(_ title: ListeningTitle, playback: Playback, playing: Bool = true) {
         self.title = title
         self.playback = playback
+        isShowingPreview = true
         phase = .ready
         duration = playback.duration
         chapters = playback.chapters
@@ -339,9 +424,13 @@ final class AudiblePlayer {
             startDownloaded(title, asset: local, record: record, at: position)
             return
         }
-        startTask = Task { [weak self, client] in
+        startTask = Task { [weak self, client, licenceDeadline = self.licenceDeadline] in
             do {
-                let playback = try await client.start(title.asin)
+                // A licence that never answers is a network that does not
+                // work, whatever the system says of it.
+                let playback = try await withDeadline(seconds: licenceDeadline) {
+                    try await client.start(title.asin)
+                }
                 guard let self, !Task.isCancelled, self.title?.asin == title.asin else { return }
                 let resume = ListeningPositions.resume(
                     audible: playback.resumeAt,
@@ -372,7 +461,7 @@ final class AudiblePlayer {
         startTask = Task { [weak self, client] in
             var audible: Playback?
             if position == nil, self?.isOnline == true {
-                audible = await Self.withDeadline(seconds: 4) { try await client.start(title.asin) }
+                audible = try? await withDeadline(seconds: 4) { try await client.start(title.asin) }
             }
             guard let self, !Task.isCancelled, self.title?.asin == title.asin else { return }
             let local = self.positions.entry(title.asin)
@@ -391,33 +480,26 @@ final class AudiblePlayer {
         }
     }
 
-    /// The value of `work` if it answers within the deadline, nil otherwise.
-    private nonisolated static func withDeadline<T: Sendable>(
-        seconds: Double,
-        _ work: @escaping @Sendable () async throws -> T
-    ) async -> T? {
-        await withTaskGroup(of: T?.self) { group in
-            group.addTask { try? await work() }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(seconds))
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
-    }
-
     /// No stream and no network: the title stays, its position too, and the
     /// listening starts again by itself once the network is back.
+    ///
+    /// When the system says the network is there, no change of network will
+    /// come to end the wait: it is tried again every few seconds while the
+    /// reader wants to listen.
     private func waitForNetwork(at position: TimeInterval?) {
-        let wasPlaying = isPlaying || phase == .loading
         teardownStream()
         if let position { elapsed = position }
         phase = .waiting
-        resumesOnReconnect = wasPlaying && resumesOnReconnect
         isPlaying = resumesOnReconnect
         updateNowPlaying()
+        waitingRetryTask?.cancel()
+        guard isOnline else { return }
+        waitingRetryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.waitingRetry))
+            guard !Task.isCancelled, let self, self.phase == .waiting,
+                  self.isOnline, self.resumesOnReconnect else { return }
+            self.restart(at: self.elapsed)
+        }
     }
 
     private func open(_ playback: Playback, asset local: AVURLAsset? = nil, at position: TimeInterval) {
@@ -489,6 +571,13 @@ final class AudiblePlayer {
             }
             updateNowPlaying()
         case .failed:
+            // A title on the iPhone needs no network: rebuilt from there once,
+            // whatever the network does.
+            if let title, downloads.isDownloaded(title.asin), !hasRetriedLocal {
+                hasRetriedLocal = true
+                restart(at: elapsed)
+                return
+            }
             // The network went: wait for it rather than give up.
             if !isOnline || (error.map { isConnectivityLoss($0 as NSError) } ?? false) {
                 waitForNetwork(at: elapsed)
@@ -498,10 +587,7 @@ final class AudiblePlayer {
             // again, from where it stopped, before giving up.
             if hasPlayed, !hasRetried {
                 hasRetried = true
-                let position = elapsed
-                teardownStream()
-                phase = .loading
-                start(at: position)
+                restart(at: elapsed)
                 return
             }
             isPlaying = false
@@ -654,8 +740,7 @@ final class AudiblePlayer {
         guard online else { return }
         sendPendingPositions()
         if phase == .waiting {
-            phase = .loading
-            start(at: elapsed)
+            restart(at: elapsed)
         }
     }
 
@@ -674,6 +759,9 @@ final class AudiblePlayer {
             MainActor.assumeIsolated {
                 guard let self, self.isOnline else { return }
                 self.sendPendingPositions()
+                if self.phase == .waiting, self.resumesOnReconnect {
+                    self.restart(at: self.elapsed)
+                }
             }
         }
         center.addObserver(
@@ -684,7 +772,11 @@ final class AudiblePlayer {
             MainActor.assumeIsolated {
                 guard let self, let raw, let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
                 switch type {
-                case .began: self.saveNow()
+                case .began:
+                    // The system paused it: it plays again only if the end of
+                    // the interruption says so, or the reader asks.
+                    self.resumesOnReconnect = false
+                    self.saveNow()
                 case .ended:
                     if let options, AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume) {
                         self.resume()
@@ -692,6 +784,14 @@ final class AudiblePlayer {
                 @unknown default: break
                 }
             }
+        }
+        // The system restarted its audio: every player made before is dead,
+        // and a play on it does nothing. A new one takes the title up where it
+        // stopped, paused unless the reader was listening.
+        center.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.mediaServicesWereReset() }
         }
         // A shake, as in Audible's own app: the sleep timer starts over.
         center.addObserver(forName: .deviceDidShake, object: nil, queue: .main) { [weak self] _ in
@@ -708,16 +808,37 @@ final class AudiblePlayer {
             let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             MainActor.assumeIsolated {
                 if raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
+                    // Paused by the system: a stream rebuilt later must not
+                    // start out loud on the speaker.
+                    self?.resumesOnReconnect = false
                     self?.saveNow()
                 }
             }
         }
     }
 
+    private func mediaServicesWereReset() {
+        if let timeObserver { player.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        rateObservation = nil
+        teardownStream()
+        player = AVPlayer()
+        player.automaticallyWaitsToMinimizeStalling = true
+        observePlayer()
+        guard title != nil, !isFailed else { return }
+        restart(at: elapsed)
+    }
+
+    /// The audio session, before each play. A refusal is reported rather than
+    /// swallowed: the play that follows is silent without it.
     private func activateSession() {
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
-        try? session.setActive(true)
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
+            try session.setActive(true)
+        } catch {
+            _ = reportError(error)
+        }
     }
 
     // MARK: - Now Playing
