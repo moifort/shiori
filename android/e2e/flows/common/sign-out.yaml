@@ -3,7 +3,7 @@
 appId: ${APP_ID}
 ---
 - tapOn: "Réglages"
-- tapOn: "Profil"
+- tapOn: "Shiori Test .*"
 - scrollUntilVisible:
     element: "Se déconnecter"
 - tapOn: "Se déconnecter"

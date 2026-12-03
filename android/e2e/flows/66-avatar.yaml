@@ -6,7 +6,7 @@ name: Avatar changé
 - launchApp:
     stopApp: true
 - tapOn: "Réglages"
-- tapOn: "Profil"
+- tapOn: "Shiori Test .*"
 - tapOn: "Modifier"
 - extendedWaitUntil:
     visible: "Avatar"
@@ -28,7 +28,7 @@ name: Avatar changé
     rightOf: "Accueil"
 - takeScreenshot: screens/accueil-avatar-change
 - tapOn: "Réglages"
-- tapOn: "Profil"
+- tapOn: "Shiori Test .*"
 - tapOn: "Modifier"
 - extendedWaitUntil:
     visible: "Avatar"
