@@ -7,7 +7,8 @@ appId: ${APP_ID}
 ---
 - tapOn: "Accueil"
 - tapOn: "Réglages"
-- tapOn: "Profil"
+- tapOn:
+    id: "settings-profile"
 - extendedWaitUntil:
     visible: "E2E-iOS"
     timeout: 15000
