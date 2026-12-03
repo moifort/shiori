@@ -65,6 +65,6 @@ fun SubscriptionWallScreen() {
     }
     if (showsAccount) FullScreenCover(onDismiss = { showsAccount = false }) { ProfileSettingsScreen() }
     store.errorMessage?.let { message ->
-        ShioriAlert(L("Achat impossible"), message, onDismiss = { store.errorMessage = null })
+        ShioriAlert(store.errorTitle, message, onDismiss = { store.errorMessage = null })
     }
 }

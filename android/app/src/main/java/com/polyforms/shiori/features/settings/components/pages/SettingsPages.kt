@@ -42,6 +42,13 @@ import com.polyforms.shiori.shared.FeedbackKind
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.account.AccountAvatar
 import com.polyforms.shiori.shared.components.atoms.AccountAvatarView
+import com.polyforms.shiori.shared.components.atoms.PremiumAvatar
+import com.polyforms.shiori.shared.components.atoms.PremiumBadge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import com.polyforms.shiori.shared.components.atoms.ToolbarIconButton
 import com.polyforms.shiori.shared.components.molecules.FailureState
 import com.polyforms.shiori.shared.components.molecules.LabeledInfoRow
@@ -89,6 +96,28 @@ fun SettingsRow(icon: String, title: String, subtitle: String?, divider: Boolean
     }
 }
 
+/**
+ * The reader's face and name, and, once the store says so, that they are Premium: a gold ring and
+ * a gold badge, the one coloured mark of the app, so a subscriber never has to guess.
+ */
+@Composable
+private fun ProfileRow(firstName: String?, avatar: AccountAvatar, subtitle: String?, isPremium: Boolean, onClick: () -> Unit) {
+    val colors = Shiori.colors
+    FormRow(onClick = onClick) {
+        PremiumAvatar(avatar, firstName, isPremium, size = 40.dp)
+        Column(Modifier.weight(1f).padding(start = 14.dp, top = 6.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(firstName?.takeIf { it.isNotEmpty() } ?: L("Profil"), style = Shiori.type.body, color = colors.label)
+                AnimatedVisibility(isPremium, enter = fadeIn() + scaleIn(initialScale = 0.6f), exit = fadeOut() + scaleOut(targetScale = 0.6f)) {
+                    PremiumBadge()
+                }
+            }
+            subtitle?.let { Text(it, style = Shiori.type.footnote, color = colors.secondaryLabel) }
+        }
+        Icon(Symbol("chevron.right"), null, Modifier.size(12.dp), tint = colors.tertiaryLabel)
+    }
+}
+
 enum class SettingsDestination { PROFILE, NOTIFICATIONS, CHANGELOG }
 
 sealed interface SettingsHomeAction {
@@ -101,10 +130,10 @@ sealed interface SettingsHomeAction {
 
 /** The settings: profile, Premium, notifications, the sources, the version, a word to us. */
 @Composable
-fun SettingsHomePage(profileSubtitle: String?, isPremium: Boolean?, notificationsBlocked: Boolean, appVersion: String, buildNumber: String, onAction: (SettingsHomeAction) -> Unit) {
+fun SettingsHomePage(firstName: String?, avatar: AccountAvatar, profileSubtitle: String?, isPremium: Boolean?, notificationsBlocked: Boolean, appVersion: String, buildNumber: String, onAction: (SettingsHomeAction) -> Unit) {
     SettingsColumn {
         FormSection {
-            SettingsRow("person.crop.circle.fill", L("Profil"), profileSubtitle) { onAction(SettingsHomeAction.Open(SettingsDestination.PROFILE)) }
+            ProfileRow(firstName, avatar, profileSubtitle, isPremium == true) { onAction(SettingsHomeAction.Open(SettingsDestination.PROFILE)) }
             SettingsRow(
                 "sparkles",
                 if (isPremium == true) L("Shiori Premium") else L("Découvrir Premium"),
@@ -349,5 +378,5 @@ fun FeedbackSheet(onDismiss: () -> Unit, onSend: (FeedbackKind, String) -> Unit)
 @Preview(showBackground = true)
 @Composable
 private fun SettingsPagesPreview() = PreviewSurface {
-    SettingsHomePage("Camille", isPremium = false, notificationsBlocked = false, appVersion = "1.2", buildNumber = "412") {}
+    SettingsHomePage("Camille", AccountAvatar.Initials, "camille@example.com", isPremium = false, notificationsBlocked = false, appVersion = "1.2", buildNumber = "412") {}
 }

@@ -57,12 +57,13 @@ fun SettingsHomeScreen(onClose: (() -> Unit)? = null) {
     val navigator = currentNavigator
     val store = LocalSubscriptionStore.current
     val session = LocalAuthSession.current
+    val account = LocalAccount.current
     var premium by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf(false) }
     var blocked by remember { mutableStateOf(PushRegistrar.authorization() == NotificationAuthorization.DENIED) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { blocked = PushRegistrar.authorization() == NotificationAuthorization.DENIED }
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground)) {
-        SettingsHomePage(session.user?.displayName ?: session.user?.email, store.isPremium, blocked, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()) { action ->
+        SettingsHomePage(account.firstName, account.avatar, session.user?.displayName ?: session.user?.email, store.isPremium, blocked, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toString()) { action ->
             when (action) {
                 is SettingsHomeAction.Open -> navigator.push {
                     when (action.destination) {

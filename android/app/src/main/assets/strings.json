@@ -150,8 +150,16 @@
  "%@, 1 série": {
   "en": "%@, 1 series"
  },
+ "%@, jusqu’au %@.": {
+  "fr": "%1$@, jusqu’au %2$@.",
+  "en": "%1$@, until %2$@."
+ },
  "%@, record": {
   "en": "%@, record"
+ },
+ "%@, renouvelé le %@.": {
+  "fr": "%1$@, renouvelé le %2$@.",
+  "en": "%1$@, renews on %2$@."
  },
  "%lld": {
   "en": "%lld"
@@ -260,6 +268,9 @@
  },
  "%lld restantes": {
   "en": "%lld left"
+ },
+ "%lld scans de bienvenue en plus": {
+  "en": "Plus %lld welcome scans"
  },
  "%lld sem.": {
   "en": "%lld wk"
@@ -612,8 +623,8 @@
  "Au-delà": {
   "en": "Beyond"
  },
- "Aucun abonnement à restaurer sur ce compte.": {
-  "en": "No subscription to restore on this account."
+ "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple.": {
+  "en": "No Shiori subscription was bought with this Apple Account."
  },
  "Aucun auteur préféré": {
   "en": "No favorite authors"
@@ -941,6 +952,9 @@
  },
  "Chapitre suivant": {
   "en": "Next chapter"
+ },
+ "Chaque livre reconnu, avec son résumé et sa série.": {
+  "en": "Every book recognised, with its summary and its series."
  },
  "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement.": {
   "en": "Every book recognized, with its summary and its series. 30 scans a month, and 200 with the first payment."
@@ -1544,6 +1558,9 @@
  "Guettés, pas encore annoncés": {
   "en": "Watched, not announced yet"
  },
+ "Gérer l’abonnement": {
+  "en": "Manage Subscription"
+ },
  "Habitudes": {
   "en": "Habits"
  },
@@ -1844,6 +1861,9 @@
  },
  "La position d'écoute, et les livres finis.": {
   "en": "Where you are in each book, and the ones you finished."
+ },
+ "La résiliation se fait dans les réglages du compte App Store.": {
+  "en": "Cancel anytime in your App Store account settings."
  },
  "La semaine dernière": {
   "en": "Last week"
@@ -2588,6 +2608,15 @@
  "Premium": {
   "en": "Premium"
  },
+ "Premium annuel": {
+  "en": "Premium Yearly"
+ },
+ "Premium mensuel": {
+  "en": "Premium Monthly"
+ },
+ "Premium vous est offert : tout Shiori est ouvert, sans rien à payer.": {
+  "en": "Premium is on us: all of Shiori is open, with nothing to pay."
+ },
  "Première parution": {
   "en": "First published"
  },
@@ -2746,6 +2775,9 @@
  },
  "Remarques": {
   "en": "Notes"
+ },
+ "Renouvelés le %@": {
+  "en": "Renew on %@"
  },
  "Replier la file": {
   "en": "Fold the queue"
@@ -2941,6 +2973,9 @@
  },
  "Scans du mois utilisés": {
   "en": "This month's scans used"
+ },
+ "Scans restants ce mois-ci": {
+  "en": "Scans left this month"
  },
  "Scans épuisés": {
   "en": "Out of scans"
@@ -3585,6 +3620,9 @@
  "Vous vous connectez sur sa page : Shiori ne le voit pas, et ne change rien à votre compte.": {
   "en": "You sign in on its page: Shiori never sees it, and changes nothing on your account."
  },
+ "Vous êtes Premium": {
+  "en": "You’re Premium"
+ },
  "Voyage": {
   "en": "Travel"
  },
@@ -3751,6 +3789,9 @@
  "sur %@ · étape %lld sur %lld": {
   "fr": "sur %1$@ · étape %2$lld sur %3$lld",
   "en": "on %@ · step %lld of %lld"
+ },
+ "sur %lld": {
+  "en": "of %lld"
  },
  "sur **%lld** pages": {
   "en": "of **%lld** pages"

@@ -38,6 +38,7 @@ import com.android.billingclient.api.ProductDetails
 import com.polyforms.shiori.features.subscription.LocalSubscriptionStore
 import com.polyforms.shiori.features.subscription.SubscriptionProducts
 import com.polyforms.shiori.features.subscription.components.molecules.PremiumPromise
+import com.polyforms.shiori.features.subscription.components.organisms.PremiumMembership
 import com.polyforms.shiori.shared.AnalyticsEvent
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.Showcase
@@ -138,6 +139,10 @@ data class PremiumOffer(
 object SubscriptionLinks {
     const val TERMS = "https://play.google.com/about/play-terms/"
     const val PRIVACY = "https://shiori.polyforms.co/privacy.html"
+
+    /** Play's page for one subscription of this app, where it is changed or cancelled. */
+    fun manage(productId: String) =
+        "https://play.google.com/store/account/subscriptions?sku=$productId&package=com.polyforms.shiori.app"
 }
 
 /** The offer: what Premium brings, the allowance left, the two plans, restore and the fine print. */
@@ -165,9 +170,36 @@ fun PremiumSheet(trigger: PremiumTrigger, onDismiss: () -> Unit) {
         null
     }
     val colors = Shiori.colors
+    // A reader already Premium is shown their plan, never sold it again: a comped reader who
+    // tapped « Restaurer » on the offer was told nothing could be restored.
+    val isSubscriber = store.isPremium == true
     ShioriSheet(onDismiss) { dismiss ->
         SheetBar(leading = { ToolbarIconButton(L("Fermer"), "xmark") { dismiss() } })
-        Column(
+        if (store.isPremium == null && store.isLoading) {
+            // Not yet known: a subscriber must not glimpse the offer.
+            Box(Modifier.fillMaxWidth().heightIn(min = 320.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (isSubscriber) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp).navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                PremiumMembership(store.subscription, store.willRenew, store.quota)
+                // Where a Play subscriber changes or cancels their plan: Play's own page.
+                store.subscription?.let { subscription ->
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ShioriButton(L("Gérer l’abonnement"), kind = ButtonKind.PROMINENT, modifier = Modifier.fillMaxWidth()) {
+                            uri.openUri(SubscriptionLinks.manage(subscription.productId))
+                        }
+                        Text(
+                            L("La résiliation se fait dans les abonnements Google Play."),
+                            style = Shiori.type.caption2,
+                            color = colors.secondaryLabel,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        } else Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
@@ -199,7 +231,10 @@ fun PremiumSheet(trigger: PremiumTrigger, onDismiss: () -> Unit) {
                 }
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ShioriButton(L("Restaurer mes achats"), kind = ButtonKind.PLAIN, enabled = !store.isPurchasing) { store.restore() }
+                ShioriButton(L("Restaurer mes achats"), kind = ButtonKind.PLAIN, enabled = !store.isPurchasing) {
+                    // Premium already, Play or server: the sheet has nothing left to sell.
+                    if (store.restore()) dismiss()
+                }
                 Text(
                     L("L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période en cours. La gestion et la résiliation se font dans les abonnements Google Play."),
                     style = Shiori.type.caption2,
@@ -214,7 +249,7 @@ fun PremiumSheet(trigger: PremiumTrigger, onDismiss: () -> Unit) {
         }
     }
     store.errorMessage?.let { message ->
-        ShioriAlert(L("Achat impossible"), message, onDismiss = { store.errorMessage = null })
+        ShioriAlert(store.errorTitle, message, onDismiss = { store.errorMessage = null })
     }
 }
 

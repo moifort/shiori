@@ -34,6 +34,9 @@ object DateText {
 
     fun dayMonthShortYear(date: LocalDate): String = "${dayMonthShort(date)} ${date.year}"
 
+    fun dayMonthLong(date: LocalDate): String =
+        "${date.dayOfMonth} ${date.month.getDisplayName(TextStyle.FULL, locale)}"
+
     fun dayMonthLongYear(date: LocalDate): String =
         "${date.dayOfMonth} ${date.month.getDisplayName(TextStyle.FULL, locale)} ${date.year}"
 

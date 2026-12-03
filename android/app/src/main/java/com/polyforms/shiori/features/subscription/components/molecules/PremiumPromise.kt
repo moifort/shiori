@@ -25,7 +25,7 @@ import com.polyforms.shiori.shared.components.styles.Symbol
  * are what the app is. The iOS `PremiumPromise`.
  */
 @Composable
-fun PremiumPromise(modifier: Modifier = Modifier) {
+fun PremiumPromise(modifier: Modifier = Modifier, forSubscriber: Boolean = false) {
     Column(modifier.fillMaxWidth()) {
         PromiseRow("arrow.triangle.2.circlepath", L("Kindle et Audible à jour"), L("Vos achats et vos lectures arrivent chaque nuit, sans rien faire."))
         ShioriDivider(Modifier.padding(start = 44.dp))
@@ -33,7 +33,14 @@ fun PremiumPromise(modifier: Modifier = Modifier) {
         ShioriDivider(Modifier.padding(start = 44.dp))
         PromiseRow("sparkles", L("Des découvertes sur mesure"), L("Chaque mois, des livres choisis pour vous d'après vos lectures et vos envies."))
         ShioriDivider(Modifier.padding(start = 44.dp))
-        PromiseRow("camera.viewfinder", L("Une couverture ou une étagère en photo"), L("Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement."))
+        PromiseRow("camera.viewfinder", L("Une couverture ou une étagère en photo"),
+            // A reader already Premium is not sold the scan counts: their sheet shows what is left.
+            if (forSubscriber) {
+                L("Chaque livre reconnu, avec son résumé et sa série.")
+            } else {
+                L("Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement.")
+            },
+        )
     }
 }
 
