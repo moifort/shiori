@@ -188,7 +188,7 @@ export namespace ScanCommand {
     const library = await describedFromLibrary(seen, language, hints)
     const described = library.found ?? (await enrich(seen, language, 'cover', hints))
     const { result: enriched, regularEdition } = described
-    const result = await withPublishedCover(enriched, regularEdition, language)
+    const result = await withPublishedCover(enriched, regularEdition, language, hints)
     const enrichment = library.found ? library.usage : summedUsage(library.usage, described.usage)
     return { result, usage: { enrichment } }
   }
@@ -395,15 +395,21 @@ export namespace ScanCommand {
   export const isbnOf = async (
     book: CataloguedEdition,
     language: ScanLanguage,
-  ): Promise<Isbn13Type | undefined> => (await catalogueEditionOf(book, language))?.isbn13
+    taken?: ReadonlySet<string>,
+  ): Promise<Isbn13Type | undefined> => (await catalogueEditionOf(book, language, taken))?.isbn13
 
   /** The edition a free catalogue lists for a printed book, as `isbnOf` finds
    *  it, with what the catalogue says of it: the BnF's record brings its page
    *  count, its publisher and often the publisher's blurb; Open Library's
-   *  brings the ISBN alone. No model call, no search billed. Never throws. */
+   *  brings the ISBN alone. No model call, no search billed. Never throws.
+   *
+   *  `taken` holds the ISBNs of the reader's other volumes of the saga: a
+   *  comic's volumes are often all titled after it, and a search by title
+   *  answers volume 1 for each. An edition that is one of them is no answer. */
   export const catalogueEditionOf = async (
     book: CataloguedEdition,
     language: ScanLanguage,
+    taken?: ReadonlySet<string>,
   ): Promise<LibraryEdition | undefined> => {
     const author = book.authors[0]
     if (!author || !book.title || book.format === 'audiobook') return undefined
@@ -418,6 +424,10 @@ export namespace ScanCommand {
       (await BookQuery.isbnsOfWork({ title: book.title, author, volume, language: edition }))
         .slice(0, 1)
         .map((isbn13): LibraryEdition => ({ isbn13 }))[0]
+    if (found && taken?.has(found.isbn13)) {
+      logger.info('catalogue ISBN is another volume', { title: book.title, isbn13: found.isbn13 })
+      return undefined
+    }
     if (found) logger.info('ISBN found by catalogue', { title: book.title, isbn13: found.isbn13 })
     return found
   }
@@ -488,18 +498,22 @@ export namespace ScanCommand {
     enriched: ScanResult,
     regularEdition: Isbn13Type | undefined,
     language: ScanLanguage,
+    hints?: EditionHints,
   ): Promise<ScanResult> => {
-    const described = await withIsbnFound(enriched, language)
+    const described = await withIsbnFound(enriched, language, hints)
     return { ...described, coverUrl: await coverOf(described, regularEdition, language) }
   }
 
-  /** A book with the ISBN `isbnOf` finds, when it had none. */
+  /** A book with the ISBN `isbnOf` finds, when it had none — never one of the
+   *  reader's other volumes, the very ISBN the model's answer was stripped of. */
   const withIsbnFound = async (
     enriched: ScanResult,
     language: ScanLanguage,
+    hints?: EditionHints,
   ): Promise<ScanResult> => {
     if (enriched.isbn13) return enriched
-    const isbn13 = await isbnOf(enriched, language)
+    const taken = new Set(hints?.siblings.map((sibling) => sibling.isbn13))
+    const isbn13 = await isbnOf(enriched, language, taken)
     return isbn13 ? { ...enriched, isbn13 } : enriched
   }
 

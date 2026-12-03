@@ -124,3 +124,23 @@ describe('the other books', () => {
     expect(fake.data('books', 'Fondation')?.awaitingDescription).toBe(true)
   })
 })
+
+describe('a saga volume with no ISBN', () => {
+  test("is never given another volume's ISBN the catalogue answers by title", async () => {
+    seed('tome-1', {
+      title: 'Sweet Tooth',
+      isbn13: '9782365777148',
+      genre: 'comics',
+      series: { saga: 'sweet-tooth', name: 'Sweet Tooth', volume: 1, kind: 'main' },
+    })
+    seed('tome-2', {
+      title: 'Sweet Tooth',
+      series: { saga: 'sweet-tooth', name: 'Sweet Tooth', volume: 2, kind: 'main' },
+    })
+    openLibrary['Sweet Tooth'] = ['9782365777148']
+
+    await bareBooksCompletedByCatalogues.migrate({ db: fakeDb() })
+
+    expect(fake.data('books', 'tome-2')?.isbn13).toBeUndefined()
+  })
+})

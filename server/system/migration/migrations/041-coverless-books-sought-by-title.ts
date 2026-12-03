@@ -26,6 +26,25 @@ const LOOKED_UP = new Set([
   'awaited',
 ])
 
+/** The ISBNs a reader's other volumes of a book's saga carry: a catalogue
+ *  searched by a title the volumes share answers volume 1 for each. */
+const otherVolumesIsbns = (
+  books: FirebaseFirestore.DocumentData[],
+  book: FirebaseFirestore.DocumentData,
+): Set<string> =>
+  new Set(
+    books
+      .filter(
+        (other) =>
+          book.series?.saga &&
+          other.userId === book.userId &&
+          other.series?.saga === book.series.saga &&
+          other.series?.volume !== book.series.volume &&
+          typeof other.isbn13 === 'string',
+      )
+      .map((other) => other.isbn13),
+  )
+
 /** Seeks an ISBN and a cover for the books saved with no cover.
  *
  *  Until 2026-12-03 the scan sought a cover by ISBN alone: a book the grounded
@@ -42,7 +61,9 @@ export const coverlessBooksSoughtByTitle: Migration = {
   version: MigrationVersion(41),
   name: MigrationName('coverless-books-sought-by-title'),
   migrate: async ({ db }) => {
-    const coverless = (await db.collection('books').get()).docs.filter((doc) => {
+    const all = (await db.collection('books').get()).docs
+    const books = all.map((doc) => doc.data())
+    const coverless = all.filter((doc) => {
       const book = doc.data()
       return (
         LOOKED_UP.has(book.origin?.kind) &&
@@ -72,6 +93,7 @@ export const coverlessBooksSoughtByTitle: Migration = {
             pageCount: book.pageCount,
           },
           'fr',
+          otherVolumesIsbns(books, book),
         ))
       const cover = await BookQuery.coverOfBook({
         isbn13,

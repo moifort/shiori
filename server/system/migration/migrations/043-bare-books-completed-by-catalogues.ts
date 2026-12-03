@@ -26,6 +26,25 @@ const FROM_THE_APP = new Set([
   'awaited',
 ])
 
+/** The ISBNs a reader's other volumes of a book's saga carry: a catalogue
+ *  searched by a title the volumes share answers volume 1 for each. */
+const otherVolumesIsbns = (
+  books: FirebaseFirestore.DocumentData[],
+  book: FirebaseFirestore.DocumentData,
+): Set<string> =>
+  new Set(
+    books
+      .filter(
+        (other) =>
+          book.series?.saga &&
+          other.userId === book.userId &&
+          other.series?.saga === book.series.saga &&
+          other.series?.volume !== book.series.volume &&
+          typeof other.isbn13 === 'string',
+      )
+      .map((other) => other.isbn13),
+  )
+
 /** Completes the books added from the app with no ISBN or no genre.
  *
  *  Until 2026-12-03 a book taken from Découvrir — a suggestion, a prize — was
@@ -45,7 +64,9 @@ export const bareBooksCompletedByCatalogues: Migration = {
   version: MigrationVersion(43),
   name: MigrationName('bare-books-completed-by-catalogues'),
   migrate: async ({ db }) => {
-    const bare = (await db.collection('books').get()).docs.filter((doc) => {
+    const all = (await db.collection('books').get()).docs
+    const books = all.map((doc) => doc.data())
+    const bare = all.filter((doc) => {
       const book = doc.data()
       return (
         FROM_THE_APP.has(book.origin?.kind) &&
@@ -72,6 +93,7 @@ export const bareBooksCompletedByCatalogues: Migration = {
               pageCount: book.pageCount,
             },
             'fr',
+            otherVolumesIsbns(books, book),
           )
       const filled = completedByCatalogue(
         {

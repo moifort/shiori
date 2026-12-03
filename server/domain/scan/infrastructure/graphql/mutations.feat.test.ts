@@ -7,6 +7,22 @@ import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // The BnF is a network call: a French edition falls through to the grounded step.
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
+// Open Library and the cover sources are network calls too: every lookup
+// answers nothing, but for the ISBNs a test files under a work.
+let catalogueIsbns: string[] = []
+mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+  openLibraryEditionOf: async () => undefined,
+  openLibraryCoverOf: async () => undefined,
+  openLibraryCoverByTitle: async () => undefined,
+  openLibraryIsbnsOf: async () => catalogueIsbns,
+}))
+mock.module('~/domain/book/infrastructure/amazon-cover', () => ({
+  amazonCoverOf: async () => undefined,
+}))
+mock.module('~/domain/book/infrastructure/epagine-cover', () => ({
+  epagineCoverOf: async () => undefined,
+}))
 let premiumUserIds: string[] = []
 mock.module('~/system/config', () => ({
   config: () => ({ googleApiKey: 'test-key', premiumUserIds }),
@@ -35,6 +51,7 @@ beforeEach(() => {
   fake = resetFakeFirestore()
   answers = []
   prompts = []
+  catalogueIsbns = []
   // A subscriber by default: there is no free plan, so every scan is a subscriber's.
   premiumUserIds = [userId]
 })
@@ -458,6 +475,8 @@ describe('scanSeriesVolume, with the volumes the reader holds', () => {
     answers = [
       { title: 'Sweet Tooth', authors: ['Jeff Lemire'], isbn13: '9782365777148', subgenres: [] },
     ]
+    // Searched by its title, the saga's first volume answers for the second.
+    catalogueIsbns = ['9782365777148']
 
     const result = await scanVolumeTwo()
 
