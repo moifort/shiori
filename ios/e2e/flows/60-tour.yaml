@@ -69,7 +69,8 @@ name: Tour des écrans principaux
 - tapOn: "Accueil"
 - tapOn: "Réglages"
 - takeScreenshot: screens/reglages-complets
-- tapOn: "Profil"
+- tapOn:
+    id: "settings-profile"
 - extendedWaitUntil:
     visible: "Se déconnecter|Supprimer mon compte"
     timeout: 10000
