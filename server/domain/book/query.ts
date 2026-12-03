@@ -24,6 +24,7 @@ import { openLibraryCoverByTitle } from '~/domain/book/infrastructure/open-libra
 import {
   publishedCoverOf as publishedCover,
   isImageAt as servesImage,
+  shelfCoverOf,
 } from '~/domain/book/infrastructure/published-cover'
 import * as repository from '~/domain/book/infrastructure/repository'
 import type {
@@ -190,6 +191,36 @@ export namespace BookQuery {
    *  for any domain that names a book by its ISBN. Never throws. */
   export const publishedCoverOf = (isbn13: Isbn13): Promise<CoverUrl | undefined> =>
     publishedCover(isbn13)
+
+  /** A cover for a book, however little is known of it: the published cover of
+   *  its ISBN when it has one, else one found by its title and first author in
+   *  its language (`shelfCoverOf`). Keyed on the ISBN alone, a scan the
+   *  grounded step found no ISBN for was saved coverless and stayed so
+   *  (2026-12-03). Without an author a title alone is too loose a search to
+   *  trust a cover from. Free sources only; never throws. */
+  export const coverOfBook = async (book: {
+    isbn13?: Isbn13
+    title: string
+    author?: string
+    volume?: number
+    language: BookLanguage
+  }): Promise<CoverUrl | undefined> => {
+    const byIsbn = book.isbn13 ? await publishedCover(book.isbn13) : undefined
+    if (byIsbn || !book.author) return byIsbn
+    return shelfCoverOf({ ...book, author: book.author })
+  }
+
+  /** The address of the cover a book is drawn with wherever it shows — its
+   *  owner's page, a friend's, a feed — from one rule (`coverSourcesOf`): the
+   *  one picked, the Kindle's, the photo, then the publisher's. Every reader of
+   *  a cover goes through here, so a friend never sees another cover than the
+   *  owner does. */
+  export const coverUrlOf = async (
+    book: Pick<Book, 'chosenCover' | 'kindleCoverUrl' | 'coverPath' | 'publishedCoverUrl'>,
+  ): Promise<string | undefined> => {
+    const { coverPath, publishedCoverUrl } = coverSourcesOf(book)
+    return coverPath ? objectStore().downloadUrl(coverPath) : publishedCoverUrl
+  }
 
   /** The language an ISBN's registration group publishes in, if it says. */
   export const languageOfIsbn = (isbn: string): BookLanguage | undefined => isbnLanguage(isbn)

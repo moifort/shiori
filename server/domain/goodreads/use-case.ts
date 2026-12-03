@@ -2,7 +2,7 @@ import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import { recordJoinedBy } from '~/domain/book/business-rules'
 import { BookCommand } from '~/domain/book/command'
 import { BookQuery } from '~/domain/book/query'
-import type { Book, BookId } from '~/domain/book/types'
+import { type Book, type BookId, DEFAULT_BOOK_LANGUAGE } from '~/domain/book/types'
 import {
   bookFrom,
   completionOf,
@@ -194,8 +194,14 @@ export namespace GoodreadsUseCase {
     let missing = 0
     await eachWithAtMostInFlight(batch, COVERS_IN_FLIGHT, async (bookId) => {
       const book = await BookQuery.byId(userId, bookId)
-      if (!book?.isbn13 || !needsCover(book)) return
-      const cover = await BookQuery.publishedCoverOf(book.isbn13)
+      if (!book || !needsCover(book)) return
+      const cover = await BookQuery.coverOfBook({
+        isbn13: book.isbn13,
+        title: book.title,
+        author: book.authors[0],
+        volume: book.series?.volume,
+        language: book.language ?? DEFAULT_BOOK_LANGUAGE,
+      })
       if (!cover) {
         missing += 1
         return
@@ -248,9 +254,10 @@ export namespace GoodreadsUseCase {
 }
 
 /** A book that would still draw the app's stand-in: no cover of any kind, and
- *  an ISBN to seek one by. */
+ *  an ISBN or an author to seek one by (`coverOfBook`). A row Goodreads gave no
+ *  ISBN for used to be left out, and kept the stand-in for good. */
 const needsCover = (book: Book): boolean =>
-  book.isbn13 !== undefined &&
+  (book.isbn13 !== undefined || book.authors.length > 0) &&
   !book.publishedCoverUrl &&
   !book.kindleCoverUrl &&
   !book.coverPath &&

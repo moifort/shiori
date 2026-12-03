@@ -1718,7 +1718,9 @@ type FeedEvent {
   """The friend’s record: open it with `friendBook`."""
   bookId: BookId!
 
-  """Their photo of the cover, else the publisher’s."""
+  """
+  The cover its owner’s page draws: the one they picked, else their photo, else the publisher’s.
+  """
   coverUrl: String
   format: BookFormat!
 
@@ -2072,7 +2074,9 @@ type FriendActivity {
   at: DateTime!
   bookId: BookId!
 
-  """Its owner's photo of the cover, else the publisher's."""
+  """
+  The cover its owner’s page draws: the one they picked, else their photo, else the publisher’s.
+  """
   coverUrl: String
   format: BookFormat!
   kind: FriendActivityKind!
@@ -5071,7 +5075,9 @@ type ReceivedRecommendation {
   """The friend’s copy: open it with `friendBook`."""
   bookId: BookId!
 
-  """Their photo of the cover, else the publisher’s."""
+  """
+  The cover its owner’s page draws: the one they picked, else their photo, else the publisher’s.
+  """
   coverUrl: String
   format: BookFormat!
   friendAvatarColor: AvatarColor

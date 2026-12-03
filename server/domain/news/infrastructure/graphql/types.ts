@@ -1,10 +1,10 @@
 import { BookFormatEnum, BookLanguageEnum } from '~/domain/book/infrastructure/graphql/enums'
+import { BookQuery } from '~/domain/book/query'
 import { FeedEventKindEnum, ReleaseSourceEnum } from '~/domain/news/infrastructure/graphql/enums'
 import type { FeedEvent, FeedPage, NarratorNews, UpcomingRelease } from '~/domain/news/types'
 import { releaseCoverUrlOf } from '~/domain/release/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
 import { AvatarColorEnum, AvatarHeroEnum } from '~/domain/user/infrastructure/graphql/enums'
-import { objectStore } from '~/system/object-store'
 
 export const FeedEventType = builder.objectRef<FeedEvent>('FeedEvent').implement({
   description: 'One thing a friend did to a book, for the Actualités feed.',
@@ -53,11 +53,9 @@ export const FeedEventType = builder.objectRef<FeedEvent>('FeedEvent').implement
     }),
     coverUrl: t.string({
       nullable: true,
-      description: 'Their photo of the cover, else the publisher’s.',
-      resolve: async ({ book }) =>
-        book.coverPath
-          ? await objectStore().downloadUrl(book.coverPath)
-          : (book.publishedCoverUrl ?? null),
+      description:
+        'The cover its owner’s page draws: the one they picked, else their photo, else the publisher’s.',
+      resolve: async ({ book }) => (await BookQuery.coverUrlOf(book)) ?? null,
     }),
     rating: t.field({
       type: 'StarRating',

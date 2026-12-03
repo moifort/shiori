@@ -4,6 +4,7 @@ import type { AuthorKey, PortraitUrl } from '~/domain/author/types'
 import type { EditionOffer } from '~/domain/awaited-edition/types'
 import { AwaitedEditionUseCase, type AwaitOutcome } from '~/domain/awaited-edition/use-case'
 import {
+  coverSourcesOf,
   isOnShelf,
   lastAddedOf,
   lastDroppedOf,
@@ -682,7 +683,9 @@ export namespace FriendshipUseCase {
       isbn13: source.isbn13,
       language: source.language,
       series: source.series,
-      publishedCoverUrl: recording?.coverUrl ?? source.kindleCoverUrl ?? source.publishedCoverUrl,
+      // The cover the friend's page draws (`coverSourcesOf`): the one they chose
+      // included, so the copy shows what the reader saw on their shelf.
+      publishedCoverUrl: recording?.coverUrl ?? coverSourcesOf(source).publishedCoverUrl,
       status,
       recommendation: firstName ? { recommenderName: PersonName(firstName) } : undefined,
       origin: {

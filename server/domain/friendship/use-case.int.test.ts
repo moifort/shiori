@@ -155,3 +155,28 @@ describe('the book in progress on the reader’s shelf', () => {
     ])
   })
 })
+
+describe('a friend’s book taken onto the reader’s shelf', () => {
+  test('takes the cover the friend’s page draws, the one they chose included', async () => {
+    fake.seed('books', 'chosen', {
+      id: 'chosen',
+      userId: friend,
+      title: 'Fondation',
+      authors: ['Isaac Asimov'],
+      format: 'book',
+      media: ['print'],
+      subgenres: [],
+      narrators: [],
+      language: 'fr',
+      status: 'read',
+      hidden: false,
+      addedAt: yesterday,
+      publishedCoverUrl: 'https://covers.example/published.jpg',
+      chosenCover: { source: 'url', url: 'https://covers.example/chosen.jpg' },
+    })
+
+    const copy = await FriendshipUseCase.copyBook(reader, friend, 'chosen' as never, 'to-read')
+
+    expect(copy).toMatchObject({ publishedCoverUrl: 'https://covers.example/chosen.jpg' })
+  })
+})

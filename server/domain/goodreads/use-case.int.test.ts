@@ -67,7 +67,9 @@ describe('importing an export', () => {
   test('writes each shelf where it belongs, with its stars, date and review', async () => {
     const outcome = await importAll()
 
-    expect(outcome).toEqual({ imported: 4, completed: 0, wished: 1, pendingCovers: 2 })
+    // Every book written waits for its cover, those Goodreads gave no ISBN for
+    // included: they are sought by title and author.
+    expect(outcome).toEqual({ imported: 4, completed: 0, wished: 1, pendingCovers: 4 })
     const kings = await byTitle('The Way of Kings')
     expect(kings?.status).toBe('read')
     expect(Number(kings?.rating)).toBe(5)
@@ -140,24 +142,42 @@ describe('importing an export', () => {
 describe('seeking the covers after an import', () => {
   test('writes the covers a free source has, and forgets the books it looked for', async () => {
     const cover = 'https://covers.example/kings.jpg' as CoverUrl
-    const lookup = spyOn(BookQuery, 'publishedCoverOf').mockImplementation(async () => cover)
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => cover)
     await importAll()
 
     const pass = await GoodreadsUseCase.seekCovers(reader, now)
 
-    expect(pass).toEqual({ remaining: 0, found: 2 })
+    expect(pass).toEqual({ remaining: 0, found: 4 })
     expect((await byTitle('The Way of Kings'))?.publishedCoverUrl).toBe(cover)
     expect(await GoodreadsUseCase.seekCovers(reader, now)).toEqual({ remaining: 0, found: 0 })
     lookup.mockRestore()
   })
 
-  test('counts a book no source has as one keeping its stand-in', async () => {
-    const lookup = spyOn(BookQuery, 'publishedCoverOf').mockImplementation(async () => undefined)
+  test('seeks a book Goodreads gave no ISBN for by its title and author', async () => {
+    const cover = 'https://covers.example/hyperion.jpg' as CoverUrl
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async (book) =>
+      book.title === 'Hypérion' ? cover : undefined,
+    )
     await importAll()
 
     await GoodreadsUseCase.seekCovers(reader, now)
 
-    expect((await GoodreadsUseCase.lastImport(reader))?.withoutCover).toBe(2)
+    const hyperion = await byTitle('Hypérion')
+    expect(hyperion?.isbn13).toBeUndefined()
+    expect(hyperion?.publishedCoverUrl).toBe(cover)
+    expect(lookup).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Hypérion', author: 'Dan Simmons' }),
+    )
+    lookup.mockRestore()
+  })
+
+  test('counts a book no source has as one keeping its stand-in', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
+    await importAll()
+
+    await GoodreadsUseCase.seekCovers(reader, now)
+
+    expect((await GoodreadsUseCase.lastImport(reader))?.withoutCover).toBe(4)
     lookup.mockRestore()
   })
 })
@@ -165,7 +185,7 @@ describe('seeking the covers after an import', () => {
 describe('the scheduled cover pass', () => {
   test('seeks every waiting cover with the app closed, then finds no one left', async () => {
     const cover = 'https://covers.example/any.jpg' as CoverUrl
-    const lookup = spyOn(BookQuery, 'publishedCoverOf').mockImplementation(async () => cover)
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => cover)
     await importAll()
 
     expect(await GoodreadsUseCase.seekEveryReadersCovers(60_000, Date.now(), now)).toEqual({
@@ -187,14 +207,14 @@ describe('the scheduled cover pass', () => {
   })
 
   test('leaves every reader for the next run once the time is spent', async () => {
-    const lookup = spyOn(BookQuery, 'publishedCoverOf').mockImplementation(async () => undefined)
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
     await importAll()
 
     lookup.mockClear()
     const run = await GoodreadsUseCase.seekEveryReadersCovers(0, Date.now() - 1, now)
 
     expect(run).toEqual({ synced: 0, failed: 0, deferred: 1 })
-    expect((await GoodreadsUseCase.lastImport(reader))?.pendingCovers.length).toBe(2)
+    expect((await GoodreadsUseCase.lastImport(reader))?.pendingCovers.length).toBe(4)
     expect(lookup).not.toHaveBeenCalled()
     lookup.mockRestore()
   })

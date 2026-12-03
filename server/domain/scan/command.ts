@@ -114,7 +114,7 @@ export namespace ScanCommand {
 
     const { result: enriched, regularEdition, usage: enrichment } = await enrich(seen, language)
     // Cached with the rest, so the same cover scanned again probes nothing.
-    const result = await withPublishedCover(enriched, regularEdition)
+    const result = await withPublishedCover(enriched, regularEdition, language)
 
     // Best-effort cache: a failed write only costs a re-scan on the next hit.
     repository
@@ -150,7 +150,7 @@ export namespace ScanCommand {
       regularEdition,
       usage: enrichment,
     } = await enrich(named, language, 'typed')
-    const result = await withPublishedCover(enriched, regularEdition)
+    const result = await withPublishedCover(enriched, regularEdition, language)
     return { result, usage: { enrichment } }
   }
 
@@ -175,7 +175,7 @@ export namespace ScanCommand {
     const library = await describedFromLibrary(seen, language, hints)
     const described = library.found ?? (await enrich(seen, language, 'cover', hints))
     const { result: enriched, regularEdition } = described
-    const result = await withPublishedCover(enriched, regularEdition)
+    const result = await withPublishedCover(enriched, regularEdition, language)
     const enrichment = library.found ? library.usage : summedUsage(library.usage, described.usage)
     return { result, usage: { enrichment } }
   }
@@ -245,7 +245,7 @@ export namespace ScanCommand {
     if (import.meta.dev && config().scanStub) return { result: STUBBED_SCAN, usage: {} }
 
     const { result: enriched, regularEdition, usage: enrichment } = await enrich(seen, language)
-    const result = await withPublishedCover(enriched, regularEdition)
+    const result = await withPublishedCover(enriched, regularEdition, language)
     return { result, usage: { enrichment } }
   }
 
@@ -349,25 +349,36 @@ export namespace ScanCommand {
   /** The published cover of the edition the reader holds, drawn with its regular
    *  edition's cover when it is a special one. A collector's own cover is often a
    *  3D shot of the object, served identically by every source, where the regular
-   *  edition shows the same artwork flat. Its own cover stays the fallback. */
+   *  edition shows the same artwork flat. Its own cover stays the fallback, and
+   *  a book the grounded step found no ISBN for is sought by its title and
+   *  author in its edition's language (`coverOfBook`): keyed on the ISBN alone,
+   *  such a book was saved coverless and stayed so. */
   const coverOf = async (
-    isbn13: Isbn13Type | undefined,
+    enriched: ScanResult,
     regularEdition: Isbn13Type | undefined,
+    language: ScanLanguage,
   ) => {
-    if (regularEdition && regularEdition !== isbn13) {
+    if (regularEdition && regularEdition !== enriched.isbn13) {
       const regularCover = await BookQuery.publishedCoverOf(regularEdition)
       if (regularCover) return regularCover
     }
-    return isbn13 ? await BookQuery.publishedCoverOf(isbn13) : undefined
+    return BookQuery.coverOfBook({
+      isbn13: enriched.isbn13,
+      title: enriched.title,
+      author: enriched.authors[0],
+      volume: enriched.series?.volume,
+      language: enriched.language ?? language,
+    })
   }
 
   /** A described book with its published cover: see `coverOf`. */
   const withPublishedCover = async (
     enriched: ScanResult,
     regularEdition: Isbn13Type | undefined,
+    language: ScanLanguage,
   ): Promise<ScanResult> => ({
     ...enriched,
-    coverUrl: await coverOf(enriched.isbn13, regularEdition),
+    coverUrl: await coverOf(enriched, regularEdition, language),
   })
 
   /** The catalogue call on its own, for a saga named but never described — or

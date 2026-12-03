@@ -81,10 +81,10 @@ describe('importing a Goodreads export', () => {
       imported: 4,
       completed: 0,
       wished: 1,
-      pendingCovers: 2,
+      pendingCovers: 4,
     })
     const last = await execute('{ goodreadsImport { imported wished pendingCovers } }')
-    expect(last.data?.goodreadsImport).toEqual({ imported: 4, wished: 1, pendingCovers: 2 })
+    expect(last.data?.goodreadsImport).toEqual({ imported: 4, wished: 1, pendingCovers: 4 })
   })
 
   test('answers null for a reader who never imported', async () => {

@@ -66,8 +66,14 @@ mock.module('~/domain/scan/infrastructure/bnf', () => ({
   },
 }))
 
+/** The covers found by title and author, for a book the scan found no ISBN for. */
+let titleCovers: Record<string, string> = {}
+const titleLookups: { title: string; author: string; language: string }[] = []
 mock.module('~/domain/book/infrastructure/published-cover', () => ({
-  shelfCoverOf: async () => undefined,
+  shelfCoverOf: async (book: { title: string; author: string; language: string }) => {
+    titleLookups.push({ title: book.title, author: book.author, language: book.language })
+    return titleCovers[book.title]
+  },
   publishedCoverOf: async (isbn13: string) => {
     coverLookups.push(isbn13)
     return covers[isbn13]
@@ -140,6 +146,8 @@ beforeEach(() => {
   authorAnswer = anAuthor
   covers = {}
   coverLookups.length = 0
+  titleCovers = {}
+  titleLookups.length = 0
   bnfEditions = []
   bnfLookups.length = 0
 })
@@ -661,6 +669,29 @@ describe('finding the cover', () => {
 
     expect(result.coverUrl).toBeUndefined()
     expect(String(result.title)).toBe('Le Nom du vent')
+  })
+
+  test('seeks it by title and author when the book has no ISBN', async () => {
+    const withoutIsbn = { ...anEnrichment, isbn13: undefined }
+    titleCovers = { 'Le Nom du vent': 'https://covers.example/nom-du-vent.jpg' }
+    answers = [aCover, withoutIsbn, aCatalogue]
+
+    const { result } = await ScanCommand.scanWithCache(image, 'fr')
+
+    expect(result.isbn13).toBeUndefined()
+    expect(String(result.coverUrl)).toBe('https://covers.example/nom-du-vent.jpg')
+    expect(titleLookups).toEqual([
+      { title: 'Le Nom du vent', author: 'Patrick Rothfuss', language: 'fr' },
+    ])
+  })
+
+  test('does not seek it by title once the ISBN found one', async () => {
+    covers = { '9782352943556': nameOfTheWindCover }
+    answers = [aCover, anEnrichment, aCatalogue]
+
+    await ScanCommand.scanWithCache(image, 'fr')
+
+    expect(titleLookups).toEqual([])
   })
 
   // Without an ISBN there is nothing to look up, and a model-invented ISBN has

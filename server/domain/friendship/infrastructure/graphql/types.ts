@@ -14,6 +14,7 @@ import {
   ReadingStatusEnum,
 } from '~/domain/book/infrastructure/graphql/enums'
 import { SeriesMembershipType } from '~/domain/book/infrastructure/graphql/types'
+import { BookQuery } from '~/domain/book/query'
 import { FriendActivityKindEnum } from '~/domain/friendship/infrastructure/graphql/enums'
 import type { Friend } from '~/domain/friendship/types'
 import type {
@@ -37,7 +38,6 @@ import { builder } from '~/domain/shared/graphql/builder'
 import { Count, Percentage } from '~/domain/shared/primitives'
 import { AvatarColorEnum, AvatarHeroEnum } from '~/domain/user/infrastructure/graphql/enums'
 import { UserQuery } from '~/domain/user/query'
-import { objectStore } from '~/system/object-store'
 
 /** A book on somebody else's shelf.
  *
@@ -328,11 +328,9 @@ export const FriendActivityType = builder.objectRef<SharedActivity>('FriendActiv
     format: t.field({ type: BookFormatEnum, resolve: (activity) => activity.book.format }),
     coverUrl: t.string({
       nullable: true,
-      description: "Its owner's photo of the cover, else the publisher's.",
-      resolve: async ({ book }) =>
-        book.coverPath
-          ? await objectStore().downloadUrl(book.coverPath)
-          : (book.publishedCoverUrl ?? null),
+      description:
+        'The cover its owner’s page draws: the one they picked, else their photo, else the publisher’s.',
+      resolve: async ({ book }) => (await BookQuery.coverUrlOf(book)) ?? null,
     }),
   }),
 })

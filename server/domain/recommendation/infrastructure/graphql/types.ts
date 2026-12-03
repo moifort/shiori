@@ -1,11 +1,11 @@
 import { awaitableFormatsOf } from '~/domain/awaited-edition/business-rules'
 import { BookFormatEnum, BookLanguageEnum } from '~/domain/book/infrastructure/graphql/enums'
+import { BookQuery } from '~/domain/book/query'
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import type { ReceivedRecommendation } from '~/domain/recommendation/types'
 import { builder } from '~/domain/shared/graphql/builder'
 import { languageOf } from '~/domain/shared/language'
 import { AvatarColorEnum, AvatarHeroEnum } from '~/domain/user/infrastructure/graphql/enums'
-import { objectStore } from '~/system/object-store'
 
 export const ReceivedRecommendationType = builder
   .objectRef<ReceivedRecommendation>('ReceivedRecommendation')
@@ -57,11 +57,9 @@ export const ReceivedRecommendationType = builder
       }),
       coverUrl: t.string({
         nullable: true,
-        description: 'Their photo of the cover, else the publisher’s.',
-        resolve: async ({ book }) =>
-          book.coverPath
-            ? await objectStore().downloadUrl(book.coverPath)
-            : (book.publishedCoverUrl ?? null),
+        description:
+          'The cover its owner’s page draws: the one they picked, else their photo, else the publisher’s.',
+        resolve: async ({ book }) => (await BookQuery.coverUrlOf(book)) ?? null,
       }),
       inLibrary: t.boolean({
         description: 'Whether the reader holds the story, on any shelf.',
