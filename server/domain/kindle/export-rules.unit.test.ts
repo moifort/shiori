@@ -87,6 +87,18 @@ describe('importablesFrom', () => {
     ])
   })
 
+  // The device's manual is in the purchase history, signed by Amazon.
+  test('leaves out the device manuals', () => {
+    const csv = [
+      'Product Name;Author Name;ASIN',
+      "Kindle Paperwhite User's Guide;Amazon;B010O6RE0S",
+      'Guide d’utilisation Kindle Paperwhite;Amazon;B07BN42LLX',
+      'Dune;Herbert, Frank;B01',
+    ].join('\n')
+
+    expect(titles(importablesFrom(csv, []))).toEqual(['Dune'])
+  })
+
   // The export is a purchase history: a book bought twice is one book.
   test('keeps one row per title and author however often it was bought', () => {
     const csv = ['Title,Author', 'Dune,Frank Herbert', 'Dune,Frank Herbert'].join('\n')

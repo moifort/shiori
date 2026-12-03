@@ -35,7 +35,49 @@ const NOT_A_BOOK_ORIGINS = new Set(['Sample', 'KindleDictionary'])
  *  other origin counts — bought, borrowed through Prime Reading or Kindle
  *  Unlimited, shared by the household: each is a book somebody reads. */
 export const isCataloguable = (title: KindleTitle): boolean =>
-  !NOT_A_BOOK_ORIGINS.has(title.originType) && !title.category.endsWith('Sample')
+  !NOT_A_BOOK_ORIGINS.has(title.originType) &&
+  !title.category.endsWith('Sample') &&
+  !isAmazonDocument(title)
+
+/** Amazon itself, credited as the author: what it signs is the paperwork of
+ *  its devices, never a book. */
+const AMAZON_AUTHOR = /^amazon(?:\.[a-z]{2,3}(?:\.[a-z]{2})?)?$/i
+
+/** What a device manual is called, in the languages the stores sell. */
+const GUIDE_WORD = [
+  "user[’']?s? guide",
+  "guide d[’']utilisation",
+  "guide de l[’']utilisateur",
+  'benutzerhandbuch',
+  "guida all[’']uso",
+  'guía del usuario',
+  'guia do usuário',
+  'gebruikershandleiding',
+  'руководство пользователя',
+  '用户指南',
+  'ユーザーガイド',
+].join('|')
+const DEVICE_GUIDE = new RegExp(
+  String.raw`kindle.*(?:${GUIDE_WORD})|(?:${GUIDE_WORD}).*kindle`,
+  'is',
+)
+
+/** Whether a title of the account is a document Amazon files under every
+ *  Kindle — the device's user's guide, in every language the device speaks —
+ *  rather than a book. 110 of them sat on one reader's shelf on 2026-12-03,
+ *  ten to a language.
+ *
+ *  Amazon credited alone as the author is the signal; the manual's title is
+ *  only the backstop, for a guide Amazon one day signs otherwise. */
+export const isAmazonDocument = ({
+  title,
+  authors,
+}: {
+  title: string
+  authors: readonly string[]
+}): boolean =>
+  (authors.length > 0 && authors.every((name) => AMAZON_AUTHOR.test(name.trim()))) ||
+  DEVICE_GUIDE.test(title)
 
 /** What Amazon appends to the title of a translated edition. */
 const EDITION_SUFFIX = /\s*\((?:[A-Za-zÀ-ÿ]+ Edition|[EÉ]dition [A-Za-zÀ-ÿ]+)\)\s*$/i

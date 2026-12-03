@@ -1,6 +1,7 @@
 import { shelfKeyOf } from '~/domain/book/business-rules'
 import type { NewBook } from '~/domain/book/command'
 import type { Book } from '~/domain/book/types'
+import { isAmazonDocument } from '~/domain/kindle/business-rules'
 import type { ExportedKindleBook, UnreadableExport } from '~/domain/kindle/types'
 import { AuthorName, BookTitle } from '~/domain/shared/primitives'
 import { csvRowsOf, delimiterOf } from '~/utils/csv'
@@ -103,6 +104,9 @@ export const importablesFrom = (
     const authors = (authorColumn >= 0 ? authorsOf(row[authorColumn]) : [])
       .map((name) => optionally(name, AuthorName))
       .filter((name): name is ReturnType<typeof AuthorName> => name !== undefined)
+
+    // The device's own manual is in the purchase history too.
+    if (isAmazonDocument({ title, authors })) continue
 
     const key = shelfKeyOf(title, authors[0])
     if (seen.has(key)) continue

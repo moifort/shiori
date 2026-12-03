@@ -10,6 +10,7 @@ import {
   drawnBooksOf,
   editionLanguageOf,
   importableFrom,
+  isAmazonDocument,
   isCataloguable,
   kindleLinksFor,
   positionsToWatch,
@@ -66,6 +67,53 @@ describe('isCataloguable', () => {
     expect(isCataloguable(aTitle({ originType: 'KindleDictionary' }))).toBe(false)
     expect(isCataloguable(aTitle({ originType: 'Sample' }))).toBe(false)
     expect(isCataloguable(aTitle({ category: 'KindleEBookSample' }))).toBe(false)
+  })
+})
+
+// 110 device manuals, ten to a language, sat on one reader's shelf on 2026-12-03.
+describe('isAmazonDocument', () => {
+  test.each([
+    'Kindle Paperwhite User’s Guide',
+    "Kindle Paperwhite User's Guide",
+    "Guide d'utilisation Kindle Paperwhite",
+    'Guide d’utilisation Kindle Paperwhite',
+    'Kindle Paperwhite-Benutzerhandbuch',
+    'Guida all’uso di Kindle Paperwhite',
+    'Guía del usuario de Kindle Paperwhite',
+    'Guia do usuário do Kindle Paperwhite',
+    'Gebruikershandleiding Kindle Paperwhite',
+    'Руководство пользователя Kindle Paperwhite',
+    'Kindle Paperwhite 用户指南',
+    'Kindle Paperwhiteユーザーガイド',
+  ])('leaves out the device manual "%s"', (title) => {
+    const manual = aTitle({ title, authors: ['Amazon'], originType: 'Purchase' })
+    expect(isAmazonDocument(manual)).toBe(true)
+    expect(isCataloguable(manual)).toBe(false)
+  })
+
+  test('leaves out whatever Amazon alone signs', () => {
+    expect(
+      isCataloguable(aTitle({ title: 'Bienvenue sur votre Kindle', authors: ['Amazon'] })),
+    ).toBe(false)
+    expect(isCataloguable(aTitle({ title: 'Kindle Oasis', authors: ['Amazon.com'] }))).toBe(false)
+  })
+
+  test('leaves out a manual Amazon signs otherwise, by its title', () => {
+    expect(isCataloguable(aTitle({ title: 'Kindle Scribe User’s Guide', authors: [] }))).toBe(false)
+  })
+
+  test('keeps a book about Amazon, or co-written with it, and a guide to anything else', () => {
+    expect(isCataloguable(aTitle({ title: 'The Everything Store', authors: ['Brad Stone'] }))).toBe(
+      true,
+    )
+    expect(isCataloguable(aTitle({ title: 'Amazon', authors: ['Jules Verne'] }))).toBe(true)
+    expect(isCataloguable(aTitle({ authors: ['Amazon', 'Patrick Rothfuss'] }))).toBe(true)
+    expect(
+      isCataloguable(
+        aTitle({ title: "The Hitchhiker's Guide to the Galaxy", authors: ['Douglas Adams'] }),
+      ),
+    ).toBe(true)
+    expect(isCataloguable(aTitle({ title: 'Le Guide du routard', authors: [] }))).toBe(true)
   })
 })
 
