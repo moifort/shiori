@@ -803,6 +803,55 @@ describe('the Découvrir projection', () => {
     expect(await DiscoveryQuery.projection(reader, 'book')).toMatchObject({ day: '2026-09-27' })
   })
 
+  // The passes of the days after `now`, at one in the morning.
+  const passOn = (day: number) => new Date(Date.UTC(2026, 8, 26 + day, 1))
+  const refreshedOn = async (days: readonly number[]) => {
+    const refreshed: number[] = []
+    for (const day of days) {
+      const { refreshed: count } = await DiscoveryUseCase.refreshProjections([], passOn(day))
+      if (count > 0) refreshed.push(day)
+    }
+    return refreshed
+  }
+  const days = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => from + index)
+
+  test('has the hourly pass rewrite the tab for two weeks after the reader opened it, then stop', async () => {
+    await stock(reader)
+    await opened()
+
+    // Its own rewrites do not count as openings.
+    expect(await refreshedOn(days(1, 20))).toEqual(days(1, 14))
+  })
+
+  test('counts an opening read off a fresh projection, for one write and no rework', async () => {
+    await stock(reader)
+    await opened()
+    expect(await refreshedOn(days(1, 10))).toEqual(days(1, 10))
+    const openedOn10 = new Date('2026-10-06T08:00:00Z')
+    startFakeRequest()
+    const before = {
+      docs: fake.docReads,
+      queries: fake.queryReads,
+      writes: fake.directWrites.length,
+    }
+
+    await DiscoveryUseCase.discover(reader, 'fr', 'book', openedOn10)
+
+    expect(fake.queryReads - before.queries).toBe(0)
+    expect(fake.docReads - before.docs).toBe(2)
+    const recorded = [
+      { type: 'update' as const, collection: 'discovery-projections', id: expect.any(String) },
+    ]
+    expect(fake.directWrites.slice(before.writes)).toEqual(recorded)
+    // Once a day: the next opening writes nothing.
+    startFakeRequest()
+    await DiscoveryUseCase.discover(reader, 'fr', 'book', new Date('2026-10-06T09:00:00Z'))
+    expect(fake.directWrites.slice(before.writes)).toEqual(recorded)
+    expect(await DiscoveryQuery.projection(reader, 'book')).toMatchObject({ openedAt: openedOn10 })
+    expect(await refreshedOn(days(11, 30))).toEqual(days(11, 24))
+  })
+
   test('forgets the projections with the reader', async () => {
     await stock(reader)
     await opened()

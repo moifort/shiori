@@ -327,6 +327,10 @@ export type DiscoveryProjectionState = {
   day: string
   /** When the work started: whatever changed after it is not in the rows. */
   builtAt: Date
+  /** The day the reader last opened the tab, at most one write a day: what
+   *  keeps the hourly pass rewriting it. Absent on the projections stored
+   *  before it was, whose build stands for it. */
+  openedAt?: Date
 }
 
 /** The last time something one reader's projections are drawn from changed:
