@@ -53,6 +53,13 @@ export const VISION_SCHEMA = {
       description: 'Nom de la série seul, sans le numéro de tome',
     },
     volumeNumber: { type: 'integer', nullable: true, description: 'Numéro de tome imprimé' },
+    box_2d: {
+      type: 'array',
+      items: { type: 'integer' },
+      nullable: true,
+      description:
+        'Cadre de la couverture dans la photo, sans le fond ni la tranche : [ymin, xmin, ymax, xmax] de 0 à 1000',
+    },
   },
   required: ['recognized', 'title', 'authors'],
   propertyOrdering: [
@@ -64,6 +71,7 @@ export const VISION_SCHEMA = {
     'language',
     'seriesName',
     'volumeNumber',
+    'box_2d',
   ],
 } as const
 
@@ -298,6 +306,7 @@ export type VisionOutput = {
   language?: string | null
   seriesName?: string | null
   volumeNumber?: number | null
+  box_2d?: number[] | null
 }
 
 export type ShelfOutput = {

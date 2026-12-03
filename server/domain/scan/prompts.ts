@@ -32,6 +32,8 @@ export const visionPrompt = (language: ScanLanguage) =>
 
 ÉTAPE 4 — Relève la série si la couverture la mentionne. Les couvertures de livres l'affichent souvent explicitement (« Tome 3 », « Livre II », « Volume 2 », « Cycle de… »). Renseigne seriesName avec le nom de la série SEUL, sans le numéro, et volumeNumber avec le chiffre. Si rien n'indique une série, mets les deux à null — ne déduis pas une série d'un titre qui y ressemble.
 
+ÉTAPE 5 — Donne box_2d, le cadre de la couverture dans la photo : [ymin, xmin, ymax, xmax] de 0 à 1000, la face avant seule, sans le fond, la main, ni la tranche. Mets null si la couverture n'est pas entièrement dans la photo.
+
 N'INVENTE RIEN. Si une information n'est pas visible sur l'image, mets null. Toutes les valeurs textuelles doivent être en ${LANGUAGE_NAMES[language]}.`
 
 /** What step 1 read off the cover that step 2 needs to name the edition, not

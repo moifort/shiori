@@ -137,6 +137,14 @@ export const NewBookInput = builder.inputType('NewBookInput', {
         'The publisher cover `scanBook` found by ISBN. Pass it back unchanged; ' +
         'omitted for a book typed by hand.',
     }),
+    coverPhotoBase64: t.string({
+      required: false,
+      description:
+        'The cover as the reader photographed it, cropped to `coverBox`, as a base64-encoded ' +
+        'JPEG (no data URL prefix) up to 2 MB once decoded. Sent when `scanBook` said ' +
+        '`editionGuessed`: the photo is then the book’s cover, drawn before the published ' +
+        'one and after one the reader picks. BAD_USER_INPUT when it is not a JPEG.',
+    }),
     status: t.field({
       type: ReadingStatusEnum,
       required: false,

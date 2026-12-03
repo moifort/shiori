@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import * as BusinessRules from '~/domain/book/business-rules'
 import {
   amazonUrlOf,
   completedByCatalogue,
@@ -1934,5 +1935,19 @@ describe('completedByCatalogue', () => {
   test('drops a blurb too long to be a synopsis', () => {
     const completed = completedByCatalogue(book, { ...edition, summary: 'x'.repeat(5000) })
     expect(completed.synopsis).toBeUndefined()
+  })
+})
+
+describe('a photographed cover', () => {
+  const { isCoverPhoto, coverPhotoPathOf, MAX_COVER_PHOTO_BYTES } = BusinessRules
+
+  test('is a JPEG of at most 2 MB', () => {
+    expect(isCoverPhoto(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe(true)
+    expect(isCoverPhoto(Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBe(false)
+    expect(isCoverPhoto(Buffer.alloc(MAX_COVER_PHOTO_BYTES + 1, 0xff))).toBe(false)
+  })
+
+  test('is kept under its reader’s covers', () => {
+    expect(String(coverPhotoPathOf('reader-1' as never, 'abc'))).toBe('covers/reader-1/abc.jpg')
   })
 })

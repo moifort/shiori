@@ -72,7 +72,14 @@ export const coverReadingFrom = (value: VisionOutput): ScanResult => {
       authors,
       held.format,
     ),
+    ...withCoverBox(value.box_2d),
   }
+}
+
+/** The cover's frame in the photo, when the model drew one with area. */
+const withCoverBox = (box2d: readonly number[] | null | undefined) => {
+  const coverBox = box2d ? boxOf(box2d) : undefined
+  return coverBox ? { coverBox } : {}
 }
 
 /** Step 2's answer, laid over what step 1 read. */

@@ -124,6 +124,24 @@ export const ScanResultType = builder.objectRef<ScanResult>('ScanResult').implem
         'ISBN or when none was found. Hand it back to `addBook` unchanged.',
       resolve: (result) => result.coverUrl ?? null,
     }),
+    coverBox: t.field({
+      type: DetectedBoxType,
+      nullable: true,
+      description:
+        'Where the cover sits in the photo `scanBook` was sent, to crop it out. Null for a ' +
+        'book not photographed, when the cover is not wholly in the photo, and on covers ' +
+        'scanned before it was read.',
+      resolve: (result) => result.coverBox ?? null,
+    }),
+    editionGuessed: t.boolean({
+      description:
+        'Whether the edition is a guess: the web lookup named no ISBN, so `isbn13` and ' +
+        '`coverUrl`, when present, are the likeliest edition a free catalogue lists, whose ' +
+        'cover may be another printing of the book. The app then sends the photographed ' +
+        "cover to `addBook` (`coverPhotoBase64`), drawn as the book's cover. On a cover " +
+        'scanned before it was told: whether it came without an ISBN.',
+      resolve: (result) => result.editionGuessed ?? !result.isbn13,
+    }),
     series: t.field({
       type: ScannedSeriesType,
       nullable: true,

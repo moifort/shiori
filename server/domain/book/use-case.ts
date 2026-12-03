@@ -3,6 +3,7 @@ import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import {
   completedByCatalogue,
   coverCandidatesOf,
+  coverPhotoPathOf,
   mediaFor,
   mendedNames,
   recordJoinedBy,
@@ -52,6 +53,7 @@ import type { Language } from '~/domain/shared/language'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import { objectStore } from '~/system/object-store'
+import { ContentType } from '~/system/object-store/primitives'
 import { NIGHTLY_BUDGET_MS } from '~/utils/nightly-pass'
 import { slugify } from '~/utils/slug'
 
@@ -313,6 +315,22 @@ export namespace BookUseCase {
   export const addFromApp = async (userId: UserId, input: NewBook) =>
     add(userId, await withCatalogueFacts(userId, input))
 
+  /** A scanned book saved with the cover the reader photographed, kept as
+   *  its cover: the scan's web lookup named no ISBN, so the published cover a
+   *  catalogue's guess leads to may be another printing's (2026-12-03, a 2026
+   *  reissue of « L'Heure du loup » drawn with Milady's 2008 cover). The photo
+   *  is drawn before any published cover, after one the reader picks
+   *  (`coverSourcesOf`), and the guessed cover stays offered in the picker.
+   *  A copy joined into a record that already has a photo leaves its own
+   *  unstored. Storage: some 100 KB a book, a few cents a year for thousands. */
+  export const addWithPhoto = async (userId: UserId, input: NewBook, photo: Buffer) => {
+    const coverPath = coverPhotoPathOf(userId, crypto.randomUUID())
+    await objectStore().write(coverPath, photo, ContentType('image/jpeg'))
+    const book = await addFromApp(userId, { ...input, coverPath })
+    if (book.coverPath !== coverPath) await objectStore().remove(coverPath)
+    return book
+  }
+
   export const edit = (userId: UserId, bookId: BookId, edit: BookEdit) =>
     withAnalytics(userId, (batch) => BookCommand.edit(userId, bookId, edit, undefined, batch))
 
@@ -485,8 +503,17 @@ export namespace BookUseCase {
       BookCommand.setHidden(userId, bookId, hidden, undefined, batch),
     )
 
-  export const remove = (userId: UserId, bookId: BookId) =>
-    withAnalytics(userId, (batch) => BookCommand.remove(userId, bookId, new Date(), batch))
+  /** Delete a book, and the cover photographed for it. */
+  export const remove = async (userId: UserId, bookId: BookId) => {
+    const removed = await withAnalytics(userId, (batch) =>
+      BookCommand.remove(userId, bookId, new Date(), batch),
+    )
+    if (removed !== 'not-found' && removed.coverPath)
+      await objectStore()
+        .remove(removed.coverPath)
+        .catch((error) => logger.warn('cover photo not removed', { error, bookId }))
+    return removed
+  }
 
   /** Give every reader's volumes of a saga in one edition the name its
    *  catalogue gives it — and, given the catalogue, the number it lists a

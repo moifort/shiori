@@ -4076,6 +4076,11 @@ input NewBookInput {
   authors: [AuthorName!]
 
   """
+  The cover as the reader photographed it, cropped to `coverBox`, as a base64-encoded JPEG (no data URL prefix) up to 2 MB once decoded. Sent when `scanBook` said `editionGuessed`: the photo is then the book’s cover, drawn before the published one and after one the reader picks. BAD_USER_INPUT when it is not a JPEG.
+  """
+  coverPhotoBase64: String
+
+  """
   The publisher cover `scanBook` found by ISBN. Pass it back unchanged; omitted for a book typed by hand.
   """
   coverUrl: CoverUrl
@@ -5347,9 +5352,19 @@ type ScanResult {
   authors: [AuthorName!]!
 
   """
+  Where the cover sits in the photo `scanBook` was sent, to crop it out. Null for a book not photographed, when the cover is not wholly in the photo, and on covers scanned before it was read.
+  """
+  coverBox: DetectedBox
+
+  """
   The publisher cover, found by ISBN and checked to exist. Null without an ISBN or when none was found. Hand it back to `addBook` unchanged.
   """
   coverUrl: CoverUrl
+
+  """
+  Whether the edition is a guess: the web lookup named no ISBN, so `isbn13` and `coverUrl`, when present, are the likeliest edition a free catalogue lists, whose cover may be another printing of the book. The app then sends the photographed cover to `addBook` (`coverPhotoBase64`), drawn as the book's cover. On a cover scanned before it was told: whether it came without an ISBN.
+  """
+  editionGuessed: Boolean!
 
   """Year the work first appeared, not the year of this edition."""
   firstPublishedIn: Year
