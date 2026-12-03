@@ -10,6 +10,8 @@ mock.module('~/domain/scan/infrastructure/bnf', () => ({
   bnfEditionsOf: async (book: { title: string }) => bnf[book.title] ?? [],
 }))
 mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+  openLibraryEditionOf: async () => undefined,
   openLibraryIsbnsOf: async (book: { title: string }) => openLibrary[book.title] ?? [],
   openLibraryCoverOf: async () => undefined,
   openLibraryCoverByTitle: async () => undefined,

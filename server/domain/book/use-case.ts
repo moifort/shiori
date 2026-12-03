@@ -49,7 +49,11 @@ import type { Series, SeriesId, SeriesName, VolumeNumber } from '~/domain/series
 import { SeriesUseCase } from '~/domain/series/use-case'
 import type { Language } from '~/domain/shared/language'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
+import { createLogger } from '~/system/logger'
 import { objectStore } from '~/system/object-store'
+import { NIGHTLY_BUDGET_MS } from '~/utils/nightly-pass'
+
+const logger = createLogger('book')
 
 /** A book ticked on a shelf photo, as the checklist left it: what its spine
  *  printed, with the title and authors the reader may have corrected. */
@@ -63,6 +67,69 @@ export type ShelfPick = {
   media?: BookMedium[]
   seriesName?: SeriesName
   volume?: VolumeNumber
+}
+
+/** How many flagged books one query reads: a run looks up about two dozen in
+ *  its two minutes, so a page is rarely read twice. */
+const CATALOGUE_PAGE = 30
+
+/** The pause between two lookups of the pass: the BnF and Open Library are
+ *  free services, asked one book at a time and never in a burst. */
+const CATALOGUE_PAUSE_MS = 1000
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** What one run of the catalogue pass did. */
+export type CataloguePassRun = {
+  /** Books asked of the catalogues, flag cleared. */
+  looked: number
+  /** Of those, books that gained at least one fact. */
+  completed: number
+  /** Lookups that threw, left flagged for the next run. */
+  failed: number
+}
+
+/** What the free catalogues confirm of a Kindle ebook and it still lacks. */
+const catalogueFactsOf = async (book: Book) => {
+  const edition = book.isbn13
+    ? undefined
+    : await ScanCommand.confirmedEditionOf({
+        title: book.title,
+        authors: book.authors,
+        format: book.format,
+        language: book.language ?? DEFAULT_BOOK_LANGUAGE,
+        volume: book.series?.volume,
+      })
+  const filled = completedByCatalogue(
+    {
+      title: book.title,
+      authors: book.authors,
+      isbn13: book.isbn13,
+      pageCount: book.pageCount,
+      publisher: book.publisher,
+      synopsis: book.synopsis,
+    },
+    edition,
+  )
+  const coverless =
+    !book.publishedCoverUrl && !book.kindleCoverUrl && !book.coverPath && !book.chosenCover
+  const publishedCoverUrl =
+    coverless && filled.isbn13 && !book.isbn13
+      ? await BookQuery.coverOfBook({
+          isbn13: filled.isbn13,
+          title: book.title,
+          author: book.authors[0],
+          volume: book.series?.volume,
+          language: book.language ?? DEFAULT_BOOK_LANGUAGE,
+        })
+      : undefined
+  return {
+    ...(filled.isbn13 && !book.isbn13 ? { isbn13: filled.isbn13 } : {}),
+    ...(filled.pageCount && !book.pageCount ? { pageCount: filled.pageCount } : {}),
+    ...(filled.publisher && !book.publisher ? { publisher: filled.publisher } : {}),
+    ...(filled.synopsis && !book.synopsis ? { synopsis: filled.synopsis } : {}),
+    ...(publishedCoverUrl ? { publishedCoverUrl } : {}),
+  }
 }
 
 /** Every change a reader makes to their library, kept in step with the analytics
@@ -133,6 +200,51 @@ const withCatalogueFacts = async (book: NewBook): Promise<NewBook> => {
 }
 
 export namespace BookUseCase {
+  /** The quarter-hourly pass over the Kindle ebooks still to be looked up
+   *  (`awaitingCatalogue`): each is asked of the free catalogues — the BnF for
+   *  a French edition, Open Library — by title, author and language, and given
+   *  the ISBN, pages, publisher and blurb of the edition they confirm
+   *  (`ScanCommand.confirmedEditionOf`), never in place of what the record
+   *  holds. A book is asked once: the flag clears whether or not an edition was
+   *  confirmed. The Kindle cover stays first (`coverSourcesOf`); a book with no
+   *  cover of any kind takes the one its ISBN leads to.
+   *
+   *  One book at a time, a pause between two, to be a polite caller of two free
+   *  services; stopped by the time budget, and resumed by the next run, since a
+   *  book looked up has left the list. No model call, nothing billed. */
+  export const completeFromCatalogues = async (
+    budgetMs = NIGHTLY_BUDGET_MS,
+    startedAt = Date.now(),
+    pauseMs = CATALOGUE_PAUSE_MS,
+  ): Promise<CataloguePassRun> => {
+    const run: CataloguePassRun = { looked: 0, completed: 0, failed: 0 }
+    const timeLeft = () => Date.now() - startedAt < budgetMs
+    while (timeLeft()) {
+      const page = await BookQuery.awaitingCatalogue(CATALOGUE_PAGE)
+      if (page.length === 0) break
+      for (const book of page) {
+        if (!timeLeft()) break
+        if (run.looked + run.failed > 0) await pause(pauseMs)
+        try {
+          const filled = await catalogueFactsOf(book)
+          await AnalyticsUseCase.whileStale(book.userId, () =>
+            BookCommand.fillFromCatalogue(book.userId, book.id, filled),
+          )
+          run.looked++
+          if (Object.keys(filled).length > 0) run.completed++
+        } catch (error) {
+          // Left flagged: the next run asks again. Counted so a run that only
+          // fails stops here rather than spinning on the same page.
+          run.failed++
+          logger.warn('catalogue lookup failed', { error, bookId: book.id })
+        }
+      }
+      if (run.failed > 0 && run.looked === 0) break
+    }
+    logger.info('catalogue pass done', { ...run })
+    return run
+  }
+
   /** The saga is named as its catalogue names it, when it has one.
    *
    *  A book the reader already keeps on another medium — the paperback of a

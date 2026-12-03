@@ -264,6 +264,11 @@ export const mergedCopies = (kept: Book, other: Book, now: Date): Book => {
     origin: kept.origin,
     // Described if either copy was: the record keeps the facts of the one that was.
     awaitingDescription: kept.awaitingDescription && other.awaitingDescription ? true : undefined,
+    // Looked up if either copy was or needs none: a scanned paperback holds the ISBN.
+    awaitingCatalogue:
+      kept.awaitingCatalogue && other.awaitingCatalogue && !kept.isbn13 && !other.isbn13
+        ? true
+        : undefined,
     addedAt: earliest(kept.addedAt, other.addedAt) ?? kept.addedAt,
     startedAt: status === 'to-read' ? undefined : earliest(kept.startedAt, other.startedAt),
     finishedAt: latest(...finishing.map((copy) => copy.finishedAt)),

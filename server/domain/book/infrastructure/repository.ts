@@ -341,3 +341,38 @@ export const removeSyncRemovals = async (
 
 export const removeAllSyncRemovalsByUser = (userId: UserId): Promise<void> =>
   deleteAllOwnedBy(syncRemovals(), userId)
+
+/** The Kindle ebooks still to be looked up in the free catalogues, every
+ *  reader's, a page at a time. One equality filter on a field present only when
+ *  true: the single-field index answers it, and a book looked up leaves it. */
+export const findAwaitingCatalogue = async (limit: number): Promise<Book[]> =>
+  (await books().where('awaitingCatalogue', '==', true).limit(limit).get()).docs.map((doc) =>
+    asBook(doc.data()),
+  )
+
+/** What a free catalogue said of a book, written where the record still lacks
+ *  it, the lookup flag cleared — in one transaction on the record as it stands,
+ *  so a reader's edit made since the page was read is never overwritten.
+ *  Undefined when the book is gone. */
+export const fillFromCatalogue = (
+  userId: UserId,
+  bookId: BookId,
+  facts: Partial<
+    Pick<Book, 'isbn13' | 'pageCount' | 'publisher' | 'synopsis' | 'publishedCoverUrl'>
+  >,
+): Promise<Book | undefined> =>
+  transactionally(async (transaction) => {
+    const ref = books().doc(bookId)
+    const current = (await transaction.get(ref)).data()
+    if (current?.userId !== userId) return undefined
+    const { awaitingCatalogue: _, ...book } = asBook(current)
+    const held = book as Record<string, unknown>
+    const filled = Object.fromEntries(
+      Object.entries(facts).filter(
+        ([field, value]) => value !== undefined && held[field] === undefined,
+      ),
+    )
+    const written = inItsEdition({ ...book, ...filled })
+    transaction.set(ref, stored(written))
+    return written
+  })

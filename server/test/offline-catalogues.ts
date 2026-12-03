@@ -6,6 +6,8 @@ import { mock } from 'bun:test'
  *  nothing, so a book is saved as sent. */
 export const offlineCatalogues = () => {
   mock.module('~/domain/book/infrastructure/open-library', () => ({
+    openLibraryWorksOf: async () => [],
+    openLibraryEditionOf: async () => undefined,
     openLibraryCoverOf: async () => undefined,
     openLibraryCoverByTitle: async () => undefined,
     openLibraryIsbnsOf: async () => [],

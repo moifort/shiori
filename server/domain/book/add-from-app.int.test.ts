@@ -16,6 +16,8 @@ mock.module('~/domain/scan/infrastructure/bnf', () => ({
   },
 }))
 mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+  openLibraryEditionOf: async () => undefined,
   openLibraryIsbnsOf: async (book: { title: string }) => {
     asked.push(book.title)
     return openLibrary[book.title] ?? []

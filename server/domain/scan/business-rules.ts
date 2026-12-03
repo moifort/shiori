@@ -1,5 +1,6 @@
+import { isbnsInLanguage } from '~/domain/book/business-rules'
 import { BookFormatValue } from '~/domain/book/primitives'
-import type { BookFormat, BookMedium } from '~/domain/book/types'
+import type { BookFormat, BookLanguage, BookMedium } from '~/domain/book/types'
 import { BOOK_FORMATS } from '~/domain/book/types'
 import type { DetectedBox, EditionHints, LibraryEdition, ScanResult } from '~/domain/scan/types'
 import { optionally } from '~/utils/input'
@@ -153,4 +154,75 @@ export const likeliestEdition = (
   return pool.toSorted(
     (a, b) => pagesOff(a) - pagesOff(b) || Number(b.year ?? 0) - Number(a.year ?? 0),
   )[0]
+}
+
+/** The articles a catalogue may keep or drop at the head of a title: "The Fine
+ *  Print" is filed as "Fine Print", "L'Assassineuse" as "Assassineuse". */
+const LEADING_ARTICLE = /^(?:the|an?|les?|la|l'|un|une|des|der|die|das|el|los|las|il|lo)\s*/
+
+/** A title as two catalogues can be held to agree on it: accents, case and
+ *  punctuation set aside, a leading article dropped, and only the title proper —
+ *  what follows a colon or a dash is a subtitle one catalogue keeps and another
+ *  drops ("Caught Up : Windy City Book 3", "Indiana — roman"). */
+export const titleProperOf = (title: string): string =>
+  foldedText(title.split(/\s+[:—–]\s+|\s*:\s+/)[0] ?? title)
+    .replace(/[’`]/g, "'")
+    .replace(LEADING_ARTICLE, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+
+/** Whether a catalogue's title names the same book as the reader's. */
+export const isSameTitle = (theirs: string | undefined, ours: string): boolean =>
+  theirs !== undefined &&
+  titleProperOf(theirs) !== '' &&
+  titleProperOf(theirs) === titleProperOf(ours)
+
+/** Below this many pages a printed edition of a novel is an adaptation — a
+ *  comic, an abridged reader — rather than the text: « Le Hobbit » in 71 pages
+ *  is Vents d'Ouest's comic (2026-12-03). */
+export const MIN_PROSE_PAGES = 120
+
+/** What a box set or an omnibus calls itself: several books under one ISBN. */
+const OMNIBUS =
+  /\b(?:box(?:ed)?\s*set|books?\s*set|collection|coffret|int[ée]grale|omnibus|vol(?:umes?|s)?\.?\s*\d+\s*[-–à]\s*\d+|tomes?\s*\d+\s*[-–à]\s*\d+)\b/i
+
+/** What a catalogue edition must show to be taken as a book's own when nothing
+ *  but its title, author and language is known of it — a Kindle ebook, which
+ *  carries an ASIN and no ISBN. A wrong ISBN is worse than none: it brings
+ *  another book's pages, publisher and blurb. So the title proper must agree,
+ *  the ISBN must be of the book's language, an omnibus is never one volume, a
+ *  numbered volume must carry its own number, and a novel's edition must be
+ *  long enough to be the text rather than its comic. The author is the
+ *  search's own condition and is checked where the catalogue answers it. */
+export const isConfirmedEdition = (
+  edition: LibraryEdition,
+  book: { title: string; format: BookFormat; volume?: number; language: BookLanguage },
+): boolean => {
+  if (!isSameTitle(edition.title, book.title)) return false
+  if (OMNIBUS.test(edition.title ?? '')) return false
+  if (isbnsInLanguage([edition.isbn13], book.language).length === 0) return false
+  if (book.volume !== undefined && edition.volume !== undefined) {
+    if (Number.parseInt(edition.volume, 10) !== book.volume) return false
+  }
+  if (book.format === 'book' && (edition.pageCount ?? 0) < MIN_PROSE_PAGES) return false
+  return true
+}
+
+/** The last word of a name, folded: what two catalogues agree on whatever
+ *  order or initials they write a name in ("R.F. Kuang", "Kuang, Rebecca F."). */
+const surnameOf = (name: string): string => {
+  const [last, first] = name.split(',').map((part) => part.trim())
+  const ordered = first && last ? `${first} ${last}` : name
+  return (
+    foldedText(ordered)
+      .split(/[\s.]+/)
+      .filter(Boolean)
+      .at(-1) ?? ''
+  )
+}
+
+/** Whether one of the names a catalogue credits is the book's author. */
+export const isSameAuthor = (credited: readonly string[], author: string): boolean => {
+  const wanted = surnameOf(author)
+  return wanted !== '' && credited.some((name) => surnameOf(name) === wanted)
 }

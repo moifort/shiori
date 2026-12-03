@@ -1,9 +1,14 @@
+import { isbnsInLanguage } from '~/domain/book/business-rules'
+import { PageCount } from '~/domain/book/primitives'
 import { BookQuery } from '~/domain/book/query'
-import type { BookLanguage, Isbn13 as Isbn13Type } from '~/domain/book/types'
+import type { BookFormat, BookLanguage, Isbn13 as Isbn13Type } from '~/domain/book/types'
 import { BookUseCase } from '~/domain/book/use-case'
 import {
   editionsToShow,
   inReadingOrder,
+  isConfirmedEdition,
+  isSameAuthor,
+  isSameTitle,
   likeliestEdition,
   MAX_DETECTED_BOOKS,
   searchedQueryOf,
@@ -415,6 +420,66 @@ export namespace ScanCommand {
         .map((isbn13): LibraryEdition => ({ isbn13 }))[0]
     if (found) logger.info('ISBN found by catalogue', { title: book.title, isbn13: found.isbn13 })
     return found
+  }
+
+  /** The edition a free catalogue lists for a book known by its title, its
+   *  author and its language alone — a Kindle ebook, which carries an ASIN and
+   *  no ISBN — but only one that shows itself to be that book
+   *  (`isConfirmedEdition`): the same title proper, the same author, an ISBN of
+   *  the book's language, its own volume, and for a novel the length of the
+   *  text rather than of its comic. Undefined rather than a guess: a wrong ISBN
+   *  brings another book's pages and blurb. The BnF first for a French edition,
+   *  whose record brings pages, publisher and blurb; else Open Library, each
+   *  ISBN read back as its own edition so a box set filed under a volume is
+   *  seen for what it is. No model call, no search billed. Never throws. */
+  export const confirmedEditionOf = async (book: {
+    title: string
+    authors: readonly string[]
+    format: BookFormat
+    language: BookLanguage
+    volume?: number
+  }): Promise<LibraryEdition | undefined> => {
+    const author = book.authors[0]
+    if (!author || !book.title || book.format === 'audiobook') return undefined
+    const wanted = { ...book, title: book.title }
+    // A novel's title is its own, "Glint" and not "Glint 2": the number goes in
+    // the search only for a drawn volume, titled after its saga. It is still
+    // checked against an edition that states one.
+    const volume = book.format === 'book' ? undefined : book.volume
+    if (book.language === 'fr') {
+      const editions = await bnfEditionsOf({ title: book.title, author, volume })
+      const found = likeliestEdition(
+        editions.filter((edition) => isConfirmedEdition(edition, wanted)),
+        {},
+      )
+      if (found) return found
+    }
+    const works = await BookQuery.worksOf({
+      title: book.title,
+      author,
+      volume,
+      language: book.language,
+    })
+    const work = works.find(
+      (candidate) =>
+        isSameTitle(candidate.title, book.title) && isSameAuthor(candidate.authors, author),
+    )
+    if (!work) return undefined
+    // Three editions read back at most: past them the work's list is other
+    // languages and printings, and each read is one more call to a free service.
+    for (const isbn13 of isbnsInLanguage(work.isbns, book.language).slice(0, 3)) {
+      const record = await BookQuery.editionOfIsbn(isbn13)
+      if (!record?.printed) continue
+      const edition: LibraryEdition = {
+        isbn13,
+        title: record.title,
+        ...(record.publisher ? { publisher: record.publisher } : {}),
+      }
+      const pageCount = optional(record.pageCount ?? work.pageCount, PageCount)
+      if (pageCount) edition.pageCount = pageCount
+      if (isConfirmedEdition(edition, wanted)) return edition
+    }
+    return undefined
   }
 
   /** A described book with an ISBN, when the grounded step named none, and

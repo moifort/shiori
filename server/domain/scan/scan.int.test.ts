@@ -41,6 +41,9 @@ let covers: Record<string, string> = {}
 const coverLookups: string[] = []
 
 mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+
+  openLibraryEditionOf: async () => undefined,
   openLibraryIsbnsOf: async () => [],
   openLibraryCoverOf: async () => undefined,
   openLibraryCoverByTitle: async () => undefined,

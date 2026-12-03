@@ -1,0 +1,197 @@
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
+
+mock.module('~/system/firebase', () => ({ db: fakeDb }))
+mock.module('~/system/config', () => ({ config: () => ({ googleApiKey: 'test-key' }) }))
+/** The editions the BnF lists, by title. */
+const bnf: Record<string, unknown[]> = {}
+/** The works Open Library's search answers, by title, and its editions by ISBN. */
+const works: Record<string, unknown[]> = {}
+const editions: Record<string, unknown> = {}
+const asked: string[] = []
+mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfEditionsOf: async (book: { title: string }) => {
+    asked.push(book.title)
+    return bnf[book.title] ?? []
+  },
+}))
+mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryIsbnsOf: async () => [],
+  openLibraryWorksOf: async (book: { title: string }) => {
+    asked.push(book.title)
+    return works[book.title] ?? []
+  },
+  openLibraryEditionOf: async (isbn13: string) => editions[isbn13],
+  openLibraryCoverOf: async () => undefined,
+  openLibraryCoverByTitle: async () => undefined,
+}))
+const isbnCovers: Record<string, string> = {}
+mock.module('~/domain/book/infrastructure/published-cover', () => ({
+  publishedCoverOf: async (isbn13: string) => isbnCovers[isbn13],
+  shelfCoverOf: async () => undefined,
+  isbnCoversOf: async () => ({}),
+  otherEditionCoversOf: async () => [],
+  isCoverGone: async () => false,
+  isImageAt: async () => true,
+}))
+
+const { BookUseCase } = await import('~/domain/book/use-case')
+
+let fake = resetFakeFirestore()
+
+const seed = (id: string, extra: Record<string, unknown> = {}) =>
+  fake.seed('books', id, {
+    id,
+    userId: 'reader',
+    title: id,
+    authors: ['Sarah J. Maas'],
+    format: 'book',
+    media: ['digital'],
+    language: 'fr',
+    status: 'to-read',
+    hidden: false,
+    subgenres: [],
+    narrators: [],
+    addedAt: new Date('2026-11-01'),
+    kindleAsin: `B0${id.length}`,
+    kindleCoverUrl: 'https://m.media-amazon.com/kindle.jpg',
+    origin: { kind: 'kindle' },
+    awaitingCatalogue: true,
+    ...extra,
+  })
+
+const run = () => BookUseCase.completeFromCatalogues(60_000, Date.now(), 0)
+
+beforeEach(() => {
+  fake = resetFakeFirestore()
+  asked.length = 0
+  for (const table of [bnf, works, editions, isbnCovers])
+    for (const key of Object.keys(table)) delete table[key]
+})
+
+describe('a Kindle ebook awaiting the catalogues', () => {
+  test('takes the French edition the BnF confirms, and keeps its Kindle cover', async () => {
+    seed('L’Assassineuse')
+    bnf['L’Assassineuse'] = [
+      // The comic of the same name, too short to be the novel.
+      { isbn13: '9782869679955', title: 'L’Assassineuse', pageCount: 71 },
+      {
+        isbn13: '9782017202226',
+        title: "L'assassineuse",
+        publisher: 'le Livre de poche jeunesse',
+        pageCount: 538,
+        summary: 'Célène…',
+      },
+    ]
+
+    expect(await run()).toEqual({ looked: 1, completed: 1, failed: 0 })
+
+    const book = fake.data('books', 'L’Assassineuse')
+    expect(book).toMatchObject({
+      isbn13: '9782017202226',
+      pageCount: 538,
+      publisher: 'le Livre de poche jeunesse',
+      synopsis: 'Célène…',
+      kindleCoverUrl: 'https://m.media-amazon.com/kindle.jpg',
+    })
+    expect(book?.awaitingCatalogue).toBeUndefined()
+    expect(book?.publishedCoverUrl).toBeUndefined()
+  })
+
+  test('takes the English edition Open Library confirms by its own record', async () => {
+    seed('The Pumpkin Spice Café', { language: 'en', authors: ['Laurie Gilmore'] })
+    works['The Pumpkin Spice Café'] = [
+      {
+        title: 'The Pumpkin Spice Café',
+        authors: ['Laurie Gilmore'],
+        isbns: ['9781637996720', '9780008759827'],
+      },
+    ]
+    editions['9781637996720'] = {
+      title: 'Dream Harbor Vol. 1-3, Collection 3 Books Set',
+      pageCount: 1100,
+      printed: true,
+    }
+    editions['9780008759827'] = {
+      title: 'The Pumpkin Spice Café',
+      pageCount: 384,
+      publisher: 'HarperCollins',
+      printed: true,
+    }
+
+    await run()
+
+    expect(fake.data('books', 'The Pumpkin Spice Café')).toMatchObject({
+      isbn13: '9780008759827',
+      pageCount: 384,
+      publisher: 'HarperCollins',
+    })
+  })
+
+  test('takes nothing from another author’s work or a recording', async () => {
+    seed('The Stopover', { language: 'en', authors: ['T L Swan'] })
+    seed('Caught Up', { language: 'en', authors: ['Liz Tomforde'] })
+    works['The Stopover'] = [
+      { title: 'The Stopover', authors: ['T L Swan'], isbns: ['9781799709381'] },
+    ]
+    editions['9781799709381'] = { title: 'The Stopover', pageCount: 523, printed: false }
+    works['Caught Up'] = [
+      { title: 'Caught Up', authors: ['Amanda Quick'], isbns: ['9781399728591'] },
+    ]
+    editions['9781399728591'] = { title: 'Caught Up', pageCount: 470, printed: true }
+
+    expect(await run()).toEqual({ looked: 2, completed: 0, failed: 0 })
+
+    for (const id of ['The Stopover', 'Caught Up']) {
+      const book = fake.data('books', id)
+      expect(book?.isbn13).toBeUndefined()
+      // Asked once: the flag leaves even when nothing was confirmed.
+      expect(book?.awaitingCatalogue).toBeUndefined()
+    }
+  })
+
+  test('keeps what the reader wrote, and takes the cover its ISBN leads to when it had none', async () => {
+    seed('Elle et lui', {
+      authors: ['George Sand'],
+      kindleCoverUrl: undefined,
+      publisher: 'Mon éditeur',
+    })
+    bnf['Elle et lui'] = [
+      { isbn13: '9791041418220', title: 'Elle et lui', pageCount: 246, publisher: 'Points' },
+    ]
+    isbnCovers['9791041418220'] = 'https://covers.example/elle.jpg'
+
+    await run()
+
+    expect(fake.data('books', 'Elle et lui')).toMatchObject({
+      isbn13: '9791041418220',
+      pageCount: 246,
+      publisher: 'Mon éditeur',
+      publishedCoverUrl: 'https://covers.example/elle.jpg',
+    })
+  })
+})
+
+describe('the pass', () => {
+  test('asks nothing of a book not flagged', async () => {
+    seed('Indiana', { awaitingCatalogue: undefined, authors: ['George Sand'] })
+
+    expect(await run()).toEqual({ looked: 0, completed: 0, failed: 0 })
+    expect(asked).toEqual([])
+  })
+
+  test('stops when its time is spent, and the next run picks up the rest', async () => {
+    seed('Un')
+    seed('Deux')
+
+    expect(await BookUseCase.completeFromCatalogues(0, Date.now(), 0)).toEqual({
+      looked: 0,
+      completed: 0,
+      failed: 0,
+    })
+    expect(fake.data('books', 'Un')?.awaitingCatalogue).toBe(true)
+
+    expect((await run()).looked).toBe(2)
+    expect(fake.data('books', 'Deux')?.awaitingCatalogue).toBeUndefined()
+  })
+})

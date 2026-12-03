@@ -25,6 +25,8 @@ const coverSearches: string[] = []
 /** Set, every Open Library search fails with it. */
 let openLibraryFailure: Error | undefined
 mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+  openLibraryEditionOf: async () => undefined,
   openLibraryIsbnsOf: async () => [],
   openLibraryCoverOf: async () => undefined,
   openLibraryCoverByTitle: async (title: string) => {

@@ -6,6 +6,9 @@ import {
   editionsToShow,
   heldFormatOf,
   inReadingOrder,
+  isConfirmedEdition,
+  isSameAuthor,
+  isSameTitle,
   likeliestEdition,
   searchedQueryOf,
   typedQueryOf,
@@ -187,5 +190,101 @@ describe('the likeliest edition of a book found with no ISBN', () => {
 
   test('is none when the catalogue lists none', () => {
     expect(likeliestEdition([], {})).toBeUndefined()
+  })
+})
+
+describe('the edition confirmed for a book known by title, author and language alone', () => {
+  const edition = (isbn13: string, extra: Partial<LibraryEdition> = {}) =>
+    ({ isbn13, ...extra }) as LibraryEdition
+  const indiana = { title: 'Indiana', format: 'book' as const, language: 'fr' as const }
+
+  test('is the same text: the title proper, the language’s ISBN and a novel’s length', () => {
+    expect(
+      isConfirmedEdition(
+        edition('9782755664805', { title: 'Indiana — roman', pageCount: 421 as never }),
+        indiana,
+      ),
+    ).toBe(true)
+  })
+
+  test('is never a comic of the novel, which states no length or a short one', () => {
+    // Dargaud's « Indiana », Vents d'Ouest's « Bilbo le Hobbit » in 71 pages (2026-12-03).
+    expect(isConfirmedEdition(edition('9782205085396', { title: 'Indiana' }), indiana)).toBe(false)
+    expect(
+      isConfirmedEdition(edition('9782869679955', { title: 'Le Hobbit', pageCount: 71 as never }), {
+        ...indiana,
+        title: 'Le Hobbit',
+      }),
+    ).toBe(false)
+  })
+
+  test('is a drawn volume whatever its length, when its number is its own', () => {
+    const overwatch = { title: 'Overwatch', format: 'comic' as const, language: 'fr' as const }
+    expect(
+      isConfirmedEdition(edition('9782756020037', { title: 'Overwatch', volume: '8' }), {
+        ...overwatch,
+        volume: 8,
+      }),
+    ).toBe(true)
+    expect(
+      isConfirmedEdition(edition('9782756020037', { title: 'Overwatch', volume: '7' }), {
+        ...overwatch,
+        volume: 8,
+      }),
+    ).toBe(false)
+  })
+
+  test('is never another title sharing a word, nor another language’s ISBN', () => {
+    // « Reckless » by Lauren Roberts once found « Powerless science? ».
+    expect(
+      isConfirmedEdition(
+        edition('9781782382362', { title: 'Powerless science?', pageCount: 280 as never }),
+        { ...indiana, title: 'Reckless' },
+      ),
+    ).toBe(false)
+    expect(
+      isConfirmedEdition(
+        edition('9781408857878', { title: 'Indiana', pageCount: 400 as never }),
+        indiana,
+      ),
+    ).toBe(false)
+  })
+
+  test('is never a box set filed under one of its volumes', () => {
+    expect(
+      isConfirmedEdition(
+        edition('9781637996720', {
+          title: 'Dream Harbor Vol. 1-3, Collection 3 Books Set',
+          pageCount: 1100 as never,
+        }),
+        { title: 'Dream Harbor', format: 'book', language: 'en' },
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('two catalogues agreeing on a title', () => {
+  test('set aside case, accents, a leading article and the subtitle', () => {
+    expect(isSameTitle('Fine Print', 'The Fine Print')).toBe(true)
+    expect(isSameTitle('Caught Up : Windy City Book 3', 'Caught Up')).toBe(true)
+    expect(isSameTitle("L'assassineuse", 'L’Assassineuse')).toBe(true)
+    expect(isSameTitle('La tour de l’aube', "La Tour de l'aube")).toBe(true)
+  })
+
+  test('never hold a longer title for the book', () => {
+    expect(isSameTitle('Bilbo le Hobbit', 'Le Hobbit')).toBe(false)
+    expect(isSameTitle(undefined, 'Le Hobbit')).toBe(false)
+  })
+})
+
+describe('two catalogues agreeing on an author', () => {
+  test('on the surname, whatever the order and the initials', () => {
+    expect(isSameAuthor(['Kuang, Rebecca F.'], 'R.F. Kuang')).toBe(true)
+    expect(isSameAuthor(['Sarah J. Maas'], 'Sarah J Maas')).toBe(true)
+  })
+
+  test('never on another name', () => {
+    expect(isSameAuthor(['Laurie Gilmore'], 'Lana Ferguson')).toBe(false)
+    expect(isSameAuthor([], 'Lana Ferguson')).toBe(false)
   })
 })

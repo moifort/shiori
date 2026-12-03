@@ -22,8 +22,12 @@ import {
   vocabularyOf,
 } from '~/domain/book/business-rules'
 import {
+  type OpenLibraryEdition,
+  type OpenLibraryWork,
   openLibraryCoverByTitle,
+  openLibraryEditionOf,
   openLibraryIsbnsOf,
+  openLibraryWorksOf,
 } from '~/domain/book/infrastructure/open-library'
 import {
   publishedCoverOf as publishedCover,
@@ -61,6 +65,11 @@ const shownStatusesOf = (view: { status?: ReadingStatus }): readonly ReadingStat
   view.status ? [view.status] : SHELF_STATUSES
 
 export namespace BookQuery {
+  /** The Kindle ebooks still to be looked up in the free catalogues, every
+   *  reader's, at most `limit` of them. */
+  export const awaitingCatalogue = (limit: number): Promise<Book[]> =>
+    repository.findAwaitingCatalogue(limit)
+
   /** The titles of one library the reader deleted from Shiori, which its sync
    *  leaves out until it has news of them. */
   export const syncRemovals = (userId: UserId, source: SyncSource): Promise<SyncedBookRemoval[]> =>
@@ -235,6 +244,19 @@ export namespace BookQuery {
     volume?: number
     language: BookLanguage
   }): Promise<Isbn13[]> => isbnsInLanguage(await openLibraryIsbnsOf(book), book.language)
+
+  /** The works Open Library files under a title and an author, each with its
+   *  authors and its ISBNs: for a match the caller confirms. Never throws. */
+  export const worksOf = (book: {
+    title: string
+    author: string
+    volume?: number
+    language: BookLanguage
+  }): Promise<OpenLibraryWork[]> => openLibraryWorksOf(book)
+
+  /** What Open Library records of the edition an ISBN names. Never throws. */
+  export const editionOfIsbn = (isbn13: Isbn13): Promise<OpenLibraryEdition | undefined> =>
+    openLibraryEditionOf(isbn13)
 
   /** The language an ISBN's registration group publishes in, if it says. */
   export const languageOfIsbn = (isbn: string): BookLanguage | undefined => isbnLanguage(isbn)
