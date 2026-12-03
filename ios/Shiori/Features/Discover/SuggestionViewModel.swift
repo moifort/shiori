@@ -56,13 +56,13 @@ final class SuggestionViewModel {
         do {
             switch choice {
             case let .add(format):
-                bookAdded = try await client.addSuggestion(suggestion.shelfDraft(status: .toRead).taken(as: format, .toRead))
+                bookAdded = try await client.addSuggestion(suggestion.shelfDraft(status: .toRead).taken(as: format, .toRead).filled(from: shown))
             case let .await(format):
                 awaitedIds[format] = try await client.awaitEdition(suggestion.draft, format).id
             case let .alreadyRead(format):
-                bookRead = try await client.addSuggestion(suggestion.shelfDraft(status: .read).taken(as: format, .read))
+                bookRead = try await client.addSuggestion(suggestion.shelfDraft(status: .read).taken(as: format, .read).filled(from: shown))
             case .wish:
-                wishId = try await client.wish(suggestion.shelfDraft(status: .toRead), .discovery, nil)
+                wishId = try await client.wish(suggestion.shelfDraft(status: .toRead).filled(from: shown), .discovery, nil)
             case .unwish:
                 if let wishId { try await client.removeWish(wishId) }
                 wishId = nil
@@ -90,7 +90,7 @@ final class SuggestionViewModel {
     }
 
     /// The book as it goes onto the shelf.
-    func draft(status: ReadingStatus) -> BookDraft { suggestion.shelfDraft(status: status) }
+    func draft(status: ReadingStatus) -> BookDraft { suggestion.shelfDraft(status: status).filled(from: shown) }
 }
 
 extension Suggestion {

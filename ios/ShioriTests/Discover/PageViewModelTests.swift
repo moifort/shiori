@@ -19,6 +19,60 @@ struct SuggestionViewModelTests {
         #expect(calls.all == ["add Les Salauds Gentilshommes read none"])
     }
 
+    @Test func anAdditionCarriesWhatItsPageDescribed() async {
+        let sent = Calls()
+        var client = DiscoverClient.preview
+        client.describe = { _ in
+            var release = Suggestion.preview.release
+            release.isbn13 = "9782352947509"
+            release.pageCount = 664
+            release.genre = .fantasy
+            release.synopsis = "Vaelin Al Sorna raconte."
+            release.described = true
+            return release
+        }
+        client.addSuggestion = { draft in
+            sent.record(
+                "\(draft.isbn13 ?? "-") \(draft.pageCount.map(String.init) ?? "-") "
+                    + "\(draft.genre?.rawValue ?? "-") \(draft.synopsis ?? "-")"
+            )
+            return "book"
+        }
+        let viewModel = SuggestionViewModel(suggestion: .preview, client: client)
+        await viewModel.describe()
+
+        _ = await viewModel.choose(.preview, .add(.book))
+
+        #expect(sent.all == ["9782352947509 664 fantasy Vaelin Al Sorna raconte."])
+    }
+
+    @Test func aRecordingTakesNoPrintedEditionsFacts() async {
+        let sent = Calls()
+        var client = DiscoverClient.preview
+        client.describe = { _ in
+            var release = Suggestion.preview.release
+            release.isbn13 = "9782352947509"
+            release.pageCount = 664
+            release.genre = .fantasy
+            release.synopsis = nil
+            release.described = true
+            return release
+        }
+        client.addSuggestion = { draft in
+            sent.record(
+                "\(draft.isbn13 ?? "-") \(draft.pageCount.map(String.init) ?? "-") "
+                    + "\(draft.genre?.rawValue ?? "-") \(draft.synopsis ?? "-")"
+            )
+            return "book"
+        }
+        let viewModel = SuggestionViewModel(suggestion: .preview, client: client)
+        await viewModel.describe()
+
+        _ = await viewModel.choose(.preview, .add(.audiobook))
+
+        #expect(sent.all == ["- - fantasy -"])
+    }
+
     @Test func theCheckPressedAgainTakesTheBookOffTheShelf() async {
         let calls = Calls()
         var client = DiscoverClient.preview

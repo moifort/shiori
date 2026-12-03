@@ -22,6 +22,27 @@ extension Discovery {
 extension Suggestion: Discovery {}
 
 extension BookDraft {
+    /// The draft with what its page showed once described: the summary, the
+    /// genre, the saga, and — for the format the page described — the ISBN,
+    /// pages and publisher. What the draft says already stands. Without it a
+    /// suggestion or a prize taken from its page landed with its title and
+    /// cover alone, the description just read thrown away (2026-12-03).
+    func filled(from shown: Book) -> BookDraft {
+        var draft = self
+        draft.genre = genre ?? shown.genre
+        if subgenres.isEmpty { draft.subgenres = shown.subgenres }
+        draft.synopsis = synopsis ?? shown.synopsis
+        draft.firstPublishedIn = firstPublishedIn ?? shown.firstPublishedIn
+        draft.series = series ?? shown.series
+        // The edition's facts are the described format's: a printed book's
+        // ISBN and pages are no recording's.
+        guard format == shown.format else { return draft }
+        draft.isbn13 = isbn13 ?? shown.isbn13
+        draft.pageCount = pageCount ?? shown.pageCount
+        draft.publisher = publisher ?? shown.publisher
+        return draft
+    }
+
     /// The book as it goes onto the shelf in the format chosen: a recording
     /// holds no medium, a printed book the paper one unless it says another.
     func taken(as format: BookFormat, _ status: ReadingStatus) -> BookDraft {
