@@ -54,6 +54,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
@@ -125,8 +126,20 @@ class AudiblePlayer(
     private val lastTitle = LastListenedTitle(store)
     private var isOnline = true
 
-    /** Whether the listening takes up again once the network is back: a tap while it waits says no. */
+    /**
+     * Whether the reader wants the listening to play: set by play, cleared by pause, an
+     * interruption or unplugged headphones. A stream rebuilt while it is set — the network back, a
+     * failed stream, a licence asked again — plays as soon as it is ready; one rebuilt while it is
+     * clear waits, paused, for the reader.
+     */
     private var resumesOnReconnect = true
+
+    /** When the current load started: a play after a load that hung rebuilds it. */
+    private var loadingSince = Instant.now()
+    private var waitingRetryJob: Job? = null
+
+    /** Shown by [showPreview], with no stream behind it: nothing to rebuild. */
+    private var isShowingPreview = false
     private var playback: Playback? = null
     private var lastSaved: Double? = null
     /** When a sent position reloads Accueil and the lists: see the type. */
@@ -170,6 +183,7 @@ class AudiblePlayer(
     private fun prepare(title: ListeningTitle) {
         this.title = title
         phase = Phase.Loading
+        loadingSince = Instant.now()
         resumesOnReconnect = false
         start(null)
     }
@@ -181,7 +195,7 @@ class AudiblePlayer(
      * at once, with a loader, while the licence is asked.
      */
     fun play(title: ListeningTitle, fromStart: Boolean = false) {
-        if (title.asin == this.title?.asin && phase == Phase.Ready) {
+        if (title.asin == this.title?.asin && phase != Phase.Loading && phase !is Phase.Failed) {
             if (fromStart) seek(0.0)
             resume()
             return
@@ -197,33 +211,53 @@ class AudiblePlayer(
         hasPlayed = false
         hasRetried = false
         resumesOnReconnect = true
+        isShowingPreview = false
+        loadingSince = Instant.now()
         lastSaved = null
         start(if (fromStart) 0.0 else null)
     }
 
     fun togglePlayPause() {
-        if (phase == Phase.Waiting) {
-            resumesOnReconnect = !resumesOnReconnect
-            isPlaying = resumesOnReconnect
+        if (isPlaying) pause() else resume()
+    }
+
+    /**
+     * Play, from whatever state the player is in, and never after a network call. Ready, it plays
+     * at once. A stream lost while paused — a wait for the network, a failed stream, a load that
+     * never ended — is rebuilt from where it stopped and plays as soon as it is ready. Only a
+     * title with no network at all waits for it, and the accessory says so.
+     */
+    fun resume() {
+        val title = title ?: return
+        if (isShowingPreview) {
+            isPlaying = true
             return
         }
-        val title = title
-        if (phase is Phase.Failed && title != null) {
+        if (phase is Phase.Failed) {
             this.title = null
             play(title)
             return
         }
-        if (isPlaying) pause() else resume()
-    }
-
-    fun resume() {
-        if (phase != Phase.Ready) return
         resumesOnReconnect = true
-        exo.play()
+        if (phase == Phase.Ready && exoBuilt && exo.playbackState != Player.STATE_IDLE) {
+            exo.play()
+            return
+        }
+        isPlaying = true
+        when {
+            // On its way: it plays once ready.
+            phase == Phase.Loading && Duration.between(loadingSince, Instant.now()).seconds < STUCK_LOAD -> Unit
+            // Nothing to play from here: the network's return plays it.
+            phase == Phase.Waiting && !isOnline -> Unit
+            else -> rebuild(elapsed)
+        }
     }
 
+    /** Pause, at once. The position is kept on the phone and sent in the background: nothing here waits on the network. */
     fun pause() {
+        resumesOnReconnect = false
         if (exoBuilt) exo.pause()
+        if (phase != Phase.Ready) isPlaying = false
         saveNow()
     }
 
@@ -325,6 +359,7 @@ class AudiblePlayer(
     fun stop() {
         saveNow()
         sleepJob?.cancel()
+        waitingRetryJob?.cancel()
         sleepTimer = null
         setVolume(1f)
         teardownStream()
@@ -344,6 +379,7 @@ class AudiblePlayer(
     fun showPreview(title: ListeningTitle, playback: Playback, playing: Boolean = true) {
         this.title = title
         this.playback = playback
+        isShowingPreview = true
         phase = Phase.Ready
         duration = playback.duration
         chapters = playback.chapters
@@ -358,8 +394,14 @@ class AudiblePlayer(
         startJob?.cancel()
         startJob = scope.launch {
             try {
-                val playback = client.start(title.asin)
+                // A licence that never answers is a network that does not work, whatever the
+                // system says of it.
+                val playback = withTimeoutOrNull(LICENCE_DEADLINE * 1000) { client.start(title.asin) }
                 if (this@AudiblePlayer.title?.asin != title.asin) return@launch
+                if (playback == null) {
+                    waitForNetwork(position ?: positions.entry(title.asin)?.position)
+                    return@launch
+                }
                 val resume = ListeningPositions.resume(playback.resumeAt, playback.resumeSavedAt, positions.entry(title.asin))
                 open(playback, position ?: resume ?: 0.0)
             } catch (error: Throwable) {
@@ -377,14 +419,35 @@ class AudiblePlayer(
     /**
      * No stream and no network: the title stays, its position too, and the listening starts
      * again by itself once the network is back.
+     *
+     * When the system says the network is there, no change of network will come to end the wait:
+     * it is tried again every few seconds while the reader wants to listen.
      */
     private fun waitForNetwork(position: Double?) {
-        val wasPlaying = isPlaying || phase == Phase.Loading
         teardownStream()
         position?.let { elapsed = it }
         phase = Phase.Waiting
-        resumesOnReconnect = wasPlaying && resumesOnReconnect
         isPlaying = resumesOnReconnect
+        waitingRetryJob?.cancel()
+        if (!isOnline) return
+        waitingRetryJob = scope.launch {
+            delay(WAITING_RETRY * 1000)
+            if (phase == Phase.Waiting && isOnline && resumesOnReconnect) restart(elapsed)
+        }
+    }
+
+    /** The stream again, from [position], under a fresh licence: a rebuild the reader asks for may retry what an automatic one already tried. */
+    private fun rebuild(position: Double) {
+        hasRetried = false
+        restart(position)
+    }
+
+    private fun restart(position: Double) {
+        waitingRetryJob?.cancel()
+        teardownStream()
+        phase = Phase.Loading
+        loadingSince = Instant.now()
+        start(position)
     }
 
     private fun open(playback: Playback, position: Double) {
@@ -468,10 +531,16 @@ class AudiblePlayer(
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                // A call, another app, the headphones pulled out: the position follows.
-                if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) saveNow()
+                // A call, another app, the headphones pulled out: the position follows, and a
+                // stream rebuilt later must not start out loud on the speaker.
+                if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                    resumesOnReconnect = false
+                    saveNow()
+                }
                 playingChanged(player)
             }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) = playingChanged(player)
 
             override fun onPlayerError(error: PlaybackException) = streamFailed(error)
         })
@@ -500,10 +569,7 @@ class AudiblePlayer(
         // stopped, before giving up.
         if (hasPlayed && !hasRetried) {
             hasRetried = true
-            val position = elapsed
-            teardownStream()
-            phase = Phase.Loading
-            start(position)
+            restart(elapsed)
             return
         }
         isPlaying = false
@@ -624,10 +690,7 @@ class AudiblePlayer(
         isOnline = online
         if (!online) return
         sendPendingPositions()
-        if (phase == Phase.Waiting) {
-            phase = Phase.Loading
-            start(elapsed)
-        }
+        if (phase == Phase.Waiting) restart(elapsed)
     }
 
     private fun observeApp() {
@@ -635,6 +698,8 @@ class AudiblePlayer(
             override fun onStop(owner: LifecycleOwner) = saveNow()
             override fun onStart(owner: LifecycleOwner) {
                 if (isOnline) sendPendingPositions()
+                // Back in the foreground: a wait the reader wants ended is tried again.
+                if (phase == Phase.Waiting && resumesOnReconnect) restart(elapsed)
             }
         })
     }
@@ -722,6 +787,18 @@ class AudiblePlayer(
 
         /** How often a playing title saves its position on Audible, in seconds. */
         const val SAVE_INTERVAL = 30L
+
+        /** How long the licence may take, in seconds, before the player shows the wait for the network. */
+        const val LICENCE_DEADLINE = 20L
+
+        /** A load that has not ended after this long, in seconds, is rebuilt by a play. */
+        const val STUCK_LOAD = 10L
+
+        /** How often a wait for the network is tried again while the system says it is there, in seconds. */
+        const val WAITING_RETRY = 10L
+
+        /** How long a ready player may take to make sound, in seconds, before it is rebuilt. */
+        const val SILENT_PLAY_LIMIT = 8L
 
         /** The sleep timer's choices, in minutes. */
         val SLEEP_CHOICES = listOf(15, 20, 30)
