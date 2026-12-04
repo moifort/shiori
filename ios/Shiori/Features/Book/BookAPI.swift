@@ -363,17 +363,10 @@ struct BookDraft {
     var favorite = false
     /// The screen the book is added from, recorded once on the new record.
     var origin: BookOrigin?
-    /// The cover as the reader photographed it, cropped out of the scan photo:
-    /// kept when the scan only guessed the edition, whose published cover may
-    /// be another printing's. The server draws it as the book's cover.
-    var coverPhoto: Data?
-    /// The same photo on disk, for the review to draw it as the book will be.
-    var coverPhotoFile: URL?
 
     var asInput: ShioriGraphQL.NewBookInput {
         ShioriGraphQL.NewBookInput(
             authors: GraphQLHelpers.graphQLNullable(authors.isEmpty ? nil : authors),
-            coverPhotoBase64: GraphQLHelpers.graphQLNullable(coverPhoto?.base64EncodedString()),
             coverUrl: GraphQLHelpers.graphQLNullable(coverURL?.absoluteString),
             finishedAt: GraphQLHelpers.graphQLNullable(
                 status == .read ? finishedAt.map(GraphQLHelpers.iso8601) : nil

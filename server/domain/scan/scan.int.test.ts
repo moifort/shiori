@@ -706,25 +706,6 @@ describe('finding the cover', () => {
     expect(String(result.isbn13)).toBe('9782352943556')
     expect(String(result.coverUrl)).toBe(nameOfTheWindCover)
     expect(titleLookups).toEqual([])
-    // A catalogue's ISBN is a guess among editions: the app keeps the photo.
-    expect(result.editionGuessed).toBe(true)
-  })
-
-  test('says the edition is the web lookup’s own when it named the ISBN', async () => {
-    covers = { '9782352943556': nameOfTheWindCover }
-    answers = [aCover, anEnrichment, aCatalogue]
-
-    const { result } = await ScanCommand.scanWithCache(image, 'fr')
-
-    expect(result.editionGuessed).toBe(false)
-  })
-
-  test('carries where the cover sits in the photo, for the app to crop it', async () => {
-    answers = [{ ...aCover, box_2d: [100, 200, 900, 800] }, anEnrichment, aCatalogue]
-
-    const { result } = await ScanCommand.scanWithCache(image, 'fr')
-
-    expect(result.coverBox).toEqual({ x: 0.2, y: 0.1, width: 0.6, height: 0.8 })
   })
 
   test('does not seek it by title once the ISBN found one', async () => {

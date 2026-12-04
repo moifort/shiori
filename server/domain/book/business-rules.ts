@@ -406,25 +406,6 @@ export const statusAfterRating = (current: ReadingStatus): ReadingStatus =>
  *  after the Firestore records are already gone. */
 export const coverPrefixOf = (userId: UserId): ObjectPathValue => ObjectPath(`covers/${userId}/`)
 
-/** Where one photographed cover is kept: under its reader's prefix, named
- *  apart from the record, which may be joined into another before it lands. */
-export const coverPhotoPathOf = (userId: UserId, name: string): ObjectPathValue =>
-  ObjectPath(`${coverPrefixOf(userId)}${name}.jpg`)
-
-/** The most a photographed cover may weigh. The app sends the cover cropped
- *  out of its 1000-pixel scan photo, some 50 to 150 KB; past this it is not
- *  that. */
-export const MAX_COVER_PHOTO_BYTES = 2 * 1024 * 1024
-
-/** Whether the bytes sent as a cover photo are a JPEG of a sensible size: the
- *  bucket serves it back as one. */
-export const isCoverPhoto = (photo: Buffer): boolean =>
-  photo.byteLength > 3 &&
-  photo.byteLength <= MAX_COVER_PHOTO_BYTES &&
-  photo[0] === 0xff &&
-  photo[1] === 0xd8 &&
-  photo[2] === 0xff
-
 /** Every subgenre the reader has used in `language`, the most used first and
  *  the alphabet breaking ties, folded on case so "Dark fantasy" and "dark
  *  fantasy" are one entry. What the edit form proposes as the reader types: a

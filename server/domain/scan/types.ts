@@ -63,15 +63,6 @@ export type ScanResult = {
    *  no cover was found. */
   coverUrl?: CoverUrl
   series?: ScannedSeries
-  /** Where the cover sits in the photo scanned, for the app to crop it out:
-   *  absent for a book not photographed, and on scans cached before it was
-   *  read. */
-  coverBox?: DetectedBox
-  /** The grounded step named no ISBN: any ISBN here is a free catalogue's
-   *  guess among editions, and its cover may be another edition's. The app
-   *  then keeps the photographed cover as the book's (`addBook`'s
-   *  `coverPhotoBase64`). Absent on scans cached before it was told. */
-  editionGuessed?: boolean
 }
 
 /** One edition a library catalogue lists for a book: what the legal deposit

@@ -1,6 +1,6 @@
 import { match, P } from 'ts-pattern'
-import { datesOnArrival, isCoverPhoto, taggedIn } from '~/domain/book/business-rules'
-import type { BookEdit, NewBook } from '~/domain/book/command'
+import { datesOnArrival, taggedIn } from '~/domain/book/business-rules'
+import type { BookEdit } from '~/domain/book/command'
 import { heldAs, ReadingStatusEnum } from '~/domain/book/infrastructure/graphql/enums'
 import {
   BookEditInput,
@@ -33,13 +33,6 @@ const readBack = async (userId: UserId, bookId: BookId) => {
 }
 
 // What the wire left out stays out of the edit, which leaves it untouched.
-/** How a book from a screen of the app is added: with its photographed
- *  cover kept when the app sent one. */
-const addedWith = (photo: Buffer | undefined) =>
-  photo
-    ? (userId: UserId, input: NewBook) => BookUseCase.addWithPhoto(userId, input, photo)
-    : BookUseCase.addFromApp
-
 const withoutAbsent = <T extends object>(record: T): Partial<T> =>
   Object.fromEntries(
     Object.entries(record).filter(([, value]) => value !== undefined),
@@ -74,12 +67,7 @@ builder.mutationFields((t) => ({
         new Date(),
       )
       if (dates === 'bad-dates') return badUserInput('These reading dates cannot be true')
-      const photo = args.input.coverPhotoBase64
-        ? Buffer.from(args.input.coverPhotoBase64, 'base64')
-        : undefined
-      if (photo && !isCoverPhoto(photo))
-        return badUserInput('The cover photo must be a JPEG of at most 2 MB')
-      const book = await addedWith(photo)(context.userId, {
+      const book = await BookUseCase.addFromApp(context.userId, {
         ...dates,
         title: args.input.title,
         authors: args.input.authors ?? undefined,

@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-import UIKit
 @testable import Shiori
 
 @MainActor
@@ -13,46 +12,6 @@ struct ScanViewModelTests {
         #expect(viewModel.step == .review)
         #expect(viewModel.draft?.title == "Dune")
     }
-
-    @Test func guessedEditionKeepsThePhotographedCover() async throws {
-        var client = ScanClient.preview
-        client.scan = { _ in
-            var scanned = ScannedBook.preview
-            scanned.editionGuessed = true
-            scanned.coverBox = CGRect(x: 0.25, y: 0.1, width: 0.5, height: 0.8)
-            return scanned
-        }
-        let viewModel = ScanViewModel(client: client)
-
-        await viewModel.capture(Self.photo)
-
-        let cropped = try #require(viewModel.draft?.coverPhoto.flatMap(UIImage.init(data:)))
-        #expect(cropped.size.width == 100)
-        #expect(cropped.size.height == 320)
-        #expect(viewModel.draft?.coverPhotoFile != nil)
-    }
-
-    @Test func editionTheLookupNamedKeepsNoPhoto() async {
-        var client = ScanClient.preview
-        client.scan = { _ in
-            var scanned = ScannedBook.preview
-            scanned.coverBox = CGRect(x: 0.25, y: 0.1, width: 0.5, height: 0.8)
-            return scanned
-        }
-        let viewModel = ScanViewModel(client: client)
-
-        await viewModel.capture(Self.photo)
-
-        #expect(viewModel.draft?.coverPhoto == nil)
-    }
-
-    /// A 200 × 400 photo, as the scan sends one.
-    private static let photo: Data = UIGraphicsImageRenderer(
-        size: CGSize(width: 200, height: 400), format: .pixelExact
-    ).image { context in
-        UIColor.red.setFill()
-        context.fill(CGRect(x: 0, y: 0, width: 200, height: 400))
-    }.jpegData(compressionQuality: 0.9)!
 
     @Test func unreadCoverSaysNoResult() async {
         var client = ScanClient.preview

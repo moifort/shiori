@@ -128,10 +128,7 @@ export namespace ScanCommand {
 
     const { result: enriched, regularEdition, usage: enrichment } = await enrich(seen, language)
     // Cached with the rest, so the same cover scanned again probes nothing.
-    const result = {
-      ...(await withPublishedCover(enriched, regularEdition, language)),
-      ...(seen.coverBox ? { coverBox: seen.coverBox } : {}),
-    }
+    const result = await withPublishedCover(enriched, regularEdition, language)
 
     // Best-effort cache: a failed write only costs a re-scan on the next hit.
     repository
@@ -521,13 +518,7 @@ export namespace ScanCommand {
     hints?: EditionHints,
   ): Promise<ScanResult> => {
     const described = await withIsbnFound(enriched, language, hints)
-    return {
-      ...described,
-      coverUrl: await coverOf(described, regularEdition, language),
-      // Only the grounded step reads the edition the reader holds; a catalogue
-      // fills in the most likely one, whose cover may be another printing's.
-      editionGuessed: !enriched.isbn13,
-    }
+    return { ...described, coverUrl: await coverOf(described, regularEdition, language) }
   }
 
   /** A book with the ISBN `isbnOf` finds, when it had none — never one of the

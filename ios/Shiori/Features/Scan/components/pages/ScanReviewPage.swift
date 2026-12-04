@@ -624,8 +624,7 @@ private extension BookDraft {
             isbn13: isbn13,
             language: language,
             series: series,
-            // The photo the book will be drawn with, when the scan kept it.
-            coverURL: coverPhotoFile ?? coverURL,
+            coverURL: coverURL,
             status: status
         )
     }
