@@ -64,8 +64,9 @@ private val AvatarSize = 62.dp
 
 /**
  * The friends as a row of avatars, the way the page is narrowed: nobody picked shows every friend,
- * each avatar tapped picks that friend, tapped again lets them go. Once one is picked, the picked
- * ones wear a white ring and the others fade, so the page says at a glance whose books it shows.
+ * an avatar tapped picks that friend alone, in place of the one picked before, tapped again lets
+ * them go. Once one is picked, it wears a white ring and the others fade, so the page says at a
+ * glance whose books it shows.
  *
  * A friend an invitation just joined arrives with a welcome: their avatar grows into its place,
  * ringed in white, in a burst of confetti.
@@ -75,7 +76,7 @@ private val AvatarSize = 62.dp
 @Composable
 fun FriendAvatarPicker(
     items: List<FriendAvatarItem>,
-    selected: List<String>,
+    selected: String?,
     modifier: Modifier = Modifier,
     welcomed: String? = null,
     /** A friend removed, once the reader confirmed. Null offers no menu. */
@@ -105,13 +106,13 @@ fun FriendAvatarPicker(
 @Composable
 private fun FriendAvatar(
     item: FriendAvatarItem,
-    selected: List<String>,
+    selected: String?,
     isWelcomed: Boolean,
     onRemove: ((String) -> Unit)?,
     onToggle: (String) -> Unit,
 ) {
-    val isPicked = item.id in selected
-    val isFaded = selected.isNotEmpty() && !isPicked
+    val isPicked = selected == item.id
+    val isFaded = selected != null && !isPicked
     val fade by animateFloatAsState(if (isFaded) 0.4f else 1f, tween(300), label = "fade")
     val ring by animateFloatAsState(if (isPicked) 2f else 0f, tween(300), label = "ring")
     var menu by remember { mutableStateOf(false) }
@@ -203,8 +204,8 @@ private val previewItems = listOf(
 @Composable
 private fun FriendAvatarPickerPreview() = PreviewSurface(dark = true) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        FriendAvatarPicker(previewItems, emptyList()) {}
-        FriendAvatarPicker(previewItems, listOf("marc", "sophie")) {}
-        FriendAvatarPicker(previewItems, emptyList(), welcomed = "camille") {}
+        FriendAvatarPicker(previewItems, null) {}
+        FriendAvatarPicker(previewItems, "sophie") {}
+        FriendAvatarPicker(previewItems, null, welcomed = "camille") {}
     }
 }

@@ -203,19 +203,19 @@ fun DebugPreviews(name: String) {
             "settings" -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.polyforms.shiori.shared.components.styles.Shiori.colors.groupedBackground)) {
                 com.polyforms.shiori.features.settings.components.pages.SettingsHomePage("Thibaut", com.polyforms.shiori.shared.account.AccountAvatar.Initials, "Thibaut Mottet", false, false, "1.0", "1") {}
             }
-            "friends" -> FriendsPreview(emptyList())
-            "friends-one" -> FriendsPreview(listOf("sophie"))
-            "friends-only" -> FriendsPreview(listOf("sophie"), onlyPicked = true)
+            "friends" -> FriendsPreview(null)
+            "friends-one" -> FriendsPreview("sophie")
+            "friends-only" -> FriendsPreview("sophie", onlyPicked = true)
             "friends-none" -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                 com.polyforms.shiori.features.friends.components.pages.FriendsPage(
-                    emptyList(), emptyList(), com.polyforms.shiori.features.friends.FriendsShelf(), null, DebugFixtures.myShelf,
+                    emptyList(), null, com.polyforms.shiori.features.friends.FriendsShelf(), null, DebugFixtures.myShelf,
                     hasNoFriend = true, isWaiting = false, loadFailed = null, isInviting = false,
                 ) {}
                 ScrollAwayBar(com.polyforms.shiori.shared.L("Amis"), com.polyforms.shiori.shared.platform.rememberScrollAwayState())
             }
             "friend-books" -> com.polyforms.shiori.features.friends.FriendLibraryScreen("sophie", "Sophie", com.polyforms.shiori.features.friends.FriendsFixtures.client)
             "friend-series" -> NavigationStack { com.polyforms.shiori.features.friends.FriendSeriesListScreen("sophie", "Sophie", com.polyforms.shiori.features.friends.FriendsFixtures.client) }
-            "friends-welcome" -> FriendsPreview(emptyList(), welcomed = "camille")
+            "friends-welcome" -> FriendsPreview(null, welcomed = "camille")
             "pasted-invitation" -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
                 com.polyforms.shiori.shared.platform.ShioriSheet({}) { com.polyforms.shiori.features.friends.components.pages.PastedInvitationSheet {} }
             }
@@ -558,15 +558,15 @@ private fun TabBarPreview() {
 private fun DebugPreviewGround(content: @Composable () -> Unit) =
     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.polyforms.shiori.shared.components.styles.Shiori.colors.groupedBackground)) { content() }
 
-/** The Amis tab drawn from its fixtures, nobody or some friends picked, or a single friend. */
+/** The Amis tab drawn from its fixtures, nobody or one friend picked, or a single friend. */
 @Composable
-private fun FriendsPreview(selected: List<String>, welcomed: String? = null, onlyPicked: Boolean = false) {
+private fun FriendsPreview(selected: String?, welcomed: String? = null, onlyPicked: Boolean = false) {
     // `onlyPicked`: the reader has that one friend alone, who stands picked.
-    val friends = com.polyforms.shiori.features.friends.FriendsFixtures.friends.filter { !onlyPicked || it.userId in selected }
+    val friends = com.polyforms.shiori.features.friends.FriendsFixtures.friends.filter { !onlyPicked || it.userId == selected }
     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
         com.polyforms.shiori.features.friends.components.pages.FriendsPage(
-            friends, selected, com.polyforms.shiori.features.friends.FriendsFixtures.shelf.narrowed(selected),
-            selected.singleOrNull()?.let { id -> friends.first { it.userId == id } }, null,
+            friends, selected, com.polyforms.shiori.features.friends.FriendsFixtures.shelf.narrowed(listOfNotNull(selected)),
+            selected?.let { id -> friends.first { it.userId == id } }, null,
             hasNoFriend = false, isWaiting = false, loadFailed = null, isInviting = false, welcomed = welcomed,
         ) {}
         ScrollAwayBar(com.polyforms.shiori.shared.L("Amis"), com.polyforms.shiori.shared.platform.rememberScrollAwayState()) {
