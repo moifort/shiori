@@ -105,7 +105,12 @@ class AudiblePlayer(
         private set
     var phase by mutableStateOf<Phase>(Phase.Loading)
         private set
+    /** Sound is coming out: the player plays, not merely asked to. */
     var isPlaying by mutableStateOf(false)
+        private set
+
+    /** Asked to play but waiting for data: the button shows the loader, never a pause over silence. */
+    var isBuffering by mutableStateOf(false)
         private set
     var elapsed by mutableStateOf(0.0)
         private set
@@ -140,6 +145,17 @@ class AudiblePlayer(
 
     /** Shown by [showPreview], with no stream behind it: nothing to rebuild. */
     private var isShowingPreview = false
+
+    /** Watches, after each play, that the sound really comes. */
+    private var watchdogJob: Job? = null
+
+    /** When the watchdog was armed, and when the clock last moved while playing. */
+    private var watchedSince = Instant.now()
+    private var lastProgressAt = Instant.EPOCH
+    private var lastTickPosition = -1.0
+
+    /** Rebuilds the watchdog made since the sound last came: the second gives up. */
+    private var watchdogStrikes = 0
     private var playback: Playback? = null
     private var lastSaved: Double? = null
     /** When a sent position reloads Accueil and the lists: see the type. */
@@ -215,10 +231,12 @@ class AudiblePlayer(
         loadingSince = Instant.now()
         lastSaved = null
         start(if (fromStart) 0.0 else null)
+        watchdogStrikes = 0
+        armPlayWatchdog()
     }
 
     fun togglePlayPause() {
-        if (isPlaying) pause() else resume()
+        if (isPlaying || isBuffering) pause() else resume()
     }
 
     /**
@@ -239,8 +257,10 @@ class AudiblePlayer(
             return
         }
         resumesOnReconnect = true
+        watchdogStrikes = 0
         if (phase == Phase.Ready && exoBuilt && exo.playbackState != Player.STATE_IDLE) {
             exo.play()
+            armPlayWatchdog()
             return
         }
         isPlaying = true
@@ -251,11 +271,14 @@ class AudiblePlayer(
             phase == Phase.Waiting && !isOnline -> Unit
             else -> rebuild(elapsed)
         }
+        armPlayWatchdog()
     }
 
     /** Pause, at once. The position is kept on the phone and sent in the background: nothing here waits on the network. */
     fun pause() {
         resumesOnReconnect = false
+        watchdogJob?.cancel()
+        isBuffering = false
         if (exoBuilt) exo.pause()
         if (phase != Phase.Ready) isPlaying = false
         saveNow()
@@ -305,7 +328,7 @@ class AudiblePlayer(
             return
         }
         startSleepTimer(minutes)
-        if (!isPlaying) togglePlayPause()
+        if (!isPlaying && !isBuffering) togglePlayPause()
     }
 
     private fun startSleepTimer(minutes: Int) {
@@ -359,6 +382,7 @@ class AudiblePlayer(
     fun stop() {
         saveNow()
         sleepJob?.cancel()
+        watchdogJob?.cancel()
         waitingRetryJob?.cancel()
         sleepTimer = null
         setVolume(1f)
@@ -367,6 +391,7 @@ class AudiblePlayer(
         lastTitle.value = null
         playback = null
         isPlaying = false
+        isBuffering = false
         stopListeningForShakes()
         controller?.let(MediaController::releaseFuture)
         controller = null
@@ -428,6 +453,7 @@ class AudiblePlayer(
         position?.let { elapsed = it }
         phase = Phase.Waiting
         isPlaying = resumesOnReconnect
+        isBuffering = false
         waitingRetryJob?.cancel()
         if (!isOnline) return
         waitingRetryJob = scope.launch {
@@ -556,7 +582,61 @@ class AudiblePlayer(
 
     private fun playingChanged(player: Player) {
         if (phase == Phase.Waiting) return
-        isPlaying = player.playWhenReady && player.playbackState in setOf(Player.STATE_BUFFERING, Player.STATE_READY)
+        val playing = player.isPlaying
+        val buffering = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
+        if (isPlaying == playing && isBuffering == buffering) return
+        isPlaying = playing
+        isBuffering = buffering
+        // A stall in the middle of a listening is watched as a play is: rebuilt if the sound does
+        // not come back.
+        if (buffering && resumesOnReconnect) armPlayWatchdog()
+    }
+
+    /**
+     * After a play, the sound must come. A player that stays silent — a stream whose signed links
+     * expired during a long pause, a stream stalled for good, a key never answered — is rebuilt in
+     * place from where it stopped: what a relaunch of the app did by hand. A second silence in a
+     * row gives up and says so, and a tap tries again.
+     */
+    private fun armPlayWatchdog() {
+        watchdogJob?.cancel()
+        watchedSince = Instant.now()
+        watchdogJob = scope.launch {
+            while (isActive) {
+                delay(1000)
+                if (!resumesOnReconnect) return@launch
+                when (phase) {
+                    Phase.Waiting, is Phase.Failed -> return@launch
+                    Phase.Ready -> if (exoBuilt && exo.isPlaying && lastProgressAt.isAfter(watchedSince)) {
+                        watchdogStrikes = 0
+                        return@launch
+                    }
+                    Phase.Loading -> Unit
+                }
+                val limit = if (phase == Phase.Ready) SILENT_PLAY_LIMIT else LICENCE_DEADLINE + SILENT_PLAY_LIMIT
+                val since = maxOf(watchedSince, loadingSince, lastProgressAt)
+                if (Duration.between(since, Instant.now()).seconds < limit) continue
+                silentPlay()
+                return@launch
+            }
+        }
+    }
+
+    private fun silentPlay() {
+        val state = if (exoBuilt) "playbackState=${exo.playbackState} playWhenReady=${exo.playWhenReady} " +
+            "suppression=${exo.playbackSuppressionReason} error=${exo.playerError?.errorCodeName}" else "no player"
+        reportError(SilentPlay("phase=$phase $state online=$isOnline strikes=$watchdogStrikes"))
+        watchdogStrikes += 1
+        if (watchdogStrikes >= 2) {
+            teardownStream()
+            isPlaying = false
+            isBuffering = false
+            phase = Phase.Failed(L("Lecture impossible"))
+            return
+        }
+        hasRetried = false
+        restart(elapsed)
+        armPlayWatchdog()
     }
 
     private fun streamFailed(error: PlaybackException) {
@@ -573,6 +653,7 @@ class AudiblePlayer(
             return
         }
         isPlaying = false
+        isBuffering = false
         phase = Phase.Failed(L("Lecture impossible"))
         reportError(error)
     }
@@ -652,6 +733,8 @@ class AudiblePlayer(
     private fun tick(player: Player) {
         if (phase != Phase.Ready || player.playbackState == Player.STATE_IDLE) return
         elapsed = player.currentPosition / 1000.0
+        if (player.isPlaying && abs(elapsed - lastTickPosition) > 0.1) lastProgressAt = Instant.now()
+        lastTickPosition = elapsed
         // The first tick of sound sends the position at once: the server takes the book off the
         // pile with it, and Accueil hears of it then, not half a minute later.
         if (player.isPlaying && !hasPlayed) {
@@ -778,7 +861,7 @@ class AudiblePlayer(
      */
     private fun playFromHeadset() {
         restartSleepTimer()
-        if (!isPlaying) togglePlayPause()
+        if (!isPlaying && !isBuffering) togglePlayPause()
     }
 
     companion object {
@@ -862,4 +945,7 @@ object AudiblePlayers {
 }
 
 /** Set once for the whole app by `ContentView`; null in previews, where nothing plays. */
+/** A play that stayed silent, reported to Sentry with the player's state. */
+class SilentPlay(state: String) : IllegalStateException("AudiblePlayer silent play: $state")
+
 val LocalAudiblePlayer = staticCompositionLocalOf<AudiblePlayer?> { null }

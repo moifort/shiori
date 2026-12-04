@@ -83,7 +83,7 @@ fun playerPageItem(player: AudiblePlayer, queue: List<ListeningQueueEntry>? = nu
         coverURL = title.coverURL,
         progress = player.progress,
         isPlaying = player.isPlaying,
-        isLoading = player.phase == AudiblePlayer.Phase.Loading,
+        isLoading = player.phase == AudiblePlayer.Phase.Loading || player.isBuffering,
         failure = (player.phase as? AudiblePlayer.Phase.Failed)?.message,
         sleepMinutes = player.sleepTimer?.minutes,
         sleepEndsAt = player.sleepTimer?.endsAt,
@@ -106,6 +106,6 @@ fun playerAccessoryItem(player: AudiblePlayer): PlayerAccessoryItem? {
         shortLine = if (settled) ListeningText.shortLine(player.progress) else null,
         coverURL = title.coverURL,
         isPlaying = player.isPlaying,
-        isLoading = player.phase == AudiblePlayer.Phase.Loading,
+        isLoading = player.phase == AudiblePlayer.Phase.Loading || player.isBuffering,
     )
 }
