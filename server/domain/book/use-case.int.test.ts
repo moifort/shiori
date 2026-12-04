@@ -56,6 +56,15 @@ mock.module('~/domain/book/infrastructure/published-cover', () => ({
   },
   isImageAt: async (url: string) => !url.includes('shoparize'),
 }))
+// Open Library is a network call: without this mock the test reaches it, or not, depending
+// on whether another file mocked it first in the same run (mock.module is process-wide).
+mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+  openLibraryEditionOf: async () => undefined,
+  openLibraryIsbnsOf: async () => [],
+  openLibraryCoverOf: async () => undefined,
+  openLibraryCoverByTitle: async () => undefined,
+}))
 
 // The scan photo is signed by the real object store, which needs a bucket.
 mock.module('~/system/object-store', () => ({
