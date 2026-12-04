@@ -230,7 +230,9 @@ jobs:
             echo "::warning::SENTRY_AUTH_TOKEN is unset — shipping a build Sentry cannot symbolicate"
             exit 0
           fi
-          curl -sL https://sentry.io/get-cli/ | bash
+          # Pinned: since 2026-12-04 the installer defaults to v4, which ships `sentry`
+          # and no longer `sentry-cli`.
+          curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
           # --include-sources bundles the Swift sources alongside the symbols, so
           # an issue shows the code around the crashing line instead of just its
           # number.

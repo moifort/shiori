@@ -125,7 +125,9 @@ jobs:
           # stack trace reads "index.mjs:1:84210". Runs before the deploy because
           # `sourcemaps inject` stamps debug ids into the very files being shipped.
           if [ -n "$SENTRY_AUTH_TOKEN" ]; then
-            curl -sL https://sentry.io/get-cli/ | bash
+            # Pinned: since 2026-12-04 the installer defaults to v4, which ships `sentry`
+            # and no longer `sentry-cli`.
+            curl -sL https://sentry.io/get-cli/ | SENTRY_CLI_VERSION=3.8.2 bash
             sentry-cli releases new "$SENTRY_RELEASE"
             sentry-cli sourcemaps inject .output/server
             sentry-cli sourcemaps upload --release "$SENTRY_RELEASE" .output/server
