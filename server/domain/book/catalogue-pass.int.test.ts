@@ -172,6 +172,44 @@ describe('a Kindle ebook awaiting the catalogues', () => {
   })
 })
 
+describe('a Kindle volume of a saga awaiting the catalogues', () => {
+  test('never takes the ISBN of another volume the reader holds', async () => {
+    const series = (volume: number) => ({
+      id: 'blue-lock--muneyuki-kaneshiro~manga~fr',
+      saga: 'blue-lock--muneyuki-kaneshiro~manga',
+      name: 'Blue Lock',
+      volume,
+      kind: 'main',
+    })
+    const firstVolume = '9782382620557'
+    seed('Blue Lock 1', {
+      title: 'Blue Lock',
+      authors: ['Muneyuki Kaneshiro'],
+      format: 'manga',
+      series: series(1),
+      isbn13: firstVolume,
+      awaitingCatalogue: undefined,
+    })
+    seed('Blue Lock 2', {
+      title: 'Blue Lock',
+      authors: ['Muneyuki Kaneshiro'],
+      format: 'manga',
+      series: series(2),
+    })
+    // The BnF's record of volume 1 states no number: nothing tells it apart.
+    bnf['Blue Lock'] = [
+      { isbn13: firstVolume, title: 'Blue Lock', pageCount: 192, summary: 'Isagi…' },
+    ]
+
+    await run()
+
+    const book = fake.data('books', 'Blue Lock 2')
+    expect(book?.isbn13).toBeUndefined()
+    expect(book?.synopsis).toBeUndefined()
+    expect(book?.awaitingCatalogue).toBeUndefined()
+  })
+})
+
 describe('the pass', () => {
   test('asks nothing of a book not flagged', async () => {
     seed('Indiana', { awaitingCatalogue: undefined, authors: ['George Sand'] })

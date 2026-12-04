@@ -31,6 +31,7 @@ import type {
   ReadingNote,
   ReadingStatus,
   Recommendation,
+  SeriesEntry,
   StarRating,
 } from '~/domain/book/types'
 import { DEFAULT_BOOK_LANGUAGE } from '~/domain/book/types'
@@ -52,6 +53,7 @@ import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import { objectStore } from '~/system/object-store'
 import { NIGHTLY_BUDGET_MS } from '~/utils/nightly-pass'
+import { slugify } from '~/utils/slug'
 
 const logger = createLogger('book')
 
@@ -89,17 +91,42 @@ export type CataloguePassRun = {
   failed: number
 }
 
-/** What the free catalogues confirm of a Kindle ebook and it still lacks. */
+/** The ISBNs of the reader's other volumes of a saga, which a free catalogue
+ *  searched by a title the volumes share answers for this one: volume 1 for
+ *  volume 2. A volume is its kind and number; unnumbered, its title, as the
+ *  scan tells them apart. One query, only for a book in a saga. */
+const otherVolumesIsbnsOf = async (
+  userId: UserId,
+  book: { title: string; series?: Pick<SeriesEntry, 'saga' | 'volume' | 'kind'> },
+): Promise<ReadonlySet<string>> => {
+  const { series } = book
+  if (!series) return new Set()
+  const sameVolume = (other: Book) =>
+    other.series?.kind === series.kind &&
+    (series.volume !== undefined
+      ? other.series.volume === series.volume
+      : slugify(other.title) === slugify(book.title))
+  const held = await BookQuery.bySaga(userId, series.saga)
+  return new Set(
+    held.flatMap((other) => (other.isbn13 && !sameVolume(other) ? [other.isbn13] : [])),
+  )
+}
+
+/** What the free catalogues confirm of a Kindle ebook and it still lacks —
+ *  never the ISBN of another volume of its saga the reader holds. */
 const catalogueFactsOf = async (book: Book) => {
   const edition = book.isbn13
     ? undefined
-    : await ScanCommand.confirmedEditionOf({
-        title: book.title,
-        authors: book.authors,
-        format: book.format,
-        language: book.language ?? DEFAULT_BOOK_LANGUAGE,
-        volume: book.series?.volume,
-      })
+    : await ScanCommand.confirmedEditionOf(
+        {
+          title: book.title,
+          authors: book.authors,
+          format: book.format,
+          language: book.language ?? DEFAULT_BOOK_LANGUAGE,
+          volume: book.series?.volume,
+        },
+        await otherVolumesIsbnsOf(book.userId, book),
+      )
   const filled = completedByCatalogue(
     {
       title: book.title,
@@ -159,8 +186,11 @@ const withReleaseCover = async (book: NewBook, format: BookFormat): Promise<NewB
  *  catalogue has them, and the published cover the ISBN leads to. Whatever
  *  the app sent stands (`completedByCatalogue`). A printed book still without
  *  a genre waits for its first opening to be described, as a shelf pick
- *  does: no free source knows genres. No model call here. */
-const withCatalogueFacts = async (book: NewBook): Promise<NewBook> => {
+ *  does: no free source knows genres. No model call here.
+ *
+ *  A saga volume is searched with its number, and never takes the ISBN of
+ *  another volume the reader holds (`otherVolumesIsbnsOf`). */
+const withCatalogueFacts = async (userId: UserId, book: NewBook): Promise<NewBook> => {
   const format = book.format ?? 'book'
   const author = book.authors?.[0]
   // A recording has no ISBN, and a title alone is too loose a search to trust.
@@ -174,11 +204,13 @@ const withCatalogueFacts = async (book: NewBook): Promise<NewBook> => {
           authors: book.authors ?? [],
           format,
           language,
+          series: book.series,
           publisher: book.publisher,
           pageCount: book.pageCount,
         },
         // Only stands in when the book names no language, which it always does here.
         language === 'fr' ? 'fr' : 'en',
+        await otherVolumesIsbnsOf(userId, book),
       )
   const completed = completedByCatalogue(book, edition)
   const publishedCoverUrl =
@@ -279,7 +311,7 @@ export namespace BookUseCase {
    *  before it is saved (`withCatalogueFacts`), so it never lands without the
    *  ISBN, pages and cover a catalogue could have given it. */
   export const addFromApp = async (userId: UserId, input: NewBook) =>
-    add(userId, await withCatalogueFacts(input))
+    add(userId, await withCatalogueFacts(userId, input))
 
   export const edit = (userId: UserId, bookId: BookId, edit: BookEdit) =>
     withAnalytics(userId, (batch) => BookCommand.edit(userId, bookId, edit, undefined, batch))

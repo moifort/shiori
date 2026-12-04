@@ -441,14 +441,21 @@ export namespace ScanCommand {
    *  brings another book's pages and blurb. The BnF first for a French edition,
    *  whose record brings pages, publisher and blurb; else Open Library, each
    *  ISBN read back as its own edition so a box set filed under a volume is
-   *  seen for what it is. No model call, no search billed. Never throws. */
-  export const confirmedEditionOf = async (book: {
-    title: string
-    authors: readonly string[]
-    format: BookFormat
-    language: BookLanguage
-    volume?: number
-  }): Promise<LibraryEdition | undefined> => {
+   *  seen for what it is. No model call, no search billed. Never throws.
+   *
+   *  `taken` holds the ISBNs of the reader's other volumes of the saga, as for
+   *  `catalogueEditionOf`: an edition that states no number passes the volume
+   *  check, and one of them is no answer. */
+  export const confirmedEditionOf = async (
+    book: {
+      title: string
+      authors: readonly string[]
+      format: BookFormat
+      language: BookLanguage
+      volume?: number
+    },
+    taken?: ReadonlySet<string>,
+  ): Promise<LibraryEdition | undefined> => {
     const author = book.authors[0]
     if (!author || !book.title || book.format === 'audiobook') return undefined
     const wanted = { ...book, title: book.title }
@@ -459,7 +466,9 @@ export namespace ScanCommand {
     if (book.language === 'fr') {
       const editions = await bnfEditionsOf({ title: book.title, author, volume })
       const found = likeliestEdition(
-        editions.filter((edition) => isConfirmedEdition(edition, wanted)),
+        editions.filter(
+          (edition) => !taken?.has(edition.isbn13) && isConfirmedEdition(edition, wanted),
+        ),
         {},
       )
       if (found) return found
@@ -477,7 +486,8 @@ export namespace ScanCommand {
     if (!work) return undefined
     // Three editions read back at most: past them the work's list is other
     // languages and printings, and each read is one more call to a free service.
-    for (const isbn13 of isbnsInLanguage(work.isbns, book.language).slice(0, 3)) {
+    const untaken = work.isbns.filter((isbn13) => !taken?.has(isbn13))
+    for (const isbn13 of isbnsInLanguage(untaken, book.language).slice(0, 3)) {
       const record = await BookQuery.editionOfIsbn(isbn13)
       if (!record?.printed) continue
       const edition: LibraryEdition = {

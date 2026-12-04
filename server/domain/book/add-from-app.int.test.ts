@@ -9,17 +9,21 @@ mock.module('~/system/config', () => ({ config: () => ({ googleApiKey: 'test-key
 const bnf: Record<string, unknown[]> = {}
 const openLibrary: Record<string, string[]> = {}
 const asked: string[] = []
+/** The volume number each search named, BnF and Open Library alike. */
+const searched: (number | undefined)[] = []
 mock.module('~/domain/scan/infrastructure/bnf', () => ({
-  bnfEditionsOf: async (book: { title: string }) => {
+  bnfEditionsOf: async (book: { title: string; volume?: number }) => {
     asked.push(book.title)
+    searched.push(book.volume)
     return bnf[book.title] ?? []
   },
 }))
 mock.module('~/domain/book/infrastructure/open-library', () => ({
   openLibraryWorksOf: async () => [],
   openLibraryEditionOf: async () => undefined,
-  openLibraryIsbnsOf: async (book: { title: string }) => {
+  openLibraryIsbnsOf: async (book: { title: string; volume?: number }) => {
     asked.push(book.title)
+    searched.push(book.volume)
     return openLibrary[book.title] ?? []
   },
   openLibraryCoverOf: async () => undefined,
@@ -39,6 +43,7 @@ mock.module('~/domain/book/infrastructure/published-cover', () => ({
 const { BookUseCase } = await import('~/domain/book/use-case')
 const { CoverUrl, Isbn13, PageCount, Synopsis } = await import('~/domain/book/primitives')
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
+const { SeriesName, VolumeNumber, seriesKeyOf } = await import('~/domain/series/primitives')
 
 const reader = 'reader-1' as UserId
 let fake = resetFakeFirestore()
@@ -46,6 +51,7 @@ let fake = resetFakeFirestore()
 beforeEach(() => {
   fake = resetFakeFirestore()
   asked.length = 0
+  searched.length = 0
   for (const key of Object.keys(bnf)) delete bnf[key]
   for (const key of Object.keys(openLibrary)) delete openLibrary[key]
   for (const key of Object.keys(isbnCovers)) delete isbnCovers[key]
@@ -147,5 +153,58 @@ describe('a book added from a screen of the app', () => {
     expect(stored?.isbn13).toBeUndefined()
     expect(stored?.publishedCoverUrl).toBeUndefined()
     expect(stored?.awaitingDescription).toBe(true)
+  })
+})
+
+describe('a saga volume added from the app', () => {
+  // A comic's volumes are often all titled after their saga: searched by that
+  // title, a catalogue answers volume 1 for every volume.
+  const saga = seriesKeyOf('Blacksad', 'Juan Díaz Canales', 'comic')
+  const blacksad = (number: number) => ({
+    title: BookTitle('Blacksad'),
+    authors: [AuthorName('Juan Díaz Canales')],
+    format: 'comic' as const,
+    language: 'fr' as const,
+    series: {
+      saga,
+      name: SeriesName('Blacksad'),
+      volume: VolumeNumber(number),
+      kind: 'main' as const,
+    },
+  })
+  const firstVolume = '9782205049145'
+
+  test('never takes the ISBN, cover or blurb of a volume the reader holds', async () => {
+    await BookUseCase.addFromApp(reader, { ...blacksad(1), isbn13: Isbn13(firstVolume) })
+    bnf.Blacksad = [{ isbn13: firstVolume, pageCount: 56, summary: 'Quelque part…' }]
+    openLibrary.Blacksad = [firstVolume]
+    isbnCovers[firstVolume] = 'https://covers.example/blacksad-1.jpg'
+
+    const added = await BookUseCase.addFromApp(reader, blacksad(2))
+
+    const stored = fake.data('books', added.id)
+    expect(stored?.isbn13).toBeUndefined()
+    expect(stored?.synopsis).toBeUndefined()
+    expect(stored?.publishedCoverUrl).toBeUndefined()
+  })
+
+  test('asks the catalogues for its own volume', async () => {
+    await BookUseCase.addFromApp(reader, blacksad(2))
+
+    expect(asked).toContain('Blacksad')
+    expect(searched).not.toContain(undefined)
+    expect(searched).toContain(2)
+  })
+
+  test('reads the saga once, and only when it looks an edition up', async () => {
+    const before = fake.queryReads
+    await BookUseCase.addFromApp(reader, { ...blacksad(3), isbn13: Isbn13('9782205053593') })
+    const described = fake.queryReads - before
+    // A fresh store: the same reads, the saga's other volumes the only addition.
+    fake = resetFakeFirestore()
+
+    await BookUseCase.addFromApp(reader, blacksad(3))
+
+    expect(fake.queryReads).toBe(described + 1)
   })
 })
