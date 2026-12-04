@@ -36,6 +36,18 @@ struct PosterCover: View {
     /// home's "En cours" card stands its cover: nil keeps the poster's.
     var height: CGFloat?
 
+    /// A pill sits across the top: a friend's face and name, an author's
+    /// portrait. A cover without a photo then prints its title and author
+    /// in the band between that pill and the foot, where they stay readable.
+    var clearsTopPill = false
+
+    /// The band the pill and the foot leave free, for the typeset stand-in.
+    private var placeholderBand: EdgeInsets? {
+        guard clearsTopPill else { return nil }
+        // The pill's 26 pt and its 6 pt margin; the foot's line and its 9 pt.
+        return EdgeInsets(top: 34, leading: 0, bottom: hasFoot ? 34 : 10, trailing: 0)
+    }
+
     /// The poster's height: its 2:3 shape, or the card's when taller.
     private var drawnHeight: CGFloat { max(width * 1.5, height ?? 0) }
 
@@ -112,9 +124,11 @@ struct PosterCover: View {
         width: CGFloat = 102,
         showsEditionTags: Bool = true,
         corner: CGFloat = PosterCover.cornerRadius,
-        height: CGFloat? = nil
+        height: CGFloat? = nil,
+        clearsTopPill: Bool = false
     ) {
         self.book = book
+        self.clearsTopPill = clearsTopPill
         self.corner = corner
         self.height = height
         caption = label.caption
@@ -147,7 +161,8 @@ struct PosterCover: View {
     }
 
     /// The cover as drawn here: without a photo, the typeset stand-in keeps
-    /// its title and drops its author line, whose place the caption takes.
+    /// its title and drops its author line, whose place the caption takes;
+    /// under a pill, both move to the band left free.
     private var cover: some View {
         BookCover(
             book: book,
@@ -155,7 +170,8 @@ struct PosterCover: View {
             showsFormatBadge: false,
             minHeight: height,
             cornerRadius: corner,
-            showsPlaceholderAuthor: false
+            showsPlaceholderAuthor: placeholderBand != nil,
+            placeholderBand: placeholderBand
         )
         .saturation(isGreyed ? 0 : 1)
     }
@@ -191,7 +207,13 @@ struct PosterCover: View {
 
     /// The typeset stand-in has no image to compute a blur from: drawn once
     /// into one texture, it is not blurred again on each frame.
-    private var standInBlur: some View {
+    @ViewBuilder private var standInBlur: some View {
+        // Under a pill the print sits above the foot, kept sharp: blurring
+        // a plain tint changes nothing a reader sees.
+        if placeholderBand == nil { standInFootBlur }
+    }
+
+    private var standInFootBlur: some View {
         // Scaled up before the blur, as CoverBackdrop does, so the edges
         // blur on the cover itself rather than on the transparent corners.
         Color.clear
@@ -265,4 +287,21 @@ private struct PosterStars: View {
         PosterCover(book: Book(id: "3", title: "L'écorchée", authors: ["Donato Carrisi"], status: .toRead), caption: "Tome 2")
     }
     .padding()
+}
+
+#Preview("Under a pill") {
+    HStack(spacing: 13) {
+        PosterCover(
+            book: Book(id: "1", title: "Fondation", authors: ["Isaac Asimov"], status: .read),
+            label: PosterLabel(caption: "Lu aujourd'hui"),
+            clearsTopPill: true
+        )
+        PosterCover(
+            book: Book(id: "2", title: "L'Assassin royal : L'Apprenti assassin", authors: ["Robin Hobb"], status: .read),
+            label: PosterLabel(caption: "★★★★", rating: 4),
+            clearsTopPill: true
+        )
+    }
+    .padding()
+    .background(.black)
 }

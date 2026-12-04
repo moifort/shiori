@@ -30,6 +30,11 @@ struct BookCover: View {
     /// Whether the stand-in prints the author at its foot. Off where a line
     /// of the context's own sits there instead, as a poster's "Tome 2".
     var showsPlaceholderAuthor = true
+    /// The bands of the stand-in something else covers, as a friend's pill
+    /// across a poster's top and its line at the foot. Set, the title and
+    /// the author move to the free band between them, centred, the author
+    /// dropped when it does not fit; nil keeps the title at the top.
+    var placeholderBand: EdgeInsets?
     /// Draws the cover as a bound book, as Apple Books stands one forward:
     /// near-square corners and the crease of a hardback's spine down its left
     /// edge, a shadow, a sheen and a groove that give it relief.
@@ -86,24 +91,57 @@ struct BookCover: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            VStack(spacing: width * 0.06) {
-                Text(book.title)
-                    .font(.system(size: titleSize, weight: .semibold, design: .serif))
-                    .lineLimit(8)
-                    .layoutPriority(1)
-                Spacer(minLength: 0)
-                if showsPlaceholderAuthor, !authorLine.isEmpty {
-                    Text(authorLine)
-                        .font(.system(size: authorSize, weight: .bold, design: .serif))
-                        .lineLimit(2)
-                        .shadow(color: .black.opacity(0.3), radius: 1, y: 0.5)
+            Group {
+                if let band = placeholderBand {
+                    bandPrint
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(.top, band.top)
+                        .padding(.bottom, band.bottom)
+                        .padding(.horizontal, width * 0.08)
+                } else {
+                    topPrint
+                        .padding(.horizontal, width * 0.08)
+                        .padding(.vertical, width * 0.12)
                 }
             }
             .multilineTextAlignment(.center)
             .foregroundStyle(.white)
-            .padding(.horizontal, width * 0.08)
-            .padding(.vertical, width * 0.12)
         }
+    }
+
+    /// The plain cover's print: the title at the top, the author at the foot.
+    private var topPrint: some View {
+        VStack(spacing: width * 0.06) {
+            titleText.lineLimit(8).layoutPriority(1)
+            Spacer(minLength: 0)
+            if showsPlaceholderAuthor, !authorLine.isEmpty {
+                authorText
+            }
+        }
+    }
+
+    /// The print in a band left free: the title, then the author under it
+    /// when the band holds both, as on a title page.
+    private var bandPrint: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: width * 0.06) {
+                titleText.lineLimit(3)
+                if !authorLine.isEmpty { authorText }
+            }
+            titleText.lineLimit(3)
+        }
+    }
+
+    private var titleText: some View {
+        Text(book.title)
+            .font(.system(size: titleSize, weight: .semibold, design: .serif))
+    }
+
+    private var authorText: some View {
+        Text(authorLine)
+            .font(.system(size: authorSize, weight: .bold, design: .serif))
+            .lineLimit(2)
+            .shadow(color: .black.opacity(0.3), radius: 1, y: 0.5)
     }
 
     private var authorLine: String { book.authors.joined(separator: ", ") }

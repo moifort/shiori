@@ -126,7 +126,12 @@ struct NewsPersonTile: View {
 
     var body: some View {
         Button(action: onOpen) {
-            PosterCover(book: item.card.cover, label: PosterLabel(caption: item.caption, rating: item.rating), width: width)
+            PosterCover(
+                book: item.card.cover,
+                label: PosterLabel(caption: item.caption, rating: item.rating),
+                width: width,
+                clearsTopPill: item.pillName != nil
+            )
                 .overlay(alignment: .topLeading) {
                     if item.pillName != nil {
                         NewsPersonPill(item: item, maxWidth: width - 12).padding(6)

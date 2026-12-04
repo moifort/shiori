@@ -25,7 +25,7 @@ struct FriendsRail: View {
                 LazyHStack(alignment: .top, spacing: 13) {
                     ForEach(items) { item in
                         Button { onOpen(item) } label: {
-                            PosterCover(book: item.book, label: item.label)
+                            PosterCover(book: item.book, label: item.label, clearsTopPill: item.friendName != nil)
                                 .overlay(alignment: .topLeading) {
                                     if let name = item.friendName {
                                         FriendCoverTag(name: name, avatar: item.friendAvatar)
