@@ -29,6 +29,7 @@ import com.polyforms.shiori.PreviewSurface
 import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.discover.Discovery
 import com.polyforms.shiori.features.discover.ReleaseFormat
+import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookMedium
 import com.polyforms.shiori.shared.L
@@ -51,6 +52,30 @@ val Discovery.serverMark: DiscoveryMark? get() = if (awaitedEditionId == null) n
 
 /** The formats it may be taken in: the book and its recording, whatever the format it is listed in. */
 val Discovery.takenFormats: List<BookFormat> get() = listOf(BookFormat.BOOK, BookFormat.AUDIOBOOK)
+
+/**
+ * The draft with what its page showed once described: the summary, the genre, the saga, and — for
+ * the format the page described — the ISBN, pages and publisher. What the draft says already
+ * stands. Without it a suggestion or a prize taken from its page landed with its title and cover
+ * alone, the description just read thrown away (2026-12-03).
+ */
+fun BookDraft.filled(from: Book): BookDraft {
+    val described = copy(
+        genre = genre ?: from.genre,
+        subgenres = subgenres.ifEmpty { from.subgenres },
+        synopsis = synopsis ?: from.synopsis,
+        firstPublishedIn = firstPublishedIn ?: from.firstPublishedIn,
+        series = series ?: from.series,
+    )
+    // The edition's facts are the described format's: a printed book's ISBN and pages are no
+    // recording's.
+    if (format != from.format) return described
+    return described.copy(
+        isbn13 = isbn13 ?: from.isbn13,
+        pageCount = pageCount ?: from.pageCount,
+        publisher = publisher ?: from.publisher,
+    )
+}
 
 /**
  * The book as it goes onto the shelf in the format chosen: a recording holds no medium, a printed

@@ -178,5 +178,6 @@ val ScannedRecord.asDomain: ScannedBook
         language = language?.asDomain,
         coverURL = coverUrl,
         series = series?.let { SeriesMembership(it.id, it.name, it.volume, it.kind.asDomain) },
-        ownedCopy = ownedCopy?.bookSummary?.asBook,
+        // Its ISBN tells the very edition scanned again, which joins it rather than doubling it.
+        ownedCopy = ownedCopy?.let { copy -> copy.bookSummary.asBook.copy(isbn13 = copy.isbn13) },
     )

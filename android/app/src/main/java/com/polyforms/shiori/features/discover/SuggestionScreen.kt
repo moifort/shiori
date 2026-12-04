@@ -10,6 +10,7 @@ import com.polyforms.shiori.features.book.BookScreen
 import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoice
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
+import com.polyforms.shiori.features.discover.components.organisms.filled
 import com.polyforms.shiori.features.discover.components.organisms.taken
 import com.polyforms.shiori.features.discover.components.pages.SuggestionAction
 import com.polyforms.shiori.features.discover.components.pages.SuggestionPage
@@ -58,10 +59,10 @@ class SuggestionViewModel(val suggestion: Suggestion, private val client: Discov
     /** A choice from the page's "+" or eye, the page staying open on it. Says whether the server took it. */
     suspend fun choose(suggestion: Suggestion, choice: DiscoveryChoice): Boolean = try {
         when (choice) {
-            is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.TO_READ).taken(choice.format, ReadingStatus.TO_READ))
+            is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.TO_READ).taken(choice.format, ReadingStatus.TO_READ).filled(shown))
             is DiscoveryChoice.Await -> awaitedIds[choice.format] = client.awaitEdition(suggestion.draft, choice.format).id
-            is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.READ).taken(choice.format, ReadingStatus.READ))
-            DiscoveryChoice.Wish -> wishId = client.wish(suggestion.shelfDraft(ReadingStatus.TO_READ), Wish.Origin.DISCOVERY, null)
+            is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.READ).taken(choice.format, ReadingStatus.READ).filled(shown))
+            DiscoveryChoice.Wish -> wishId = client.wish(suggestion.shelfDraft(ReadingStatus.TO_READ).filled(shown), Wish.Origin.DISCOVERY, null)
             DiscoveryChoice.Unwish -> {
                 wishId?.let { client.removeWish(it) }
                 wishId = null
@@ -91,7 +92,7 @@ class SuggestionViewModel(val suggestion: Suggestion, private val client: Discov
     }
 
     /** The book as it goes onto the shelf. */
-    fun draft(status: ReadingStatus): BookDraft = suggestion.shelfDraft(status)
+    fun draft(status: ReadingStatus): BookDraft = suggestion.shelfDraft(status).filled(shown)
 }
 
 /**

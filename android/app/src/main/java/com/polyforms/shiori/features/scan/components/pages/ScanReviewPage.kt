@@ -319,7 +319,7 @@ fun ScanReviewPage(
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 if (ownedCopy != null) {
-                    OwnedCopyBlock(ownedCopy, mediaJoining(draft, ownedCopy)) { send(ScanReviewAction.OpenOwnedCopy(ownedCopy)) }
+                    OwnedCopyBlock(ownedCopy, ownedCopyFate(draft, ownedCopy)) { send(ScanReviewAction.OpenOwnedCopy(ownedCopy)) }
                 }
                 draft.synopsis?.let { BookSynopsisBlock(it) }
                 book.series?.let { membership ->
@@ -422,16 +422,36 @@ private fun formatValue(book: Book): String =
     if (book.format == BookFormat.AUDIOBOOK || book.media.isEmpty()) book.format.label
     else "${book.format.label} · ${BookMedium.label(book.media).lowercase()}"
 
+/** What saving a book the reader already keeps does with their copy. */
+sealed interface OwnedCopyFate {
+    /** It joins the copy, which gains these media: paper or screen, one book. */
+    data class Joins(val media: List<BookMedium>) : OwnedCopyFate
+
+    /** The very edition scanned again, the same ISBN: it joins the copy and adds nothing. */
+    data object SameEdition : OwnedCopyFate
+
+    /** It lands beside the copy, a second edition kept on purpose. */
+    data object SecondCopy : OwnedCopyFate
+}
+
 /**
- * The media this book brings to the copy the reader already keeps, which it then joins rather than
- * doubles. Empty when it brings none, and saving shelves a second copy.
+ * What saving does with the copy the reader already keeps, as the server decides it: read rather
+ * than heard, in the same language and volume wherever both say, the book joins that copy when it
+ * brings a medium the copy lacks, or when it is the very edition, the same ISBN on both. Otherwise
+ * saving shelves a second copy, a second edition kept on purpose.
  */
-private fun mediaJoining(draft: BookDraft, copy: Book): List<BookMedium> {
-    if (draft.format == BookFormat.AUDIOBOOK || copy.format == BookFormat.AUDIOBOOK) return emptyList()
+internal fun ownedCopyFate(draft: BookDraft, copy: Book): OwnedCopyFate {
+    if (draft.format == BookFormat.AUDIOBOOK || copy.format == BookFormat.AUDIOBOOK) return OwnedCopyFate.SecondCopy
     val language = draft.language
-    val held = copy.language
-    if (language != null && held != null && language != held) return emptyList()
-    return draft.media.filter { it !in copy.media }
+    val heldLanguage = copy.language
+    if (language != null && heldLanguage != null && language != heldLanguage) return OwnedCopyFate.SecondCopy
+    val volume = draft.series?.volume
+    val heldVolume = copy.series?.volume
+    if (volume != null && heldVolume != null && volume != heldVolume) return OwnedCopyFate.SecondCopy
+    val media = draft.media.filter { it !in copy.media }
+    if (media.isNotEmpty()) return OwnedCopyFate.Joins(media)
+    if (draft.isbn13 != null && draft.isbn13 == copy.isbn13) return OwnedCopyFate.SameEdition
+    return OwnedCopyFate.SecondCopy
 }
 
 /**
@@ -478,22 +498,26 @@ private fun AddLabel(isWorking: Boolean) {
 
 /**
  * The reader already keeps this book, opening their copy: a warning when saving would shelve a
- * second one, a note when it joins the copy on another medium.
+ * second one, a note when it joins the copy — on another medium, or as the very edition scanned
+ * again.
  */
 @Composable
-private fun OwnedCopyBlock(copy: Book, joining: List<BookMedium>, onOpen: () -> Unit) {
+private fun OwnedCopyBlock(copy: Book, fate: OwnedCopyFate, onOpen: () -> Unit) {
     val colors = Shiori.colors
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.secondaryGroupedBackground).plainClickable(onClick = onOpen).padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(Symbol(if (joining.isEmpty()) "exclamationmark.triangle.fill" else "link"), null, Modifier.size(20.dp), tint = colors.label)
+        Icon(Symbol(if (fate == OwnedCopyFate.SecondCopy) "exclamationmark.triangle.fill" else "link"), null, Modifier.size(20.dp), tint = colors.label)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(L("Déjà dans votre bibliothèque"), style = Shiori.type.headline, color = colors.label)
             Text("${copy.title} · ${copy.status.label}", style = Shiori.type.subheadline, color = colors.secondaryLabel, maxLines = 1)
             Text(
-                if (joining.isEmpty()) L("Vous pouvez l'ajouter une seconde fois, pour une autre édition par exemple.")
-                else L("Il rejoindra votre fiche, désormais en %@. Un seul livre, quel que soit le support.", BookMedium.label(copy.media + joining)),
+                when (fate) {
+                    is OwnedCopyFate.Joins -> L("Il rejoindra votre fiche, désormais en %@. Un seul livre, quel que soit le support.", BookMedium.label(copy.media + fate.media))
+                    OwnedCopyFate.SameEdition -> L("Même édition : il rejoindra votre fiche.")
+                    OwnedCopyFate.SecondCopy -> L("Vous pouvez l'ajouter une seconde fois, pour une autre édition par exemple.")
+                },
                 style = Shiori.type.footnote,
                 color = colors.secondaryLabel,
                 modifier = Modifier.padding(top = 4.dp),

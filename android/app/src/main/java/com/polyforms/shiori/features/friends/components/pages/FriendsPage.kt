@@ -81,10 +81,10 @@ sealed interface FriendsAction {
 
 /**
  * The Amis tab, as the Library tab lays itself out: the friends' avatars at the top, which narrow
- * the whole page — nobody picked shows every friend, each one tapped narrows it to the friends
- * picked — then, for one friend, the rows of their books and series, and the rails: what they are
+ * the whole page — nobody picked shows every friend, one tapped narrows it to that friend alone —
+ * then, for one friend, the rows of their books and series, and the rails: what they are
  * reading, what they hearted, what they finished, what waits on their pile. A rail with nothing in
- * it is not drawn. With more than one friend shown, each cover says whose it is.
+ * it is not drawn. With every friend shown, each cover says whose it is.
  *
  * Without a friend, the page invites one: the reader's avatar among empty places, and what their
  * friends will see of their shelf.
@@ -95,7 +95,7 @@ sealed interface FriendsAction {
 @Composable
 fun FriendsPage(
     friends: List<Friend>,
-    selected: List<String>,
+    selected: String?,
     shelf: FriendsShelf,
     soleFriend: Friend?,
     myShelf: FriendProfile?,
@@ -150,7 +150,7 @@ fun FriendsPage(
 }
 
 @Composable
-private fun Content(friends: List<Friend>, selected: List<String>, shelf: FriendsShelf, soleFriend: Friend?, welcomed: String?, top: Dp, send: (FriendsAction) -> Unit) {
+private fun Content(friends: List<Friend>, selected: String?, shelf: FriendsShelf, soleFriend: Friend?, welcomed: String?, top: Dp, send: (FriendsAction) -> Unit) {
     val ground = Shiori.colors.background
     Box(Modifier.fillMaxWidth()) {
         // The colours under the avatars: the first book in progress, or the first of any rail.
@@ -224,14 +224,14 @@ private fun LinkRow(symbol: String, title: String, onClick: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun FriendsPagePreview() = PreviewSurface(dark = true) {
-    FriendsPage(FriendsFixtures.friends, emptyList(), FriendsFixtures.shelf, null, null, hasNoFriend = false, isWaiting = false, loadFailed = null, isInviting = false) {}
+    FriendsPage(FriendsFixtures.friends, null, FriendsFixtures.shelf, null, null, hasNoFriend = false, isWaiting = false, loadFailed = null, isInviting = false) {}
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun FriendsPageOneFriendPreview() = PreviewSurface(dark = true) {
     FriendsPage(
-        FriendsFixtures.friends, listOf("sophie"), FriendsFixtures.shelf.narrowed(listOf("sophie")), FriendsFixtures.friends[1], null,
+        FriendsFixtures.friends, "sophie", FriendsFixtures.shelf.narrowed(listOf("sophie")), FriendsFixtures.friends[1], null,
         hasNoFriend = false, isWaiting = false, loadFailed = null, isInviting = false,
     ) {}
 }
@@ -239,5 +239,5 @@ private fun FriendsPageOneFriendPreview() = PreviewSurface(dark = true) {
 @Preview(showBackground = true)
 @Composable
 private fun FriendsPageNoFriendPreview() = PreviewSurface(dark = true) {
-    FriendsPage(emptyList(), emptyList(), FriendsShelf(), null, DebugFixtures.myShelf, hasNoFriend = true, isWaiting = false, loadFailed = null, isInviting = false) {}
+    FriendsPage(emptyList(), null, FriendsShelf(), null, DebugFixtures.myShelf, hasNoFriend = true, isWaiting = false, loadFailed = null, isInviting = false) {}
 }

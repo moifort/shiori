@@ -15,9 +15,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 
 /**
- * Owns the Amis tab: the friends, the ones the reader picked, and the rails drawn from their
- * shelves. Picking nobody shows every friend; each friend tapped narrows the page to the friends
- * picked, and tapping them again widens it back. A reader with a single friend has no "every
+ * Owns the Amis tab: the friends, the one the reader picked, and the rails drawn from their
+ * shelves. Picking nobody shows every friend; a friend tapped narrows the page to them alone, in
+ * place of any friend picked before, and tapping them again widens it back. A reader with a single friend has no "every
  * friend": that friend is the pick, and the page is theirs.
  *
  * The tab opens on what it last showed for the same pick: one snapshot per pick, read before a
@@ -31,10 +31,10 @@ class FriendsViewModel(private val client: FriendsClient, private val scope: Cor
     var friends by mutableStateOf(friendsCache?.read() ?: emptyList())
         private set
 
-    /** The friends picked, in the order tapped. Empty means every friend. */
-    var selected by mutableStateOf<List<String>>(emptyList())
+    /** The friend picked. Null means every friend. */
+    var selected by mutableStateOf<String?>(null)
         private set
-    var shelf by mutableStateOf(shelfCache(emptyList())?.read() ?: FriendsShelf())
+    var shelf by mutableStateOf(shelfCache(null)?.read() ?: FriendsShelf())
         private set
 
     /** The reader's own shelf, for the page without a friend: what their friends will see of them. */
@@ -63,11 +63,11 @@ class FriendsViewModel(private val client: FriendsClient, private val scope: Cor
     val hasNoFriend: Boolean get() = loaded && friends.isEmpty()
     val isEmpty: Boolean get() = friends.isEmpty() && shelf.isEmpty
 
-    /** The friends the page shows: the ones picked, or the only friend, who stands picked. */
-    val picked: List<String> get() = FriendsPick.shown(friends.map { it.userId }, selected)
+    /** The friend the page shows: the one picked, or the only friend, who stands picked. */
+    val picked: String? get() = FriendsPick.shown(friends.map { it.userId }, selected)
 
     /** The one friend shown, whose library and series the rows open. */
-    val soleFriend: Friend? get() = picked.singleOrNull()?.let { id -> friends.firstOrNull { it.userId == id } }
+    val soleFriend: Friend? get() = picked?.let { id -> friends.firstOrNull { it.userId == id } }
 
     suspend fun loadOnAppear() {
         if (loaded || isLoading) return
@@ -83,7 +83,7 @@ class FriendsViewModel(private val client: FriendsClient, private val scope: Cor
         try {
             val (newFriends, newShelf) = coroutineScope {
                 val fetchedFriends = async { client.friends() }
-                val fetchedShelf = async { client.friendsShelf(pick) }
+                val fetchedShelf = async { client.friendsShelf(listOfNotNull(pick)) }
                 fetchedFriends.await() to fetchedShelf.await()
             }
             if (current != generation) return
@@ -103,19 +103,22 @@ class FriendsViewModel(private val client: FriendsClient, private val scope: Cor
         }
     }
 
-    /** A friend's avatar tapped: picked, or let go when already picked. The pick's last rails show at once. */
+    /**
+     * A friend's avatar tapped: picked alone, in place of the friend picked before, or let go when
+     * already picked, which shows every friend again. The pick's last rails show at once.
+     */
     suspend fun toggle(friendId: String) {
         // The only friend cannot be let go: there is nobody else to show.
         if (friends.size < 2) return
-        selected = if (friendId in selected) selected - friendId else selected + friendId
+        selected = if (selected == friendId) null else friendId
         shelfCache(selected)?.read()?.let { shelf = it }
         load()
     }
 
     /** One friend alone, asked for from another tab: the pick is that friend, whatever was picked before. */
     suspend fun show(only: String) {
-        if (selected == listOf(only)) return
-        selected = listOf(only)
+        if (selected == only) return
+        selected = only
         shelfCache(selected)?.read()?.let { shelf = it }
         load()
     }
@@ -153,14 +156,14 @@ class FriendsViewModel(private val client: FriendsClient, private val scope: Cor
         }
     }
 
-    /** One file per pick, the friends sorted so the same pick finds its file whatever order they were tapped in. */
-    private fun shelfCache(pick: List<String>): SnapshotCache<FriendsShelf>? {
+    /** One file per pick: every friend, or one friend. */
+    private fun shelfCache(pick: String?): SnapshotCache<FriendsShelf>? {
         if (!caching) return null
-        val key = if (pick.isEmpty()) "all" else pick.sorted().joinToString("-")
+        val key = pick ?: "all"
         return SnapshotCache("friends-tab-shelf-$key", 1, FriendsShelf.serializer())
     }
 
-    private fun write(friends: List<Friend>, shelf: FriendsShelf, pick: List<String>) {
+    private fun write(friends: List<Friend>, shelf: FriendsShelf, pick: String?) {
         val shelfCache = shelfCache(pick)
         scope.launch(Dispatchers.IO) {
             friendsCache?.write(friends)
@@ -171,14 +174,14 @@ class FriendsViewModel(private val client: FriendsClient, private val scope: Cor
 
 /** Who the Amis tab shows, as a rule apart from the screen. */
 object FriendsPick {
-    /** The friends picked, or the only friend, who stands picked since there is nobody to narrow them from. */
-    fun shown(friendIds: List<String>, selected: List<String>): List<String> =
-        if (friendIds.size == 1) friendIds else selected
+    /** The friend picked, or the only friend, who stands picked since there is nobody to narrow them from. */
+    fun shown(friendIds: List<String>, selected: String?): String? =
+        if (friendIds.size == 1) friendIds[0] else selected
 
     /**
      * The pick once the friends change: a friend gone drops out of it, and an only friend is
      * picked without being chosen, so a second one arriving later finds the page on everyone.
      */
-    fun kept(friendIds: List<String>, selected: List<String>): List<String> =
-        if (friendIds.size < 2) emptyList() else selected.filter { it in friendIds }
+    fun kept(friendIds: List<String>, selected: String?): String? =
+        if (friendIds.size < 2 || selected == null || selected !in friendIds) null else selected
 }
