@@ -41,6 +41,15 @@ mock.module('~/domain/book/infrastructure/published-cover', () => ({
   isbnCoversOf: async () => ({}),
   otherEditionCoversOf: async () => [],
 }))
+// Open Library is a network call: without this mock the test reaches it, or not, depending
+// on whether another file mocked it first in the same run (mock.module is process-wide).
+mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+  openLibraryEditionOf: async () => undefined,
+  openLibraryIsbnsOf: async () => [],
+  openLibraryCoverOf: async () => undefined,
+  openLibraryCoverByTitle: async () => undefined,
+}))
 
 /** Audible sells the fourth recording, read by Jeff Hays. */
 mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({

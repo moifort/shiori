@@ -32,6 +32,15 @@ mock.module('~/domain/book/infrastructure/published-cover', () => ({
   isbnCoversOf: async () => ({}),
   otherEditionCoversOf: async () => [],
 }))
+// Open Library is a network call: without this mock the test reaches it, or not, depending
+// on whether another file mocked it first in the same run (mock.module is process-wide).
+mock.module('~/domain/book/infrastructure/open-library', () => ({
+  openLibraryWorksOf: async () => [],
+  openLibraryEditionOf: async () => undefined,
+  openLibraryIsbnsOf: async () => [],
+  openLibraryCoverOf: async () => undefined,
+  openLibraryCoverByTitle: async () => undefined,
+}))
 
 /** What a shared page answers for its title. Undefined is a page with none. */
 let pageTitle: string | undefined
