@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoice
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
+import com.polyforms.shiori.features.discover.components.organisms.filled
 import com.polyforms.shiori.features.discover.components.organisms.taken
 import com.polyforms.shiori.features.discover.components.pages.AwardWinnerAction
 import com.polyforms.shiori.features.discover.components.pages.AwardWinnerPage
@@ -58,10 +59,10 @@ class AwardWinnerViewModel(val winner: AwardWinner, private val client: Discover
     /** A choice from the page's "+" or eye, the page staying open on it. Says whether the server took it. */
     suspend fun choose(winner: AwardWinner, choice: DiscoveryChoice): Boolean = try {
         when (choice) {
-            is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.TO_READ))
+            is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.TO_READ).filled(shown))
             is DiscoveryChoice.Await -> awaitedIds[choice.format] = client.awaitEdition(winner.draft, choice.format).id
-            is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.READ))
-            DiscoveryChoice.Wish -> wishId = client.wish(winner.pileDraft, Wish.Origin.AWARD, winner.mentions.firstOrNull()?.award?.displayName)
+            is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.READ).filled(shown))
+            DiscoveryChoice.Wish -> wishId = client.wish(winner.pileDraft.filled(shown), Wish.Origin.AWARD, winner.mentions.firstOrNull()?.award?.displayName)
             DiscoveryChoice.Unwish -> {
                 wishId?.let { client.removeWish(it) }
                 wishId = null
