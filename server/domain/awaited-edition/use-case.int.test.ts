@@ -280,6 +280,57 @@ describe('the scheduled passes', () => {
   })
 })
 
+describe('a recording Audible confirms late', () => {
+  test('keeps its alert for the morning the confirmation comes, inside its grace', async () => {
+    await NotificationCommand.registerDevice(reader, DeviceToken('ab'.repeat(32)), 'production')
+    const awaitedOn = new Date('2026-09-10T08:00:00Z')
+    await AwaitedEditionUseCase.awaitOwnBook(
+      reader,
+      await stock(reader),
+      'audiobook',
+      'fr',
+      awaitedOn,
+    )
+
+    // Out on the web, but under an ASIN Audible does not know: unconfirmed.
+    answers = { 'Wind and Truth': { ...recorded, asin: 'B0NOTKNOWN' } }
+    const out = new Date('2026-09-26T08:00:00Z')
+    await AwaitedEditionUseCase.watchDue(out)
+    await AwaitedEditionUseCase.sendAlerts(out)
+    expect(pushed).toEqual([])
+    const [stored] = [...fake.snapshot('awaited-editions').values()]
+    expect(stored?.notifiedAt).toBeUndefined()
+
+    // Two weeks on, Audible confirms it: released 2026-09-25, inside the grace.
+    answers = { 'Wind and Truth': { ...recorded } }
+    const confirmed = new Date('2026-10-10T08:00:00Z')
+    await AwaitedEditionUseCase.watchDue(confirmed)
+    await AwaitedEditionUseCase.sendAlerts(confirmed)
+    await AwaitedEditionUseCase.sendAlerts(confirmed)
+    expect(pushed).toEqual(['« Vent et vérité » de Brandon Sanderson est sorti en livre audio.'])
+  })
+
+  test('is passed over silently once its grace is gone unconfirmed', async () => {
+    await NotificationCommand.registerDevice(reader, DeviceToken('ab'.repeat(32)), 'production')
+    await AwaitedEditionUseCase.awaitOwnBook(
+      reader,
+      await stock(reader),
+      'audiobook',
+      'fr',
+      new Date('2026-09-10T08:00:00Z'),
+    )
+    answers = { 'Wind and Truth': { ...recorded, asin: 'B0NOTKNOWN' } }
+    const late = new Date('2026-10-20T08:00:00Z')
+    await AwaitedEditionUseCase.watchDue(late)
+
+    await AwaitedEditionUseCase.sendAlerts(late)
+
+    expect(pushed).toEqual([])
+    const [stored] = [...fake.snapshot('awaited-editions').values()]
+    expect(stored?.notifiedAt).toBeDefined()
+  })
+})
+
 describe('an edition awaited at a friend’s', () => {
   /** The friend's Wind and Truth, read in English, awaited recorded in French. */
   const awaitedAtAFriend = async () => {

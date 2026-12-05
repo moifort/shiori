@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   alertIsDue,
+  alertMayStillBeDue,
   alertOf,
   awaitableFormatsOf,
   dueWatchesOf,
@@ -207,6 +208,30 @@ describe('alerts', () => {
       found: found({ date: '2026-09-28' as ReleaseDate }),
     })
     expect(alertIsDue(unconfirmed, today)).toBe(false)
+  })
+
+  test('may still be due for a recording out but unconfirmed, while its grace lasts', () => {
+    const unconfirmed = (date: string) =>
+      view({ state: 'available', found: found({ date: date as ReleaseDate }) })
+    expect(alertMayStillBeDue(unconfirmed('2026-09-28'), today)).toBe(true)
+    expect(alertMayStillBeDue(unconfirmed('2026-09-07'), today)).toBe(true)
+    expect(alertMayStillBeDue(unconfirmed('2026-09-06'), today)).toBe(false)
+    expect(alertMayStillBeDue(unconfirmed('2026-09'), today)).toBe(false)
+    expect(
+      alertMayStillBeDue({ ...unconfirmed('2026-09-28'), notifiedAt: new Date() }, today),
+    ).toBe(false)
+  })
+
+  test('can no longer become due once confirmed, or for print', () => {
+    expect(alertMayStillBeDue(out('2026-09-28'), today)).toBe(false)
+    expect(alertMayStillBeDue(out('2026-09-01'), today)).toBe(false)
+    const printed = view({
+      format: 'book',
+      state: 'available',
+      found: found({ date: '2026-09-28' as ReleaseDate }),
+    })
+    expect(alertMayStillBeDue(printed, today)).toBe(false)
+    expect(alertMayStillBeDue(view({ state: 'announced' }), today)).toBe(false)
   })
 
   test('name the edition in the reader’s language', () => {

@@ -298,9 +298,18 @@ export const passCandidatesOf = (
 /** Whether the alert for an edition out is due: never sent, confirmed by its
  *  store, and out on a known day in the last three weeks. An edition out
  *  earlier is passed over. */
-export const alertIsDue = (view: AwaitedEditionView, today: string): boolean => {
+export const alertIsDue = (view: AwaitedEditionView, today: string): boolean =>
+  isInGrace(view, today) && isConfirmed(view.found, view.format)
+
+/** Whether an edition out whose alert is not due today may still become due:
+ *  a recording Audible has not confirmed yet, out on a known day inside the
+ *  grace. Its two-weekly look may still bring the ASIN, so it is not marked
+ *  notified; anything else out and not due never will be, and is. */
+export const alertMayStillBeDue = (view: AwaitedEditionView, today: string): boolean =>
+  isInGrace(view, today) && !isConfirmed(view.found, view.format)
+
+const isInGrace = (view: AwaitedEditionView, today: string): boolean => {
   if (view.notifiedAt || view.state !== 'available') return false
-  if (!isConfirmed(view.found, view.format)) return false
   const date = view.found?.date
   return date !== undefined && date.length === 10 && date >= dayMinus(today, ALERT_GRACE_DAYS)
 }
