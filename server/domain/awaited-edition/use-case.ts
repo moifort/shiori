@@ -1,6 +1,7 @@
 import { AdminCommand } from '~/domain/admin/command'
 import {
   alertIsDue,
+  alertMayStillBeDue,
   alertOf,
   awaitableFormatsOf,
   awaitedIdOf,
@@ -322,7 +323,9 @@ export namespace AwaitedEditionUseCase {
 
   /** The morning pass's share: every edition awaited that came out, pushed to
    *  its reader once. No model is called; the hourly pass knows the dates. An
-   *  edition found out too long ago is passed over silently. */
+   *  edition found out too long ago is passed over silently; a recording out
+   *  that Audible has not confirmed yet is left unmarked while its grace lasts,
+   *  so the look that confirms it still brings its alert. */
   export const sendAlerts = async (now = new Date()): Promise<{ readers: number }> => {
     const subscribers = await EntitlementQuery.subscribers(now)
     // Told to subscribers only: there is no free plan.
@@ -345,7 +348,7 @@ export namespace AwaitedEditionUseCase {
           // No device heard it: it stays due while its grace lasts.
           if (delivery === 'undelivered') continue
           if (delivery === 'delivered') reached.add(awaited.userId)
-        }
+        } else if (alertMayStillBeDue(view, today)) continue
         await AwaitedEditionCommand.markNotified(awaited, now)
       } catch (error) {
         logger.warn('edition alert failed', { error, userId: awaited.userId })
