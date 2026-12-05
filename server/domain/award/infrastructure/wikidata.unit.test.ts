@@ -34,10 +34,12 @@ describe('winnersAfter', () => {
   })
 
   test('gives up on a query that outlasts its timeout', async () => {
-    spyOn(globalThis, 'fetch').mockImplementation(((_url: string, init?: RequestInit) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
-      })) as unknown as typeof fetch)
+    spyOn(globalThis, 'fetch').mockImplementation(
+      ((_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+        })) as unknown as typeof fetch,
+    )
     const error = await winnersAfter('hugo', 2025, 20).catch((caught: unknown) => caught)
     expect(isTimeout(error)).toBe(true)
   })
