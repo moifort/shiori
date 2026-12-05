@@ -154,8 +154,15 @@ class AudiblePlayer(
     private var lastProgressAt = Instant.EPOCH
     private var lastTickPosition = -1.0
 
-    /** Rebuilds the watchdog made since the sound last came: the second gives up. */
-    private var watchdogStrikes = 0
+    /** The silences since the sound last came or the reader last asked: the second gives up. */
+    private val silentPlays = SilentPlays()
+
+    /**
+     * Whether [elapsed] is where the reader stands in this title: false from a play until the
+     * stream or the phone says where to start. A rebuild before then must not start the title at
+     * 0, nor save it there.
+     */
+    private var isPositionKnown = false
     private var playback: Playback? = null
     private var lastSaved: Double? = null
     /** When a sent position reloads Accueil and the lists: see the type. */
@@ -201,6 +208,7 @@ class AudiblePlayer(
         phase = Phase.Loading
         loadingSince = Instant.now()
         resumesOnReconnect = false
+        isPositionKnown = false
         start(null)
     }
 
@@ -230,8 +238,9 @@ class AudiblePlayer(
         isShowingPreview = false
         loadingSince = Instant.now()
         lastSaved = null
+        isPositionKnown = false
         start(if (fromStart) 0.0 else null)
-        watchdogStrikes = 0
+        silentPlays.readerAskedToPlay()
         armPlayWatchdog()
     }
 
@@ -257,7 +266,7 @@ class AudiblePlayer(
             return
         }
         resumesOnReconnect = true
-        watchdogStrikes = 0
+        silentPlays.readerAskedToPlay()
         if (phase == Phase.Ready && exoBuilt && exo.playbackState != Player.STATE_IDLE) {
             exo.play()
             armPlayWatchdog()
@@ -269,7 +278,7 @@ class AudiblePlayer(
             phase == Phase.Loading && Duration.between(loadingSince, Instant.now()).seconds < STUCK_LOAD -> Unit
             // Nothing to play from here: the network's return plays it.
             phase == Phase.Waiting && !isOnline -> Unit
-            else -> rebuild(elapsed)
+            else -> rebuild()
         }
         armPlayWatchdog()
     }
@@ -450,7 +459,10 @@ class AudiblePlayer(
      */
     private fun waitForNetwork(position: Double?) {
         teardownStream()
-        position?.let { elapsed = it }
+        position?.let {
+            elapsed = it
+            isPositionKnown = true
+        }
         phase = Phase.Waiting
         isPlaying = resumesOnReconnect
         isBuffering = false
@@ -458,22 +470,26 @@ class AudiblePlayer(
         if (!isOnline) return
         waitingRetryJob = scope.launch {
             delay(WAITING_RETRY * 1000)
-            if (phase == Phase.Waiting && isOnline && resumesOnReconnect) restart(elapsed)
+            if (phase == Phase.Waiting && isOnline && resumesOnReconnect) restart()
         }
     }
 
-    /** The stream again, from [position], under a fresh licence: a rebuild the reader asks for may retry what an automatic one already tried. */
-    private fun rebuild(position: Double) {
+    /** The stream again, from where the reader stands, under a fresh licence: a rebuild the reader asks for may retry what an automatic one already tried. */
+    private fun rebuild() {
         hasRetried = false
-        restart(position)
+        restart()
     }
 
-    private fun restart(position: Double) {
+    /**
+     * From [elapsed] once the position is known; before that, from where the reader stopped, as a
+     * first play does — never from 0 for want of a position.
+     */
+    private fun restart() {
         waitingRetryJob?.cancel()
         teardownStream()
         phase = Phase.Loading
         loadingSince = Instant.now()
-        start(position)
+        start(if (isPositionKnown) elapsed else null)
     }
 
     private fun open(playback: Playback, position: Double) {
@@ -483,6 +499,7 @@ class AudiblePlayer(
         duration = playback.duration
         chapters = playback.chapters
         elapsed = position
+        isPositionKnown = true
         lastSaved = position
 
         val item = MediaItem.Builder()
@@ -608,7 +625,7 @@ class AudiblePlayer(
                 when (phase) {
                     Phase.Waiting, is Phase.Failed -> return@launch
                     Phase.Ready -> if (exoBuilt && exo.isPlaying && lastProgressAt.isAfter(watchedSince)) {
-                        watchdogStrikes = 0
+                        silentPlays.soundCame()
                         return@launch
                     }
                     Phase.Loading -> Unit
@@ -625,9 +642,9 @@ class AudiblePlayer(
     private fun silentPlay() {
         val state = if (exoBuilt) "playbackState=${exo.playbackState} playWhenReady=${exo.playWhenReady} " +
             "suppression=${exo.playbackSuppressionReason} error=${exo.playerError?.errorCodeName}" else "no player"
-        reportError(SilentPlay("phase=$phase $state online=$isOnline strikes=$watchdogStrikes"))
-        watchdogStrikes += 1
-        if (watchdogStrikes >= 2) {
+        val answer = silentPlays.silence()
+        reportError(SilentPlay("phase=$phase $state online=$isOnline silences=${silentPlays.count} answer=$answer"))
+        if (answer == SilentPlays.Answer.GIVE_UP) {
             teardownStream()
             isPlaying = false
             isBuffering = false
@@ -635,21 +652,21 @@ class AudiblePlayer(
             return
         }
         hasRetried = false
-        restart(elapsed)
+        restart()
         armPlayWatchdog()
     }
 
     private fun streamFailed(error: PlaybackException) {
         // The network went: wait for it rather than give up.
         if (!isOnline || isConnectivityLoss(error)) {
-            waitForNetwork(elapsed)
+            waitForNetwork(if (isPositionKnown) elapsed else null)
             return
         }
         // The signed link expires: a stream that played once is asked again, from where it
         // stopped, before giving up.
         if (hasPlayed && !hasRetried) {
             hasRetried = true
-            restart(elapsed)
+            restart()
             return
         }
         isPlaying = false
@@ -685,6 +702,8 @@ class AudiblePlayer(
     private fun saveNow(periodic: Boolean = false) {
         val playback = playback ?: return
         if (phase != Phase.Ready && phase != Phase.Waiting) return
+        // Not yet where the reader stands: saving would put them back at 0.
+        if (!isPositionKnown) return
         val position = elapsed
         lastSaved?.let { if (abs(it - position) < 1) return }
         lastSaved = position
@@ -773,7 +792,7 @@ class AudiblePlayer(
         isOnline = online
         if (!online) return
         sendPendingPositions()
-        if (phase == Phase.Waiting) restart(elapsed)
+        if (phase == Phase.Waiting) restart()
     }
 
     private fun observeApp() {
@@ -782,7 +801,7 @@ class AudiblePlayer(
             override fun onStart(owner: LifecycleOwner) {
                 if (isOnline) sendPendingPositions()
                 // Back in the foreground: a wait the reader wants ended is tried again.
-                if (phase == Phase.Waiting && resumesOnReconnect) restart(elapsed)
+                if (phase == Phase.Waiting && resumesOnReconnect) restart()
             }
         })
     }
@@ -945,6 +964,31 @@ object AudiblePlayers {
 }
 
 /** Set once for the whole app by `ContentView`; null in previews, where nothing plays. */
+/**
+ * How the player answers a play that stays silent: the first silence rebuilds the stream, the second
+ * in a row gives up and says so. Only sound coming out, or the reader asking again, counts from
+ * zero: a play the player makes by itself after a rebuild is the same request, still unanswered.
+ */
+class SilentPlays {
+    enum class Answer { REBUILD, GIVE_UP }
+
+    var count = 0
+        private set
+
+    fun silence(): Answer {
+        count += 1
+        return if (count < 2) Answer.REBUILD else Answer.GIVE_UP
+    }
+
+    fun soundCame() {
+        count = 0
+    }
+
+    fun readerAskedToPlay() {
+        count = 0
+    }
+}
+
 /** A play that stayed silent, reported to Sentry with the player's state. */
 class SilentPlay(state: String) : IllegalStateException("AudiblePlayer silent play: $state")
 

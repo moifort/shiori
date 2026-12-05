@@ -56,6 +56,7 @@ import com.polyforms.shiori.shared.components.atoms.CoverTags
 import com.polyforms.shiori.shared.components.atoms.ProgressBar
 import com.polyforms.shiori.shared.components.atoms.StarSymbol
 import com.polyforms.shiori.shared.components.organisms.BookCover
+import com.polyforms.shiori.shared.components.organisms.PlaceholderBand
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.plainClickable
@@ -252,14 +253,31 @@ fun PosterCover(
     height: Dp? = null,
     /** The foot melts into its blur with no line of its own: the caller sets what sits there, as the statistics' genres set a figure. */
     meltsFoot: Boolean = false,
+    /**
+     * A pill sits across the top: a friend's face and name, a person's pill. A cover without a
+     * photo then prints its title and author in the band between that pill and the foot, where
+     * they stay readable.
+     */
+    clearsTopPill: Boolean = false,
 ) {
     val shape = RoundedCornerShape(corner)
     val drawnHeight = maxOf(width * 1.5f, height ?: 0.dp)
     // A line, stars or a bar sits in the foot; nothing to say there, no blur either.
     val hasFoot = caption.isNotEmpty() || rating != null || progress != null || meltsFoot
+    // The pill's 26 dp and its 6 dp margin; the foot's line and its 9 dp.
+    val placeholderBand = if (clearsTopPill) PlaceholderBand(top = 34.dp, bottom = if (hasFoot) 34.dp else 10.dp) else null
     Box(modifier.size(width, drawnHeight).clip(shape)) {
         Box(Modifier.fillMaxSize().saturation(if (isGreyed) 0f else 1f)) {
-            BookCover(book, width, showsFormatBadge = false, cornerRadius = corner, showsPlaceholderAuthor = false)
+            // Without a photo, the stand-in keeps its title and drops its author line, whose place
+            // the caption takes; under a pill, both move to the band left free.
+            BookCover(
+                book,
+                width,
+                showsFormatBadge = false,
+                cornerRadius = corner,
+                showsPlaceholderAuthor = placeholderBand != null,
+                placeholderBand = placeholderBand,
+            )
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dimming.toFloat())))
         val url = book.coverURL
@@ -335,6 +353,7 @@ fun PosterCover(
     showsEditionTags: Boolean = true,
     corner: Dp = 8.dp,
     height: Dp? = null,
+    clearsTopPill: Boolean = false,
 ) =
     PosterCover(
         book,
@@ -350,4 +369,5 @@ fun PosterCover(
         cornerTag = label.cornerTag,
         corner = corner,
         height = height,
+        clearsTopPill = clearsTopPill,
     )
