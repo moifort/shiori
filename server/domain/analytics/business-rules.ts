@@ -220,10 +220,7 @@ export const sharedShelfOf = (books: readonly Book[], timeZone: TimeZone): Share
   const reading = shelvedOf(shown.filter((book) => book.status === 'reading'))
   const favorites = shown
     .filter((book) => book.favorite === true)
-    .sort(
-      (left, right) =>
-        (right.updatedAt ?? right.addedAt).getTime() - (left.updatedAt ?? left.addedAt).getTime(),
-    )
+    .sort((left, right) => heartedAtOf(right) - heartedAtOf(left))
   return {
     bookCount: shown.filter((book) => book.status !== 'dropped').length,
     favoriteCount: favorites.length,

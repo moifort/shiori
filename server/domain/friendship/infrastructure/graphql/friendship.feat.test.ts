@@ -1240,7 +1240,7 @@ describe("the friends' page", () => {
     })
   })
 
-  test('shows of each friend only the book they last touched', async () => {
+  test('shows of each friend only the book they last read, and all of one friend shown', async () => {
     setSystemTime(new Date('2026-09-01T10:00:00Z'))
     await addBook(alice, 'title: "Dune", status: READING')
     setSystemTime(new Date('2026-09-03T10:00:00Z'))
@@ -1261,7 +1261,86 @@ describe("the friends' page", () => {
       ],
     })
     expect(aliceAlone.data?.friendsShelf).toMatchObject({
-      reading: [{ friendId: 'alice', book: { title: 'Hypérion' } }],
+      reading: [
+        { friendId: 'alice', book: { title: 'Hypérion' } },
+        { friendId: 'alice', book: { title: 'Dune' } },
+      ],
+    })
+  })
+
+  // "Coups de cœur récents" full of one friend, "Terminés récemment" of
+  // another: with every friend shown, each rail is one book per friend.
+  test('gives every rail one book per friend, the most recent first', async () => {
+    const railsOf = (ids?: string[]) =>
+      as(bob)(
+        'query Shelf($ids: [UserId!]) { friendsShelf(friendIds: $ids) { favorites { friendId book { title } } finished { friendId book { title } } pile { friendId book { title } } } }',
+        { ids },
+      )
+    const at = (day: number) => setSystemTime(new Date(`2026-09-${day}T10:00:00Z`))
+    const heart = (owner: UserId, id: string) =>
+      as(owner)(`mutation { setBookFavorite(id: "${id}", favorite: true) { id } }`)
+    at(10)
+    await heart(alice, await addBook(alice, 'title: "Dune", status: READ'))
+    await addBook(alice, 'title: "Silo"')
+    at(11)
+    await heart(alice, await addBook(alice, 'title: "Hypérion", status: READ'))
+    await addBook(alice, 'title: "Fondation"')
+    at(12)
+    await heart(carol, await addBook(carol, 'title: "Piranesi", status: READ'))
+    await addBook(carol, 'title: "Ubik"')
+    at(13)
+    await heart(alice, await addBook(alice, 'title: "Le Nom du vent", status: READ'))
+    await addBook(alice, 'title: "Solaris"')
+    setSystemTime()
+    await befriend()
+    await befriendCarol()
+
+    const everyone = await railsOf()
+    const aliceAlone = await railsOf(['alice'])
+
+    expect(everyone.errors).toBeUndefined()
+    expect(everyone.data?.friendsShelf).toEqual({
+      favorites: [
+        { friendId: 'alice', book: { title: 'Le Nom du vent' } },
+        { friendId: 'carol', book: { title: 'Piranesi' } },
+      ],
+      finished: [
+        { friendId: 'alice', book: { title: 'Le Nom du vent' } },
+        { friendId: 'carol', book: { title: 'Piranesi' } },
+      ],
+      pile: [
+        { friendId: 'alice', book: { title: 'Solaris' } },
+        { friendId: 'carol', book: { title: 'Ubik' } },
+      ],
+    })
+    expect(
+      (aliceAlone.data?.friendsShelf as { favorites: { book: { title: string } }[] }).favorites.map(
+        (entry) => entry.book.title,
+      ),
+    ).toEqual(['Le Nom du vent', 'Hypérion', 'Dune'])
+  })
+
+  // A write that is not a reading — here a sharing flag — moves `updatedAt`
+  // as a catalogue pass or a cover fill does: it must not bring a book
+  // started long ago to the front.
+  test('orders what is being read by the reading, never by a later write', async () => {
+    setSystemTime(new Date('2026-09-01T10:00:00Z'))
+    const dune = await addBook(alice, 'title: "Dune", status: READING')
+    setSystemTime(new Date('2026-09-02T10:00:00Z'))
+    await addBook(carol, 'title: "Silo", status: READING')
+    setSystemTime(new Date('2026-09-05T10:00:00Z'))
+    await as(alice)(`mutation { setBookHidden(id: "${dune}", hidden: false) { id } }`)
+    setSystemTime()
+    await befriend()
+    await befriendCarol()
+
+    const result = await shelfOf()
+
+    expect(result.data?.friendsShelf).toMatchObject({
+      reading: [
+        { friendId: 'carol', book: { title: 'Silo' } },
+        { friendId: 'alice', book: { title: 'Dune' } },
+      ],
     })
   })
 

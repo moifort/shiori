@@ -1719,17 +1719,30 @@ describe('isbn10Of', () => {
 const activityDay = (n: number) => new Date(Date.UTC(2026, 8, n))
 
 describe('lastActivityOf', () => {
-  // A listening position moved by the nightly sync is activity too, and it
-  // only ever shows as `updatedAt`.
-  test('takes the latest of every stamp the record carries', () => {
+  // A page reached and a listening position moved by the nightly sync are
+  // the reader's acts too.
+  test('takes the latest of every act the record carries', () => {
     expect(
       lastActivityOf({
         addedAt: activityDay(1),
         startedAt: activityDay(3),
         statusChangedAt: activityDay(3),
-        updatedAt: activityDay(9),
+        currentPageAt: activityDay(7),
+        listenedAt: activityDay(9),
       }),
     ).toEqual(activityDay(9))
+  })
+
+  // `updatedAt` moves on every write, a catalogue pass or a cover fill
+  // included: a book rewritten in the background is not a book read.
+  test("ignores a write that was not the reader's", () => {
+    expect(
+      lastActivityOf({
+        addedAt: activityDay(1),
+        startedAt: activityDay(3),
+        updatedAt: activityDay(20),
+      } as Parameters<typeof lastActivityOf>[0]),
+    ).toEqual(activityDay(3))
   })
 
   test('falls back to the day it was added on a record with no other stamp', () => {

@@ -1,6 +1,6 @@
 import { authorKeyOf } from '~/domain/author/primitives'
 import type { AuthorKey } from '~/domain/author/types'
-import { lastActivityOf, shelfKeyOf } from '~/domain/book/business-rules'
+import { lastActivityOf, shelfDateOf, shelfKeyOf } from '~/domain/book/business-rules'
 import type { Book, Genre, TaggedSubgenre } from '~/domain/book/types'
 import { sagaKeyFor } from '~/domain/series/primitives'
 import type { SagaKey, SeriesState } from '~/domain/series/types'
@@ -13,7 +13,7 @@ import type { AuthorName, UserId } from '~/domain/shared/types'
 export const newestFavoritesFirst = <
   Favorite extends Pick<
     Book,
-    'favoritedAt' | 'addedAt' | 'updatedAt' | 'statusChangedAt' | 'startedAt'
+    'favoritedAt' | 'addedAt' | 'statusChangedAt' | 'startedAt' | 'currentPageAt' | 'listenedAt'
   >,
 >(
   favorites: readonly Favorite[],
@@ -192,9 +192,10 @@ type PickedBook = Pick<
   | 'favoritedAt'
   | 'series'
   | 'addedAt'
-  | 'updatedAt'
   | 'statusChangedAt'
   | 'startedAt'
+  | 'currentPageAt'
+  | 'listenedAt'
 >
 
 /** What the reader's friends love and the reader does not hold, for Découvrir:
@@ -278,9 +279,10 @@ type DatedBook = Pick<
   Book,
   | 'status'
   | 'addedAt'
-  | 'updatedAt'
   | 'statusChangedAt'
   | 'startedAt'
+  | 'currentPageAt'
+  | 'listenedAt'
   | 'favoritedAt'
   | 'finishedAt'
 >
@@ -301,10 +303,9 @@ export const mergedRail = <Item extends DatedBook>(
     )
     .slice(0, shown)
 
-/** A friend's one book of a list by `dateOf`, the most recent: what the
- *  friends' page shows of what each friend is reading. Several books in
- *  progress at once are a friend's business; the page tells the one they
- *  last touched. Ties keep the list's own order. */
+/** A friend's one book of a list by `dateOf`, the most recent: what each rail
+ *  of the friends' page shows of a friend when several are shown, so no
+ *  friend fills a rail. Ties keep the list's own order. */
 export const mostRecentOf = <Item>(
   books: readonly Item[],
   dateOf: (book: Item) => Date | undefined,
@@ -319,10 +320,14 @@ export const mostRecentOf = <Item>(
   return latest === undefined ? [] : [latest]
 }
 
-/** When each rail of the friends' page orders its books by. */
+/** When each rail of the friends' page orders its books by: the day its
+ *  cover's label tells, so the rail reads newest first. A book in progress on
+ *  the day it was last read or heard, else started (`shelfDateOf`, which the
+ *  app's "depuis…" reads); a heart on its day, an undated one on the book's
+ *  shelf day; a finish on its day; the pile on the day a book joined it. */
 export const railDates = {
-  reading: (book: DatedBook) => lastActivityOf(book),
-  favorites: (book: DatedBook) => book.favoritedAt ?? lastActivityOf(book),
+  reading: (book: DatedBook) => shelfDateOf(book),
+  favorites: (book: DatedBook) => book.favoritedAt ?? shelfDateOf(book),
   finished: (book: DatedBook) => book.finishedAt,
   pile: (book: DatedBook) => book.addedAt,
 }

@@ -922,19 +922,21 @@ export const markedRemovedByReader = <
     removed.has(importable.asin) ? { ...importable, removedByReader: true } : importable,
   )
 
-/** When the reader last did anything with a book: picked it up, moved its
- *  status, or had a sync move its listening position. What "most recently
- *  active first" orders on, falling back through the older stamps for records
- *  written before the newer ones existed. */
+/** When the reader last did anything with a book: added it, picked it up,
+ *  moved its status, reached a page or listened on. What "most recently
+ *  active first" orders on. Only the reader's own acts count: `updatedAt`
+ *  moves on every write, a catalogue pass or a cover fill included, and would
+ *  bring an untouched book back to the front. */
 export const lastActivityOf = (
-  book: Pick<Book, 'addedAt' | 'updatedAt' | 'statusChangedAt' | 'startedAt'>,
+  book: Pick<Book, 'addedAt' | 'statusChangedAt' | 'startedAt' | 'currentPageAt' | 'listenedAt'>,
 ): Date =>
   new Date(
     Math.max(
       book.addedAt.getTime(),
-      book.updatedAt?.getTime() ?? 0,
       book.statusChangedAt?.getTime() ?? 0,
       book.startedAt?.getTime() ?? 0,
+      book.currentPageAt?.getTime() ?? 0,
+      book.listenedAt?.getTime() ?? 0,
     ),
   )
 
@@ -958,7 +960,10 @@ export const lastFinishedOf = <Finished extends Pick<Book, 'status' | 'finishedA
  *  last time anything was done with it, for a record written before that
  *  stamp existed. */
 export const lastDroppedOf = <
-  Dropped extends Pick<Book, 'status' | 'addedAt' | 'updatedAt' | 'statusChangedAt' | 'startedAt'>,
+  Dropped extends Pick<
+    Book,
+    'status' | 'addedAt' | 'statusChangedAt' | 'startedAt' | 'currentPageAt' | 'listenedAt'
+  >,
 >(
   books: readonly Dropped[],
 ): Dropped | undefined =>
@@ -982,10 +987,10 @@ export const recentActivityOf = <
     Book,
     | 'status'
     | 'addedAt'
-    | 'updatedAt'
     | 'statusChangedAt'
     | 'startedAt'
     | 'finishedAt'
+    | 'currentPageAt'
     | 'listenedAt'
     | 'favorite'
     | 'favoritedAt'

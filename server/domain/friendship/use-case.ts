@@ -255,8 +255,8 @@ export namespace FriendshipUseCase {
 
   /** The friends' page: what the chosen friends are reading, have hearted,
    *  have finished and mean to read, each rail their books together, the most
-   *  recent first. Of what a friend is reading, only the book they last
-   *  touched. No friend chosen means every friend; an id that is not a
+   *  recent first. With several friends shown, each rail carries one book per
+   *  friend, their most recent. No friend chosen means every friend; an id that is not a
    *  friend is left out, so a stranger's shelf never comes through.
    *
    *  Reads each chosen friend's shared books once — the cost of one
@@ -290,12 +290,18 @@ export namespace FriendshipUseCase {
         friendName: names.get(friendId),
         book: mark([book])[0] ?? book,
       }))
+    // Several friends shown: one book each per rail, their most recent, so
+    // no friend fills a rail. One friend shown: their books, newest first.
+    const oneEach = shelves.length > 1
+    const railOf = (
+      list: (shelf: FriendProfile) => FriendBook[],
+      dateOf: (book: FriendBook) => Date | undefined,
+    ) => rail((shelf) => (oneEach ? mostRecentOf(list(shelf), dateOf) : list(shelf)), dateOf)
     return {
-      // One book per friend: the one they last touched.
-      reading: rail((shelf) => mostRecentOf(shelf.reading, railDates.reading), railDates.reading),
-      favorites: rail((shelf) => shelf.favorites, railDates.favorites),
-      finished: rail((shelf) => shelf.finished, railDates.finished),
-      pile: rail((shelf) => shelf.pile, railDates.pile),
+      reading: railOf((shelf) => shelf.reading, railDates.reading),
+      favorites: railOf((shelf) => shelf.favorites, railDates.favorites),
+      finished: railOf((shelf) => shelf.finished, railDates.finished),
+      pile: railOf((shelf) => shelf.pile, railDates.pile),
     }
   }
 
