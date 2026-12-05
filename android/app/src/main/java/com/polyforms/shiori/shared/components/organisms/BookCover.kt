@@ -5,6 +5,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +76,12 @@ fun BookCover(
     cornerRadius: Dp? = null,
     showsPlaceholderAuthor: Boolean = true,
     isBound: Boolean = false,
+    /**
+     * The bands of the stand-in something else covers, as a friend's pill across a poster's top and
+     * its line at the foot. Set, the title and the author move to the free band between them,
+     * centred, the author dropped when it does not fit; null keeps the title at the top.
+     */
+    placeholderBand: PlaceholderBand? = null,
 ) {
     val height = max(width.value * 1.5f, minHeight?.value ?: 0f).dp
     val radius = cornerRadius ?: (width * if (isBound) 0.02f else 0.07f)
@@ -92,10 +101,10 @@ fun BookCover(
                     url,
                     Modifier.fillMaxSize(),
                     loading = { Box(Modifier.fillMaxSize().background(colors.quaternaryLabel)) },
-                    fallback = { CoverPlaceholder(book, width, showsPlaceholderAuthor) },
+                    fallback = { CoverPlaceholder(book, width, showsPlaceholderAuthor, placeholderBand) },
                 )
             } else {
-                CoverPlaceholder(book, width, showsPlaceholderAuthor)
+                CoverPlaceholder(book, width, showsPlaceholderAuthor, placeholderBand)
             }
             if (isBound) BindingRelief()
         }
@@ -108,8 +117,11 @@ fun BookCover(
     }
 }
 
+/** The top and bottom of a stand-in that something else covers. */
+data class PlaceholderBand(val top: Dp, val bottom: Dp)
+
 @Composable
-private fun CoverPlaceholder(book: Book, width: Dp, showsAuthor: Boolean) {
+private fun CoverPlaceholder(book: Book, width: Dp, showsAuthor: Boolean, band: PlaceholderBand?) {
     val authorLine = book.authors.joinToString(", ")
     val density = LocalDensity.current
     fun fitted(text: String, largest: Float, smallest: Float, longWordFloor: Float, shrink: Float): Float {
@@ -120,19 +132,29 @@ private fun CoverPlaceholder(book: Book, width: Dp, showsAuthor: Boolean) {
     }
     val titleSize = with(density) { fitted(book.title, 0.22f, 0.155f, 0.12f, 0.0046f).dp.toSp() }
     val authorSize = with(density) { fitted(authorLine, 0.13f, 0.105f, 0.09f, 0.001f).dp.toSp() }
+    val titleStyle = TextStyle(fontSize = titleSize, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, color = Color.White, lineHeight = titleSize * 1.1f)
+    val authorStyle = TextStyle(
+        fontSize = authorSize,
+        fontWeight = FontWeight.Bold,
+        fontFamily = FontFamily.Serif,
+        color = Color.White,
+        shadow = Shadow(Color.Black.copy(alpha = 0.3f), Offset(0f, 1f), 2f),
+    )
     Box(
         Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(book.coverTint, book.coverTint.copy(alpha = 0.65f))),
         ),
     ) {
-        Column(
+        if (band != null) {
+            BandPrint(book.title, authorLine.takeIf { showsAuthor }.orEmpty(), titleStyle, authorStyle, width, band)
+        } else Column(
             Modifier.fillMaxSize().padding(horizontal = width * 0.08f, vertical = width * 0.12f),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(width * 0.06f),
         ) {
             Text(
                 book.title,
-                style = TextStyle(fontSize = titleSize, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, color = Color.White, lineHeight = titleSize * 1.1f),
+                style = titleStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 8,
                 overflow = TextOverflow.Ellipsis,
@@ -141,18 +163,38 @@ private fun CoverPlaceholder(book: Book, width: Dp, showsAuthor: Boolean) {
             if (showsAuthor && authorLine.isNotEmpty()) {
                 Text(
                     authorLine,
-                    style = TextStyle(
-                        fontSize = authorSize,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Serif,
-                        color = Color.White,
-                        shadow = Shadow(Color.Black.copy(alpha = 0.3f), Offset(0f, 1f), 2f),
-                    ),
+                    style = authorStyle,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+/**
+ * The print in a band left free: the title, then the author under it when the band holds both, as
+ * on a title page.
+ */
+@Composable
+private fun BandPrint(title: String, author: String, titleStyle: TextStyle, authorStyle: TextStyle, width: Dp, band: PlaceholderBand) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(
+        Modifier.fillMaxSize().padding(top = band.top, bottom = band.bottom).padding(horizontal = width * 0.08f),
+        contentAlignment = Alignment.Center,
+    ) {
+        val spacing = width * 0.06f
+        val fitsAuthor = author.isNotEmpty() && with(density) {
+            val textWidth = constraints.maxWidth
+            val titleHeight = measurer.measure(title, titleStyle, maxLines = 3, constraints = Constraints(maxWidth = textWidth)).size.height
+            val authorHeight = measurer.measure(author, authorStyle, maxLines = 2, constraints = Constraints(maxWidth = textWidth)).size.height
+            titleHeight + spacing.roundToPx() + authorHeight <= constraints.maxHeight
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(spacing)) {
+            Text(title, style = titleStyle, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (fitsAuthor) Text(author, style = authorStyle, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -185,5 +227,14 @@ private fun BookCoverPreview() = PreviewSurface {
         BookCover(DebugFixtures.reading[0])
         BookCover(DebugFixtures.reading[1])
         BookCover(DebugFixtures.reading[0].copy(coverURL = null))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BookCoverUnderPillPreview() = PreviewSurface {
+    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BookCover(DebugFixtures.reading[0].copy(coverURL = null), 102.dp, placeholderBand = PlaceholderBand(34.dp, 34.dp))
+        BookCover(DebugFixtures.reading[1].copy(coverURL = null), 102.dp, placeholderBand = PlaceholderBand(34.dp, 10.dp))
     }
 }

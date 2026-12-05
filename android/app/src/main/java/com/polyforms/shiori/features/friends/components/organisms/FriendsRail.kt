@@ -36,7 +36,7 @@ fun FriendsRail(title: String, items: List<FriendsRailItem>, onOpen: (FriendsRai
             items(items, key = { it.id }) { item ->
                 val description = listOfNotNull(item.book.title, item.label.caption, item.friendName).filter { it.isNotEmpty() }.joinToString(", ")
                 Box(Modifier.plainClickable { onOpen(item) }.semantics(mergeDescendants = true) { contentDescription = description }) {
-                    PosterCover(item.book, item.label)
+                    PosterCover(item.book, item.label, clearsTopPill = item.friendName != null)
                     item.friendName?.let { name -> FriendCoverTag(name, item.friendAvatar, Modifier.padding(6.dp)) }
                 }
             }
