@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test'
-import { winnersOfAnswer } from '~/domain/award/infrastructure/wikidata'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { winnersAfter, winnersOfAnswer } from '~/domain/award/infrastructure/wikidata'
+import { isTimeout } from '~/utils/fetch'
 
 const binding = (title: string, year: string, authors: string) => ({
   title: { value: title },
@@ -24,5 +25,22 @@ describe('winnersOfAnswer', () => {
     expect(
       winnersOfAnswer([binding('Untitled', '2026', ''), binding('Undated', 'soon', 'Somebody')]),
     ).toEqual([])
+  })
+})
+
+describe('winnersAfter', () => {
+  afterEach(() => {
+    ;(globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.()
+  })
+
+  test('gives up on a query that outlasts its timeout', async () => {
+    spyOn(globalThis, 'fetch').mockImplementation(
+      ((_url: string, init?: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+        })) as unknown as typeof fetch,
+    )
+    const error = await winnersAfter('hugo', 2025, 20).catch((caught: unknown) => caught)
+    expect(isTimeout(error)).toBe(true)
   })
 })

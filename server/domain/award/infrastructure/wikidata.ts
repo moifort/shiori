@@ -16,6 +16,12 @@ const LABELS: Record<Award, string> = {
 
 const AUTHORS_SEPARATOR = '|'
 
+/** How long one award's query may take. The query service lets a query run up
+ *  to a minute, and the daily pass asks one per award in a row, so without a
+ *  bound a slow day outlasts the function's 180 s; seven awards at 20 s each
+ *  stay under it. An award past its time is asked again the next day. */
+export const WINNERS_TIMEOUT_MS = 20_000
+
 /** Every work that received the award after a year, with its title and
  *  authors in the language the award crowns. Only works with an author: the
  *  people who won are recorded as receiving the award too, and a work entered
@@ -50,6 +56,13 @@ export const winnersOfAnswer = (bindings: readonly Binding[]): WikidataWinner[] 
   })
 
 /** The award's winners Wikidata records after a year. Throws on an answer that
- *  is not a success: the caller logs it and asks again the next day. */
-export const winnersAfter = async (award: Award, after: number): Promise<WikidataWinner[]> =>
-  winnersOfAnswer(await queryWikidata<Binding>(queryOf(award, after)))
+ *  is not a success, or one that takes longer than the timeout: the caller logs
+ *  it and asks again the next day. */
+export const winnersAfter = async (
+  award: Award,
+  after: number,
+  timeoutMs = WINNERS_TIMEOUT_MS,
+): Promise<WikidataWinner[]> =>
+  winnersOfAnswer(
+    await queryWikidata<Binding>(queryOf(award, after), AbortSignal.timeout(timeoutMs)),
+  )
