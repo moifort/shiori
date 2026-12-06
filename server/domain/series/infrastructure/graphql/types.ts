@@ -38,6 +38,44 @@ const VolumeReleaseType = builder.objectRef<VolumeRelease>('VolumeRelease').impl
   }),
 })
 
+const VolumeEditionType = builder.objectRef<VolumeRelease>('VolumeEdition').implement({
+  description:
+    'A volume in one language, as the release watch found it, dated or not: a volume ' +
+    'announced with no date yet still has its title and cover there.',
+  fields: (t) => ({
+    language: t.field({ type: BookLanguageEnum, resolve: ({ language }) => language }),
+    date: t.string({
+      nullable: true,
+      description:
+        'When it came out or comes out in that language, as precisely as announced: ' +
+        '`YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Null while no date is known.',
+      resolve: ({ language, volume }) => volume.releases?.[language] ?? null,
+    }),
+    title: t.field({
+      type: 'BookTitle',
+      description: 'Its title in that language.',
+      resolve: ({ language, volume }) => volume.titles?.[language] ?? volume.title,
+    }),
+    coverUrl: t.field({
+      type: 'CoverUrl',
+      nullable: true,
+      description: 'The publisher’s cover of that edition, found by its ISBN.',
+      resolve: ({ language, volume }) => volume.covers?.[language] ?? null,
+    }),
+  }),
+})
+
+/** Every language the release watch found the volume in: dated, titled or
+ *  given a cover there. */
+const editionLanguagesOf = (volume: Volume): BookLanguage[] =>
+  [
+    ...new Set(
+      [volume.releases, volume.titles, volume.covers].flatMap((byLanguage) =>
+        Object.keys(byLanguage ?? {}),
+      ),
+    ),
+  ] as BookLanguage[]
+
 export const VolumeType = builder.objectRef<Volume>('Volume').implement({
   description:
     'One entry of a saga catalogue, owned or not.\n\n' +
@@ -74,6 +112,14 @@ export const VolumeType = builder.objectRef<Volume>('Volume').implement({
           language: language as BookLanguage,
           volume,
         })),
+    }),
+    editions: t.field({
+      type: [VolumeEditionType],
+      description:
+        'The volume in every language the release watch found it in, dated or not. ' +
+        '`releases` lists only the dated ones; a volume announced with no date yet ' +
+        'appears here alone, with its title and cover in that language.',
+      resolve: (volume) => editionLanguagesOf(volume).map((language) => ({ language, volume })),
     }),
   }),
 })

@@ -538,13 +538,15 @@ enum SeriesStripItem: Identifiable, Hashable, Codable, Sendable {
                 placed.formUnion(books.map(\.id))
             } else {
                 let release = language.flatMap { volume.release(in: $0) }
+                // Announced with no date yet, it still has its title and cover there.
+                let edition = language.flatMap { volume.edition(in: $0) }
                 items.append(.missing(
                     key: volume.id,
                     number: volume.number,
-                    title: release?.title ?? volume.title,
+                    title: release?.title ?? edition?.title ?? volume.title,
                     forthcoming: volume.isForthcoming(asOf: currentYear, in: language, datedUpTo: datedUpTo),
                     date: release?.date,
-                    coverURL: release?.coverURL
+                    coverURL: release?.coverURL ?? edition?.coverURL
                 ))
             }
         }
@@ -585,10 +587,20 @@ struct Volume: Identifiable, Hashable, Codable, Sendable {
     /// When the volume came out or comes out in each language the release
     /// watch found it in, with its title and cover there.
     var releases: [VolumeRelease] = []
+    /// The volume in every language the release watch found it in, dated or
+    /// not: a volume announced with no date yet has its title and cover here
+    /// alone, never in `releases`, which counts every entry as dated. Optional
+    /// so the snapshots written before it still decode.
+    var editions: [VolumeEdition]? = nil
 
     /// The volume in one edition's language, when the release watch found it.
     func release(in language: BookLanguage) -> VolumeRelease? {
         releases.first { $0.language == language }
+    }
+
+    /// The volume in one edition's language, dated or not.
+    func edition(in language: BookLanguage) -> VolumeEdition? {
+        editions?.first { $0.language == language }
     }
 
     /// The date that decides for an edition: its own, or without an edition,
@@ -636,7 +648,8 @@ struct Volume: Identifiable, Hashable, Codable, Sendable {
         // A catalogue that titles its volumes after the saga — "One Piece" —
         // tells none of them apart by title.
         if number != nil, let saga = book.series?.name, Self.words(title) == Self.words(saga) { return false }
-        return ([title] + releases.map(\.title)).contains { Self.sameTitle(book.title, $0) }
+        return ([title] + releases.map(\.title) + (editions ?? []).map(\.title))
+            .contains { Self.sameTitle(book.title, $0) }
     }
 
     private static func words(_ text: String) -> [String] {
@@ -679,6 +692,15 @@ struct VolumeRelease: Hashable, Codable, Sendable {
     let language: BookLanguage
     /// `YYYY`, `YYYY-MM` or `YYYY-MM-DD`: as precisely as it was announced.
     let date: String
+    let title: String
+    let coverURL: URL?
+}
+
+/// A volume in one language as the release watch found it, dated or not.
+struct VolumeEdition: Hashable, Codable, Sendable {
+    let language: BookLanguage
+    /// `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; nil while no date is announced.
+    let date: String?
     let title: String
     let coverURL: URL?
 }

@@ -21,7 +21,7 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "statistics", "statistics-first", "friend-statistics", "friends-one",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "statistics", "statistics-first", "friend-statistics", "friends-one",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -653,6 +653,31 @@ struct ShowcaseScreen: View {
                     isLoading: false, errorMessage: nil, language: Showcase.language, friend: nil,
                     isFollowed: true, addingTitle: nil,
                     releases: Showcase.sagaReleases(seriesId: SeriesFixtures.followed[0].seriesId),
+                    takenFormat: .book, announcedVolume: { _ in nil }
+                ) { _ in }
+            } }
+        case "series-undated":
+            // The announced volume as the release watch keeps one with no date
+            // yet: its cover and title in the edition, outside its releases.
+            let screen = SeriesFixtures.screen
+            let series = screen.series.map { series in
+                var series = series
+                series.spine = series.spine.map { volume in
+                    guard let release = volume.releases.first, volume.number == series.spine.last?.number else { return volume }
+                    var undated = volume
+                    undated.releases = []
+                    undated.editions = [VolumeEdition(
+                        language: release.language, date: nil, title: release.title, coverURL: release.coverURL
+                    )]
+                    return undated
+                }
+                return series
+            }
+            inTab(.library) { NavigationStack {
+                SeriesPage(
+                    series: series, owned: screen.owned, opinion: screen.opinion,
+                    isLoading: false, errorMessage: nil, language: Showcase.language, friend: nil,
+                    isFollowed: true, addingTitle: nil, releases: nil,
                     takenFormat: .book, announcedVolume: { _ in nil }
                 ) { _ in }
             } }

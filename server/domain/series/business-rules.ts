@@ -725,8 +725,9 @@ export const withBareTitles = (series: Series): Series => ({
 /** A catalogue built again keeps what the release watch wrote on it: the
  *  model's fresh list knows nothing of release dates. It lists only the
  *  volumes already out in its edition, so a volume the watch found announced
- *  is kept too, or a refresh would undo the watch until its next pass. A volume the watch never dated is the
- *  old catalogue's alone, and goes with it. */
+ *  is kept too, dated or not, or a refresh would undo the watch until its next
+ *  pass. A volume the watch never found is the old catalogue's alone, and goes
+ *  with it. */
 export const keepingReleases = (fresh: Series, previous: Series | undefined): Series => {
   if (!previous) return fresh
   const sameVolume = (left: Volume, right: Volume) =>
@@ -742,9 +743,14 @@ export const keepingReleases = (fresh: Series, previous: Series | undefined): Se
       covers: before.covers ?? volume.covers,
     }
   })
+  // A volume the watch found announced with no date yet carries only its
+  // cover or its title there: it is the watch's too.
   const watched = previous.volumes.filter(
     (volume) =>
-      volume.releases !== undefined && !fresh.volumes.some((entry) => sameVolume(entry, volume)),
+      (volume.releases !== undefined ||
+        volume.covers !== undefined ||
+        volume.titles !== undefined) &&
+      !fresh.volumes.some((entry) => sameVolume(entry, volume)),
   )
   return watched.length === 0
     ? { ...fresh, volumes }

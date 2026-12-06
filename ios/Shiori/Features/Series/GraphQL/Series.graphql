@@ -184,6 +184,12 @@ fragment VolumeEntry on Volume {
     title
     coverUrl
   }
+  editions {
+    language
+    date
+    title
+    coverUrl
+  }
 }
 
 mutation RateSeries($seriesId: SeriesId!, $rating: StarRating!) {

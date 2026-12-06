@@ -278,6 +278,15 @@ extension ShioriGraphQL.VolumeEntry {
                     title: release.title,
                     coverURL: release.coverUrl.flatMap(URL.init(string:))
                 )
+            },
+            editions: editions.compactMap { edition in
+                guard let language = edition.language.value?.asDomain else { return nil }
+                return VolumeEdition(
+                    language: language,
+                    date: edition.date,
+                    title: edition.title,
+                    coverURL: edition.coverUrl.flatMap(URL.init(string:))
+                )
             }
         )
     }

@@ -5926,6 +5926,10 @@ One entry of a saga catalogue, owned or not.
 The catalogue lists what exists in the world, so most volumes here are books the reader does not own: those are proposals, and nothing enters a library until the reader adds it.
 """
 type Volume {
+  """
+  The volume in every language the release watch found it in, dated or not. `releases` lists only the dated ones; a volume announced with no date yet appears here alone, with its title and cover in that language.
+  """
+  editions: [VolumeEdition!]!
   kind: VolumeKind!
 
   """Position along the spine. Null for anything that is not a main volume."""
@@ -5940,6 +5944,23 @@ type Volume {
   When the volume came out or comes out in each language the release watch found it in. What decides, for the reader holding one edition, whether the volume is out: a volume out in English can be months away in French. A volume announced to the day counts in the saga at once — a reader up to date is then waiting for it, not done.
   """
   releases: [VolumeRelease!]!
+  title: BookTitle!
+}
+
+"""
+A volume in one language, as the release watch found it, dated or not: a volume announced with no date yet still has its title and cover there.
+"""
+type VolumeEdition {
+  """The publisher’s cover of that edition, found by its ISBN."""
+  coverUrl: CoverUrl
+
+  """
+  When it came out or comes out in that language, as precisely as announced: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Null while no date is known.
+  """
+  date: String
+  language: BookLanguage!
+
+  """Its title in that language."""
   title: BookTitle!
 }
 

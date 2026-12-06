@@ -393,6 +393,51 @@ describe('opening a saga nobody has catalogued', () => {
     })
   })
 
+  // A volume the watch found announced with no date yet keeps its cover and
+  // title in that edition: `editions` serves them, while `releases` — which
+  // installed builds read as dated — still leaves it out.
+  test('serves the cover of a volume announced with no date, outside its releases', async () => {
+    await addVolume('Dune', 1, { language: 'FR' })
+    fake.seed('saga-watches', 'dune--frank-herbert--fr', {
+      key: 'dune--frank-herbert--fr',
+      seriesId: 'dune--frank-herbert',
+      name: 'Dune',
+      language: 'fr',
+      checkedAt: new Date('2026-09-20T08:00:00Z'),
+      volumes: [
+        {
+          number: 2,
+          title: 'Le Messie de Dune',
+          coverUrl: 'https://covers.example/messie.jpg',
+        },
+      ],
+    })
+    answers = [aCatalogue]
+
+    const result = await execute(
+      '{ series(id: "dune--frank-herbert~fr") { spine { number releases { language } editions { language date title coverUrl } } } }',
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.series).toEqual({
+      spine: [
+        { number: 1, releases: [], editions: [] },
+        {
+          number: 2,
+          releases: [],
+          editions: [
+            {
+              language: 'FR',
+              date: null,
+              title: 'Le Messie de Dune',
+              coverUrl: 'https://covers.example/messie.jpg',
+            },
+          ],
+        },
+      ],
+    })
+  })
+
   // Paid for like the third step of a scan, without a scan: the month's counters
   // must say what the catalogue cost, and must not count a scan that never ran.
   test('records what the catalogue call cost, as a catalogue and not a scan', async () => {

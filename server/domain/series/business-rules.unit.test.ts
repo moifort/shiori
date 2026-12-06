@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { CoverUrl } from '~/domain/book/primitives'
 import {
   cataloguesOf,
   compareWithinSeries,
@@ -49,6 +50,7 @@ const volume = (partial: Omit<Partial<Volume>, 'title'> & { title: string }): Vo
   number: partial.number,
   publishedIn: partial.publishedIn,
   releases: partial.releases,
+  covers: partial.covers,
 })
 
 const saga = (volumes: Volume[]): Series => ({
@@ -930,6 +932,21 @@ describe('keepingReleases', () => {
       'Two',
       'Side',
     ])
+  })
+
+  test('a volume the release watch found announced with no date survives too', () => {
+    const previous = saga([
+      volume({ title: 'One', number: VolumeNumber(1) }),
+      volume({
+        title: 'Two',
+        number: VolumeNumber(2),
+        covers: { fr: CoverUrl('https://covers.example/two.jpg') },
+      }),
+    ])
+    const fresh = saga([volume({ title: 'One', number: VolumeNumber(1) })])
+    expect(keepingReleases(fresh, previous).volumes[1]?.covers).toEqual({
+      fr: CoverUrl('https://covers.example/two.jpg'),
+    })
   })
 })
 

@@ -386,7 +386,9 @@ struct SeriesPage: View {
         // The edition opened names it and dates it when the release watch
         // found it there: the French volume 5 comes out on its own day.
         let release = language.flatMap { volume.release(in: $0) }
-        let title = release?.title ?? volume.title
+        // Announced with no date yet, it still has its title and cover there.
+        let edition = language.flatMap { volume.edition(in: $0) }
+        let title = release?.title ?? edition?.title ?? volume.title
         let forthcoming = volume.isForthcoming(asOf: currentYear, in: language, datedUpTo: datedUpTo)
         // Its day as the edition, the release watch or the card above dates
         // it, else "Annoncé": an announced volume never shows a bare number.
@@ -397,6 +399,7 @@ struct SeriesPage: View {
         // An announced volume shows the edition's cover once the watch found
         // one, dimmed, its day in white over the blurred foot.
         let coverURL = release?.coverURL
+            ?? edition?.coverURL
             ?? (forthcoming ? announcedVolume(volume)?.coverURL : nil)
             ?? releases?.next.flatMap { $0.number == volume.number && volume.kind == .main ? $0.coverURL : nil }
         let cover = Group {
@@ -600,12 +603,15 @@ struct SeriesPage: View {
     /// first with a cover leads when the first has none.
     private func fan(_ series: BookSeries) -> SeriesFan {
         let volumes = series.spine.map { volume in
-            owned.first(where: volume.matches) ?? Book(
+            // Dated or not: a volume announced with no date has its cover too.
+            let edition = language.flatMap { volume.edition(in: $0) }
+            let release = language.flatMap { volume.release(in: $0) }
+            return owned.first(where: volume.matches) ?? Book(
                 id: volume.id,
-                title: language.flatMap { volume.release(in: $0) }?.title ?? volume.title,
+                title: release?.title ?? edition?.title ?? volume.title,
                 authors: [series.author],
                 format: series.isAudio ? .audiobook : .book,
-                coverURL: language.flatMap { volume.release(in: $0) }?.coverURL,
+                coverURL: release?.coverURL ?? edition?.coverURL,
                 status: .toRead
             )
         }

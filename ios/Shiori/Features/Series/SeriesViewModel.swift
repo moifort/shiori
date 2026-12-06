@@ -458,12 +458,13 @@ final class SeriesViewModel {
         if let announced = announcedVolume(volume) { return announced }
         guard volume.kind == .main, let number = volume.number else { return nil }
         let release = language.flatMap { volume.release(in: $0) }
+        let edition = language.flatMap { volume.edition(in: $0) }
         return DiscoveredVolume(
             number: number,
-            title: release?.title ?? volume.title,
+            title: release?.title ?? edition?.title ?? volume.title,
             date: release?.date ?? volume.publishedIn.map(String.init),
             isbn13: nil,
-            coverURL: release?.coverURL
+            coverURL: release?.coverURL ?? edition?.coverURL
         )
     }
 
