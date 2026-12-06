@@ -86,6 +86,7 @@ const { NotificationCommand } = await import('~/domain/notification/command')
 const { DeviceToken } = await import('~/domain/notification/primitives')
 const { AuthorName, BookTitle, PersonName } = await import('~/domain/shared/primitives')
 const { BookQuery } = await import('~/domain/book/query')
+const { AwaitedEditionQuery } = await import('~/domain/awaited-edition/query')
 const { BookCommand } = await import('~/domain/book/command')
 const { CoverUrl } = await import('~/domain/book/primitives')
 const { releaseShownOf } = await import('~/domain/awaited-edition/business-rules')
@@ -289,6 +290,22 @@ describe('the scheduled passes', () => {
     // Out: nothing is left to learn.
     await AwaitedEditionUseCase.watchDue(new Date('2026-11-01T08:00:00Z'))
     expect(asked).toEqual(['Wind and Truth (audio)'])
+  })
+
+  test('are pushed in the language the reader’s account holds today, not the one awaited in', async () => {
+    fake.seed('users', reader, { userId: reader, firstName: 'Alix', language: 'en' })
+    await NotificationCommand.registerDevice(reader, DeviceToken('ab'.repeat(32)), 'production')
+    await AwaitedEditionUseCase.awaitOwnBook(reader, await stock(reader), 'audiobook', 'fr', now)
+    answers = { 'Wind and Truth': { ...recorded } }
+    const later = new Date('2026-10-11T08:00:00Z')
+    await AwaitedEditionUseCase.watchDue(later)
+
+    await AwaitedEditionUseCase.sendAlerts(later)
+
+    expect(pushed).toHaveLength(1)
+    expect(pushed[0]).not.toContain('est sorti')
+    // Still awaited in French: the edition's language is its own.
+    expect((await AwaitedEditionQuery.byUser(reader))[0]?.language).toBe('fr')
   })
 })
 

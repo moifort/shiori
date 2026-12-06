@@ -143,7 +143,10 @@ describe('completing onboarding again', () => {
       avatar: { kind: 'hero', hero: 'merlin' },
     })
 
-    const profile = await UserUseCase.completeOnboarding(reader, { firstName: PersonName('Alix') })
+    const profile = await UserUseCase.completeOnboarding(reader, {
+      firstName: PersonName('Alix'),
+      language: 'fr',
+    })
 
     const stored = fake.data('users', reader)
     expect(stored?.firstName).toBe('Alix')
@@ -154,16 +157,89 @@ describe('completing onboarding again', () => {
   })
 
   test('writes the whole profile the first time', async () => {
-    await UserUseCase.completeOnboarding(reader, { firstName: PersonName('Alice') })
+    await UserUseCase.completeOnboarding(reader, { firstName: PersonName('Alice'), language: 'fr' })
 
     expect(fake.data('users', reader)?.firstName).toBe('Alice')
     expect(fake.data('users', reader)?.onboardingCompletedAt).toBeInstanceOf(Date)
   })
 
   test('grants no scans: a trial lives on the monthly allowance', async () => {
-    await UserUseCase.completeOnboarding(reader, { firstName: PersonName('Alice') })
+    await UserUseCase.completeOnboarding(reader, { firstName: PersonName('Alice'), language: 'fr' })
 
     expect(fake.data('ai-credits', reader)).toBeNull()
+  })
+})
+
+describe('the reader’s language', () => {
+  const profile = (language?: string) =>
+    fake.seed('users', reader, {
+      userId: reader,
+      firstName: 'Alice',
+      onboardingCompletedAt: new Date('2026-10-01T08:00:00.000Z'),
+      ...(language ? { language } : {}),
+    })
+  const writes = () => fake.directWrites.filter((write) => write.collection === 'users').length
+
+  test('is the app’s on the phone that finishes onboarding', async () => {
+    await UserUseCase.completeOnboarding(reader, { firstName: PersonName('Alice'), language: 'fr' })
+
+    expect(fake.data('users', reader)?.language).toBe('fr')
+    expect(await UserQuery.languageOf(reader)).toBe('fr')
+  })
+
+  test('is not changed by a later change of first name', async () => {
+    profile('fr')
+
+    await UserUseCase.completeOnboarding(reader, { firstName: PersonName('Alix'), language: 'en' })
+
+    expect(fake.data('users', reader)?.language).toBe('fr')
+  })
+
+  test('is kept at a launch that says another: it is set once', async () => {
+    profile('fr')
+    const before = { docs: fake.docReads, writes: writes() }
+
+    const me = await UserUseCase.signedIn(reader, 'en')
+
+    expect(me.firstName).toBe(PersonName('Alice'))
+    expect(fake.data('users', reader)?.language).toBe('fr')
+    expect(writes() - before.writes).toBe(0)
+    expect(fake.docReads - before.docs).toBe(1)
+  })
+
+  test('is taken at the first launch of a profile older than it', async () => {
+    profile()
+
+    const before = { docs: fake.docReads, queries: fake.queryReads, writes: writes() }
+
+    await UserUseCase.signedIn(reader, 'fr')
+
+    expect(fake.data('users', reader)?.language).toBe('fr')
+    expect(fake.data('users', reader)?.firstName).toBe('Alice')
+    // The rest of the request reads it off the profile it holds.
+    expect(await UserQuery.languageOf(reader)).toBe('fr')
+    expect(writes() - before.writes).toBe(1)
+    expect(fake.docReads - before.docs).toBe(1)
+    expect(fake.queryReads - before.queries).toBe(0)
+  })
+
+  test('writes no profile before onboarding: the wizard still opens', async () => {
+    const me = await UserUseCase.signedIn(reader, 'fr')
+
+    expect(fake.data('users', reader)).toBeNull()
+    expect(me.onboardingCompletedAt).toBeUndefined()
+  })
+
+  test('is read for many readers in one getAll, those with none left out', async () => {
+    profile('fr')
+    fake.seed('users', neighbour, { userId: neighbour, firstName: 'Bob' })
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+
+    const languages = await UserQuery.languagesOf([reader, neighbour, reader])
+
+    expect([...languages]).toEqual([[reader, 'fr']])
+    expect(fake.docReads - before.docs).toBe(2)
+    expect(fake.queryReads - before.queries).toBe(0)
   })
 })
 

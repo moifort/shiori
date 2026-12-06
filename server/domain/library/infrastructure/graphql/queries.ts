@@ -15,7 +15,7 @@ import { LibraryUseCase } from '~/domain/library/use-case'
 import { FollowedNarratorType } from '~/domain/narrator/infrastructure/graphql/queries'
 import { FollowedSeriesType } from '~/domain/series/infrastructure/graphql/queries'
 import { builder } from '~/domain/shared/graphql/builder'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { Count } from '~/domain/shared/primitives'
 
 const GenreShelfType = builder
@@ -116,9 +116,9 @@ LibraryShelvesType.implement({
       type: ['Subgenre'],
       description:
         'Under a `genre`, its subgenres the reader used, the most used first, in the ' +
-        'language of `Accept-Language`: the pills of the genre page. Empty otherwise.',
-      resolve: (shelves, _args, { event }) =>
-        LibraryUseCase.subgenres(shelves.userId, shelves.view, languageOf(event)),
+        'reader’s language: the pills of the genre page. Empty otherwise.',
+      resolve: async (shelves, _args, context) =>
+        LibraryUseCase.subgenres(shelves.userId, shelves.view, await languageOfReader(context)),
     }),
     series: t.field({
       type: [FollowedSeriesType],

@@ -2,12 +2,17 @@ import { type ApolloServer, HeaderMap } from '@apollo/server'
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import { EntitlementUseCase } from '~/domain/entitlement/use-case'
 import type { UserId } from '~/domain/shared/types'
+import { UserQuery } from '~/domain/user/query'
 import type { SubscriberGateContext } from '~/system/subscriber-gate'
 
 export default defineEventHandler(async (event) => {
   const apollo = useApollo()
   const userId = (event.context as { userId?: UserId }).userId
   if (!userId) throw createError({ statusCode: 401, statusMessage: 'Missing user context' })
+  // The reader's language is on their profile, and nearly every operation writes something
+  // in it: asked now, beside the plan's own read, so no resolver waits for it. Memoized for
+  // the request; a failure is the resolver's to meet when it awaits it.
+  void UserQuery.languageOf(userId).catch(() => undefined)
   // A TestFlight tester is Premium from their first request: asked of App Store Connect at
   // most once a day, and only for an account without a store subscription.
   await EntitlementUseCase.checkTestFlightTester(userId, event.context.userEmail)

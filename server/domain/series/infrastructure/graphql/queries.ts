@@ -11,7 +11,7 @@ import { type FollowedSeries, type SagaProgress, SeriesUseCase } from '~/domain/
 import { SeriesOpinionType } from '~/domain/series-opinion/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
 import { pageSizeOf } from '~/domain/shared/graphql/pagination'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 const SagaProgressType = builder.objectRef<SagaProgress>('SagaProgress').implement({
   description:
@@ -175,7 +175,7 @@ builder.queryFields((t) => ({
       'import names sagas without describing them — from the name and author of ' +
       'a volume the reader holds, with one web-grounded model call: the volumes ' +
       'are titled as the edition on the shelf titles them, the rest is written ' +
-      'in the language of `Accept-Language`. That first opening takes a few ' +
+      'in the reader’s language. That first opening takes a few ' +
       'seconds; every later one, by anyone, reads the stored catalogue. Null when ' +
       'the reader holds no volume of the saga and no `proposed` names it, or when ' +
       'the model found nothing to say.',
@@ -213,12 +213,12 @@ builder.queryFields((t) => ({
           'them, then asks again with the default to build the catalogue.',
       }),
     },
-    resolve: (_root, args, { userId, event }) => {
+    resolve: async (_root, args, { userId, event }) => {
       const { saga, language } = seriesReferenceOf(args.id, args.language ?? undefined)
       return SeriesUseCase.describe(
         userId,
         saga,
-        languageOf(event),
+        await languageOfReader({ event, userId }),
         language,
         args.proposed ?? undefined,
         { waitForCatalogue: args.waitForCatalogue ?? true },

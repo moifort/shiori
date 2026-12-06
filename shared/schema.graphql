@@ -3095,7 +3095,7 @@ type LibraryShelves {
   series: [FollowedSeries!]!
 
   """
-  Under a `genre`, its subgenres the reader used, the most used first, in the language of `Accept-Language`: the pills of the genre page. Empty otherwise.
+  Under a `genre`, its subgenres the reader used, the most used first, in the reader’s language: the pills of the genre page. Empty otherwise.
   """
   subgenres: [Subgenre!]!
 
@@ -4366,7 +4366,7 @@ type Query {
   audibleLibrary: [ImportableBook!]!
 
   """
-  One author’s page. Built on first sight when nobody has opened it yet: one web-grounded model call for the facts and the bibliography — titles as the edition the reader holds titles them, the rest in the language of `Accept-Language` — and Wikipedia for the portrait. That first opening takes a few seconds; every later one, by anyone, reads the stored catalogue. Null when the reader holds no book of the author and no `offered` names them.
+  One author’s page. Built on first sight when nobody has opened it yet: one web-grounded model call for the facts and the bibliography — titles as the edition the reader holds titles them, the rest in the reader’s language — and Wikipedia for the portrait. That first opening takes a few seconds; every later one, by anyone, reads the stored catalogue. Null when the reader holds no book of the author and no `offered` names them.
   """
   authorPage(
     key: AuthorKey!
@@ -4428,7 +4428,7 @@ type Query {
   """
   Application release notes, one entry per version, most recent first.
   
-  Served from the published changelog asset in the caller's language (from `Accept-Language`, English fallback). Global (not user-scoped); the app uses it to show what changed in each release.
+  Served from the published changelog asset in the reader's language (English fallback). Global (not user-scoped); the app uses it to show what changed in each release.
   """
   changelog: [ChangelogEntry!]!
 
@@ -4755,6 +4755,8 @@ type Query {
   The signed-in user, resolved from the auth token.
   
   Always returns a `Me`, even before onboarding: a fresh account comes back with only `userId` set, which the app uses to route into the onboarding wizard.
+  
+  Asked at each launch: an account older than its language field takes the language the app is shown in (`Accept-Language`), once. An account that holds one keeps it.
   """
   me: Me!
 
@@ -4868,7 +4870,7 @@ type Query {
   narratorNews: [NarratorNews!]!
 
   """
-  One narrator’s page: the reader’s recordings in their voice, grouped by saga, and who they are. Built on first sight when nobody has opened it yet: one web-grounded model call for the facts and the biography, in the language of `Accept-Language`, and Wikipedia for the portrait. That first opening takes a few seconds; every later one, by anyone, reads the stored catalogue. Null when the reader holds no recording of theirs and no `offered` names them.
+  One narrator’s page: the reader’s recordings in their voice, grouped by saga, and who they are. Built on first sight when nobody has opened it yet: one web-grounded model call for the facts and the biography, in the reader’s language, and Wikipedia for the portrait. That first opening takes a few seconds; every later one, by anyone, reads the stored catalogue. Null when the reader holds no recording of theirs and no `offered` names them.
   """
   narratorPage(
     key: NarratorKey!
@@ -4980,7 +4982,7 @@ type Query {
   
   Everything the reader does not own is a proposal: nothing enters a library until they add it.
   
-  Built on first sight when nobody has catalogued the saga yet — an Audible import names sagas without describing them — from the name and author of a volume the reader holds, with one web-grounded model call: the volumes are titled as the edition on the shelf titles them, the rest is written in the language of `Accept-Language`. That first opening takes a few seconds; every later one, by anyone, reads the stored catalogue. Null when the reader holds no volume of the saga and no `proposed` names it, or when the model found nothing to say.
+  Built on first sight when nobody has catalogued the saga yet — an Audible import names sagas without describing them — from the name and author of a volume the reader holds, with one web-grounded model call: the volumes are titled as the edition on the shelf titles them, the rest is written in the reader’s language. That first opening takes a few seconds; every later one, by anyone, reads the stored catalogue. Null when the reader holds no volume of the saga and no `proposed` names it, or when the model found nothing to say.
   """
   series(
     """
@@ -5012,7 +5014,7 @@ type Query {
   seriesOpinion(seriesId: SeriesId!): SeriesOpinion
 
   """
-  Every subgenre the reader has used across their library in the language of `Accept-Language`, the most used first. What the edit form proposes as they type: a vocabulary drawn from their own shelf, in the language they type in. Costs the same scan as the library.
+  Every subgenre the reader has used across their library in their language, the most used first. What the edit form proposes as they type: a vocabulary drawn from their own shelf, in the language they type in. Costs the same scan as the library.
   """
   subgenres: [Subgenre!]!
 
@@ -5718,7 +5720,7 @@ type ShelfVocabulary {
   sagas: [SeriesName!]!
 
   """
-  Every subgenre the reader has used in the language of `Accept-Language`, the most used first.
+  Every subgenre the reader has used in their language, the most used first.
   """
   subgenres: [Subgenre!]!
 }
@@ -5731,7 +5733,7 @@ Setting a rating also marks the book as read. Example: 3.5.
 scalar StarRating
 
 """
-One free label refining the genre, 1 to 100 characters, never translated: sent in the language of `Accept-Language`, served as it was written. Example: "Dark fantasy".
+One free label refining the genre, 1 to 100 characters, never translated: sent in the reader’s language, served as it was written. Example: "Dark fantasy".
 """
 scalar Subgenre
 

@@ -1,23 +1,41 @@
 import type { WriteBatch } from 'firebase-admin/firestore'
+import type { Language } from '~/domain/shared/language'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import * as repository from '~/domain/user/infrastructure/repository'
 import type { Avatar, HomePrompt, UserProfile } from '~/domain/user/types'
 
 export namespace UserCommand {
-  // Persist the profile that marks onboarding done.
+  // Persist the profile that marks onboarding done, in the language the app is
+  // shown in on the phone that finishes it.
   // Called again on a finished profile it changes the first name alone: the
   // avatar, the admin flag and the date onboarding was completed stay.
   export const completeOnboarding = async (
     userId: UserId,
     firstName: PersonName,
+    language: Language,
     batch?: WriteBatch,
   ): Promise<UserProfile> => {
     // Memoized per request: the auth gate already read it.
     const profile = await repository.findProfile(userId)
     if (!profile)
-      return repository.saveProfile({ userId, firstName, onboardingCompletedAt: new Date() }, batch)
+      return repository.saveProfile(
+        { userId, firstName, onboardingCompletedAt: new Date(), language },
+        batch,
+      )
     await repository.renameProfile(userId, firstName, batch)
     return { ...profile, firstName }
+  }
+
+  // A profile older than the language field takes the app's at its first
+  // launch since. One that holds a language keeps it, whatever the phone says
+  // later: the language is set once, when the account is created (the user's
+  // decision of 2026-12-06). A no-op without a profile, which takes its
+  // language when it is written.
+  export const takeLanguage = async (userId: UserId, language: Language): Promise<void> => {
+    // Memoized per request: every request reads it.
+    const profile = await repository.findProfile(userId)
+    if (!profile || profile.language) return
+    await repository.changeLanguage(userId, language)
   }
 
   // Put an avatar on the profile, or take it off for the initials. The profile

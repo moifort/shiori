@@ -4,7 +4,7 @@ import { BookQuery } from '~/domain/book/query'
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import type { ReceivedRecommendation } from '~/domain/recommendation/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { AvatarColorEnum, AvatarHeroEnum } from '~/domain/user/infrastructure/graphql/enums'
 
 export const ReceivedRecommendationType = builder
@@ -75,7 +75,8 @@ export const ReceivedRecommendationType = builder
           'The formats its edition in the app’s language may be awaited in from the ' +
           'home’s "+ Ajouter", with `awaitFriendBookEdition`: as the page of the friend’s ' +
           'book offers them.',
-        resolve: (item, _args, context) => awaitableFormatsOf(item.book, languageOf(context.event)),
+        resolve: async (item, _args, context) =>
+          awaitableFormatsOf(item.book, await languageOfReader(context)),
       }),
     }),
   })

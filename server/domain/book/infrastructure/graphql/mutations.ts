@@ -21,7 +21,7 @@ import {
   notFound,
   premiumRequired,
 } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import type { UserId } from '~/domain/shared/types'
 
 // Commands answer with the record or a bare 'not-found'. Re-reading through the
@@ -81,13 +81,13 @@ builder.mutationFields((t) => ({
         subgenres: args.input.subgenres
           ? taggedIn(
               args.input.subgenres.slice(0, MAX_SUBGENRES),
-              args.input.language ?? languageOf(context.event),
+              args.input.language ?? (await languageOfReader(context)),
             )
           : undefined,
         pageCount: args.input.pageCount ?? undefined,
         narrators: args.input.narrators?.slice(0, MAX_NARRATORS) ?? undefined,
         // An edition nothing names is in the language the reader's app speaks.
-        language: args.input.language ?? languageOf(context.event),
+        language: args.input.language ?? (await languageOfReader(context)),
         isbn13: args.input.isbn13 ?? undefined,
         series: args.input.series
           ? {
@@ -144,7 +144,7 @@ builder.mutationFields((t) => ({
           ? {
               subgenres: taggedIn(
                 (input.subgenres ?? []).slice(0, MAX_SUBGENRES),
-                languageOf(context.event),
+                await languageOfReader(context),
               ),
             }
           : {}),
@@ -161,7 +161,7 @@ builder.mutationFields((t) => ({
         ...clearable('isbn13', input.isbn13),
         // Cleared, the language goes back to the app's, never to none.
         ...(input.language !== undefined
-          ? { language: input.language ?? languageOf(context.event) }
+          ? { language: input.language ?? (await languageOfReader(context)) }
           : {}),
         // A typed address is a cover the reader picked; cleared, the book goes
         // back to the cover it would draw without one, and the publisher's too.
@@ -243,7 +243,7 @@ builder.mutationFields((t) => ({
       'errors — the record is then untouched.',
     args: { id: t.arg({ type: 'BookId', required: true }) },
     resolve: async (_root, args, context) =>
-      match(await BookUseCase.refresh(context.userId, args.id, languageOf(context.event)))
+      match(await BookUseCase.refresh(context.userId, args.id, await languageOfReader(context)))
         .with('not-found', () => notFound('Book not found'))
         .with('quota-exhausted', () => domainError('QUOTA_EXHAUSTED', 'Scan allowance is used up'))
         .with('ai-unavailable', aiUnavailable)
@@ -273,7 +273,7 @@ builder.mutationFields((t) => ({
       'record is then untouched and still awaiting.',
     args: { id: t.arg({ type: 'BookId', required: true }) },
     resolve: async (_root, args, context) =>
-      match(await BookUseCase.describe(context.userId, args.id, languageOf(context.event)))
+      match(await BookUseCase.describe(context.userId, args.id, await languageOfReader(context)))
         .with('not-found', () => notFound('Book not found'))
         .with('quota-exhausted', 'no-author', 'bad-dates', () => {
           throw new Error('a description is free and touches neither the saga nor the dates')

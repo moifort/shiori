@@ -1,8 +1,9 @@
 // The languages the app is localized into. French and English ship at launch; the
 // machinery is sized for more, so adding a market is filling in strings rather
 // than reworking anything. Used to pick the language of whatever the backend
-// renders for the client (AI scan text, the served changelog), driven by the
-// request's `Accept-Language`.
+// renders for the client (AI scan text, the served changelog, the alerts): the
+// one the reader's account holds (`languageOfReader`, `UserQuery.languageOf`),
+// itself taken from the `Accept-Language` of the request that created it.
 export const SUPPORTED_LANGUAGES = ['fr', 'en'] as const
 
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
@@ -15,7 +16,9 @@ export const languageFrom = (acceptLanguage: string | undefined): Language => {
   return SUPPORTED_LANGUAGES.includes(primary as Language) ? (primary as Language) : 'en'
 }
 
-/** The language of a request, read straight off the event.
+/** The language of a request, read straight off the event. Only the profile's
+ *  own writes and `languageOfReader`'s fallback read it: a resolver asks
+ *  `languageOfReader`, which answers the account's.
  *
  *  Reads the header itself rather than through `getHeader`, a Nitro auto-import
  *  that the schema executed outside a server — the feature tests — does not

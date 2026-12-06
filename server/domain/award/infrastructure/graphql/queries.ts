@@ -2,7 +2,7 @@ import { AwardSectionType } from '~/domain/award/infrastructure/graphql/types'
 import { AwardUseCase } from '~/domain/award/use-case'
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.queryFields((t) => ({
   awardSections: t.field({
@@ -14,7 +14,7 @@ builder.queryFields((t) => ({
       'one section only: the genre whose own award crowned it, else the one read most. ' +
       'Empty when the reader reads no genre with awards enough.',
     args: { format: t.arg({ type: ReleaseFormatEnum, required: true }) },
-    resolve: (_root, { format }, context) =>
-      AwardUseCase.sections(context.userId, format, languageOf(context.event)),
+    resolve: async (_root, { format }, context) =>
+      AwardUseCase.sections(context.userId, format, await languageOfReader(context)),
   }),
 }))

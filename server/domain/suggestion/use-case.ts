@@ -47,6 +47,7 @@ import type {
   SuggestionQueue,
   SuggestionView,
 } from '~/domain/suggestion/types'
+import { UserQuery } from '~/domain/user/query'
 import { WishQuery } from '~/domain/wish/query'
 import type { Wish } from '~/domain/wish/types'
 import { createLogger } from '~/system/logger'
@@ -188,7 +189,15 @@ export namespace SuggestionUseCase {
     }
     // Subscribers only: there is no free plan, and each selection is a paid Claude call.
     const subscribers = await EntitlementQuery.subscribers(now)
-    const queues = (await SuggestionQuery.all()).filter((queue) => subscribers.has(queue.userId))
+    const stored = (await SuggestionQuery.all()).filter((queue) => subscribers.has(queue.userId))
+    // Chosen and told in the language the reader's account holds today, one
+    // getAll for the pass: the one their last selection was made in stands in
+    // for an account that holds none yet.
+    const languages = await UserQuery.languagesOf(stored.map((queue) => queue.userId))
+    const queues = stored.map((queue) => ({
+      ...queue,
+      language: languages.get(queue.userId) ?? queue.language,
+    }))
     const due = await hearing(queues.filter((queue) => mayGenerate(queue, queue.language)))
     const made = await hearing(queues.filter(mayTell))
     const generated = await Promise.all(

@@ -15,7 +15,7 @@ import {
   notFound,
   premiumRequired,
 } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { SuggestionUseCase } from '~/domain/suggestion/use-case'
 import { WishUseCase } from '~/domain/wish/use-case'
 
@@ -106,7 +106,7 @@ builder.mutationFields((t) => ({
       'not shown.',
     args: { item: t.arg({ type: ReleaseItemInput, required: true }) },
     resolve: async (_root, { item }, context) => {
-      const language = languageOf(context.event)
+      const language = await languageOfReader(context)
       const named = [
         item.awaitedEditionId,
         item.awardWinner,

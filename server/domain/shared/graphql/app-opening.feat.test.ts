@@ -166,11 +166,11 @@ describe("the home's opening", () => {
     expect(total([top, releases])).toBeLessThan(total(separate) * 0.6)
     expect(total([top, releases])).toBeLessThanOrEqual(280)
 
-    // Opened again: the two Découvrir projections and the last change, nothing
-    // else.
+    // Opened again: the two Découvrir projections, the last change and the
+    // reader's profile, for their language; nothing else.
     const again = await request('HomeReleases')
     expect(again.queriedDocs).toBe(0)
-    expect(again.billed).toBeLessThanOrEqual(3)
+    expect(again.billed).toBeLessThanOrEqual(4)
   })
 })
 
@@ -201,12 +201,13 @@ describe("the Actu tab's opening", () => {
     // Twelve catalogues, twelve saga watches, sixteen author watches and the
     // reader's record: the calendar resolves both formats side by side; and
     // the two Découvrir projections and the last change, nothing projected yet.
-    expect(byReference(upcoming)).toBe(44)
+    // Each request reads the reader's profile once, for their language.
+    expect(byReference(upcoming)).toBe(45)
     // The composed openings read both tabs back from their projections: the
     // Actu tab adds the year's releases and the queue of the month's
     // discoveries over the catalogues and watches, the home nothing more.
-    expect(byReference(opening)).toBe(29)
-    expect(byReference(releases)).toBe(3)
+    expect(byReference(opening)).toBe(30)
+    expect(byReference(releases)).toBe(4)
   })
 })
 

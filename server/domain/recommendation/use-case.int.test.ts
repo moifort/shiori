@@ -8,9 +8,20 @@ import {
 } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+const pushed: string[] = []
+mock.module('~/system/apns', () => ({
+  Apns: {
+    send: async (_device: unknown, message: { body: string }) => {
+      pushed.push(message.body)
+      return 'sent'
+    },
+  },
+}))
 
 const { RecommendationUseCase } = await import('~/domain/recommendation/use-case')
 const { BookId } = await import('~/domain/book/primitives')
+const { NotificationCommand } = await import('~/domain/notification/command')
+const { DeviceToken } = await import('~/domain/notification/primitives')
 
 const reader = 'reader' as UserId
 const marc = 'marc' as UserId
@@ -19,6 +30,7 @@ let fake: FakeFirestore
 
 beforeEach(() => {
   fake = resetFakeFirestore()
+  pushed.length = 0
   fake.seed('friendships', 'marc--reader', {
     id: 'marc--reader',
     userIds: [marc, reader],
@@ -39,6 +51,25 @@ beforeEach(() => {
       hidden: false,
       addedAt: when,
     })
+})
+
+describe('a recommendation', () => {
+  test('is pushed in the friend’s language, not the sender’s', async () => {
+    fake.seed('users', reader, { userId: reader, firstName: 'Alix', language: 'en' })
+    await NotificationCommand.registerDevice(reader, DeviceToken('ab'.repeat(32)), 'production')
+
+    await RecommendationUseCase.recommend(marc, BookId('Projet'), [reader], 'fr', when)
+
+    expect(pushed).toEqual(['I recommend Projet, by Andy Weir.'])
+  })
+
+  test('is pushed in the sender’s to a friend whose account holds no language yet', async () => {
+    await NotificationCommand.registerDevice(reader, DeviceToken('ab'.repeat(32)), 'production')
+
+    await RecommendationUseCase.recommend(marc, BookId('Projet'), [reader], 'fr', when)
+
+    expect(pushed).toEqual(["Je te conseille Projet, d'Andy Weir."])
+  })
 })
 
 describe('the recommendations received', () => {

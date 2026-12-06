@@ -5,7 +5,7 @@ import type { NarratorCorrection } from '~/domain/narrator/types'
 import { NarratorUseCase } from '~/domain/narrator/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { domainError, notFound } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.mutationFields((t) => ({
   correctNarrator: t.field({
@@ -37,7 +37,14 @@ builder.mutationFields((t) => ({
           .filter(([, value]) => value !== undefined)
           .map(([field, value]) => [field, value ?? undefined]),
       ) as NarratorCorrection
-      return match(await NarratorUseCase.correct(userId, key, languageOf(event), correction))
+      return match(
+        await NarratorUseCase.correct(
+          userId,
+          key,
+          await languageOfReader({ event, userId }),
+          correction,
+        ),
+      )
         .with(undefined, () => notFound('Narrator not found'))
         .with('not-an-image', () =>
           domainError('PORTRAIT_NOT_AN_IMAGE', 'This address does not lead to an image'),

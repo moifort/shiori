@@ -549,11 +549,12 @@ export namespace DiscoveryUseCase {
     changedReaders: UserId[]
   }> => {
     const overBudget = () => Date.now() - startedAt > budgetMs
-    const [userIds, stored, subscribers] = await Promise.all([
-      UserQuery.allIds(),
+    const [languages, stored, subscribers] = await Promise.all([
+      UserQuery.allLanguages(),
       DiscoveryQuery.allReaders(),
       EntitlementQuery.subscribers(now),
     ])
+    const userIds = [...languages.keys()]
     const readers = new Map(await withoutAccountsGone(stored, userIds))
     let synced = 0
     let failed = 0
@@ -566,7 +567,11 @@ export namespace DiscoveryUseCase {
       if (!readerIsStale(reader, now)) continue
       try {
         const library = await withRequestCacheScope(() => libraryOf(userId, reader))
-        const language = reader?.language ?? likelyLanguageOf(library.sagas)
+        // The account's language; a profile older than it that has not launched the
+        // app since is written to as its last look at the tab said, else as its
+        // library reads.
+        const language =
+          languages.get(userId) ?? reader?.language ?? likelyLanguageOf(library.sagas)
         readers.set(userId, await rememberReader(userId, library, language, now, true))
         synced += 1
       } catch (error) {
@@ -1165,7 +1170,15 @@ const subscribingReaders = async (now: Date): Promise<DiscoveryReader[]> => {
     DiscoveryQuery.allReaders(),
     EntitlementQuery.subscribers(now),
   ])
-  return readers.filter((reader) => subscribers.has(reader.userId))
+  const subscribing = readers.filter((reader) => subscribers.has(reader.userId))
+  // Written to in the language their account holds today, one getAll for the
+  // pass: the one their last look at the tab left stands in for an account
+  // that holds none yet.
+  const languages = await UserQuery.languagesOf(subscribing.map((reader) => reader.userId))
+  return subscribing.map((reader) => ({
+    ...reader,
+    language: languages.get(reader.userId) ?? reader.language,
+  }))
 }
 
 /** The readers whose account still exists, by id; the others are forgotten. A

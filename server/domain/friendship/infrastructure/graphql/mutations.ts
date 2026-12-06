@@ -14,7 +14,7 @@ import { FriendInvitationType, FriendType } from '~/domain/friendship/infrastruc
 import { FriendshipUseCase } from '~/domain/friendship/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, domainError, notFound } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.mutationFields((t) => ({
   inviteFriend: t.field({
@@ -90,7 +90,7 @@ builder.mutationFields((t) => ({
           args.userId,
           args.bookId,
           args.format,
-          languageOf(context.event),
+          await languageOfReader(context),
         ),
       ),
   }),

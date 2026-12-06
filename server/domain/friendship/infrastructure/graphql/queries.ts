@@ -24,7 +24,7 @@ import { DEPRECATED_EDITION_LANGUAGE } from '~/domain/series/infrastructure/grap
 import { seriesReferenceOf } from '~/domain/series/primitives'
 import { builder } from '~/domain/shared/graphql/builder'
 import { pageSizeOf } from '~/domain/shared/graphql/pagination'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.queryFields((t) => ({
   friends: t.field({
@@ -157,12 +157,12 @@ builder.queryFields((t) => ({
       userId: t.arg({ type: 'UserId', required: true, description: 'The friend' }),
       bookId: t.arg({ type: 'BookId', required: true }),
     },
-    resolve: (_root, args, context) =>
+    resolve: async (_root, args, context) =>
       FriendshipUseCase.editionOffer(
         context.userId,
         args.userId,
         args.bookId,
-        languageOf(context.event),
+        await languageOfReader(context),
       ),
   }),
 

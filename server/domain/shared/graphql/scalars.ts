@@ -199,7 +199,7 @@ builder.scalarType('NarratorBiography', {
 builder.scalarType('Subgenre', {
   description:
     'One free label refining the genre, 1 to 100 characters, never translated: sent ' +
-    'in the language of `Accept-Language`, served as it was written. Example: "Dark fantasy".',
+    'in the reader’s language, served as it was written. Example: "Dark fantasy".',
   serialize: (value) => value as string,
   parseValue: validatedParse('Subgenre', Subgenre),
 })

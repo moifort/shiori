@@ -6,7 +6,7 @@ import {
 } from '~/domain/news/infrastructure/graphql/types'
 import { NewsUseCase } from '~/domain/news/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.queryFields((t) => ({
   newsFeed: t.field({
@@ -44,8 +44,8 @@ builder.queryFields((t) => ({
       'What came out since the start of the year: the volumes of the sagas the reader ' +
       'follows, held or not, and the editions they await. The newest first. Read off the ' +
       'release watches: no web lookup.',
-    resolve: (_root, _args, context) =>
-      NewsUseCase.yearReleases(context.userId, languageOf(context.event)),
+    resolve: async (_root, _args, context) =>
+      NewsUseCase.yearReleases(context.userId, await languageOfReader(context)),
   }),
 
   wishlistReleases: t.field({
@@ -56,8 +56,8 @@ builder.queryFields((t) => ({
       'days, the newest first; then the ones already out when the reader asked for them in ' +
       'the last 30 days, the latest asked first. Undated ones are left out. Read off the ' +
       'release watches: no web lookup.',
-    resolve: (_root, _args, context) =>
-      NewsUseCase.wishlistReleases(context.userId, languageOf(context.event)),
+    resolve: async (_root, _args, context) =>
+      NewsUseCase.wishlistReleases(context.userId, await languageOfReader(context)),
   }),
 
   upcomingReleases: t.field({
@@ -73,10 +73,10 @@ builder.queryFields((t) => ({
         description: 'Keep only this format. Omit for all of them.',
       }),
     },
-    resolve: (_root, args, context) =>
+    resolve: async (_root, args, context) =>
       NewsUseCase.upcoming(
         context.userId,
-        languageOf(context.event),
+        await languageOfReader(context),
         args.format === 'ebook' ? 'book' : (args.format ?? undefined),
       ),
   }),

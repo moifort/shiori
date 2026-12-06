@@ -245,6 +245,12 @@ Domains live in `server/domain/{domain}/` with `types.ts`, `primitives.ts`, `com
   message constant and pass the rest apart — `logger.warn('cover lookup failed', { error,
   isbn13 })` — so Sentry groups one problem into one issue and keeps the stack. Sentry
   activates only in a built bundle with `NITRO_SENTRY_DSN` set.
+- **The reader's language** — lives on the profile (`users/{userId}.language`): written once,
+  at onboarding, from `Accept-Language`, and kept whatever the phone says later (a profile older
+  than the field takes it at its next launch, through `me`). A resolver
+  takes it from `languageOfReader(context)` (one profile read a request, started with the
+  request), a scheduled pass from `UserQuery.languagesOf` / `allLanguages`; nothing else reads
+  the header, which only stands in while the profile holds no language.
 - **Formatter** — Biome: spaces, single quotes, no semicolons, line width 100.
 
 ### What is private and what is shared

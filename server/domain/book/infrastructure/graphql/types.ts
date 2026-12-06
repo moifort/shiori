@@ -496,8 +496,7 @@ export const ShelfVocabularyType = builder.objectRef<ShelfVocabulary>('ShelfVoca
     subgenres: t.field({
       type: ['Subgenre'],
       description:
-        'Every subgenre the reader has used in the language of `Accept-Language`, ' +
-        'the most used first.',
+        'Every subgenre the reader has used in their language, ' + 'the most used first.',
       resolve: (vocabulary) => vocabulary.subgenres,
     }),
     sagas: t.field({

@@ -25,7 +25,7 @@ import {
   notFound,
   premiumRequired,
 } from '~/domain/shared/graphql/errors'
-import { languageFrom, languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 const answered = (outcome: ScanOutcome) =>
   match(outcome)
@@ -54,11 +54,7 @@ builder.mutationField('scanLink', (t) =>
     },
     resolve: async (_root, { url }, { userId, event }) =>
       answered(
-        await ScanUseCase.lookUpLink(
-          userId,
-          url,
-          languageFrom(event && getHeader(event, 'accept-language')),
-        ),
+        await ScanUseCase.lookUpLink(userId, url, await languageOfReader({ event, userId })),
       ),
   }),
 )
@@ -82,11 +78,7 @@ builder.mutationField('scanTitle', (t) =>
     },
     resolve: async (_root, { title }, { userId, event }) =>
       answered(
-        await ScanUseCase.lookUpTitle(
-          userId,
-          title,
-          languageFrom(event && getHeader(event, 'accept-language')),
-        ),
+        await ScanUseCase.lookUpTitle(userId, title, await languageOfReader({ event, userId })),
       ),
   }),
 )
@@ -107,13 +99,7 @@ builder.mutationField('searchTitle', (t) =>
       title: t.arg({ type: 'BookTitle', required: true, description: 'The title as remembered' }),
     },
     resolve: async (_root, { title }, { userId, event }) =>
-      match(
-        await ScanUseCase.searchTitle(
-          userId,
-          title,
-          languageFrom(event && getHeader(event, 'accept-language')),
-        ),
-      )
+      match(await ScanUseCase.searchTitle(userId, title, await languageOfReader({ event, userId })))
         .with('quota-exhausted', () => domainError('QUOTA_EXHAUSTED', 'Scan allowance is used up'))
         .with('ai-unavailable', aiUnavailable)
         .with('premium-required', premiumRequired)
@@ -158,7 +144,7 @@ builder.mutationField('scanBook', (t) =>
         await ScanUseCase.scanCover(
           userId,
           Buffer.from(imageBase64, 'base64'),
-          languageFrom(event && getHeader(event, 'accept-language')),
+          await languageOfReader({ event, userId }),
         ),
       )
     },
@@ -223,7 +209,7 @@ builder.mutationField('detectBooks', (t) =>
         await ScanUseCase.detectBooks(
           userId,
           Buffer.from(imageBase64, 'base64'),
-          languageFrom(event && getHeader(event, 'accept-language')),
+          await languageOfReader({ event, userId }),
         ),
       )
     },
@@ -247,7 +233,7 @@ builder.mutationField('addDetectedBook', (t) =>
         authors: book.authors,
         publisher: book.publisher ?? undefined,
         // An edition the spine does not name is in the language the reader's app speaks.
-        language: book.language ?? languageOf(event),
+        language: book.language ?? (await languageOfReader({ event, userId })),
         ...heldAs(book.format, book.media),
         seriesName: book.seriesName ?? undefined,
         volume: book.volume ?? undefined,
@@ -288,7 +274,7 @@ builder.mutationField('describeDetectedBook', (t) =>
             ...heldAs(book.format, book.media),
             subgenres: [],
           },
-          languageFrom(event && getHeader(event, 'accept-language')),
+          await languageOfReader({ event, userId }),
         ),
       ),
   }),
@@ -345,7 +331,7 @@ builder.mutationField('scanSeriesVolume', (t) =>
           series,
           subgenres: [],
         },
-        languageFrom(event && getHeader(event, 'accept-language')),
+        await languageOfReader({ event, userId }),
       )
       return answered(
         typeof outcome === 'object' && 'recognized' in outcome ? { ...outcome, series } : outcome,

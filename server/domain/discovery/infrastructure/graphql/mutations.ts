@@ -20,7 +20,7 @@ import {
   domainError,
   premiumRequired,
 } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 /** A book Découvrir shows, as the app names it. */
 const ReleaseInput = builder.inputType('ReleaseInput', {
@@ -107,7 +107,7 @@ builder.mutationFields((t) => ({
             ...(releasedOnOf(book.releasedOn) ? { releasedOn: releasedOnOf(book.releasedOn) } : {}),
             ...(book.coverUrl ? { coverUrl: book.coverUrl } : {}),
           },
-          languageOf(context.event),
+          await languageOfReader(context),
         ),
       )
         .with('quota-exhausted', () => domainError('QUOTA_EXHAUSTED', 'Scan allowance is used up'))
@@ -126,8 +126,8 @@ builder.mutationFields((t) => ({
       'tab, and a saga followed since. Slow: grounded model calls, a few side by side, up ' +
       'to about ninety seconds; whatever is left goes to the hourly pass. Answers the tab.',
     args: { format: t.arg({ type: ReleaseFormatEnum, required: true }) },
-    resolve: (_root, { format }, context) =>
-      DiscoveryUseCase.lookUpUnwatched(context.userId, languageOf(context.event), format),
+    resolve: async (_root, { format }, context) =>
+      DiscoveryUseCase.lookUpUnwatched(context.userId, await languageOfReader(context), format),
   }),
   lookUpSagaReleases: t.field({
     type: SagaReleasesType,

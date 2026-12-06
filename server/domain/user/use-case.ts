@@ -19,6 +19,7 @@ import { NotificationCommand } from '~/domain/notification/command'
 import { QuotaCommand } from '~/domain/quota/command'
 import { RecommendationCommand } from '~/domain/recommendation/command'
 import { SeriesOpinionCommand } from '~/domain/series-opinion/command'
+import type { Language } from '~/domain/shared/language'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import { SuggestionCommand } from '~/domain/suggestion/command'
 import {
@@ -57,8 +58,18 @@ export namespace UserUseCase {
   // Finish onboarding: persist the profile. It grants no scans since 2026-11-28: a trial
   // lives on the monthly allowance alone, and the 200 handed at the first payment
   // (QuotaCommand.grantPremiumWelcome) are the only one-off grant.
-  export const completeOnboarding = (userId: UserId, input: { firstName: PersonName }) =>
-    UserCommand.completeOnboarding(userId, input.firstName)
+  export const completeOnboarding = (
+    userId: UserId,
+    input: { firstName: PersonName; language: Language },
+  ) => UserCommand.completeOnboarding(userId, input.firstName, input.language)
+
+  // The signed-in reader, as the app asks at each launch. A profile written
+  // before the language field takes the app's now: one write, once. A profile
+  // that holds a language keeps it.
+  export const signedIn = async (userId: UserId, language: Language): Promise<MeView> => {
+    await UserCommand.takeLanguage(userId, language)
+    return UserQuery.me(userId)
+  }
 
   // Change what stands for the reader: a hero, a photo of their own, their
   // initials on a colour, or nothing, which draws their initials on slate. A new photo lands in the bucket before

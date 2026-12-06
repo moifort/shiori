@@ -10,7 +10,7 @@ import { DEPRECATED_EDITION_LANGUAGE } from '~/domain/series/infrastructure/grap
 import { seriesReferenceOf } from '~/domain/series/primitives'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.queryFields((t) => ({
   discovery: t.field({
@@ -24,8 +24,8 @@ builder.queryFields((t) => ({
       'Read off shared watches a scheduled pass keeps fresh, so it answers at once. ' +
       'A saga or an author never looked up is counted in `unwatched`, for `lookUpDiscovery`.',
     args: { format: t.arg({ type: ReleaseFormatEnum, required: true }) },
-    resolve: (_root, { format }, context) =>
-      DiscoveryUseCase.discover(context.userId, languageOf(context.event), format),
+    resolve: async (_root, { format }, context) =>
+      DiscoveryUseCase.discover(context.userId, await languageOfReader(context), format),
   }),
   sagaReleases: t.field({
     type: SagaReleasesType,

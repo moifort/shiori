@@ -8,7 +8,7 @@ import { seriesReferenceOf } from '~/domain/series/primitives'
 import { SeriesUseCase } from '~/domain/series/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, notFound } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.mutationFields((t) => ({
   refreshSeries: t.field({
@@ -33,9 +33,14 @@ builder.mutationFields((t) => ({
         deprecationReason: DEPRECATED_EDITION_LANGUAGE,
       }),
     },
-    resolve: (_root, args, { userId, event }) => {
+    resolve: async (_root, args, { userId, event }) => {
       const { saga, language } = seriesReferenceOf(args.seriesId, args.language ?? undefined)
-      return SeriesUseCase.recatalogue(userId, saga, languageOf(event), language)
+      return SeriesUseCase.recatalogue(
+        userId,
+        saga,
+        await languageOfReader({ event, userId }),
+        language,
+      )
     },
   }),
 
@@ -63,12 +68,20 @@ builder.mutationFields((t) => ({
     resolve: async (_root, args, { userId, event }) => {
       const { saga, language } = seriesReferenceOf(args.seriesId)
       return match(
-        await SeriesUseCase.correct(userId, saga, languageOf(event), language, {
-          ...(args.name ? { name: args.name } : {}),
-          // A wire `ebook` is a book held on a screen: the format is `book`.
-          ...(args.format ? { format: args.format === 'ebook' ? 'book' : args.format } : {}),
-          ...(args.description !== undefined ? { description: args.description ?? undefined } : {}),
-        }),
+        await SeriesUseCase.correct(
+          userId,
+          saga,
+          await languageOfReader({ event, userId }),
+          language,
+          {
+            ...(args.name ? { name: args.name } : {}),
+            // A wire `ebook` is a book held on a screen: the format is `book`.
+            ...(args.format ? { format: args.format === 'ebook' ? 'book' : args.format } : {}),
+            ...(args.description !== undefined
+              ? { description: args.description ?? undefined }
+              : {}),
+          },
+        ),
       )
         .with('not-found', () => notFound('Series not found'))
         .with('audio-format', () =>

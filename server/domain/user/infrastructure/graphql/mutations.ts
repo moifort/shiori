@@ -1,6 +1,7 @@
 import { match, P } from 'ts-pattern'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, notFound } from '~/domain/shared/graphql/errors'
+import { languageOf } from '~/domain/shared/language'
 import { UserCommand } from '~/domain/user/command'
 import { HomePromptEnum } from '~/domain/user/infrastructure/graphql/enums'
 import {
@@ -26,8 +27,11 @@ builder.mutationField('completeOnboarding', (t) =>
         description: 'The first name to persist.',
       }),
     },
-    resolve: async (_root, { input }, { userId }) => {
-      await UserUseCase.completeOnboarding(userId, { firstName: input.firstName })
+    resolve: async (_root, { input }, { userId, event }) => {
+      await UserUseCase.completeOnboarding(userId, {
+        firstName: input.firstName,
+        language: languageOf(event),
+      })
       return UserQuery.me(userId)
     },
   }),

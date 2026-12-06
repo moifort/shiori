@@ -62,14 +62,23 @@ export namespace RecommendationUseCase {
       .filter((id) => !already.has(id))
       .map((id) => recommendationOf(id, book, now))
     await RecommendationCommand.saveAll(fresh)
-    const names = await UserQuery.namesOf([userId])
-    const alert = recommendationAlertOf(language, names.get(userId), book)
+    // Each friend is told in their own language, not the sender's: one getAll
+    // beside the sender's name. The sender's stands in for a friend whose
+    // account holds none yet.
+    const [names, languages] = await Promise.all([
+      UserQuery.namesOf([userId]),
+      UserQuery.languagesOf(fresh.map((sent) => sent.userId)),
+    ])
     await Promise.all(
       fresh.map(async (sent) => {
         try {
           await NotificationUseCase.notify(sent.userId, {
             kind: 'recommendation',
-            ...alert,
+            ...recommendationAlertOf(
+              languages.get(sent.userId) ?? language,
+              names.get(userId),
+              book,
+            ),
             link: 'shiori://home',
           })
         } catch (error) {

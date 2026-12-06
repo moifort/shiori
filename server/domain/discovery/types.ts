@@ -96,8 +96,9 @@ export type SagaWatch = {
  *  pushed to them. */
 export type DiscoveryReader = {
   userId: UserId
-  /** The app's language, as the reader's last look at the tab said, since the
-   *  scheduled passes have no request: what alerts are written in. */
+  /** The app's language, as the reader's last look at the tab said. The
+   *  passes write alerts in the account's (`UserProfile.language`); this one
+   *  stands in for an account that holds none yet. */
   language: Language
   sagas: WatchedSaga[]
   /** When `sagas` was last worked out from the library. */

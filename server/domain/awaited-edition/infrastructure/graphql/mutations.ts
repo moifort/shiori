@@ -11,7 +11,7 @@ import { SeriesPlacementInput } from '~/domain/book/infrastructure/graphql/input
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, domainError, notFound } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { WishOriginEnum } from '~/domain/wish/infrastructure/graphql/types'
 
 /** An awaited edition, or the error its outcome maps to. */
@@ -66,7 +66,7 @@ builder.mutationFields((t) => ({
           context.userId,
           bookId,
           format,
-          languageOf(context.event),
+          await languageOfReader(context),
         ),
       ),
   }),
@@ -110,7 +110,7 @@ builder.mutationFields((t) => ({
             ...(book.genre ? { genre: book.genre } : {}),
           },
           format,
-          languageOf(context.event),
+          await languageOfReader(context),
           new Date(),
           origin ?? undefined,
         ),

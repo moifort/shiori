@@ -14,7 +14,7 @@ import { seriesIdOf } from '~/domain/series/primitives'
 import type { SeriesId } from '~/domain/series/types'
 import { builder } from '~/domain/shared/graphql/builder'
 import { pageSizeOf } from '~/domain/shared/graphql/pagination'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { Count } from '~/domain/shared/primitives'
 import type { AuthorName } from '~/domain/shared/types'
 
@@ -231,14 +231,15 @@ export const AuthorPageType = builder.objectRef<AuthorPage>('AuthorPage').implem
         'most of the reader’s books of the author are in. Each with the id its ' +
         'catalogue is keyed on in that format, in the reader’s language.',
       args: { audio: t.arg.boolean({ required: false }) },
-      resolve: ({ author, catalogue, sagas }, args, { event }) => {
+      resolve: async ({ author, catalogue, sagas }, args, context) => {
         if (!catalogue) return []
         const audio = args.audio ?? preferredFormatOf(author.books) === 'audiobook'
         const format = audio ? 'audiobook' : 'book'
+        const language = await languageOfReader(context)
         return sagasNotHeldOf(catalogue, sagas, format).map((saga) => ({
           ...saga,
           // Offered in the reader's language, the edition its catalogue is asked in.
-          id: seriesIdOf(saga.saga, languageOf(event)),
+          id: seriesIdOf(saga.saga, language),
           // The spelling the saga's key was folded from.
           author: catalogue.name,
           audio,
@@ -379,8 +380,8 @@ builder.queryFields((t) => ({
     description:
       'One author’s page. Built on first sight when nobody has opened it yet: one ' +
       'web-grounded model call for the facts and the bibliography — titles as the ' +
-      'edition the reader holds titles them, the rest in the language of ' +
-      '`Accept-Language` — and Wikipedia for the portrait. That first opening takes ' +
+      'edition the reader holds titles them, the rest in the reader’s ' +
+      'language — and Wikipedia for the portrait. That first opening takes ' +
       'a few seconds; every later one, by anyone, reads the stored catalogue. Null ' +
       'when the reader holds no book of the author and no `offered` names them.',
     args: {
@@ -403,9 +404,15 @@ builder.queryFields((t) => ({
           'them, then asks again with the default to build the catalogue.',
       }),
     },
-    resolve: (_root, args, { userId, event }) =>
-      AuthorUseCase.page(userId, args.key, languageOf(event), args.offered ?? undefined, {
-        waitForCatalogue: args.waitForCatalogue ?? true,
-      }),
+    resolve: async (_root, args, { userId, event }) =>
+      AuthorUseCase.page(
+        userId,
+        args.key,
+        await languageOfReader({ event, userId }),
+        args.offered ?? undefined,
+        {
+          waitForCatalogue: args.waitForCatalogue ?? true,
+        },
+      ),
   }),
 }))

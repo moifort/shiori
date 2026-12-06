@@ -71,7 +71,7 @@ const DiscoveredVolumeType = builder.objectRef<ShownVolume>('DiscoveredVolume').
       type: ReleaseType,
       description: 'The volume as every list and its page show it, described or not: what to draw.',
       resolve: (volume, _args, context) =>
-        releaseViewFor(volumeShownOf(volume, todayOf(new Date())), context.event),
+        releaseViewFor(volumeShownOf(volume, todayOf(new Date())), context),
     }),
   }),
 })

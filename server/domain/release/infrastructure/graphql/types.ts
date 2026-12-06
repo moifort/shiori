@@ -10,8 +10,8 @@ import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/typ
 import { releaseViewOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
 import type { ReleaseShown, ReleaseView } from '~/domain/release/types'
-import { builder } from '~/domain/shared/graphql/builder'
-import { languageOf } from '~/domain/shared/language'
+import { builder, type GraphQLContext } from '~/domain/shared/graphql/builder'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { objectStore } from '~/system/object-store'
 
 const ReleaseSeriesType = builder
@@ -167,8 +167,11 @@ export const ReleaseType = builder.objectRef<ReleaseView>('Release').implement({
  *  description its page kept since. */
 export const releaseViewFor = async (
   shown: ReleaseShown,
-  event: Parameters<typeof languageOf>[0],
+  context: Pick<GraphQLContext, 'event' | 'userId'>,
 ): Promise<ReleaseView> => {
-  const release = (await ReleaseQuery.byKeys([shown.key])).get(shown.key)
-  return releaseViewOf(shown, release, languageOf(event), new Date())
+  const [releases, language] = await Promise.all([
+    ReleaseQuery.byKeys([shown.key]),
+    languageOfReader(context),
+  ])
+  return releaseViewOf(shown, releases.get(shown.key), language, new Date())
 }

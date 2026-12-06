@@ -11,7 +11,7 @@ import {
 import { FollowedSeriesType } from '~/domain/series/infrastructure/graphql/queries'
 import { builder } from '~/domain/shared/graphql/builder'
 import { pageSizeOf } from '~/domain/shared/graphql/pagination'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { Count } from '~/domain/shared/primitives'
 
 export const FollowedNarratorType = builder
@@ -216,8 +216,8 @@ builder.queryFields((t) => ({
     description:
       'One narrator’s page: the reader’s recordings in their voice, grouped by saga, ' +
       'and who they are. Built on first sight when nobody has opened it yet: one ' +
-      'web-grounded model call for the facts and the biography, in the language of ' +
-      '`Accept-Language`, and Wikipedia for the portrait. That first opening takes a ' +
+      'web-grounded model call for the facts and the biography, in the reader’s ' +
+      'language, and Wikipedia for the portrait. That first opening takes a ' +
       'few seconds; every later one, by anyone, reads the stored catalogue. Null when ' +
       'the reader holds no recording of theirs and no `offered` names them.',
     args: {
@@ -238,9 +238,15 @@ builder.queryFields((t) => ({
           'them, then asks again with the default to build the catalogue.',
       }),
     },
-    resolve: (_root, args, { userId, event }) =>
-      NarratorUseCase.page(userId, args.key, languageOf(event), args.offered ?? undefined, {
-        waitForCatalogue: args.waitForCatalogue ?? true,
-      }),
+    resolve: async (_root, args, { userId, event }) =>
+      NarratorUseCase.page(
+        userId,
+        args.key,
+        await languageOfReader({ event, userId }),
+        args.offered ?? undefined,
+        {
+          waitForCatalogue: args.waitForCatalogue ?? true,
+        },
+      ),
   }),
 }))

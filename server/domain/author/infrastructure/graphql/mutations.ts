@@ -5,7 +5,7 @@ import type { AuthorCorrection } from '~/domain/author/types'
 import { AuthorUseCase } from '~/domain/author/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { domainError, notFound } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.mutationFields((t) => ({
   refreshAuthor: t.field({
@@ -19,8 +19,8 @@ builder.mutationFields((t) => ({
       'the model failed or found nothing — the previous catalogue is then kept.',
     deprecationReason: 'The author page no longer offers it.',
     args: { key: t.arg({ type: 'AuthorKey', required: true }) },
-    resolve: (_root, args, { userId, event }) =>
-      AuthorUseCase.recatalogue(userId, args.key, languageOf(event)),
+    resolve: async (_root, args, { userId, event }) =>
+      AuthorUseCase.recatalogue(userId, args.key, await languageOfReader({ event, userId })),
   }),
   correctAuthor: t.field({
     type: AuthorPageType,
@@ -52,7 +52,14 @@ builder.mutationFields((t) => ({
           .filter(([, value]) => value !== undefined)
           .map(([field, value]) => [field, value ?? undefined]),
       ) as AuthorCorrection
-      return match(await AuthorUseCase.correct(userId, key, languageOf(event), correction))
+      return match(
+        await AuthorUseCase.correct(
+          userId,
+          key,
+          await languageOfReader({ event, userId }),
+          correction,
+        ),
+      )
         .with(undefined, () => notFound('Author not found'))
         .with('not-an-image', () =>
           domainError('PORTRAIT_NOT_AN_IMAGE', 'This address does not lead to an image'),

@@ -132,7 +132,7 @@ export const SuggestionType = builder.objectRef<SuggestionView>('Suggestion').im
       type: ReleaseType,
       description:
         'Its edition as every list and its page show it, described or not: what to draw.',
-      resolve: (view, _args, context) => releaseViewFor(releaseShownOf(view), context.event),
+      resolve: (view, _args, context) => releaseViewFor(releaseShownOf(view), context),
     }),
     kind: t.field({ type: SuggestionKindEnum, resolve: (view) => view.suggestion.kind }),
     reason: t.string({

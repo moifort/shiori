@@ -369,7 +369,12 @@ export namespace AwaitedEditionUseCase {
     const all = (await AwaitedEditionQuery.all()).filter((awaited) =>
       subscribers.has(awaited.userId),
     )
-    const watches = await AwaitedEditionQuery.watches(all.map((awaited) => awaited.watchKey))
+    const [watches, languages] = await Promise.all([
+      AwaitedEditionQuery.watches(all.map((awaited) => awaited.watchKey)),
+      // The alert is written in the reader's language of today, not the one
+      // the edition was awaited in: one getAll for the pass.
+      UserQuery.languagesOf(all.map((awaited) => awaited.userId)),
+    ])
     const today = todayOf(now)
     const reached = new Set<UserId>()
     for (const awaited of all) {
@@ -379,7 +384,10 @@ export namespace AwaitedEditionUseCase {
         if (alertIsDue(view, today)) {
           const delivery = await NotificationUseCase.notify(awaited.userId, {
             kind: 'translation',
-            ...alertOf(view, awaited.language === 'fr' ? 'fr' : 'en'),
+            ...alertOf(
+              view,
+              languages.get(awaited.userId) ?? (awaited.language === 'fr' ? 'fr' : 'en'),
+            ),
             link: 'shiori://discover',
           })
           // No device heard it: it stays due while its grace lasts.

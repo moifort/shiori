@@ -1,6 +1,6 @@
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { MonthlyDiscoveriesType } from '~/domain/suggestion/infrastructure/graphql/types'
 import { SuggestionUseCase } from '~/domain/suggestion/use-case'
 
@@ -23,7 +23,12 @@ builder.queryFields((t) => ({
           'day. Left out, the stored selection is read and nothing is asked.',
       }),
     },
-    resolve: (_root, { format, lookUp }, context) =>
-      SuggestionUseCase.monthly(context.userId, format, languageOf(context.event), lookUp ?? false),
+    resolve: async (_root, { format, lookUp }, context) =>
+      SuggestionUseCase.monthly(
+        context.userId,
+        format,
+        await languageOfReader(context),
+        lookUp ?? false,
+      ),
   }),
 }))

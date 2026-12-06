@@ -1,3 +1,4 @@
+import type { Language } from '~/domain/shared/language'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import type { ObjectPath } from '~/system/object-store/types'
 
@@ -89,6 +90,12 @@ export type UserProfile = {
   /** The home prompts the reader said they are not interested in. Absent on
    *  every profile written before them: none turned down. */
   dismissedPrompts?: HomePrompt[]
+  /** The language everything written for the reader is written in, on a
+   *  request or by a scheduled pass: the app's on the phone that created the
+   *  account, set once and kept whatever the phone says later. Absent only
+   *  on a profile written before it and not migrated yet: it takes the app's
+   *  at its next launch. */
+  language?: Language
 }
 
 // The signed-in user's identity and onboarding state — every field but the id is

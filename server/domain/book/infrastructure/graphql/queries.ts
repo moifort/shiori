@@ -17,7 +17,7 @@ import { BookUseCase } from '~/domain/book/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, notFound } from '~/domain/shared/graphql/errors'
 import { pageSizeOf } from '~/domain/shared/graphql/pagination'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 /** Covers a search result asks for at once: the rows on one screen, with margin. */
 const MAX_COVERS = 50
@@ -176,12 +176,12 @@ builder.queryFields((t) => ({
   subgenres: t.field({
     type: ['Subgenre'],
     description:
-      'Every subgenre the reader has used across their library in the language of ' +
-      '`Accept-Language`, the most used first. What the edit form proposes as they ' +
+      'Every subgenre the reader has used across their library in their ' +
+      'language, the most used first. What the edit form proposes as they ' +
       'type: a vocabulary drawn from their own shelf, in the language they type in. ' +
       'Costs the same scan as the library.',
-    resolve: (_root, _args, context) =>
-      BookQuery.subgenres(context.userId, languageOf(context.event)),
+    resolve: async (_root, _args, context) =>
+      BookQuery.subgenres(context.userId, await languageOfReader(context)),
   }),
 
   vocabulary: t.field({
@@ -190,7 +190,7 @@ builder.queryFields((t) => ({
       'The reader subgenres and the sagas they hold, together: what the edit form ' +
       'proposes as they type, in one request and one scan of the library, where ' +
       '`subgenres` and `mySeries` asked apart would cost two scans and a catalogue read.',
-    resolve: (_root, _args, context) =>
-      BookQuery.vocabulary(context.userId, languageOf(context.event)),
+    resolve: async (_root, _args, context) =>
+      BookQuery.vocabulary(context.userId, await languageOfReader(context)),
   }),
 }))

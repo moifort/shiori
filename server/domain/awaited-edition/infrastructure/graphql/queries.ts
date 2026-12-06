@@ -11,7 +11,7 @@ import {
 } from '~/domain/book/infrastructure/graphql/enums'
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import { builder } from '~/domain/shared/graphql/builder'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.queryFields((t) => ({
   awaitedEditions: t.field({
@@ -31,8 +31,8 @@ builder.queryFields((t) => ({
       'What the page of one of the reader’s own books offers to await in the app’s ' +
       'language. Null for a book that is not theirs.',
     args: { bookId: t.arg({ type: 'BookId', required: true }) },
-    resolve: (_root, { bookId }, context) =>
-      AwaitedEditionUseCase.offerForBook(context.userId, bookId, languageOf(context.event)),
+    resolve: async (_root, { bookId }, context) =>
+      AwaitedEditionUseCase.offerForBook(context.userId, bookId, await languageOfReader(context)),
   }),
   draftEditionOffer: t.field({
     type: EditionOfferType,
@@ -41,7 +41,7 @@ builder.queryFields((t) => ({
       'to await in the app’s language, and the editions of it the reader awaits already. ' +
       'Never looks anything up: awaiting it does.',
     args: { book: t.arg({ type: ScannedBookInput, required: true }) },
-    resolve: (_root, { book }, context) =>
+    resolve: async (_root, { book }, context) =>
       AwaitedEditionUseCase.offerForDraft(
         context.userId,
         {
@@ -50,7 +50,7 @@ builder.queryFields((t) => ({
           format: heldAs(book.format).format ?? 'book',
           ...(book.language ? { language: book.language } : {}),
         },
-        languageOf(context.event),
+        await languageOfReader(context),
       ),
   }),
   draftEditionFormats: t.field({
@@ -63,10 +63,10 @@ builder.queryFields((t) => ({
       language: t.arg({ type: BookLanguageEnum, required: true }),
       format: t.arg({ type: BookFormatEnum, required: true }),
     },
-    resolve: (_root, { language, format }, context) =>
+    resolve: async (_root, { language, format }, context) =>
       AwaitedEditionUseCase.formatsForDraft(
         { language, format: heldAs(format).format ?? 'book' },
-        languageOf(context.event),
+        await languageOfReader(context),
       ),
   }),
 }))

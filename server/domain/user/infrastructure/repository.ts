@@ -1,9 +1,14 @@
 import type { WriteBatch } from 'firebase-admin/firestore'
+import type { Language } from '~/domain/shared/language'
 import type { UserId } from '~/domain/shared/types'
 import type { UserProfile } from '~/domain/user/types'
 import { db } from '~/system/firebase'
 import { deleteAuthUser, uidsOfEmails } from '~/system/identity'
-import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
+import {
+  evictFromRequestCache,
+  memoizedPerRequest,
+  reviseInRequestCache,
+} from '~/system/request-cache'
 import {
   findDocuments,
   genericDataConverter,
@@ -18,10 +23,16 @@ const cacheKey = (userId: UserId) => `user:profile:${userId}`
 // A user's profile — at most one, since the doc id IS the userId. Memoized: the
 // auth gate reads it on every launch, so it must cost a single read per request.
 export const findProfile = (userId: UserId): Promise<UserProfile | undefined> =>
-  memoizedPerRequest(cacheKey(userId), async () => {
-    const doc = await profiles().doc(userId).get()
-    return doc.data()
-  })
+  memoizedPerRequest(
+    cacheKey(userId),
+    async () => {
+      const doc = await profiles().doc(userId).get()
+      return doc.data()
+    },
+    // Every request reads it for the reader's language: the ten or so the app
+    // opens on share one read.
+    { shareInFlight: true },
+  )
 
 // The names behind a list of ids, in one getAll rather than a lookup per row:
 // a friends list of forty would otherwise pay forty reads to write forty names.
@@ -71,6 +82,16 @@ export const renameProfile = async (
   if (batch) batch.update(ref, { firstName })
   else await ref.update({ firstName })
   evictFromRequestCache(cacheKey(userId))
+}
+
+// Change the language alone, on the profile as it stands. The rest of the
+// request reads the new one without asking again.
+export const changeLanguage = async (userId: UserId, language: Language): Promise<void> => {
+  await profiles().doc(userId).update({ language })
+  reviseInRequestCache<Promise<UserProfile | undefined>>(cacheKey(userId), async (profile) => {
+    const known = await profile
+    return known ? { ...known, language } : known
+  })
 }
 
 // Rewrite the profile from what is stored when the transaction runs, never from

@@ -2,7 +2,7 @@ import { match, P } from 'ts-pattern'
 import { RecommendationUseCase } from '~/domain/recommendation/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, domainError, notFound } from '~/domain/shared/graphql/errors'
-import { languageOf } from '~/domain/shared/language'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.mutationFields((t) => ({
   recommendBook: t.field({
@@ -23,7 +23,7 @@ builder.mutationFields((t) => ({
           context.userId,
           bookId,
           friendIds,
-          languageOf(context.event),
+          await languageOfReader(context),
         ),
       )
         .with('not-found', () => notFound('No such book'))
