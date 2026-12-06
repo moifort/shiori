@@ -130,6 +130,11 @@ final class AudiblePlayer {
     private var hasPlayed = false
     private var hasRetried = false
     private var artwork: MPMediaItemArtwork?
+    /// The steps of the play under way, timed: see `PlayTrace`.
+    private var trace = PlayTrace()
+    /// Where the next play comes from, for the trace: the app unless a remote
+    /// command says otherwise.
+    private var playSource = "app"
 
     /// The title listened to last, kept on the iPhone so a relaunch finds it.
     private let lastTitle: LastListenedTitle
@@ -157,6 +162,7 @@ final class AudiblePlayer {
         observeApp()
         configureRemoteCommands()
         if restoresLastTitle, let title = lastTitle.value {
+            PlayTrace.note("restore \(title.asin)")
             prepare(title)
         }
     }
@@ -167,6 +173,7 @@ final class AudiblePlayer {
         self.title = title
         phase = .loading
         resumesOnReconnect = false
+        loadingSince = .now
         loadArtwork(for: title)
         start(at: nil)
     }
@@ -181,6 +188,7 @@ final class AudiblePlayer {
             resume()
             return
         }
+        trace.begin("play \(title.asin)", traceState)
         saveNow()
         teardownStream()
         self.title = title
@@ -232,6 +240,8 @@ final class AudiblePlayer {
             play(title)
             return
         }
+        trace.begin(playSource, traceState)
+        playSource = "app"
         resumesOnReconnect = true
         silentPlays.readerAskedToPlay()
         armPlayWatchdog()
@@ -260,12 +270,14 @@ final class AudiblePlayer {
         guard phase == .ready, let item = player.currentItem, item.status != .failed else { return false }
         activateSession()
         player.play()
+        trace.mark("player.play() · \(player.timeControlStatus.traceName)")
         return true
     }
 
     /// Pause, at once. The position is kept on the iPhone and sent in the
     /// background: nothing here waits on the network.
     func pause() {
+        PlayTrace.note("pause at \(Int(elapsed)) s · \(traceState)")
         player.pause()
         resumesOnReconnect = false
         playWatchdog?.cancel()
@@ -290,6 +302,8 @@ final class AudiblePlayer {
     /// reader stopped, as a first play does — never from 0 for want of a
     /// position.
     private func restart() {
+        trace.mark("rebuild")
+        PlayTrace.note("rebuild · \(traceState)")
         waitingRetryTask?.cancel()
         teardownStream()
         phase = .loading
@@ -341,6 +355,7 @@ final class AudiblePlayer {
             "isOnline": isOnline,
         ]
         let answer = silentPlays.silence()
+        trace.mark("silent play → \(answer)")
         // Sentry runs in Release builds only: the device log keeps it for a
         // Debug build on the iPhone too.
         playerLog.error("silent play (\(String(describing: answer), privacy: .public)): \(state.description, privacy: .public)")
@@ -696,16 +711,20 @@ final class AudiblePlayer {
     }
 
     private func itemStatusChanged(_ status: AVPlayerItem.Status, error: Error?) {
+        trace.mark("item \(status.traceName)")
         switch status {
         case .readyToPlay where phase != .ready:
+            PlayTrace.note("item ready \(Int(Date.now.timeIntervalSince(loadingSince) * 1000)) ms after its load began")
             if duration <= 0, let seconds = player.currentItem?.duration.seconds, seconds.isFinite {
                 duration = seconds
             }
             phase = .ready
             let start = CMTime(seconds: elapsed, preferredTimescale: 1000)
             let autoplay = resumesOnReconnect
+            let seekStarted = ContinuousClock.now
             player.seek(to: start, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
                 Task { @MainActor in
+                    PlayTrace.note("start seek to \(Int(start.seconds)) s took \(seekStarted.duration(to: .now))")
                     guard autoplay, let self else { return }
                     // Watched as any play is, its silences still counted.
                     self.armPlayWatchdog()
@@ -834,6 +853,7 @@ final class AudiblePlayer {
         guard phase == .ready, time.isNumeric, pendingSeeks == 0 else { return }
         if player.timeControlStatus == .playing, abs(time.seconds - lastTickPosition) > 0.1 {
             lastProgressAt = .now
+            if trace.isOpen { trace.end("sound at \(Int(time.seconds)) s") }
         }
         lastTickPosition = time.seconds
         // Over the half second to the next tick, so the bar glides.
@@ -863,7 +883,9 @@ final class AudiblePlayer {
         }
         rateObservation = player.observe(\.timeControlStatus) { @Sendable [weak self] player, _ in
             let status = player.timeControlStatus
+            let reason = player.reasonForWaitingToPlay?.rawValue
             Task { @MainActor in
+                self?.trace.mark("status \(status.traceName)\(reason.map { " (\($0))" } ?? "")")
                 guard let self, self.phase != .waiting else { return }
                 let playing = status == .playing
                 let buffering = status == .waitingToPlayAtSpecifiedRate
@@ -905,12 +927,16 @@ final class AudiblePlayer {
         center.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.saveNow() }
+            MainActor.assumeIsolated {
+                PlayTrace.note("background · \(self?.traceState ?? "")")
+                self?.saveNow()
+            }
         }
         center.addObserver(
             forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
+                PlayTrace.note("foreground · \(self?.traceState ?? "")")
                 guard let self, self.isOnline else { return }
                 self.sendPendingPositions()
                 if self.phase == .waiting, self.resumesOnReconnect {
@@ -925,6 +951,7 @@ final class AudiblePlayer {
             let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
             MainActor.assumeIsolated {
                 guard let self, let raw, let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+                PlayTrace.note("interruption \(type == .began ? "began" : "ended") · \(self.traceState)")
                 switch type {
                 case .began:
                     // The system paused it: it plays again only if the end of
@@ -961,6 +988,7 @@ final class AudiblePlayer {
         ) { [weak self] note in
             let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
             MainActor.assumeIsolated {
+                PlayTrace.note("route change \(raw ?? 0) → \(Self.routeName)")
                 if raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue {
                     // Paused by the system: a stream rebuilt later must not
                     // start out loud on the speaker.
@@ -972,6 +1000,7 @@ final class AudiblePlayer {
     }
 
     private func mediaServicesWereReset() {
+        PlayTrace.note("media services reset")
         replacePlayer()
         guard title != nil, !isFailed else { return }
         restart()
@@ -995,12 +1024,31 @@ final class AudiblePlayer {
     /// swallowed: the play that follows is silent without it.
     private func activateSession() {
         let session = AVAudioSession.sharedInstance()
+        let started = ContinuousClock.now
         do {
             try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio)
             try session.setActive(true)
         } catch {
             _ = reportError(error)
         }
+        trace.mark("session active in \(started.duration(to: .now)) · \(Self.routeName)")
+    }
+
+    /// The trace's view of the player: what a play finds when it starts.
+    private var traceState: String {
+        let item = player.currentItem
+        let buffered = item?.loadedTimeRanges.contains {
+            $0.timeRangeValue.containsTime(CMTime(seconds: elapsed, preferredTimescale: 1000))
+        } ?? false
+        return "phase \(phase) · item \(item?.status.traceName ?? "none") · "
+            + "status \(player.timeControlStatus.traceName) · at \(Int(elapsed)) s · "
+            + "buffered \(buffered) · seeks \(pendingSeeks) · "
+            + "downloaded \(title.map { downloads.isDownloaded($0.asin) } ?? false) · \(Self.routeName)"
+    }
+
+    private static var routeName: String {
+        AVAudioSession.sharedInstance().currentRoute.outputs
+            .map { "\($0.portType.rawValue)" }.joined(separator: "+")
     }
 
     // MARK: - Now Playing
@@ -1009,6 +1057,7 @@ final class AudiblePlayer {
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.playSource = "remote play"
                 self?.playFromHeadset()
             }
             return .success
@@ -1035,6 +1084,7 @@ final class AudiblePlayer {
                 if self.isPlaying {
                     if !self.restartSleepTimer() { self.togglePlayPause() }
                 } else {
+                    self.playSource = "remote toggle"
                     self.playFromHeadset()
                 }
             }
