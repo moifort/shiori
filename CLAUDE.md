@@ -61,7 +61,11 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    pipeline. A red that reaches `main` anyway is still fixed by the session that pushed it; one left
    red 20 minutes after it failed, or one no push started (the nightly TestFlight), is repaired by
    the `ci-autofix` task on pi6 through a `claude/ci-*` pull request. Once a day it also merges
-   every green dependency pull request, majors included, and repairs the red ones.
+   every green dependency pull request, majors included, and repairs the red ones, and goes over
+   every remote branch, pull request or not: a routine's pull request left on a cancelled or
+   missing check is rerun, a routine branch left without a pull request gets one, a merged
+   routine branch is deleted. A person's branch (`Bob/*` and the like) is never touched, only
+   listed in its report, merged or ahead with its age: delete or open it yourself.
 2. Run `bunx nitro prepare` before `tsc` if routes changed.
 3. Commit freely, grouping changes as you see fit. Never touch `CHANGELOG.md` /
    `CHANGELOG.fr.md` in a feature or fix commit: they are written when an App Store release is
