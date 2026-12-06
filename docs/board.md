@@ -239,13 +239,25 @@ ones they replaced. So every publish that touches images:
   same capture), and an existing file is named rather than a copy uploaded;
 - **inlines the small ones**: an icon, logo or avatar under ~15 KB used by one artboard goes in
   as a data URI, not a file;
+- **inlines a capture artboard's capture**: an artboard that only shows one iOS capture (a
+  402 × 874 `<img>`) carries it as a data URI, so it costs one file instead of two. Before
+  removing the capture's file, grep every artboard for its path: another one may still name it
+  (`non-migres/premium.jpg` is also the background of `Premium-restaurer-rien`);
+- **archives shipped variants by removing them**: once a variant is in production, its rejected
+  siblings leave the board (artboard and `canvas.json` entry, plus any row in `Composants`
+  pointing at them), with the user's OK; git history and the commits keep the decision;
 - **checks the room first**: read the board's files (`Artifact` `read` with `paths`) and run
   `bun scripts/board-files.ts <dir>`. It counts the files, lists duplicates, unreferenced files
   and inlinable images, and warns under 50 free slots. Nothing is removed without the user's OK.
 
 Kept although no artboard names them: `project/logos/*.svg` (the reference logos, below) and
 `project/e2e-android/screens-4.jpg` (the nightly E2E publish always sends four sheets). On 2026-12-02 the audit freed 56 files (499 listed, 443 after): stale
-site and Amis captures, two duplicates, small images inlined as data URIs.
+site and Amis captures, two duplicates, small images inlined as data URIs. On 2026-12-07 a
+second one freed 57 (509 → 452, of which 64 are the type's own files that cannot be removed):
+three orphan covers, 32 capture artboards inlined (Goodreads, Ajouter non migrés, Audible,
+Kindle, Admin, Nous écrire), and 23 variants of shipped work (Envies A–D and F, ami stats B/C,
+Premium B–D, Import IA, the add-icon sheet). No image had a duplicate: at this size the room
+comes from artboards, not images.
 
 ## Capturing artboards
 
