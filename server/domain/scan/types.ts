@@ -154,4 +154,6 @@ export type SeenOnShelf = {
 
 /** A book of the photo as the checklist shows it: whether the reader already
  *  owns it decides whether it comes ticked. */
-export type DetectedBook = SeenOnShelf & { owned: boolean }
+/** A book of a shelf photo as the checklist shows it: what was printed, whether the reader
+ *  owns it, and a published cover found by its title and author in the free catalogues. */
+export type DetectedBook = SeenOnShelf & { owned: boolean; coverUrl?: CoverUrl }

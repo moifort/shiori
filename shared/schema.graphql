@@ -1500,6 +1500,11 @@ One book found in a shelf photo, as printed on its spine or cover — nothing is
 type DetectedBook {
   authors: [AuthorName!]!
   box: DetectedBox!
+
+  """
+  A published cover found by its title and first author in the free catalogues, for the checklist to show. Null without a title or an author, or when none was found. `addDetectedBook` looks it up again rather than trusting it.
+  """
+  coverUrl: CoverUrl
   format: BookFormat
   language: BookLanguage
 

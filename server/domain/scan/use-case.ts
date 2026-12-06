@@ -255,12 +255,28 @@ export namespace ScanUseCase {
         await AdminCommand.recordShelfUsage(usage).catch((error) =>
           logger.warn('AI usage not recorded', { error }),
         )
-      return books.map((book) => ({
-        ...book,
-        owned:
-          book.title !== undefined &&
-          keepsStory(owned, { title: book.title, author: book.authors[0] }),
-      }))
+      // Each named book with the cover the free catalogues find for it, for the checklist to
+      // show covers rather than spines: Open Library and the cover sources, all at once,
+      // nothing billed. A cover not found is a placeholder there, never a failure.
+      return Promise.all(
+        books.map(async (book) => {
+          const author = book.authors[0]
+          const coverUrl =
+            book.title && author
+              ? await BookQuery.coverOfBook({
+                  title: book.title,
+                  author,
+                  volume: book.volume,
+                  language: book.language ?? language,
+                })
+              : undefined
+          return {
+            ...book,
+            ...(coverUrl ? { coverUrl } : {}),
+            owned: book.title !== undefined && keepsStory(owned, { title: book.title, author }),
+          }
+        }),
+      )
     } catch (error) {
       reportFailure('shelf detection failed', error, userId)
       return failureOf(error, 'Detection failed')

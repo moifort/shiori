@@ -237,6 +237,15 @@ export const DetectedBookType = builder.objectRef<DetectedBook>('DetectedBook').
       resolve: (book) => book.volume ?? null,
     }),
     box: t.field({ type: DetectedBoxType, resolve: (book) => book.box }),
+    coverUrl: t.field({
+      type: 'CoverUrl',
+      nullable: true,
+      description:
+        'A published cover found by its title and first author in the free catalogues, ' +
+        'for the checklist to show. Null without a title or an author, or when none was ' +
+        'found. `addDetectedBook` looks it up again rather than trusting it.',
+      resolve: (book) => book.coverUrl ?? null,
+    }),
     owned: t.boolean({
       description:
         'The reader already has this story, in any edition — the same title by the ' +
