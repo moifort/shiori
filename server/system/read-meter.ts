@@ -15,6 +15,31 @@ export type ReadMeter = {
   queryReads: number
   /** Documents the queries returned — with `docReads`, what Firestore bills. */
   queryDocs: number
+  /** Milliseconds during which at least one read was pending: the network
+   *  round trips and the decoding of the answers, reads run side by side
+   *  counted once. Set apart from the request's own duration, it tells a slow
+   *  screen waiting on Firestore from one held by its own work or by the
+   *  other requests the instance serves at once. */
+  readMs: number
+}
+
+/** When the meter's reads started pending, while some are: the bookkeeping
+ *  behind `readMs`, kept off the meter so the log line stays the meter. */
+const pendingSince = new WeakMap<ReadMeter, { reads: number; since: number }>()
+
+const readStarted = (meter: ReadMeter) => {
+  const pending = pendingSince.get(meter)
+  if (pending) pending.reads += 1
+  else pendingSince.set(meter, { reads: 1, since: performance.now() })
+}
+
+const readEnded = (meter: ReadMeter) => {
+  const pending = pendingSince.get(meter)
+  if (!pending) return
+  pending.reads -= 1
+  if (pending.reads > 0) return
+  pendingSince.delete(meter)
+  meter.readMs = Math.round((meter.readMs + performance.now() - pending.since) * 10) / 10
 }
 
 const currentMeter = (): ReadMeter | undefined => {
@@ -29,7 +54,7 @@ const currentMeter = (): ReadMeter | undefined => {
 /** Start counting the reads of the current request, from zero. Returns the
  *  meter, which keeps counting until the request ends. */
 export const startReadMeter = (context: Record<string, unknown>): ReadMeter => {
-  const meter: ReadMeter = { docReads: 0, queryReads: 0, queryDocs: 0 }
+  const meter: ReadMeter = { docReads: 0, queryReads: 0, queryDocs: 0, readMs: 0 }
   context._readMeter = meter
   return meter
 }
@@ -64,12 +89,26 @@ const meter = (type: Readable, method: string, tally: Tally) => {
   prototype[method] = function (this: unknown, ...args: unknown[]) {
     // Taken before the read starts: the request context is certain here.
     const current = currentMeter()
-    const pending = read.apply(this, args)
-    if (!current) return pending
-    return pending.then((result) => {
-      tally(current, args, result)
-      return result
-    })
+    if (!current) return read.apply(this, args)
+    readStarted(current)
+    let pending: Promise<unknown>
+    try {
+      pending = read.apply(this, args)
+    } catch (error) {
+      readEnded(current)
+      throw error
+    }
+    return pending.then(
+      (result) => {
+        readEnded(current)
+        tally(current, args, result)
+        return result
+      },
+      (error: unknown) => {
+        readEnded(current)
+        throw error
+      },
+    )
   }
 }
 

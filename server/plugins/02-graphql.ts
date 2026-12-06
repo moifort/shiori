@@ -44,24 +44,36 @@ const codeOf = (error: GraphQLError): string =>
       ? error.extensions.code
       : 'INTERNAL_SERVER_ERROR'
 
+/** The operations this instance is serving right now. */
+let inFlight = 0
+
 // One line per operation, to find the slow screens and the refusals: which operation, how
 // long it took, the Firestore reads it made, who asked, the client (a build run from Xcode is
 // flagged, so a count of readers can leave it out) and the codes of the errors it answered. A
 // refusal (`QUOTA_EXHAUSTED`, `PREMIUM_REQUIRED`) is a domain error, never sent to Sentry, so
 // this line is where refusals are counted. Info level, so never sent to Sentry; in a built
 // bundle the context keys land under `jsonPayload`, where Cloud Logging can sum them per
-// operation.
+// operation. `readMs` is how long it waited on Firestore; `concurrent` how many other
+// operations the instance was serving when it arrived, and `cpuMs` the CPU the whole instance
+// spent while it ran: with one vCPU, a screen slower than its reads is held by the others.
 const operationMetrics: ApolloServerPlugin<GraphQLContext> = {
   requestDidStart: async ({ contextValue }) => {
     const started = performance.now()
+    const cpuAtStart = process.cpuUsage()
+    const concurrent = inFlight
+    inFlight += 1
     const reads = startReadMeter(contextValue.event.context)
     const client = clientBuildOf(userAgentOf(contextValue.event))
     return {
       willSendResponse: async ({ operationName, operation, errors }) => {
+        inFlight -= 1
+        const cpu = process.cpuUsage(cpuAtStart)
         logger.info('operation served', {
           operation: operationName ?? 'anonymous',
           type: operation?.operation,
           durationMs: Math.round(performance.now() - started),
+          concurrent,
+          cpuMs: Math.round((cpu.user + cpu.system) / 1000),
           ...reads,
           reads: reads.docReads + reads.queryDocs,
           errors: errors?.length ?? 0,

@@ -7,8 +7,15 @@ class DocumentReference {
   constructor(readonly path: string) {}
 }
 class Query {
-  constructor(readonly size: number) {}
+  constructor(
+    readonly size: number,
+    // How long the answer takes, and whether it fails, to time the meter against.
+    readonly delayMs = 0,
+    readonly fails = false,
+  ) {}
   async get() {
+    if (this.delayMs) await Bun.sleep(this.delayMs)
+    if (this.fails) throw new Error('unavailable')
     return { size: this.size }
   }
 }
@@ -57,7 +64,7 @@ describe('meterFirestoreReads', () => {
     await new Query(0).get()
     await new AggregateQuery().get()
 
-    expect(meter).toEqual({ docReads: 2, queryReads: 3, queryDocs: 7 })
+    expect(meter).toMatchObject({ docReads: 2, queryReads: 3, queryDocs: 7 })
   })
 
   test('counts a transaction reading a document, a query and a batch', async () => {
@@ -70,7 +77,7 @@ describe('meterFirestoreReads', () => {
     await tx.get(new Query(4))
     await tx.getAll(new DocumentReference('a/2'), new DocumentReference('a/3'))
 
-    expect(meter).toEqual({ docReads: 3, queryReads: 1, queryDocs: 4 })
+    expect(meter).toMatchObject({ docReads: 3, queryReads: 1, queryDocs: 4 })
   })
 
   test('keeps concurrent requests apart', async () => {
@@ -87,11 +94,38 @@ describe('meterFirestoreReads', () => {
     const fast = new Firestore().getAll(new DocumentReference('a/1'))
     await Promise.all([fast, slow])
 
-    expect(firstMeter).toEqual({ docReads: 0, queryReads: 1, queryDocs: 5 })
-    expect(secondMeter).toEqual({ docReads: 1, queryReads: 0, queryDocs: 0 })
+    expect(firstMeter).toMatchObject({ docReads: 0, queryReads: 1, queryDocs: 5 })
+    expect(secondMeter).toMatchObject({ docReads: 1, queryReads: 0, queryDocs: 0 })
   })
 
   test('reads outside a request still answer, counted nowhere', async () => {
     expect(await new Query(3).get()).toEqual({ size: 3 })
+  })
+
+  test('times the reads, those running side by side counted once', async () => {
+    const context = {}
+    const meter = startReadMeter(context)
+    inRequest(context)
+
+    await Promise.all([new Query(1, 40).get(), new Query(1, 40).get()])
+    await Bun.sleep(30)
+    await new Query(1, 40).get()
+
+    // Two overlapping 40 ms reads, a 30 ms pause, one 40 ms read: about 80 ms,
+    // never the 120 ms the three reads sum to, nor the pause.
+    expect(meter.readMs).toBeGreaterThanOrEqual(75)
+    expect(meter.readMs).toBeLessThan(110)
+  })
+
+  test('stops the clock on a read that fails', async () => {
+    const context = {}
+    const meter = startReadMeter(context)
+    inRequest(context)
+
+    await new Query(0, 20, true).get().catch(() => undefined)
+    await Bun.sleep(30)
+
+    expect(meter.readMs).toBeGreaterThanOrEqual(15)
+    expect(meter.readMs).toBeLessThan(45)
   })
 })
