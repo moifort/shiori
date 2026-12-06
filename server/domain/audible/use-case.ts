@@ -33,7 +33,7 @@ import type {
   LibrarySync,
   SyncRun,
 } from '~/domain/audible/types'
-import { markedRemovedByReader } from '~/domain/book/business-rules'
+import { listeningProgressOf, markedRemovedByReader } from '~/domain/book/business-rules'
 import { BookCommand } from '~/domain/book/command'
 import { BookQuery } from '~/domain/book/query'
 import type { Book, BookLanguage } from '~/domain/book/types'
@@ -388,20 +388,37 @@ export namespace AudibleUseCase {
   }
 
   /** Move the reader's book of one title to where the player got. A position
-   *  that moves nothing writes nothing, and leaves the dashboard as it was. */
+   *  that moves nothing writes nothing, and leaves the dashboard as it was.
+   *
+   *  The player saves one about every minute, so it leaves alone what does not
+   *  draw the minute: the dashboard is marked stale only when the status or
+   *  the whole percentage it shows moved, and Découvrir — drawn from what the
+   *  reader holds and in which status, never from where they are in it — only
+   *  when the status moved. Every other position used to rebuild both on the
+   *  next opening, the home of a large library taking seconds each time. */
   const recordHeard = async (
     userId: UserId,
     asin: AudibleAsin,
     positionMs: number,
     now: Date,
   ): Promise<void> => {
+    let statusMoved = false
     for (const book of await BookQuery.byAudibleAsin(userId, asin)) {
       const move = playerMoveOf(book, positionMs, now)
       if (!move) continue
-      await AnalyticsUseCase.afterWrite(userId, (batch) =>
-        BookCommand.recordListening(userId, book.id, move, now, batch),
+      const moved = move.status !== book.status
+      const shownMoved =
+        moved ||
+        listeningProgressOf({ ...book, listenedMinutes: move.listenedMinutes }) !==
+          listeningProgressOf(book)
+      await AnalyticsUseCase.afterWrite(
+        userId,
+        (batch) => BookCommand.recordListening(userId, book.id, move, now, batch),
+        () => shownMoved,
       )
+      statusMoved ||= moved
     }
+    if (statusMoved) await DiscoveryCommand.recordLibraryChange([userId], now)
   }
 
   /** The nightly job: every reader who left the sync on, stalest first. See
