@@ -8,7 +8,8 @@ enum WishlistAction {
     case dropWish(Wish)
     case dropEdition(AwaitedEdition)
     case selectFormat(BookFormat?)
-    case openBooks
+    /// "Livres", narrowed to one way in when a rail's header asked.
+    case openBooks(WishlistSource?)
     case openSeries
     case refresh
 }
@@ -39,7 +40,7 @@ struct WishlistPage: View {
                     // As the library and a friend's page open their lists.
                     VStack(spacing: 0) {
                         LibraryLinkRow(symbol: "book.pages", title: String(localized: "Livres")) {
-                            onAction(.openBooks)
+                            onAction(.openBooks(nil))
                         }
                         .accessibilityIdentifier("wishlist-books")
                         if hasSeries {
@@ -58,14 +59,16 @@ struct WishlistPage: View {
                         selected: selectedFormat?.rawValue
                     ) { onAction(.selectFormat($0.flatMap(BookFormat.init(rawValue:)))) }
                 }
-                rail("Récemment ajoutés", wishlist.recentlyAdded(now: now).map(recentItem), id: "recent")
-                rail("De votre bibliothèque", items(of: .library), id: "library")
-                rail("Conseillés par vos amis", items(of: .friend), id: "friends")
-                rail("Découvertes", items(of: .discovery), id: "discovered")
-                rail("Primés", items(of: .award), id: "awarded")
-                rail("De vos auteurs", items(of: .author), id: "authors")
-                rail("Scannés", items(of: .scan), id: "scanned")
-                rail("Importés de Goodreads", items(of: .goodreads), id: "goodreads")
+                // Each header opens "Livres", the latest added first: the
+                // whole list from the newest rail, else its own way in.
+                rail("Récemment ajoutés", wishlist.recentlyAdded(now: now).map(recentItem), id: "recent", opens: nil)
+                rail("Autres éditions de vos livres", items(of: .library), id: "library", opens: .library)
+                rail("Conseillés par vos amis", items(of: .friend), id: "friends", opens: .friend)
+                rail("Découvertes", items(of: .discovery), id: "discovered", opens: .discovery)
+                rail("Primés", items(of: .award), id: "awarded", opens: .award)
+                rail("De vos auteurs", items(of: .author), id: "authors", opens: .author)
+                rail("Scannés", items(of: .scan), id: "scanned", opens: .scan)
+                rail("Importés de Goodreads", items(of: .goodreads), id: "goodreads", opens: .goodreads)
             }
             // Full width even with every section empty, so the empty state
             // laid over the page is not squeezed into a zero-wide column.
@@ -138,10 +141,13 @@ struct WishlistPage: View {
     }
 
     @ViewBuilder
-    private func rail(_ title: LocalizedStringKey, _ items: [PosterRow.Item], id: String) -> some View {
+    private func rail(
+        _ title: LocalizedStringKey, _ items: [PosterRow.Item], id: String, opens source: WishlistSource?
+    ) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                RowHeader(title: title, style: .inline).padding(.horizontal, 20)
+                RowHeader(title: title, style: .inline) { onAction(.openBooks(source)) }
+                    .padding(.horizontal, 20)
                 PosterRow(items: items) { _ in }
                     .contentMargins(.horizontal, 20, for: .scrollContent)
             }

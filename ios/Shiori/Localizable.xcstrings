@@ -4029,6 +4029,38 @@
         }
       }
     },
+    "Autres éditions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other editions"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres éditions"
+          }
+        }
+      }
+    },
+    "Autres éditions de vos livres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other editions of your books"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres éditions de vos livres"
+          }
+        }
+      }
+    },
     "Avancer de 30 secondes" : {
       "localizations" : {
         "en" : {
@@ -6537,22 +6569,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "De vos auteurs"
-          }
-        }
-      }
-    },
-    "De votre bibliothèque" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From your library"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De votre bibliothèque"
           }
         }
       }
@@ -15737,6 +15753,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort."
+          }
+        }
+      }
+    },
+    "Scanné" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanned"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanné"
           }
         }
       }

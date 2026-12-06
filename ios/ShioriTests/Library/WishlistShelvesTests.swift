@@ -53,6 +53,14 @@ struct WishlistShelvesTests {
         #expect(WishlistEntry.edition(out).originCaption == awaitedAt.formatted(.dateTime.day().month(.abbreviated)))
     }
 
+    @Test func theMosaicSaysWhereAnEditionNotToBeHadCameFrom() {
+        #expect(edition("mine", state: .unannounced).mosaicCaption == String(localized: "Autre édition"))
+        #expect(edition("scan", state: .unannounced, bookId: nil).mosaicCaption == String(localized: "Scanné"))
+        #expect(edition("friend", state: .unannounced, recommendedBy: "Léa Martin").mosaicCaption == String(localized: "Par \("Léa")"))
+        #expect(edition("dated", state: .announced, date: "2099-02-12").mosaicCaption == ReleaseDateText.short("2099-02-12"))
+        #expect(edition("out", state: .available, date: "2026-12-04").mosaicCaption == nil)
+    }
+
     @Test func anEditionComesBackUpWhenTheWatchSeesItAgain() {
         let seen = Date(timeIntervalSince1970: 5_000)
         #expect(edition("seen", state: .available, seenAt: seen).addedAt == seen)

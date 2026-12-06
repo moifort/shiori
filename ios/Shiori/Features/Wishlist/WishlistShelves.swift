@@ -11,7 +11,7 @@ enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .library: String(localized: "Bibliothèque")
+        case .library: String(localized: "Autres éditions")
         case .friend: String(localized: "Amis")
         case .discovery: String(localized: "Découvertes")
         case .award: String(localized: "Primés")
@@ -114,6 +114,18 @@ extension AwaitedEdition {
     var originCaption: String {
         if let recommendedBy { return String(localized: "Par \(PileSection.firstName(recommendedBy))") }
         return awaitedAt?.formatted(.dateTime.day().month(.abbreviated)) ?? ""
+    }
+
+    /// At its foot in the "Livres" mosaic, where no rail says where it came
+    /// from: the day it comes, nothing once out, and for one not to be had —
+    /// the grey says so — the way it came onto the list.
+    var mosaicCaption: String? {
+        guard isUnavailable else { return wishlistCaption }
+        switch source {
+        case .friend: return recommendedBy.map { String(localized: "Par \(PileSection.firstName($0))") }
+        case .scan: return String(localized: "Scanné")
+        default: return String(localized: "Autre édition")
+        }
     }
 }
 

@@ -18,6 +18,13 @@ struct WishlistBooksScreen: View {
     @State private var genre: BookGenre?
     @State private var format: BookFormat?
     @State private var source: WishlistSource?
+
+    /// A rail's header opens it narrowed to that rail's way in.
+    init(viewModel: WishlistViewModel, series: String? = nil, source: WishlistSource? = nil) {
+        self.viewModel = viewModel
+        self.series = series
+        _source = State(initialValue: source)
+    }
     @State private var openedEdition: AwaitedEdition?
     @State private var openedWish: Wish?
 

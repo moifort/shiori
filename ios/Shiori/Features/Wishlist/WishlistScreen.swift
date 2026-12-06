@@ -12,9 +12,14 @@ struct WishlistScreen: View {
     @State private var shelf: Shelf?
 
     /// The lists the rows at the top open.
-    private enum Shelf: String, Identifiable {
-        case books, series
-        var id: String { rawValue }
+    private enum Shelf: Identifiable, Hashable {
+        case books(WishlistSource?), series
+        var id: String {
+            switch self {
+            case let .books(source): "books-\(source?.rawValue ?? "all")"
+            case .series: "series"
+            }
+        }
     }
 
     init(client: WishlistClient = .live) {
@@ -37,7 +42,7 @@ struct WishlistScreen: View {
             case let .dropWish(wish): Task { await viewModel.remove(wish) }
             case let .dropEdition(edition): Task { await viewModel.stopAwaiting(edition) }
             case let .selectFormat(format): withAnimation(.smooth) { viewModel.format = format }
-            case .openBooks: shelf = .books
+            case let .openBooks(source): shelf = .books(source)
             case .openSeries: shelf = .series
             case .refresh: Task { await viewModel.load() }
             }
@@ -56,7 +61,7 @@ struct WishlistScreen: View {
         }
         .pushesDetail(item: $shelf) { shelf in
             switch shelf {
-            case .books: WishlistBooksScreen(viewModel: viewModel)
+            case let .books(source): WishlistBooksScreen(viewModel: viewModel, source: source)
             case .series: WishlistSeriesScreen(viewModel: viewModel)
             }
         }

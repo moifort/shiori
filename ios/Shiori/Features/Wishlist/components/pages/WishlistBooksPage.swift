@@ -12,7 +12,8 @@ enum WishlistBooksAction {
 
 /// The wishlist's "Livres", as the library's: the covers alone, five by row,
 /// edge to edge, under the month each came onto the list. An edition awaited
-/// says its day at its foot; one not to be had yet is greyed and says so. The
+/// says its day at its foot; one not to be had yet is greyed and says where
+/// it came from. The
 /// pills narrow it to a format; the toolbar's menu to a genre and a way in. A
 /// saga's own page draws it bare, without either.
 struct WishlistBooksPage: View {
@@ -83,15 +84,17 @@ struct WishlistBooksPage: View {
         }
         .aspectRatio(2 / 3, contentMode: .fit)
         .overlay(alignment: .bottom) {
-            if case let .edition(edition) = entry, let caption = edition.wishlistCaption { MosaicFoot(text: caption) }
+            if case let .edition(edition) = entry, let caption = edition.mosaicCaption { MosaicFoot(text: caption) }
         }
         .clipped()
         .contentShape(.rect)
     }
 
     private func accessibilityLabel(of entry: WishlistEntry) -> String {
-        guard case let .edition(edition) = entry, let caption = edition.wishlistCaption else { return entry.cover.title }
-        return "\(entry.cover.title), \(caption)"
+        // The grey is read out too: "Indisponible", then where it came from.
+        guard case let .edition(edition) = entry else { return entry.cover.title }
+        let captions = [edition.wishlistCaption, edition.isUnavailable ? edition.mosaicCaption : nil]
+        return ([entry.cover.title] + captions.compactMap { $0 }).joined(separator: ", ")
     }
 
     /// The genre, then the way in: the formats hold the pills. Only what
