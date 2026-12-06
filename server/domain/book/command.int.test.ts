@@ -851,8 +851,8 @@ describe('paging the Library tab', () => {
     expect(books).toHaveLength(3)
   })
 
-  // What the server meets in production: Firestore over REST answers HTTP 400,
-  // which google-gax turns into code 3 with the reason left in the message.
+  // What the server met while Firestore went over REST, and would again: HTTP
+  // 400, which google-gax turns into code 3 with the reason left in the message.
   const restRefusal = (message: string) =>
     GoogleError.parseHttpError([{ error: { code: 400, message, status: 'FAILED_PRECONDITION' } }])
 

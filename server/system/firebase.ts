@@ -10,17 +10,14 @@ import {
 import { meterFirestoreReads } from '~/system/read-meter'
 import { meterFirestoreWrites } from '~/system/write-meter'
 
-// Over REST rather than gRPC: a cold instance's first read no longer loads the
-// gRPC stack and its protos. Measured through the built bundle on a Mac, Node 22,
-// 15 runs each against production: the first read 163 -> 121 ms (87 -> 56 ms of
-// CPU), the reads after it unchanged, a burst of 30 at once no slower. Queries,
-// `getAll`, `count()` and transactions are unary or server-streaming calls, all
-// served over REST; only listeners need gRPC, and the server uses none.
-// `settings` may be called once, before the first use: hence inside the guard.
-if (getApps().length === 0) {
-  initializeApp()
-  getFirestore().settings({ preferRest: true })
-}
+// Over gRPC, Firestore's own transport. REST was tried from 2026-11-10 (95498f1d):
+// it spared a cold instance about 40 ms of CPU on its first read, but every
+// answer is then JSON to parse, and a whole library is where that shows. Timed
+// against production through the read-only observer, 490 books read whole in
+// ~800 ms of wall time and ~1 s of CPU over REST against ~290 ms and ~0.4 s over
+// gRPC, and the app opens on several such reads side by side on one vCPU. The
+// `readMs` of the "operation served" lines tells whether production agrees.
+if (getApps().length === 0) initializeApp()
 
 export const db = () => getFirestore()
 

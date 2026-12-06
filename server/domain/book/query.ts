@@ -360,8 +360,8 @@ export namespace BookQuery {
 }
 
 // Firestore refuses a query whose composite index does not exist, or is still
-// building. Over gRPC that is FAILED_PRECONDITION (code 9). Over REST, which
-// `preferRest` makes the transport here, Firestore answers HTTP 400 and
+// building. Over gRPC, the transport here, that is FAILED_PRECONDITION (code 9).
+// Over REST, the transport from 2026-11-10 to 2026-12-06, Firestore answers HTTP 400 and
 // google-gax maps the HTTP status rather than the body's `status`, so the error
 // carries INVALID_ARGUMENT (code 3), no status at all, and only its message
 // says an index is wanted. The message is what the two shapes share.
