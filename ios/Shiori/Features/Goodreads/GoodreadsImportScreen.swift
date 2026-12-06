@@ -12,7 +12,7 @@ struct GoodreadsImportScreen: View {
     }
 
     var mode: Mode = .settings
-    /// A file handed over by "Ouvrir dans Shiori", read straight away.
+    /// A file handed over by "Ouvrir dans Boukin", read straight away.
     var file: URL?
     /// Called once the import is started (onboarding) or seen through
     /// (settings), and when the reader leaves without importing.

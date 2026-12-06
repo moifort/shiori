@@ -9,7 +9,7 @@ struct UpdateRequiredView: View {
         ContentUnavailableView {
             Label("Mise à jour requise", systemImage: "arrow.down.app")
         } description: {
-            Text("Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store.")
+            Text("Cette version de Boukin n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store.")
         } actions: {
             Link("Mettre à jour", destination: appStoreURL)
                 .font(.headline)

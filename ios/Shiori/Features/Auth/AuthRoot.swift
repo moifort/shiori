@@ -20,7 +20,7 @@ struct AuthRoot: View {
     @State private var subscriptions = SubscriptionStore()
     /// An invitation the reader tapped, held until there is a screen to ask on.
     @State private var invitationRequest: InvitationRequest?
-    /// A Goodreads export handed over by "Ouvrir dans Shiori", held until the
+    /// A Goodreads export handed over by "Ouvrir dans Boukin", held until the
     /// reader is in the app.
     @State private var goodreadsFile: GoodreadsFile?
     @Environment(\.scenePhase) private var scenePhase

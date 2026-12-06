@@ -6,13 +6,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shiori needs your camera to scan the covers of your books."
+            "value" : "Boukin needs your camera to scan the covers of your books."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shiori a besoin de votre appareil photo pour scanner la couverture de vos livres."
+            "value" : "Boukin a besoin de votre appareil photo pour scanner la couverture de vos livres."
           }
         }
       }
@@ -22,13 +22,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shiori shows your latest photos so you can scan a cover you already took."
+            "value" : "Boukin shows your latest photos so you can scan a cover you already took."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shiori montre vos dernières photos pour scanner une couverture déjà prise."
+            "value" : "Boukin montre vos dernières photos pour scanner une couverture déjà prise."
           }
         }
       }

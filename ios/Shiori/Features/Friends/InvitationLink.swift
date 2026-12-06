@@ -17,7 +17,7 @@ enum InvitationLink {
     /// serve a single JSON file would be a second thing to deploy.
     static let host = "shiori-server-hvrhl6ox5q-ey.a.run.app"
 
-    /// The scheme the invitation web page's "Ouvrir dans Shiori" button uses.
+    /// The scheme the invitation web page's "Ouvrir dans Boukin" button uses.
     /// A universal link cannot re-trigger from the page it already landed on,
     /// so that page needs a way back in that is not the link itself.
     static let scheme = "shiori"
@@ -49,7 +49,7 @@ enum InvitationLink {
     }
 
     /// The invitation code of a pasted text: the link alone, or the whole
-    /// message it was shared in ("Je t'ouvre ma bibliothèque sur Shiori" and
+    /// message it was shared in ("Je t'ouvre ma bibliothèque sur Boukin" and
     /// the link), which is what a friend copies from a chat. Before 2026-11-30
     /// the whole message was read as one URL and never matched.
     static func code(fromPasted text: String) -> String? {

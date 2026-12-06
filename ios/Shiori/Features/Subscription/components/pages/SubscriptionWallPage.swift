@@ -73,7 +73,7 @@ struct SubscriptionWallPage: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Votre mois offert")
                         .font(.title.bold())
-                    Text("Shiori s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin.")
+                    Text("Boukin s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

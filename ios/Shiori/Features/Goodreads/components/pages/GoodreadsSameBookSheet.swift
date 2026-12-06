@@ -13,7 +13,7 @@ struct GoodreadsSameBookSheet: View {
                 .font(.title3.bold())
                 .padding(.top, 24)
             HStack(alignment: .top, spacing: 16) {
-                side(label: "Dans Shiori", book: row.heldCover ?? row.cover, title: row.heldTitle ?? row.title)
+                side(label: "Dans Boukin", book: row.heldCover ?? row.cover, title: row.heldTitle ?? row.title)
                 side(label: "Sur Goodreads", book: row.cover, title: row.title)
             }
             .padding(.horizontal, 24)

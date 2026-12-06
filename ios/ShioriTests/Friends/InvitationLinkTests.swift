@@ -10,12 +10,12 @@ struct InvitationLinkTests {
     }
 
     @Test func theWholeSharedMessageGivesItsCode() {
-        #expect(InvitationLink.code(fromPasted: "Je t'ouvre ma bibliothèque sur Shiori\n\(link)") == "BJ2D9TA3")
+        #expect(InvitationLink.code(fromPasted: "Je t'ouvre ma bibliothèque sur Boukin\n\(link)") == "BJ2D9TA3")
         #expect(InvitationLink.code(fromPasted: "regarde : shiori://invite/BJ2D9TA3 !") == "BJ2D9TA3")
     }
 
     @Test func aTextWithoutAnInvitationGivesNone() {
-        #expect(InvitationLink.code(fromPasted: "Je t'ouvre ma bibliothèque sur Shiori") == nil)
+        #expect(InvitationLink.code(fromPasted: "Je t'ouvre ma bibliothèque sur Boukin") == nil)
         #expect(InvitationLink.code(fromPasted: "https://example.com/invite/BJ2D9TA3") == nil)
     }
 }

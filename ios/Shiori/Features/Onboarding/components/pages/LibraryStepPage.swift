@@ -34,8 +34,8 @@ struct LibraryStepPage: View {
 
                 switch phase {
                 case .intro:
-                    section("Ce que Shiori récupère", library.brings)
-                    section("Ce que Shiori ne fait pas", library.leaves)
+                    section("Ce que Boukin récupère", library.brings)
+                    section("Ce que Boukin ne fait pas", library.leaves)
                     if library == .kindle {
                         Text("Amazon vous redemande de vous connecter, même avec le compte d'Audible.")
                             .font(.footnote)
@@ -47,7 +47,7 @@ struct LibraryStepPage: View {
                     LibraryFactList(facts: library.done).padding(.top, 18)
                 case .failed:
                     LibraryFactList(facts: [
-                        .init(symbol: "lock", title: "Rien n'a été gardé", detail: "Aucune donnée de votre compte n'est restée dans Shiori."),
+                        .init(symbol: "lock", title: "Rien n'a été gardé", detail: "Aucune donnée de votre compte n'est restée dans Boukin."),
                     ])
                     .padding(.top, 18)
                 }

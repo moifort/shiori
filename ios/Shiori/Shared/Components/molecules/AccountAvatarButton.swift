@@ -51,7 +51,7 @@ extension View {
 
 #Preview {
     NavigationStack {
-        List { Text(verbatim: "Shiori") }
+        List { Text(verbatim: "Boukin") }
             .navigationTitle("Accueil")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

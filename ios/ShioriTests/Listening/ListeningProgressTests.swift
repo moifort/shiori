@@ -125,7 +125,7 @@ struct ListeningButtonStateTests {
         #expect(state(.read, progress: 100) == .relisten)
     }
 
-    @Test("playing in Shiori: pause, whatever the status; paused there: resume")
+    @Test("playing in Boukin: pause, whatever the status; paused there: resume")
     func current() {
         #expect(state(.read, current: true, playing: true) == .pause)
         #expect(state(.toRead, current: true, playing: true) == .pause)

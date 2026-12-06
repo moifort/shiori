@@ -181,11 +181,11 @@ enum APIError: LocalizedError {
         // The server's AI credit is spent: nothing about the reader's book, and
         // the same words on every screen that asks the model.
         case .domain(let code, _) where code == "AI_UNAVAILABLE":
-            return String(localized: "L'IA de Shiori est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.")
+            return String(localized: "L'IA de Boukin est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.")
         // A paid call refused for want of Premium: the server's words are English, the
         // reader's are said here.
         case .domain(let code, _) where code == "PREMIUM_REQUIRED":
-            return String(localized: "Cette fonction demande un abonnement Shiori en cours.")
+            return String(localized: "Cette fonction demande un abonnement Boukin en cours.")
         case .graphQL(let messages), .domain(_, let messages):
             return messages.joined(separator: " — ")
         }

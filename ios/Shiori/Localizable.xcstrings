@@ -3133,18 +3133,18 @@
         }
       }
     },
-    "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple." : {
+    "Aucun abonnement Boukin n’a été acheté avec cet identifiant Apple." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Shiori subscription was bought with this Apple Account."
+            "value" : "No Boukin subscription was bought with this Apple Account."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple."
+            "value" : "Aucun abonnement Boukin n’a été acheté avec cet identifiant Apple."
           }
         }
       }
@@ -3629,18 +3629,18 @@
         }
       }
     },
-    "Aucune donnée de votre compte n'est restée dans Shiori." : {
+    "Aucune donnée de votre compte n'est restée dans Boukin." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No data from your account stayed in Shiori."
+            "value" : "No data from your account stayed in Boukin."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune donnée de votre compte n'est restée dans Shiori."
+            "value" : "Aucune donnée de votre compte n'est restée dans Boukin."
           }
         }
       }
@@ -4285,18 +4285,18 @@
         }
       }
     },
-    "Bienvenue dans Shiori" : {
+    "Bienvenue dans Boukin" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welcome to Shiori"
+            "value" : "Welcome to Boukin"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bienvenue dans Shiori"
+            "value" : "Bienvenue dans Boukin"
           }
         }
       }
@@ -4345,6 +4345,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bleu"
+          }
+        }
+      }
+    },
+    "Boukin Premium" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin Premium"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin Premium"
+          }
+        }
+      }
+    },
+    "Boukin n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin couldn’t put together the catalogue of this series. Try again later, or scan the cover of one of its volumes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes."
+          }
+        }
+      }
+    },
+    "Boukin n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin isn’t allowed to notify you. Turn its notifications on in the iPhone’s Settings to get these alerts."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes."
+          }
+        }
+      }
+    },
+    "Boukin se connecte à Audible pour ranger vos livres audio avec les autres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin connects to Audible to shelve your audiobooks with the rest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin se connecte à Audible pour ranger vos livres audio avec les autres."
+          }
+        }
+      }
+    },
+    "Boukin se connecte à Kindle pour ranger vos livres numériques avec les autres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin connects to Kindle to shelve your ebooks with the rest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin se connecte à Kindle pour ranger vos livres numériques avec les autres."
+          }
+        }
+      }
+    },
+    "Boukin s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin is used with a subscription. The first month is free, and nothing is charged if you cancel before it ends."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boukin s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin."
           }
         }
       }
@@ -4557,18 +4653,18 @@
         }
       }
     },
-    "Ce lien n'est pas une invitation Shiori." : {
+    "Ce lien n'est pas une invitation Boukin." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This link is not a Shiori invitation."
+            "value" : "This link is not a Boukin invitation."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce lien n'est pas une invitation Shiori."
+            "value" : "Ce lien n'est pas une invitation Boukin."
           }
         }
       }
@@ -4637,34 +4733,34 @@
         }
       }
     },
-    "Ce que Shiori ne fait pas" : {
+    "Ce que Boukin ne fait pas" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What Shiori doesn't do"
+            "value" : "What Boukin doesn't do"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce que Shiori ne fait pas"
+            "value" : "Ce que Boukin ne fait pas"
           }
         }
       }
     },
-    "Ce que Shiori récupère" : {
+    "Ce que Boukin récupère" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What Shiori brings in"
+            "value" : "What Boukin brings in"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce que Shiori récupère"
+            "value" : "Ce que Boukin récupère"
           }
         }
       }
@@ -4781,18 +4877,18 @@
         }
       }
     },
-    "Cette fonction demande un abonnement Shiori en cours." : {
+    "Cette fonction demande un abonnement Boukin en cours." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This needs a running Shiori subscription."
+            "value" : "This needs a running Boukin subscription."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette fonction demande un abonnement Shiori en cours."
+            "value" : "Cette fonction demande un abonnement Boukin en cours."
           }
         }
       }
@@ -4861,18 +4957,18 @@
         }
       }
     },
-    "Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store." : {
+    "Cette version de Boukin n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This version of Shiori is no longer compatible with the server. The latest version is available on the App Store."
+            "value" : "This version of Boukin is no longer compatible with the server. The latest version is available on the App Store."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store."
+            "value" : "Cette version de Boukin n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store."
           }
         }
       }
@@ -6461,18 +6557,18 @@
         }
       }
     },
-    "Dans Shiori" : {
+    "Dans Boukin" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Shiori"
+            "value" : "In Boukin"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans Shiori"
+            "value" : "Dans Boukin"
           }
         }
       }
@@ -8061,18 +8157,18 @@
         }
       }
     },
-    "Goodreads ne partage pas vos livres avec d'autres apps : Shiori lit son fichier d'export." : {
+    "Goodreads ne partage pas vos livres avec d'autres apps : Boukin lit son fichier d'export." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goodreads doesn't share your books with other apps: Shiori reads its export file."
+            "value" : "Goodreads doesn't share your books with other apps: Boukin reads its export file."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goodreads ne partage pas vos livres avec d'autres apps : Shiori lit son fichier d'export."
+            "value" : "Goodreads ne partage pas vos livres avec d'autres apps : Boukin lit son fichier d'export."
           }
         }
       }
@@ -8093,18 +8189,18 @@
         }
       }
     },
-    "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Shiori fonctionne aussi." : {
+    "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Boukin fonctionne aussi." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goodreads keeps this page for computers. If its mobile site shows, tap aA › Request Desktop Website. From Files, Share › Shiori works too."
+            "value" : "Goodreads keeps this page for computers. If its mobile site shows, tap aA › Request Desktop Website. From Files, Share › Boukin works too."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Shiori fonctionne aussi."
+            "value" : "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Boukin fonctionne aussi."
           }
         }
       }
@@ -9393,18 +9489,18 @@
         }
       }
     },
-    "Je t'ouvre ma bibliothèque sur Shiori" : {
+    "Je t'ouvre ma bibliothèque sur Boukin" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I'm opening my library to you on Shiori"
+            "value" : "I'm opening my library to you on Boukin"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je t'ouvre ma bibliothèque sur Shiori"
+            "value" : "Je t'ouvre ma bibliothèque sur Boukin"
           }
         }
       }
@@ -9569,18 +9665,18 @@
         }
       }
     },
-    "L'IA de Shiori est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment." : {
+    "L'IA de Boukin est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shiori's AI is unavailable for the moment. Nothing was counted; try again in a little while."
+            "value" : "Boukin's AI is unavailable for the moment. Nothing was counted; try again in a little while."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'IA de Shiori est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment."
+            "value" : "L'IA de Boukin est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment."
           }
         }
       }
@@ -9809,18 +9905,18 @@
         }
       }
     },
-    "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Shiori. L'import ne consomme aucun scan." : {
+    "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Boukin. L'import ne consomme aucun scan." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The sign-in page is Amazon’s: your password never goes through Shiori. Importing doesn’t use any scans."
+            "value" : "The sign-in page is Amazon’s: your password never goes through Boukin. Importing doesn’t use any scans."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Shiori. L'import ne consomme aucun scan."
+            "value" : "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Boukin. L'import ne consomme aucun scan."
           }
         }
       }
@@ -13469,34 +13565,34 @@
         }
       }
     },
-    "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Shiori Premium." : {
+    "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Boukin Premium." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photograph a whole shelf: each book is recognized, and you tick the ones to add. Shiori Premium only."
+            "value" : "Photograph a whole shelf: each book is recognized, and you tick the ones to add. Boukin Premium only."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Shiori Premium."
+            "value" : "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Boukin Premium."
           }
         }
       }
     },
-    "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium." : {
+    "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Boukin Premium." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photograph your covers and shelves as much as you like: the AI prepares every page. Shiori Premium only."
+            "value" : "Photograph your covers and shelves as much as you like: the AI prepares every page. Boukin Premium only."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium."
+            "value" : "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Boukin Premium."
           }
         }
       }
@@ -13869,18 +13965,18 @@
         }
       }
     },
-    "Premium vous est offert : tout Shiori est ouvert, sans rien à payer." : {
+    "Premium vous est offert : tout Boukin est ouvert, sans rien à payer." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premium is on us: all of Shiori is open, with nothing to pay."
+            "value" : "Premium is on us: all of Boukin is open, with nothing to pay."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Premium vous est offert : tout Shiori est ouvert, sans rien à payer."
+            "value" : "Premium vous est offert : tout Boukin est ouvert, sans rien à payer."
           }
         }
       }
@@ -15773,18 +15869,18 @@
         }
       }
     },
-    "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort." : {
+    "Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scan a book: Shiori follows its series and tells you as soon as the next one is out."
+            "value" : "Scan a book: Boukin follows its series and tells you as soon as the next one is out."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort."
+            "value" : "Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort."
           }
         }
       }
@@ -16009,102 +16105,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sherlock Holmes"
-          }
-        }
-      }
-    },
-    "Shiori Premium" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori Premium"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori Premium"
-          }
-        }
-      }
-    },
-    "Shiori n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori couldn’t put together the catalogue of this series. Try again later, or scan the cover of one of its volumes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes."
-          }
-        }
-      }
-    },
-    "Shiori n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori isn’t allowed to notify you. Turn its notifications on in the iPhone’s Settings to get these alerts."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes."
-          }
-        }
-      }
-    },
-    "Shiori se connecte à Audible pour ranger vos livres audio avec les autres." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori connects to Audible to shelve your audiobooks with the rest."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori se connecte à Audible pour ranger vos livres audio avec les autres."
-          }
-        }
-      }
-    },
-    "Shiori se connecte à Kindle pour ranger vos livres numériques avec les autres." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori connects to Kindle to shelve your ebooks with the rest."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori se connecte à Kindle pour ranger vos livres numériques avec les autres."
-          }
-        }
-      }
-    },
-    "Shiori s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori is used with a subscription. The first month is free, and nothing is charged if you cancel before it ends."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shiori s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin."
           }
         }
       }
@@ -18557,18 +18557,18 @@
         }
       }
     },
-    "Vos livres arrivent : Shiori lit le fichier pendant que vous continuez." : {
+    "Vos livres arrivent : Boukin lit le fichier pendant que vous continuez." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your books are on their way: Shiori reads the file while you carry on."
+            "value" : "Your books are on their way: Boukin reads the file while you carry on."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos livres arrivent : Shiori lit le fichier pendant que vous continuez."
+            "value" : "Vos livres arrivent : Boukin lit le fichier pendant que vous continuez."
           }
         }
       }
@@ -18605,18 +18605,18 @@
         }
       }
     },
-    "Vos livres audio arrivent : Shiori les range pendant que vous continuez." : {
+    "Vos livres audio arrivent : Boukin les range pendant que vous continuez." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your audiobooks are on their way: Shiori shelves them while you carry on."
+            "value" : "Your audiobooks are on their way: Boukin shelves them while you carry on."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos livres audio arrivent : Shiori les range pendant que vous continuez."
+            "value" : "Vos livres audio arrivent : Boukin les range pendant que vous continuez."
           }
         }
       }
@@ -18701,18 +18701,18 @@
         }
       }
     },
-    "Vos livres numériques arrivent : Shiori les range pendant que vous continuez." : {
+    "Vos livres numériques arrivent : Boukin les range pendant que vous continuez." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your ebooks are on their way: Shiori shelves them while you carry on."
+            "value" : "Your ebooks are on their way: Boukin shelves them while you carry on."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos livres numériques arrivent : Shiori les range pendant que vous continuez."
+            "value" : "Vos livres numériques arrivent : Boukin les range pendant que vous continuez."
           }
         }
       }
@@ -18749,18 +18749,18 @@
         }
       }
     },
-    "Vos livres s'écoutent dans Shiori, là où vous en étiez." : {
+    "Vos livres s'écoutent dans Boukin, là où vous en étiez." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your books play in Shiori, right where you left off."
+            "value" : "Your books play in Boukin, right where you left off."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos livres s'écoutent dans Shiori, là où vous en étiez."
+            "value" : "Vos livres s'écoutent dans Boukin, là où vous en étiez."
           }
         }
       }
@@ -18829,18 +18829,18 @@
         }
       }
     },
-    "Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Shiori pourra le constituer." : {
+    "Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Boukin pourra le constituer." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your volumes will take their place in the series, and the ones you’re missing will be listed by number. The complete catalogue will replace this count as soon as Shiori can put it together."
+            "value" : "Your volumes will take their place in the series, and the ones you’re missing will be listed by number. The complete catalogue will replace this count as soon as Boukin can put it together."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Shiori pourra le constituer."
+            "value" : "Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Boukin pourra le constituer."
           }
         }
       }
@@ -19229,18 +19229,18 @@
         }
       }
     },
-    "Vous vous connectez sur sa page : Shiori ne le voit pas, et ne change rien à votre compte." : {
+    "Vous vous connectez sur sa page : Boukin ne le voit pas, et ne change rien à votre compte." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You sign in on its page: Shiori never sees it, and changes nothing on your account."
+            "value" : "You sign in on its page: Boukin never sees it, and changes nothing on your account."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous vous connectez sur sa page : Shiori ne le voit pas, et ne change rien à votre compte."
+            "value" : "Vous vous connectez sur sa page : Boukin ne le voit pas, et ne change rien à votre compte."
           }
         }
       }

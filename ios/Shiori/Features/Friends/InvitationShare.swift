@@ -13,7 +13,7 @@ import UIKit
 enum InvitationShare {
     /// The words that go with the link, and the title the share sheet shows
     /// over its row of people and apps.
-    static var message: String { String(localized: "Je t'ouvre ma bibliothèque sur Shiori") }
+    static var message: String { String(localized: "Je t'ouvre ma bibliothèque sur Boukin") }
 
     static func present(_ invitation: FriendInvitation) {
         guard let presenter = topViewController() else { return }

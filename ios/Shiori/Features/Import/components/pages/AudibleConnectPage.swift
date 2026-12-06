@@ -57,7 +57,7 @@ struct AudibleConnectPage: View {
                 .accessibilityIdentifier("audible-connect")
             } footer: {
                 Text(
-                    "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Shiori. L'import ne consomme aucun scan."
+                    "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Boukin. L'import ne consomme aucun scan."
                 )
             }
         }

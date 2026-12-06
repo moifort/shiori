@@ -30,7 +30,7 @@ struct VolumeCountSheet: View {
                         .labelsHidden()
                         .accessibilityIdentifier("volume-count-stepper")
                 } footer: {
-                    Text("Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Shiori pourra le constituer.")
+                    Text("Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Boukin pourra le constituer.")
                 }
             }
             .navigationTitle(seriesName)

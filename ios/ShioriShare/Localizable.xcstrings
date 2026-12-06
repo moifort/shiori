@@ -1,34 +1,34 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "Gardé pour Shiori" : {
+    "Gardé pour Boukin" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved for Shiori"
+            "value" : "Saved for Boukin"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gardé pour Shiori"
+            "value" : "Gardé pour Boukin"
           }
         }
       }
     },
-    "Ouvrez Shiori : le livre vous sera proposé, à vérifier avant d'être ajouté." : {
+    "Ouvrez Boukin : le livre vous sera proposé, à vérifier avant d'être ajouté." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Shiori: the book will be suggested to you, to check before it’s added."
+            "value" : "Open Boukin: the book will be suggested to you, to check before it’s added."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez Shiori : le livre vous sera proposé, à vérifier avant d'être ajouté."
+            "value" : "Ouvrez Boukin : le livre vous sera proposé, à vérifier avant d'être ajouté."
           }
         }
       }

@@ -52,7 +52,7 @@ struct LaunchCurtain: View {
             covers = await Task.detached(priority: .userInitiated) { Self.loadCovers() }.value
         }
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Shiori"))
+        .accessibilityLabel(Text(verbatim: "Boukin"))
     }
 
     /// Everything named `launch-cover-*.jpg` in the bundle, decoded now rather

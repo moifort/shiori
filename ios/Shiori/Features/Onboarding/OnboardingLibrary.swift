@@ -54,9 +54,9 @@ enum OnboardingLibrary: String, CaseIterable, Identifiable, Sendable {
 
     var summary: LocalizedStringResource {
         switch self {
-        case .audible: "Shiori se connecte à Audible pour ranger vos livres audio avec les autres."
-        case .kindle: "Shiori se connecte à Kindle pour ranger vos livres numériques avec les autres."
-        case .goodreads: "Goodreads ne partage pas vos livres avec d'autres apps : Shiori lit son fichier d'export."
+        case .audible: "Boukin se connecte à Audible pour ranger vos livres audio avec les autres."
+        case .kindle: "Boukin se connecte à Kindle pour ranger vos livres numériques avec les autres."
+        case .goodreads: "Goodreads ne partage pas vos livres avec d'autres apps : Boukin lit son fichier d'export."
         }
     }
 
@@ -66,7 +66,7 @@ enum OnboardingLibrary: String, CaseIterable, Identifiable, Sendable {
         case .audible: [
             Fact(symbol: "books.vertical", title: "Vos livres audio", detail: "Tous les titres de votre bibliothèque Audible."),
             Fact(symbol: "chart.pie", title: "Où vous en êtes", detail: "La position d'écoute, et les livres finis."),
-            Fact(symbol: "play.fill", title: "Le lecteur", detail: "Vos livres s'écoutent dans Shiori, là où vous en étiez."),
+            Fact(symbol: "play.fill", title: "Le lecteur", detail: "Vos livres s'écoutent dans Boukin, là où vous en étiez."),
         ]
         case .kindle: [
             Fact(symbol: "books.vertical", title: "Vos livres numériques", detail: "Tous les titres de votre bibliothèque Kindle."),
@@ -85,7 +85,7 @@ enum OnboardingLibrary: String, CaseIterable, Identifiable, Sendable {
     var leaves: [Fact] {
         switch self {
         case .audible, .kindle: [
-            Fact(symbol: "lock", title: "Votre mot de passe reste chez Amazon", detail: "Vous vous connectez sur sa page : Shiori ne le voit pas, et ne change rien à votre compte."),
+            Fact(symbol: "lock", title: "Votre mot de passe reste chez Amazon", detail: "Vous vous connectez sur sa page : Boukin ne le voit pas, et ne change rien à votre compte."),
         ]
         case .goodreads: [
             Fact(symbol: "doc", title: "Ni connexion ni mot de passe", detail: "Seulement un fichier, que vous choisissez : votre compte Goodreads reste tel quel."),
@@ -111,9 +111,9 @@ enum OnboardingLibrary: String, CaseIterable, Identifiable, Sendable {
 
     var doneSummary: LocalizedStringResource {
         switch self {
-        case .audible: "Vos livres audio arrivent : Shiori les range pendant que vous continuez."
-        case .kindle: "Vos livres numériques arrivent : Shiori les range pendant que vous continuez."
-        case .goodreads: "Vos livres arrivent : Shiori lit le fichier pendant que vous continuez."
+        case .audible: "Vos livres audio arrivent : Boukin les range pendant que vous continuez."
+        case .kindle: "Vos livres numériques arrivent : Boukin les range pendant que vous continuez."
+        case .goodreads: "Vos livres arrivent : Boukin lit le fichier pendant que vous continuez."
         }
     }
 

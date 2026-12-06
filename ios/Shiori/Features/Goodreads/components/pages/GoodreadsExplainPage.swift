@@ -36,7 +36,7 @@ struct GoodreadsExplainPage: View {
                 .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 26))
                 .padding(.top, 20)
 
-                Text("Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Shiori fonctionne aussi.")
+                Text("Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Boukin fonctionne aussi.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 16)

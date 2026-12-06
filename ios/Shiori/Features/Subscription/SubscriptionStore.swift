@@ -192,7 +192,7 @@ final class SubscriptionStore: LaunchPlanReceiver {
                 apply(state.entitlement, quota: state.quota)
                 if state.entitlement.isPremium { return true }
             }
-            fail(String(localized: "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple."), title: title)
+            fail(String(localized: "Aucun abonnement Boukin n’a été acheté avec cet identifiant Apple."), title: title)
             return false
         } catch {
             // The reader closed the Apple ID sign-in the resync asks for: nothing

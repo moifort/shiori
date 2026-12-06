@@ -31,7 +31,7 @@ struct NotificationSettingsPage: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Notifications désactivées")
                                 .font(.headline)
-                            Text("Shiori n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes.")
+                            Text("Boukin n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }

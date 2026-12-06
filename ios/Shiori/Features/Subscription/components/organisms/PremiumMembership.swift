@@ -36,7 +36,7 @@ struct PremiumMembership: View {
     /// How the reader came to be Premium, in one sentence.
     private var summary: String {
         guard let subscription else {
-            return String(localized: "Premium vous est offert : tout Shiori est ouvert, sans rien à payer.")
+            return String(localized: "Premium vous est offert : tout Boukin est ouvert, sans rien à payer.")
         }
         let plan = subscription.isMonthly
             ? String(localized: "Premium mensuel")

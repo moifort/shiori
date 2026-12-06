@@ -46,7 +46,7 @@ struct SettingsHomePage: View {
                 } label: {
                     SettingsRow(
                         icon: "sparkles",
-                        title: isPremium == true ? "Shiori Premium" : "Découvrir Premium",
+                        title: isPremium == true ? "Boukin Premium" : "Découvrir Premium",
                         subtitle: subscriptionSubtitle
                     )
                 }

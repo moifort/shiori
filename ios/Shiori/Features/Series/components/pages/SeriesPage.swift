@@ -105,7 +105,7 @@ struct SeriesPage: View {
             EmptyState(
                 systemImage: "square.stack.3d.up.slash",
                 title: "Série non cataloguée",
-                verbatim: errorMessage ?? String(localized: "Shiori n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes."),
+                verbatim: errorMessage ?? String(localized: "Boukin n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes."),
                 primary: .init("Réessayer", systemImage: "arrow.clockwise") { await onAction(.retry) },
                 secondary: owned.isEmpty || friend != nil
                     ? nil

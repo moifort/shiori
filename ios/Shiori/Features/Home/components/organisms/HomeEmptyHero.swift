@@ -44,7 +44,7 @@ struct HomeEmptyHero: View {
     /// What the app does for the reader, and the one gesture that starts it.
     private var promise: some View {
         VStack(spacing: 0) {
-            Text("Bienvenue dans Shiori")
+            Text("Bienvenue dans Boukin")
                 .font(.footnote.weight(.bold))
                 .textCase(.uppercase)
                 .kerning(0.6)
@@ -53,7 +53,7 @@ struct HomeEmptyHero: View {
                 .font(.title.weight(.heavy))
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
-            Text("Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort.")
+            Text("Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort.")
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.88))
                 .multilineTextAlignment(.center)
