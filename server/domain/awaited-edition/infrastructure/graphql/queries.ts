@@ -1,3 +1,4 @@
+import { ScannedBookInput } from '~/domain/awaited-edition/infrastructure/graphql/mutations'
 import {
   AwaitedEditionType,
   EditionOfferType,
@@ -32,6 +33,25 @@ builder.queryFields((t) => ({
     args: { bookId: t.arg({ type: 'BookId', required: true }) },
     resolve: (_root, { bookId }, context) =>
       AwaitedEditionUseCase.offerForBook(context.userId, bookId, languageOf(context.event)),
+  }),
+  draftEditionOffer: t.field({
+    type: EditionOfferType,
+    description:
+      'What the page of a book nobody here holds — a volume a saga lacks, a wish — offers ' +
+      'to await in the app’s language, and the editions of it the reader awaits already. ' +
+      'Never looks anything up: awaiting it does.',
+    args: { book: t.arg({ type: ScannedBookInput, required: true }) },
+    resolve: (_root, { book }, context) =>
+      AwaitedEditionUseCase.offerForDraft(
+        context.userId,
+        {
+          title: book.title,
+          authors: book.authors ?? [],
+          format: heldAs(book.format).format ?? 'book',
+          ...(book.language ? { language: book.language } : {}),
+        },
+        languageOf(context.event),
+      ),
   }),
   draftEditionFormats: t.field({
     type: [ReleaseFormatEnum],

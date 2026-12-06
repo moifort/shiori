@@ -13,6 +13,14 @@ query BookEditionOffer($bookId: BookId!) {
   }
 }
 
+# What the page of a book nobody here holds — a volume a saga lacks, a wish —
+# offers to await, and the editions of it awaited already. Looks nothing up.
+query DraftEditionOffer($book: ScannedBookInput!) {
+  draftEditionOffer(book: $book) {
+    ...EditionOfferFields
+  }
+}
+
 # What a book a scan proposes will offer to await once added, so the review
 # offers it before saving.
 query DraftEditionFormats($language: BookLanguage!, $format: BookFormat!) {

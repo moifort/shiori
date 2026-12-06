@@ -21,7 +21,7 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-many", "friends-five", "friends-nine", "friends-ten",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -667,6 +667,15 @@ struct ShowcaseScreen: View {
                     takenFormat: .book, announcedVolume: { _ in nil }
                 ) { _ in }
             } }
+        case "announced-volume-out":
+            // A volume out that the reader lacks, as its saga's row opens it:
+            // the "+" offers it on the pile, read, wished for or awaited.
+            if let row = Showcase.discovery(format: .book).rows.first(where: { !$0.recent.isEmpty }),
+               let volume = row.recent.last {
+                inTab(.library) { NavigationStack {
+                    AnnouncedVolumeScreen(saga: row, volume: volume, linksToSaga: false)
+                } }
+            }
         case "series-undated":
             // The announced volume as the release watch keeps one with no date
             // yet: its cover and title in the edition, outside its releases.

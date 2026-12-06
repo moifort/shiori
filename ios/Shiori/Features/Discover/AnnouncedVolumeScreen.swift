@@ -49,6 +49,7 @@ struct AnnouncedVolumeScreen: View {
             taken: viewModel.taken,
             isWished: viewModel.isWished,
             refusals: viewModel.refusals,
+            awaitable: viewModel.awaitable,
             sagaVolumes: viewModel.sagaVolumes,
             showsClose: closing.showsCloseButton
         ) { action in
@@ -58,6 +59,7 @@ struct AnnouncedVolumeScreen: View {
             case let .add(addition): await viewModel.add(addition)
             case .undoAdd: await viewModel.undoAdd()
             case .toggleWish: await viewModel.toggleWish()
+            case let .awaitEdition(format): await viewModel.awaitEdition(format)
             case .openSaga: showsSaga = true
             case .toggleFollowed: await viewModel.toggleFollowed()
             case let .openVolume(book): openedVolume = book
@@ -73,6 +75,7 @@ struct AnnouncedVolumeScreen: View {
             onChosen: viewModel.drawCover
         )
         .task { await viewModel.loadSaga() }
+        .task { await viewModel.loadOffer() }
         .reloadsOnWideChange { await viewModel.loadSaga() }
         .navigationDestination(item: $openedVolume) { book in
             BookScreen(bookId: book.id)

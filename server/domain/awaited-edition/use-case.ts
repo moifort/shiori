@@ -87,6 +87,36 @@ export namespace AwaitedEditionUseCase {
     appLanguage: Language,
   ): ReleaseFormat[] => awaitableFormatsOf(draft, appLanguage)
 
+  /** What the page of a book nobody here holds offers — a volume a saga
+   *  lacks, a wish —: the formats its edition in the app's language may be
+   *  awaited in, and the ones the reader awaits already, known by the edition
+   *  they watch as a scan's are. Reads the reader's awaited editions and their
+   *  releases; never looks anything up. */
+  export const offerForDraft = async (
+    userId: UserId,
+    draft: Pick<ScannedBook, 'title' | 'authors' | 'language' | 'format'>,
+    appLanguage: Language,
+    now = new Date(),
+  ): Promise<EditionOffer> => {
+    const ids = new Set(
+      (['book', 'audiobook'] as const).map((format) =>
+        awaitedIdOf(userId, editionWatchKeyOf(draft, format, appLanguage)),
+      ),
+    )
+    const mine = (await AwaitedEditionQuery.byUser(userId)).filter((awaited) => ids.has(awaited.id))
+    const releases = mine.length
+      ? await ReleaseQuery.byKeys(mine.map((awaited) => awaited.watchKey))
+      : new Map()
+    const today = todayOf(now)
+    return {
+      formats: awaitableFormatsOf(draft, appLanguage),
+      awaited: await named(
+        userId,
+        mine.map((awaited) => viewOf(awaited, releases.get(awaited.watchKey), today)),
+      ),
+    }
+  }
+
   /** What a book's page offers: the formats its edition in the app's language
    *  may be awaited in, and the ones the reader awaits already. */
   export const offerFor = async (

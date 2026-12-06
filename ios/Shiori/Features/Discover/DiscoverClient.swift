@@ -10,6 +10,9 @@ struct DiscoverClient: Sendable {
     /// Awaits a book not in the library, and answers with the edition the
     /// server now watches.
     var awaitEdition: @Sendable (BookDraft, ReleaseFormat, Wish.Origin) async throws -> AwaitedEdition
+    /// What a book not in the library offers to await, and what of it is
+    /// awaited already. Asks nothing of the web. Nothing by default.
+    var editionOffer: @Sendable (BookDraft) async throws -> EditionOffer = { _ in EditionOffer() }
     var dismissSuggestion: @Sendable (_ id: String, DismissalReason) async throws -> Void
     /// The release a list showed, described for its page by the server.
     var describe: @Sendable (ReleaseItem) async throws -> Release
@@ -53,6 +56,7 @@ extension DiscoverClient {
         awaited: { try await AwaitedAPI.awaited(format: $0) },
         stopAwaiting: { try await AwaitedAPI.stop(id: $0) },
         awaitEdition: { try await AwaitedAPI.awaitScanned($0, format: $1, origin: $2) },
+        editionOffer: { try await AwaitedAPI.offer(draft: $0) },
         dismissSuggestion: { try await SuggestionsAPI.dismiss(id: $0, reason: $1) },
         describe: { try await ReleaseAPI.describe($0) },
         addBook: { _ = try await BookAddition.add($0, source: .discover) },
@@ -84,6 +88,7 @@ extension DiscoverClient {
         awaited: { DiscoveryFeed.preview.awaited[$0] ?? [] },
         stopAwaiting: { _ in },
         awaitEdition: { draft, format, _ in .pending(format: format, of: draft) },
+        editionOffer: { draft in EditionOffer(formats: draft.format == .audiobook ? [] : [.audiobook]) },
         dismissSuggestion: { _, _ in },
         describe: { _ in .preview },
         addBook: { _ in },

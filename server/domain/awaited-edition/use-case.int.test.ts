@@ -753,3 +753,55 @@ describe("the hourly pass's reads", () => {
     expect(nextDay.asked).toEqual([])
   })
 })
+
+describe('a book nobody here holds', () => {
+  const lacking = {
+    title: BookTitle('La Huitième Couleur'),
+    authors: [AuthorName('Terry Pratchett')],
+    language: 'fr' as const,
+    format: 'book' as const,
+  }
+
+  test('a printed volume in the app’s language offers its recording, and looks nothing up', async () => {
+    const offer = await AwaitedEditionUseCase.offerForDraft(reader, lacking, 'fr', now)
+
+    expect(offer).toEqual({ formats: ['audiobook'], awaited: [] })
+    expect(asked).toEqual([])
+  })
+
+  test('a volume in another language offers it translated and recorded', async () => {
+    const offer = await AwaitedEditionUseCase.offerForDraft(
+      reader,
+      {
+        title: BookTitle('Wind and Truth'),
+        authors: [AuthorName('Brandon Sanderson')],
+        language: 'en',
+        format: 'book',
+      },
+      'fr',
+      now,
+    )
+
+    expect(offer.formats).toEqual(['book', 'audiobook'])
+  })
+
+  test('once awaited, its page knows it, and no other reader’s', async () => {
+    await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      lacking,
+      'audiobook',
+      'fr',
+      now,
+      'discovery',
+    )
+    startFakeRequest()
+
+    const offer = await AwaitedEditionUseCase.offerForDraft(reader, lacking, 'fr', now)
+    // The reader's awaited editions, then the releases of the ones it names.
+    expect(fake.queryReads).toBeLessThanOrEqual(2)
+    const theirs = await AwaitedEditionUseCase.offerForDraft(other, lacking, 'fr', now)
+
+    expect(offer.awaited.map((view) => view.format)).toEqual(['audiobook'])
+    expect(theirs.awaited).toEqual([])
+  })
+})

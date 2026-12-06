@@ -4462,6 +4462,11 @@ type Query {
   draftEditionFormats(format: BookFormat!, language: BookLanguage!): [ReleaseFormat!]!
 
   """
+  What the page of a book nobody here holds — a volume a saga lacks, a wish — offers to await in the app’s language, and the editions of it the reader awaits already. Never looks anything up: awaiting it does.
+  """
+  draftEditionOffer(book: ScannedBookInput!): EditionOffer!
+
+  """
   What the account is entitled to today, and the account token to start a purchase with. The app reads this before showing the subscription sheet.
   
   ```graphql
@@ -5446,7 +5451,7 @@ type ScanResult {
 }
 
 """
-A book a scan proposed, as the reader reviewed it, awaited without being added.
+A book a scan proposed, as the reader reviewed it, awaited without being added; or any book nobody here holds, as its page shows it.
 """
 input ScannedBookInput {
   authors: [AuthorName!]

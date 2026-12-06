@@ -27,6 +27,13 @@ final class AnnouncedVolumeViewModel {
     /// takes back.
     private var bookAdded: String?
     private var wishId: String?
+    /// The editions the "+" offers to await, as the server's rule has it:
+    /// its recording for a printed volume in the app's language, its
+    /// translation too for one in another.
+    private(set) var awaitable: [ReleaseFormat] = []
+    /// The edition awaited, here or before the page opened, which its
+    /// capsule pressed again gives up.
+    private var awaitedId: String?
     /// Whether the saga alerts on its volumes' days: it is followed, or the
     /// volume would not be shown. Turned at once on a tap, the call made
     /// behind it, as on the saga's page.
@@ -108,8 +115,47 @@ final class AnnouncedVolumeViewModel {
         }
     }
 
-    /// The capsule pressed again: the volume leaves the shelf.
+    /// What the "+" offers to await, and whether an edition of the volume
+    /// is awaited already: then its capsule says so. Nothing when it fails,
+    /// the "+" whole without it.
+    func loadOffer() async {
+        guard let offer = try? await client.editionOffer(opened.draft(from: shown)) else { return }
+        withAnimation(.snappy) {
+            awaitable = offer.awaitable
+            if let edition = offer.awaited.first, taken == nil {
+                awaitedId = edition.id
+                taken = .awaited(edition.format)
+            }
+        }
+    }
+
+    /// Awaits the volume's edition in a format, filed under Découvrir as a
+    /// wish made here is. Awaiting looks it up on the web once, shared with
+    /// every reader awaiting it.
+    func awaitEdition(_ format: ReleaseFormat) async {
+        do {
+            awaitedId = try await client.awaitEdition(opened.draft(from: shown), format, .discovery).id
+            taken = .awaited(format)
+        } catch {
+            refusals += 1
+            addFailed = reportError(error)
+        }
+    }
+
+    /// The capsule pressed again: the volume leaves the shelf, or the
+    /// edition awaited stops being watched.
     func undoAdd() async {
+        if case .awaited = taken {
+            do {
+                if let awaitedId { try await client.stopAwaiting(awaitedId) }
+                awaitedId = nil
+                taken = nil
+            } catch {
+                refusals += 1
+                addFailed = reportError(error)
+            }
+            return
+        }
         do {
             if let bookAdded { try await client.deleteBook(bookAdded) }
             bookAdded = nil

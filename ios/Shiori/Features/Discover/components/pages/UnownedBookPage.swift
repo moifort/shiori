@@ -90,6 +90,10 @@ struct UnownedBookPage: View {
     var onUndo: () async -> Void = {}
     /// Bumped by the caller on each refusal: the hero's buttons shake.
     var refusals = 0
+    /// The editions the "+" offers to await, after the wish list, as a
+    /// suggestion's does; its capsule then says the one awaited.
+    var awaitable: [ReleaseFormat] = []
+    var onAwait: (ReleaseFormat) async -> Void = { _ in }
     let onToggleBell: () -> Void
     var onOpenSaga: () -> Void = {}
     var onOpenVolume: (Book) -> Void = { _ in }
@@ -235,6 +239,26 @@ struct UnownedBookPage: View {
                 Button("Ajouter à la liste d'envies", systemImage: "bookmark") { Task { await onToggleWish() } }
                     .accessibilityIdentifier("unowned-add-wishlist")
             }
+            awaitButtons
+        }
+    }
+
+    /// "Guetter en français", "Guetter en audio": the editions the server
+    /// says may be awaited, in its order, as a suggestion's "+" offers them.
+    @ViewBuilder private var awaitButtons: some View {
+        if !awaitable.isEmpty {
+            Section {
+                ForEach(awaitable) { format in
+                    Button(format.awaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
+                        adding = true
+                        Task {
+                            await onAwait(format)
+                            adding = false
+                        }
+                    }
+                    .accessibilityIdentifier("unowned-await-\(format.rawValue)")
+                }
+            }
         }
     }
 
@@ -290,6 +314,7 @@ struct UnownedBookPage: View {
     private func addMenu(_ isAdded: Bool) -> some View {
         Menu {
             additionButtons(withWish: true)
+            awaitButtons
         } label: {
             if lead == .add {
                 HStack(spacing: 8) {

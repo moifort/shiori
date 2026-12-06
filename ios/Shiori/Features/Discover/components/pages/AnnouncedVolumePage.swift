@@ -10,6 +10,8 @@ enum AnnouncedVolumeAction {
     case undoAdd
     /// "Envies": onto the wishlist, or off it.
     case toggleWish
+    /// Its edition awaited in a format, from the "+".
+    case awaitEdition(ReleaseFormat)
     case openSaga
     /// The saga's alerts on or off, from the bell.
     case toggleFollowed
@@ -42,6 +44,8 @@ struct AnnouncedVolumePage: View {
     var taken: TakenState? = nil
     var isWished = false
     var refusals = 0
+    /// The editions the "+" offers to await.
+    var awaitable: [ReleaseFormat] = []
     var sagaVolumes: [SeriesStripItem] = []
     /// False when the page is pushed: Back closes it, not a Close button.
     var showsClose = true
@@ -67,6 +71,8 @@ struct AnnouncedVolumePage: View {
             taken: taken,
             onUndo: { await onAction(.undoAdd) },
             refusals: refusals,
+            awaitable: awaitable,
+            onAwait: { await onAction(.awaitEdition($0)) },
             onToggleBell: { act(.toggleFollowed) },
             onOpenSaga: { act(linksToSaga ? .openSaga : .close) },
             onOpenVolume: { act(.openVolume($0)) },

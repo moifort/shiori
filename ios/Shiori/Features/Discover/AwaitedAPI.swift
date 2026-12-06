@@ -387,7 +387,48 @@ enum AwaitedAPI {
         format: ReleaseFormat,
         origin: Wish.Origin
     ) async throws -> AwaitedEdition {
-        let book = ShioriGraphQL.ScannedBookInput(
+        #if DEBUG
+        // The showcase reaches no server: the edition is awaited, nothing
+        // announced yet.
+        if Showcase.isOn {
+            return .pending(format: format, of: draft)
+        }
+        #endif
+        let data = try await GraphQLHelpers.perform(
+            GraphQLClient.shared.apollo,
+            mutation: ShioriGraphQL.AwaitScannedEditionMutation(
+                book: scannedInput(draft),
+                format: .case(format.graphQL),
+                origin: .some(.case(origin.graphQL))
+            ),
+            requestTimeout: awaitTimeout,
+            changesLibrary: false
+        )
+        await announce()
+        return AwaitedEdition(fields: data.awaitScannedEdition.fragments.awaitedEditionFields)
+    }
+
+    /// What the page of a book nobody here holds — a volume a saga lacks, a
+    /// wish — offers to await, and what of it is awaited already. Asks
+    /// nothing of the web: awaiting does.
+    static func offer(draft: BookDraft) async throws -> EditionOffer {
+        #if DEBUG
+        // The showcase's books are printed: their recording, as the
+        // server's rule offers it.
+        if Showcase.isOn {
+            return EditionOffer(formats: draft.format == .audiobook ? [] : [.audiobook])
+        }
+        #endif
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: ShioriGraphQL.DraftEditionOfferQuery(book: scannedInput(draft))
+        )
+        return EditionOffer(fields: data.draftEditionOffer.fragments.editionOfferFields)
+    }
+
+    /// A book on no shelf as the server takes it to await.
+    private static func scannedInput(_ draft: BookDraft) -> ShioriGraphQL.ScannedBookInput {
+        ShioriGraphQL.ScannedBookInput(
             authors: GraphQLHelpers.graphQLNullable(draft.authors.isEmpty ? nil : draft.authors),
             coverUrl: GraphQLHelpers.graphQLNullable(draft.coverURL?.absoluteString),
             format: LibraryAPI.graphQLFormat(draft.format),
@@ -403,18 +444,6 @@ enum AwaitedAPI {
             ),
             title: draft.title
         )
-        let data = try await GraphQLHelpers.perform(
-            GraphQLClient.shared.apollo,
-            mutation: ShioriGraphQL.AwaitScannedEditionMutation(
-                book: book,
-                format: .case(format.graphQL),
-                origin: .some(.case(origin.graphQL))
-            ),
-            requestTimeout: awaitTimeout,
-            changesLibrary: false
-        )
-        await announce()
-        return AwaitedEdition(fields: data.awaitScannedEdition.fragments.awaitedEditionFields)
     }
 
     static func stop(id: String) async throws {

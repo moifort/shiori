@@ -30,8 +30,10 @@ export const AWAIT_DESCRIPTION =
   'page does not offer, and `TOO_MANY_AWAITED` past a hundred editions.'
 
 /** A book a scan proposed, as its review shows it. */
-const ScannedBookInput = builder.inputType('ScannedBookInput', {
-  description: 'A book a scan proposed, as the reader reviewed it, awaited without being added.',
+export const ScannedBookInput = builder.inputType('ScannedBookInput', {
+  description:
+    'A book a scan proposed, as the reader reviewed it, awaited without being added; or ' +
+    'any book nobody here holds, as its page shows it.',
   fields: (t) => ({
     title: t.field({ type: 'BookTitle', required: true }),
     authors: t.field({ type: ['AuthorName'], required: false }),
