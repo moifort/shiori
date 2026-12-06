@@ -90,7 +90,7 @@ struct WishlistPage: View {
 
     /// Under a cover in a way in's rail: where it came from for a book
     /// wished for — the friend, the award, the author, the day it was
-    /// scanned —, where it stands for an edition awaited.
+    /// scanned —, where it stands for an edition awaited not out yet.
     private func sourceItem(_ entry: WishlistEntry) -> PosterRow.Item {
         switch entry {
         case let .wish(wish):
@@ -100,16 +100,17 @@ struct WishlistPage: View {
             }
             return self.wish(wish, caption: caption)
         case let .edition(edition):
-            return self.edition(edition, caption: edition.wishlistCaption)
+            return self.edition(edition, caption: entry.originCaption)
         }
     }
 
     private func recentItem(_ entry: WishlistEntry) -> PosterRow.Item {
         switch entry {
         case let .wish(wish): self.wish(wish, caption: entry.addedAt.map(dated) ?? "")
-        // An edition says where it stands rather than the day it came up:
-        // that day is the news, "Sorti 4 déc." or the day it comes.
-        case let .edition(edition): self.edition(edition, caption: edition.wishlistCaption)
+        // An edition still to come says where it stands rather than the day
+        // it came up; one out is dated as a wish is.
+        case let .edition(edition):
+            self.edition(edition, caption: edition.wishlistCaption ?? entry.addedAt.map(dated) ?? "")
         }
     }
 

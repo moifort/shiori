@@ -43,10 +43,14 @@ struct WishlistShelvesTests {
         #expect(edition("undated", state: .announced).isUnavailable)
     }
 
-    @Test func anEditionOutSaysSo() {
+    @Test func anEditionOutIsAWishLikeAnyOther() {
         let out = edition("out", state: .available, date: "2026-12-04")
         #expect(!out.isUnavailable)
-        #expect(out.wishlistCaption == String(localized: "Sorti \(ReleaseDateText.short("2026-12-04"))"))
+        #expect(out.wishlistCaption == nil)
+        let fromFriend = edition("friend", state: .available, date: "2026-12-04", recommendedBy: "Marie Curie")
+        #expect(WishlistEntry.edition(fromFriend).originCaption == String(localized: "Par \("Marie")"))
+        let awaitedAt = Date(timeIntervalSince1970: 1_000)
+        #expect(WishlistEntry.edition(out).originCaption == awaitedAt.formatted(.dateTime.day().month(.abbreviated)))
     }
 
     @Test func anEditionComesBackUpWhenTheWatchSeesItAgain() {

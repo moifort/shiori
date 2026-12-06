@@ -67,8 +67,9 @@ extension WishlistEntry {
     }
 
     /// Under its cover in a rail: where it came from — the friend,
-    /// "Découverte", the award, the author — or, for an edition awaited,
-    /// where it stands.
+    /// "Découverte", the award, the author — or, for an edition awaited not
+    /// out yet, where it stands. One out is a wish like its neighbours: the
+    /// friend it came from, else the day it was awaited.
     var originCaption: String {
         switch self {
         case let .wish(wish):
@@ -77,7 +78,7 @@ extension WishlistEntry {
             case .author: wish.authors.first.map(PileSection.surname) ?? wish.originCaption
             default: wish.originCaption
             }
-        case let .edition(edition): edition.wishlistCaption
+        case let .edition(edition): edition.wishlistCaption ?? edition.originCaption
         }
     }
 
@@ -100,13 +101,19 @@ extension AwaitedEdition {
     /// Not out and not dated: nothing to get, no day to wait for.
     var isUnavailable: Bool { state != .available && announcedDate == nil }
 
-    /// Under its cover on the wishlist: out, the day it comes, or that it
-    /// cannot be had — never the language it is awaited in.
-    var wishlistCaption: String {
-        if state == .available {
-            return date.map { String(localized: "Sorti \(ReleaseDateText.short($0))") } ?? String(localized: "Sorti")
-        }
+    /// Under its cover on the wishlist, while it is not out: the day it
+    /// comes, or that it cannot be had — never the language it is awaited
+    /// in. Out, nothing: being out is what a wish normally is.
+    var wishlistCaption: String? {
+        guard state != .available else { return nil }
         return announcedDate.map(ReleaseDateText.short) ?? String(localized: "Indisponible")
+    }
+
+    /// Under an edition out, as under a wish of its rail: the friend it came
+    /// from, else the day it was awaited.
+    var originCaption: String {
+        if let recommendedBy { return String(localized: "Par \(PileSection.firstName(recommendedBy))") }
+        return awaitedAt?.formatted(.dateTime.day().month(.abbreviated)) ?? ""
     }
 }
 

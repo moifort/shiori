@@ -83,15 +83,15 @@ struct WishlistBooksPage: View {
         }
         .aspectRatio(2 / 3, contentMode: .fit)
         .overlay(alignment: .bottom) {
-            if case let .edition(edition) = entry { MosaicFoot(text: edition.wishlistCaption) }
+            if case let .edition(edition) = entry, let caption = edition.wishlistCaption { MosaicFoot(text: caption) }
         }
         .clipped()
         .contentShape(.rect)
     }
 
     private func accessibilityLabel(of entry: WishlistEntry) -> String {
-        guard case let .edition(edition) = entry else { return entry.cover.title }
-        return "\(entry.cover.title), \(edition.wishlistCaption)"
+        guard case let .edition(edition) = entry, let caption = edition.wishlistCaption else { return entry.cover.title }
+        return "\(entry.cover.title), \(caption)"
     }
 
     /// The genre, then the way in: the formats hold the pills. Only what
