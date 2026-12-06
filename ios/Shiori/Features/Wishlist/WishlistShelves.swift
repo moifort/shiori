@@ -91,9 +91,12 @@ extension WishlistEntry {
 }
 
 extension AwaitedEdition {
-    /// Where it was awaited from: a friend's shelf, a scan never added, else
-    /// the reader's own shelf.
+    /// Where it was awaited from: the origin the server kept, as a wish's
+    /// files it — a friend's shelf, Découvrir, an award, an author, a scan —,
+    /// else the reader's own shelf, or a scan for a book on none awaited
+    /// before origins were kept.
     var source: WishlistSource {
+        if let origin { return origin.source }
         if recommendedBy != nil { return .friend }
         return bookId == nil ? .scan : .library
     }

@@ -36,6 +36,7 @@ struct HomeClient: Sendable {
     /// A book said read by mistake from the carousel, off the shelf again.
     var deleteBook: @Sendable (_ id: String) async throws -> Void = { _ in }
     /// A discovery's edition awaited from the carousel.
+    /// A discovery awaited from the home's strip.
     var awaitEdition: @Sendable (BookDraft, ReleaseFormat) async throws -> String = { _, _ in "" }
     /// The book read now, finished from its card.
     var finish: @Sendable (_ bookId: String) async throws -> Void = { _ in }
@@ -80,7 +81,7 @@ extension HomeClient {
         wish: { try await WishlistAPI.wish($0, origin: .discovery).id },
         removeWish: { try await WishlistAPI.remove(id: $0) },
         deleteBook: { try await BookAPI.delete(id: $0) },
-        awaitEdition: { try await AwaitedAPI.awaitScanned($0, format: $1).id },
+        awaitEdition: { try await AwaitedAPI.awaitScanned($0, format: $1, origin: .discovery).id },
         finish: { _ = try await BookAPI.setStatus(id: $0, status: .read) },
         recommendations: { try await RecommendationAPI.received() },
         recommend: { try await RecommendationAPI.recommend(bookId: $0, friendIds: $1) },

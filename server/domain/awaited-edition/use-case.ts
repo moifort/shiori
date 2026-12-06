@@ -50,6 +50,7 @@ import type { Language } from '~/domain/shared/language'
 import type { UserId } from '~/domain/shared/types'
 import { SuggestionQuery } from '~/domain/suggestion/query'
 import { UserQuery } from '~/domain/user/query'
+import type { WishOriginKind } from '~/domain/wish/types'
 import { generate } from '~/system/gemini'
 import { isSpendCapReached } from '~/system/gemini/spend-cap'
 import { createLogger } from '~/system/logger'
@@ -159,6 +160,7 @@ export namespace AwaitedEditionUseCase {
     format: ReleaseFormat,
     appLanguage: Language,
     now = new Date(),
+    origin?: WishOriginKind,
   ): Promise<AwaitOutcome> => {
     if (!awaitableFormatsOf(scanned, appLanguage).includes(format)) return 'not-awaitable'
     const source: AwaitedSource = {
@@ -171,7 +173,7 @@ export namespace AwaitedEditionUseCase {
       ...(scanned.coverUrl ? { coverUrl: scanned.coverUrl } : {}),
       ...(scanned.genre ? { genre: scanned.genre } : {}),
     }
-    return awaitSource(userId, source, format, appLanguage, now)
+    return awaitSource(userId, source, format, appLanguage, now, origin)
   }
 
   const awaitSource = async (
@@ -180,6 +182,7 @@ export namespace AwaitedEditionUseCase {
     format: ReleaseFormat,
     appLanguage: Language,
     now: Date,
+    origin?: WishOriginKind,
   ): Promise<AwaitOutcome> => {
     const watchKey = editionWatchKeyOf(source, format, appLanguage)
     const id = awaitedIdOf(userId, watchKey)
@@ -197,6 +200,7 @@ export namespace AwaitedEditionUseCase {
       source: await withCatalogueCover(source),
       watchKey,
       awaitedAt: now,
+      ...(origin ? { origin } : {}),
     })
     let watch = watches.get(watchKey)
     if (!watch)

@@ -65,7 +65,7 @@ final class AwardWinnerViewModel {
             case let .add(format):
                 bookAdded = try await client.addSuggestion(winner.pileDraft.taken(as: format, .toRead).filled(from: shown))
             case let .await(format):
-                awaitedIds[format] = try await client.awaitEdition(winner.draft, format).id
+                awaitedIds[format] = try await client.awaitEdition(winner.draft, format, .award).id
             case let .alreadyRead(format):
                 bookRead = try await client.addSuggestion(winner.pileDraft.taken(as: format, .read).filled(from: shown))
             case .wish:

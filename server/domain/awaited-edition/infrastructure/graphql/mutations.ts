@@ -12,6 +12,7 @@ import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/typ
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, domainError, notFound } from '~/domain/shared/graphql/errors'
 import { languageOf } from '~/domain/shared/language'
+import { WishOriginEnum } from '~/domain/wish/infrastructure/graphql/types'
 
 /** An awaited edition, or the error its outcome maps to. */
 export const awaitedOrError = (outcome: AwaitOutcome) =>
@@ -75,9 +76,19 @@ builder.mutationFields((t) => ({
     args: {
       book: t.arg({ type: ScannedBookInput, required: true }),
       format: t.arg({ type: ReleaseFormatEnum, required: true }),
+      origin: t.arg({
+        type: WishOriginEnum,
+        required: false,
+        description:
+          'Where the book was awaited from — Découvrir, an award, an author’s news, a ' +
+          'scan —, which files it on the wishlist as a wish from there is. `FRIEND` and ' +
+          '`GOODREADS` are refused: a friend’s book is awaited with `awaitFriendBookEdition`.',
+      }),
     },
-    resolve: async (_root, { book, format }, context) =>
-      awaitedOrError(
+    resolve: async (_root, { book, format, origin }, context) => {
+      if (origin === 'friend' || origin === 'goodreads')
+        return badUserInput('Await a friend’s book with awaitFriendBookEdition')
+      return awaitedOrError(
         await AwaitedEditionUseCase.awaitScannedBook(
           context.userId,
           {
@@ -98,8 +109,11 @@ builder.mutationFields((t) => ({
           },
           format,
           languageOf(context.event),
+          new Date(),
+          origin ?? undefined,
         ),
-      ),
+      )
+    },
   }),
   stopAwaitingEdition: t.boolean({
     description:

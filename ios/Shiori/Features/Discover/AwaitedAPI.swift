@@ -45,6 +45,10 @@ struct AwaitedEdition: Identifiable, Hashable, Codable, Sendable {
     /// or out on its day. What "Récemment ajoutés" files it at when later than
     /// `awaitedAt`.
     var seenAt: Date? = nil
+    /// Where it was awaited from, as a wish names it: a friend's shelf,
+    /// Découvrir, an award, an author, a scan. Nil for one awaited from the
+    /// reader's own shelf, or from no shelf before the server kept it.
+    var origin: Wish.Origin? = nil
 
     var state: AwaitedState { release.state }
     /// Its title in the language awaited once found, else the original's.
@@ -378,7 +382,11 @@ enum AwaitedAPI {
 
     /// Awaits a book a scan proposed, from its review, without adding it to
     /// the library.
-    static func awaitScanned(_ draft: BookDraft, format: ReleaseFormat) async throws -> AwaitedEdition {
+    static func awaitScanned(
+        _ draft: BookDraft,
+        format: ReleaseFormat,
+        origin: Wish.Origin
+    ) async throws -> AwaitedEdition {
         let book = ShioriGraphQL.ScannedBookInput(
             authors: GraphQLHelpers.graphQLNullable(draft.authors.isEmpty ? nil : draft.authors),
             coverUrl: GraphQLHelpers.graphQLNullable(draft.coverURL?.absoluteString),
@@ -397,7 +405,11 @@ enum AwaitedAPI {
         )
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: ShioriGraphQL.AwaitScannedEditionMutation(book: book, format: .case(format.graphQL)),
+            mutation: ShioriGraphQL.AwaitScannedEditionMutation(
+                book: book,
+                format: .case(format.graphQL),
+                origin: .some(.case(origin.graphQL))
+            ),
             requestTimeout: awaitTimeout,
             changesLibrary: false
         )
@@ -431,7 +443,18 @@ extension AwaitedEdition {
             bookId: fields.sourceBookId,
             ownerId: fields.ownerId,
             recommendedBy: fields.recommendedBy,
-            seenAt: fields.seenAt.flatMap(GraphQLHelpers.parseISO8601)
+            seenAt: fields.seenAt.flatMap(GraphQLHelpers.parseISO8601),
+            origin: fields.origin.flatMap { origin -> Wish.Origin? in
+                switch origin.value {
+                case .friend: .friend
+                case .discovery: .discovery
+                case .award: .award
+                case .author: .author
+                case .scan: .scan
+                case .goodreads: .goodreads
+                case nil: nil
+                }
+            }
         )
     }
 }

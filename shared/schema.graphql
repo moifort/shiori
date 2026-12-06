@@ -731,6 +731,11 @@ type AwaitedEdition {
 
   """The language it is awaited in: the app’s when the reader asked."""
   language: BookLanguage!
+
+  """
+  Where it was awaited from, as a wish’s origin: `FRIEND` for a friend’s book, Découvrir, an award, an author or a scan for a book on no shelf. Null for one awaited from the reader’s own shelf, and for a book on no shelf awaited before its origin was kept.
+  """
+  origin: WishOrigin
   originalLanguage: BookLanguage! @deprecated(reason: "Read `release`, which the list and the page draw alike.")
 
   """The title of the book it was awaited from."""
@@ -3338,7 +3343,15 @@ type Mutation {
   """
   Await a book a scan proposed, from its review, without adding it to the library: in the language of the app, translated into print or recorded. Look it up on the web at once when nobody did — one grounded call, about ten seconds — so the answer says whether it is announced or already out. Awaiting it twice answers the first. Fails with `BAD_USER_INPUT` for a format the book’s page does not offer, and `TOO_MANY_AWAITED` past a hundred editions.
   """
-  awaitScannedEdition(book: ScannedBookInput!, format: ReleaseFormat!): AwaitedEdition!
+  awaitScannedEdition(
+    book: ScannedBookInput!
+    format: ReleaseFormat!
+
+    """
+    Where the book was awaited from — Découvrir, an award, an author’s news, a scan —, which files it on the wishlist as a wish from there is. `FRIEND` and `GOODREADS` are refused: a friend’s book is awaited with `awaitFriendBookEdition`.
+    """
+    origin: WishOrigin
+  ): AwaitedEdition!
 
   """
   Change the avatar: a hero, a photo of the reader, a colour for their initials, or none of them for their initials on slate.

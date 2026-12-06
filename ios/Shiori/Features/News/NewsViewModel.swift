@@ -309,7 +309,7 @@ final class NewsViewModel {
 
     func awaitEdition(_ item: ReleasedItem, _ format: ReleaseFormat) async {
         awaited.insert(item.id)
-        if !(await perform({ _ = try await client.awaitReleased(item.draft, format) })) {
+        if !(await perform({ _ = try await client.awaitReleased(item.draft, format, .discovery) })) {
             awaited.remove(item.id)
         }
     }
@@ -444,18 +444,20 @@ final class NewsViewModel {
         case let .friend(move):
             let event = move.lead
             write = { try await client.awaitFriendBook(event.friendId, event.bookId, format) }
+        // Filed as a wish from the same card is: Actu's releases with the
+        // discoveries.
         case let .released(item):
             let draft = item.draft
-            write = { try await client.awaitReleased(draft, format) }
+            write = { try await client.awaitReleased(draft, format, .discovery) }
         case let .upcoming(release):
             let draft = ReleasedItem.release(release, day: .now).draft
-            write = { try await client.awaitReleased(draft, format) }
+            write = { try await client.awaitReleased(draft, format, .discovery) }
         case let .suggestion(suggestion):
             let draft = suggestion.draft
-            write = { try await client.awaitReleased(draft, format) }
+            write = { try await client.awaitReleased(draft, format, .discovery) }
         case let .award(winner):
             let draft = winner.draft
-            write = { try await client.awaitReleased(draft, format) }
+            write = { try await client.awaitReleased(draft, format, .award) }
         }
         var editionId: String?
         if await perform({ editionId = try await write() }) {

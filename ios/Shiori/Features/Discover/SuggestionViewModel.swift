@@ -58,7 +58,7 @@ final class SuggestionViewModel {
             case let .add(format):
                 bookAdded = try await client.addSuggestion(suggestion.shelfDraft(status: .toRead).taken(as: format, .toRead).filled(from: shown))
             case let .await(format):
-                awaitedIds[format] = try await client.awaitEdition(suggestion.draft, format).id
+                awaitedIds[format] = try await client.awaitEdition(suggestion.draft, format, .discovery).id
             case let .alreadyRead(format):
                 bookRead = try await client.addSuggestion(suggestion.shelfDraft(status: .read).taken(as: format, .read).filled(from: shown))
             case .wish:

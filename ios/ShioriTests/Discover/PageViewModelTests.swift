@@ -132,15 +132,15 @@ struct SuggestionViewModelTests {
     @Test func aWaitIsAskedInTheFormatChosen() async {
         let calls = Calls()
         var client = DiscoverClient.preview
-        client.awaitEdition = { draft, format in
-            calls.record("await \(draft.title) \(format.rawValue)")
+        client.awaitEdition = { draft, format, origin in
+            calls.record("await \(draft.title) \(format.rawValue) \(origin.rawValue)")
             return .pending(format: format, of: draft)
         }
         let viewModel = SuggestionViewModel(suggestion: .preview, client: client)
 
         _ = await viewModel.choose(.preview, .await(.audiobook))
 
-        #expect(calls.all == ["await \(Suggestion.preview.draft.title) audiobook"])
+        #expect(calls.all == ["await \(Suggestion.preview.draft.title) audiobook discovery"])
     }
 
     @Test func theDescriptionFillsThePage() async {

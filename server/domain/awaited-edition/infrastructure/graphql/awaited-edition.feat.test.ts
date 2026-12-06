@@ -180,6 +180,38 @@ describe('awaiting a book from a scan, without adding it', () => {
     })
   })
 
+  test('keeps where it was awaited from, as a wish does', async () => {
+    // 2026-12-06: awaited from Découvrir, it was filed with the scans.
+    await as(bob)(
+      `mutation ($book: ScannedBookInput!) {
+        awaitScannedEdition(book: $book, format: AUDIOBOOK, origin: DISCOVERY) { origin }
+      }`,
+      { book: scanned },
+    )
+    await as(bob)(AWAIT_SCANNED, { book: { ...scanned, title: 'Oathbringer' } })
+
+    const listed = await as(bob)('{ wishlist { awaited { title origin } } }')
+
+    expect(listed.errors).toBeUndefined()
+    const awaited = (
+      listed.data?.wishlist as { awaited: { title: string; origin: string | null }[] }
+    ).awaited
+    const originOf = (title: string) => awaited.find((edition) => edition.title === title)?.origin
+    expect(originOf('Vent et vérité')).toBe('DISCOVERY')
+    expect(awaited.filter((edition) => edition.origin === null)).toHaveLength(1)
+  })
+
+  test('refuses a friend’s origin, awaited with its own mutation', async () => {
+    const result = await as(bob)(
+      `mutation ($book: ScannedBookInput!) {
+        awaitScannedEdition(book: $book, format: AUDIOBOOK, origin: FRIEND) { id }
+      }`,
+      { book: scanned },
+    )
+
+    expect(result.errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT')
+  })
+
   test('shows it awaited on the book’s page once the book is added after all', async () => {
     await as(bob)(AWAIT_SCANNED, { book: scanned })
     const bookId = await shelve(bob, 'Wind and Truth', 'en')

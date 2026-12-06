@@ -23,7 +23,7 @@ struct NewsClient: Sendable {
     /// the new book's id.
     var addReleased: @Sendable (BookDraft) async throws -> String
     var wishReleased: @Sendable (BookDraft) async throws -> String
-    var awaitReleased: @Sendable (BookDraft, ReleaseFormat) async throws -> String
+    var awaitReleased: @Sendable (BookDraft, ReleaseFormat, Wish.Origin) async throws -> String
     /// Whether nothing can reach the reader: the bell is struck through.
     var alertsSilenced: @Sendable () async -> Bool
     /// The prizes' winners in print, as Découvrir lists them.
@@ -71,7 +71,7 @@ extension NewsClient {
         },
         addReleased: { draft in try await BookAddition.add(draft, source: .discover).id },
         wishReleased: { draft in try await WishlistAPI.wish(draft, origin: .discovery).id },
-        awaitReleased: { draft, format in try await AwaitedAPI.awaitScanned(draft, format: format).id },
+        awaitReleased: { draft, format, origin in try await AwaitedAPI.awaitScanned(draft, format: format, origin: origin).id },
         alertsSilenced: { await DiscoverClient.live.alertsSilenced() },
         awards: { try await AwardsAPI.sections(format: .book) },
         discoveries: { try await SuggestionsAPI.monthly(format: .book, lookUp: false).suggestions },
@@ -99,7 +99,7 @@ extension NewsClient {
         awaitFriendBook: { _, _, _ in "preview-edition" },
         addReleased: { _ in "preview-book" },
         wishReleased: { _ in "preview-wish" },
-        awaitReleased: { _, _ in "preview-edition" },
+        awaitReleased: { _, _, _ in "preview-edition" },
         alertsSilenced: { false },
         awards: { AwardSection.previews },
         discoveries: { MonthlyDiscoveries.preview.suggestions },

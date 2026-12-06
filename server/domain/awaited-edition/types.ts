@@ -13,6 +13,7 @@ import type { ReleaseFormat } from '~/domain/discovery/types'
 import type { Release } from '~/domain/release/types'
 import type { ReleaseDate, SeriesName, VolumeNumber } from '~/domain/series/types'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
+import type { WishOriginKind } from '~/domain/wish/types'
 import type { ObjectPath } from '~/system/object-store/types'
 
 /** `{userId}--{watchKey}`: a reader awaits one book in one format once. */
@@ -71,6 +72,11 @@ export type AwaitedEdition = {
   source: AwaitedSource
   watchKey: string
   awaitedAt: Date
+  /** Where a book on no shelf was awaited from — Découvrir, an award, an
+   *  author's news, a scan — as a wish names where it came from. Absent for
+   *  one awaited from a shelf, which its source says, and for the ones
+   *  awaited before it was kept (2026-12-06). */
+  origin?: WishOriginKind
   /** When the alert for its release went out, or was passed over because the
    *  edition was already out when the reader asked for it. */
   notifiedAt?: Date

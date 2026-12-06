@@ -99,3 +99,18 @@ export const WishlistType = builder.objectRef<WishlistView>('Wishlist').implemen
     }),
   }),
 })
+
+// Declared here rather than on the awaited types, which the wish types build on.
+builder.objectFields(AwaitedEditionType, (t) => ({
+  origin: t.field({
+    type: WishOriginEnum,
+    nullable: true,
+    description:
+      'Where it was awaited from, as a wish’s origin: `FRIEND` for a friend’s book, ' +
+      'Découvrir, an award, an author or a scan for a book on no shelf. Null for one ' +
+      'awaited from the reader’s own shelf, and for a book on no shelf awaited before ' +
+      'its origin was kept.',
+    resolve: (view, _args, { userId }) =>
+      view.source.ownerId !== userId ? 'friend' : (view.origin ?? null),
+  }),
+}))

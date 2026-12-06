@@ -42,10 +42,11 @@ mutation AwaitFriendBookEdition($userId: UserId!, $bookId: BookId!, $format: Rel
   }
 }
 
-# Await a book a scan proposed, from its review, without adding it to the
-# library. Looks it up on the web at once too.
-mutation AwaitScannedEdition($book: ScannedBookInput!, $format: ReleaseFormat!) {
-  awaitScannedEdition(book: $book, format: $format) {
+# Await a book on no shelf — a scan's, a discovery, an award's winner —
+# without adding it to the library, saying where it was awaited from. Looks it
+# up on the web at once too.
+mutation AwaitScannedEdition($book: ScannedBookInput!, $format: ReleaseFormat!, $origin: WishOrigin) {
+  awaitScannedEdition(book: $book, format: $format, origin: $origin) {
     ...AwaitedEditionFields
   }
 }
@@ -81,4 +82,5 @@ fragment AwaitedEditionFields on AwaitedEdition {
   sourceBookId
   ownerId
   recommendedBy
+  origin
 }

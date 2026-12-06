@@ -503,7 +503,7 @@ struct ContentView: View {
         showWishlist()
         Task {
             do {
-                _ = try await AwaitedAPI.awaitScanned(draft, format: format)
+                _ = try await AwaitedAPI.awaitScanned(draft, format: format, origin: .scan)
             } catch {
                 _ = reportError(error)
             }
