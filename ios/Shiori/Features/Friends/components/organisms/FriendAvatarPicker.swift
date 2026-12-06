@@ -4,13 +4,17 @@ import SwiftUI
 /// and shows every friend; an avatar tapped picks that friend alone, in place
 /// of the one picked before, and tapped again goes back to "Tous". The pick
 /// wears a white ring, which glides from one avatar to the next, the others
-/// fade, and the row scrolls the pick to its centre.
+/// fade, and the row scrolls the pick to its centre. The ring does not travel:
+/// it fades in on the avatar tapped, tightening onto it, and fades out of the
+/// one let go.
 ///
-/// Up to three friends, one row of large faces, which fits without scrolling.
-/// From four, the faces shrink onto two rows, filled column by column, so a
-/// dozen fit on screen; the switch slides each face to its new place.
-/// "Tous" is a glass disc with the first faces clustered in it, as Messages
-/// draws a group. An only friend stands picked: the row then has no "Tous".
+/// Up to nine friends, one row of large faces, which scrolls past the screen.
+/// From ten, the faces shrink onto two rows, filled row by row: the first takes
+/// the larger half, the second the rest, and both scroll together; the switch
+/// slides each face to its new place. "Tous" is one place like the others,
+/// first in the first row: a glass disc with the first faces clustered in it,
+/// as Messages draws a group. An only friend stands picked: the row then has
+/// no "Tous".
 ///
 /// A friend an invitation just joined arrives with a welcome: their avatar
 /// grows into its place, ringed in white, in a burst of confetti.
@@ -35,10 +39,11 @@ struct FriendAvatarPicker: View {
     /// The friend whose removal waits for the reader's answer.
     @State private var removing: String?
     @Namespace private var place
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let allId = "friends-all"
-    /// Past this many friends, one row of large faces no longer fits.
-    private static let oneRowLimit = 3
+    /// Past this many friends, the faces shrink onto two rows.
+    private static let oneRowLimit = 9
 
     private var showsAll: Bool { items.count > 1 }
     private var isGrid: Bool { items.count > Self.oneRowLimit }
@@ -49,10 +54,10 @@ struct FriendAvatarPicker: View {
             ScrollView(.horizontal) {
                 Group {
                     if isGrid {
-                        HStack(alignment: .top, spacing: 10) {
-                            ForEach(columns, id: \.first) { column in
-                                VStack(spacing: 12) {
-                                    ForEach(column, id: \.self) { place($0) }
+                        VStack(alignment: .leading, spacing: 12) {
+                            ForEach(rows, id: \.first) { row in
+                                HStack(alignment: .top, spacing: 10) {
+                                    ForEach(row, id: \.self) { place($0) }
                                 }
                             }
                         }
@@ -84,9 +89,11 @@ struct FriendAvatarPicker: View {
         (showsAll ? [Self.allId] : []) + items.map(\.id)
     }
 
-    /// The places two by two, top then bottom, for the grid.
-    private var columns: [[String]] {
-        stride(from: 0, to: ids.count, by: 2).map { Array(ids[$0 ..< min($0 + 2, ids.count)]) }
+    /// The places on two rows for the grid, the first filled first: it takes
+    /// the larger half, the second the rest.
+    private var rows: [[String]] {
+        let split = (ids.count + 1) / 2
+        return [Array(ids[..<split]), Array(ids[split...])]
     }
 
     @ViewBuilder
@@ -169,7 +176,7 @@ struct FriendAvatarPicker: View {
                     if isPicked {
                         Circle()
                             .strokeBorder(.white, lineWidth: 2)
-                            .matchedGeometryEffect(id: "ring", in: place)
+                            .transition(ringTransition)
                     }
                 }
                 .matchedGeometryEffect(id: id, in: place)
@@ -182,6 +189,12 @@ struct FriendAvatarPicker: View {
         .contentShape(.rect)
         .animation(.smooth(duration: 0.35), value: isPicked)
         .animation(.smooth(duration: 0.35), value: isFaded)
+    }
+
+    /// The ring appears on the avatar itself, closing in from a little wider,
+    /// and fades where it was; a plain fade when motion is reduced.
+    private var ringTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 1.18))
     }
 }
 
@@ -262,8 +275,23 @@ private struct Arrival: ViewModifier {
         .preferredColorScheme(.dark)
 }
 
-#Preview("Many friends, one picked") {
-    FriendAvatarPicker(items: FriendAvatarPicker.manyPreviewItems, selected: "chloe") { _ in }
+#Preview("5 friends") {
+    FriendAvatarPicker(items: Array(FriendAvatarPicker.manyPreviewItems.prefix(5)), selected: nil) { _ in }
+        .preferredColorScheme(.dark)
+}
+
+#Preview("9 friends, one picked") {
+    FriendAvatarPicker(items: Array(FriendAvatarPicker.manyPreviewItems.prefix(9)), selected: "chloe") { _ in }
+        .preferredColorScheme(.dark)
+}
+
+#Preview("10 friends") {
+    FriendAvatarPicker(items: Array(FriendAvatarPicker.manyPreviewItems.prefix(10)), selected: nil) { _ in }
+        .preferredColorScheme(.dark)
+}
+
+#Preview("15 friends, one picked") {
+    FriendAvatarPicker(items: FriendAvatarPicker.manyPreviewItems, selected: "manon") { _ in }
         .preferredColorScheme(.dark)
 }
 
@@ -283,5 +311,9 @@ extension FriendAvatarPicker {
         Item(id: "ines", name: "Inès", avatar: .hero(.dorothy)),
         Item(id: "lucas", name: "Lucas", avatar: .hero(.harry)),
         Item(id: "manon", name: "Manon", avatar: .hero(.lupin)),
+        Item(id: "paul", name: "Paul", avatar: .hero(.merlin)),
+        Item(id: "nina", name: "Nina", avatar: .hero(.nemo)),
+        Item(id: "adam", name: "Adam", avatar: .hero(.bilbo)),
+        Item(id: "zoe", name: "Zoé", avatar: .initials),
     ]
 }

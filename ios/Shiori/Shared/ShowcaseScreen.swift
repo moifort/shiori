@@ -21,7 +21,7 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-many",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -739,15 +739,17 @@ struct ShowcaseScreen: View {
                 ) { _ in }
             } }
         case "friends-many":
-            // Fifteen friends, Chloé picked: the row scrolled to her.
-            inTab(.friends) { NavigationStack {
-                FriendsPage(
-                    friends: Showcase.manyFriends, selected: "chloe",
-                    shelf: Showcase.friendsShelf(["lea", "hugo", "camille"]),
-                    soleFriend: Showcase.manyFriends.first { $0.userId == "chloe" },
-                    myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
-                ) { _ in }
-            } }
+            // Fifteen friends, Chloé picked: two rows scrolled to her.
+            inTab(.friends) { NavigationStack { ShowcaseFriends(count: 15, picked: "chloe") } }
+        case "friends-five":
+            // Five friends, every one shown: one row of large faces.
+            inTab(.friends) { NavigationStack { ShowcaseFriends(count: 5, picked: nil) } }
+        case "friends-nine":
+            // Nine friends, Thomas picked: still one row, scrolled to him.
+            inTab(.friends) { NavigationStack { ShowcaseFriends(count: 9, picked: "thomas") } }
+        case "friends-ten":
+            // Ten friends, every one shown: the first count on two rows.
+            inTab(.friends) { NavigationStack { ShowcaseFriends(count: 10, picked: nil) } }
         case "statistics-first":
             inTab(.home) { NavigationStack {
                 StatisticsPage(dashboard: .firstBook, years: []) { _ in }
@@ -966,6 +968,28 @@ private enum ReviewShowcase {
         case let .openLacking(volume): open(volume)
         case .save: try? await Task.sleep(for: .seconds(600))
         default: break
+        }
+    }
+}
+#endif
+
+#if DEBUG
+/// The Amis tab over the first friends of the showcase, whose avatars answer
+/// a tap as the real tab does: one friend picked at a time, "Tous" again on
+/// the same avatar.
+private struct ShowcaseFriends: View {
+    let count: Int
+    @State var picked: String?
+
+    var body: some View {
+        let friends = Array(Showcase.manyFriends.prefix(count))
+        FriendsPage(
+            friends: friends, selected: picked,
+            shelf: Showcase.friendsShelf(picked.map { [$0] } ?? ["lea", "hugo", "camille"]),
+            soleFriend: friends.first { $0.userId == picked },
+            myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
+        ) { action in
+            if case .toggle(let id) = action { picked = picked == id ? nil : id }
         }
     }
 }
