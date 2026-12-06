@@ -1,5 +1,6 @@
 import { releaseIdentityOf } from '~/domain/awaited-edition/business-rules'
 import type { AwaitedEdition } from '~/domain/awaited-edition/types'
+import { AwaitedEditionUseCase } from '~/domain/awaited-edition/use-case'
 import { ReleaseUseCase } from '~/domain/release/use-case'
 import type { SuggestionQueue } from '~/domain/suggestion/types'
 import { translationIdentitiesOf } from '~/domain/suggestion/use-case'
@@ -17,7 +18,13 @@ import type { Migration } from '~/system/migration/types'
  *  catches up the rest. Only French is looked up, in the BnF: free, no model,
  *  no search billed — about one catalogue call per book, plus the cover
  *  lookups of its printings. A book the catalogue could not be asked for is
- *  left as it was and asked again the next time it is awaited or suggested. */
+ *  left as it was and asked again the next time it is awaited or suggested.
+ *
+ *  The catalogue also corrects the language a book awaited was written in:
+ *  twelve books in English were labelled French, sent without their language
+ *  and taken to be in the app's, which drew them untagged and told the web
+ *  search they were French. A book the catalogue names as the original of a
+ *  French translation takes the language that translation was made from. */
 export const releasesTakeTheirTranslation: Migration = {
   version: MigrationVersion(50),
   name: MigrationName('releases-take-their-translation'),
@@ -40,6 +47,7 @@ export const releasesTakeTheirTranslation: Migration = {
         (identity, index) => identities.findIndex((other) => other.key === identity.key) === index,
       ),
     )
+    await AwaitedEditionUseCase.inCatalogueLanguage(awaited)
     return { ok: true, transformed: keys.size }
   },
 }

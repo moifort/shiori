@@ -11,6 +11,7 @@ import type {
   ReleaseShown,
   ReleaseView,
   TranslatedEdition,
+  TranslationLookup,
 } from '~/domain/release/types'
 import { seriesIdOf, seriesKeyOf } from '~/domain/series/primitives'
 import type { ReleaseDate, SeriesId, SeriesName, VolumeNumber } from '~/domain/series/types'
@@ -148,6 +149,20 @@ export const translatedEditionShown = (
  *  an author to search it by. */
 export const wantsTranslation = (identity: Pick<ReleaseIdentity, 'language' | 'author'>) =>
   identity.language === 'fr' && Boolean(identity.author)
+
+/** The language a book was written in, as its translation's catalogue
+ *  corrects it: only for a book labelled in the very language its edition is
+ *  awaited in — an English novel a draft sent without its language, taken to
+ *  be French — and only when the catalogue names it as the original of a
+ *  translation. Undefined when there is nothing to correct. */
+export const correctedOriginalLanguage = (
+  identity: Pick<ReleaseIdentity, 'originalLanguage' | 'language'>,
+  translation: Pick<TranslationLookup, 'originalLanguage'> | undefined,
+): BookLanguage | undefined => {
+  const written = translation?.originalLanguage
+  if (!written || identity.originalLanguage !== identity.language) return undefined
+  return written !== identity.originalLanguage ? written : undefined
+}
 
 /** One book in one language, whatever the format: the releases of its print
  *  and its recording share one lookup of its translation. */

@@ -33,6 +33,8 @@ const translations: Record<string, unknown[]> = {
       series: { name: 'Les salauds gentilshommes', volume: 1 },
     },
   ],
+  'Snow Crash': [{ title: 'Le samouraï virtuel', translatedFrom: 'en' }],
+  Spin: [{ title: 'Spin', translatedFrom: 'en' }],
 }
 mock.module('~/domain/scan/infrastructure/bnf', () => ({
   bnfEditionsOf: async () => [],
@@ -55,6 +57,7 @@ mock.module('~/system/apns', () => ({
 /** Stands in for Gemini: the edition asked about, as `answers` holds it by
  *  original title, and every title asked about. */
 const asked: string[] = []
+const prompts: string[] = []
 let answers: Record<string, unknown> = {}
 /** Set, every call is asked and refused: the Gemini credit is spent. */
 let capped = false
@@ -62,6 +65,7 @@ mock.module('~/system/gemini', () => ({
   generate: async ({ parts }: { parts: { text: string }[] }) => {
     const title = parts[0]?.text.match(/« ([^»]+) »/)?.[1] ?? '?'
     asked.push(`${title} (${parts[0]?.text.includes('livre audio') ? 'audio' : 'livre'})`)
+    prompts.push(parts[0]?.text ?? '')
     if (capped) throw new SpendCapReached('prepaid-credits')
     return {
       usage: { promptTokens: 1, outputTokens: 1, thinkingTokens: 0, searches: 1 },
@@ -600,6 +604,37 @@ describe('the editions awaited', () => {
     expect(listed.originalTitle).toBe(BookTitle('The Lies of Locke Lamora'))
     expect(listed.coverUrl).toBe(CoverUrl('https://covers.example/vent.jpg'))
     expect(listed.series?.name).toBe('Les salauds gentilshommes' as never)
+  })
+
+  test('sent without their language, take the one their translation was made from', async () => {
+    // 2026-12-06: twelve English books, scanned without a language, were
+    // awaited as French ones — drawn untagged, and searched as French books.
+    prompts.length = 0
+    await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      { title: BookTitle('Snow Crash'), authors: [AuthorName('Neal Stephenson')], format: 'book' },
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    const [view] = await AwaitedEditionUseCase.everyAwaited(reader, now)
+    expect(view?.source.language).toBe('en')
+    expect(prompts.at(-1)).toContain('en anglais')
+  })
+
+  test('keep their language when the translation bears the original title', async () => {
+    // The book scanned may be that very translation, rightly French.
+    await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      { title: BookTitle('Spin'), authors: [AuthorName('Robert Charles Wilson')], format: 'book' },
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    const [view] = await AwaitedEditionUseCase.everyAwaited(reader, now)
+    expect(view?.source.language).toBe('fr')
   })
 
   test('awaited with a cover of their own, never ask the catalogue', async () => {

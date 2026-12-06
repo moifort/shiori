@@ -1,5 +1,5 @@
 import { Isbn13, PageCount } from '~/domain/book/primitives'
-import type { Isbn13 as Isbn13Value } from '~/domain/book/types'
+import type { BookLanguage, Isbn13 as Isbn13Value } from '~/domain/book/types'
 import type { LibraryEdition } from '~/domain/scan/types'
 import { createLogger } from '~/system/logger'
 import { addressFromCloudflare, fetchFromAddress } from '~/utils/dns-over-https'
@@ -70,6 +70,10 @@ export type CataloguedTranslation = {
   /** The year the printing came out. */
   year?: number
   series?: { name: string; volume?: number }
+  /** The language the book was written in (101 $c), said only by a record
+   *  naming it as its original (454 $t): what tells a book of another language
+   *  wrongly labelled French. Absent for a language the app does not know. */
+  translatedFrom?: BookLanguage
 }
 
 /** The French translations the BnF lists of a book written in another
@@ -140,11 +144,39 @@ export const translationsIn = (xml: string, originalTitle: string): CataloguedTr
         ranked.rank !== undefined,
     )
     .sort((a, b) => a.rank - b.rank)
-    .map(({ fields }) => translationOf(fields))
+    .map(({ fields, rank }) => translationOf(fields, rank <= NAMES_ITS_ORIGINAL))
     .filter(isPresent)
 }
 
-const translationOf = (fields: Map<string, Subfields[]>): CataloguedTranslation | undefined => {
+/** The ranks of a record naming the book as its original: only those say the
+ *  title searched is the original's. One without 454 may be found by its own
+ *  French title — a French translation the reader holds — and says nothing of it. */
+const NAMES_ITS_ORIGINAL = 2
+
+/** The app's languages as UNIMARC codes them (ISO 639-2/B). */
+const MARC_LANGUAGES: Record<string, BookLanguage> = {
+  fre: 'fr',
+  eng: 'en',
+  spa: 'es',
+  ger: 'de',
+  ita: 'it',
+  por: 'pt',
+  dut: 'nl',
+  swe: 'sv',
+  pol: 'pl',
+  rus: 'ru',
+  ukr: 'uk',
+  tur: 'tr',
+  ara: 'ar',
+  jpn: 'ja',
+  chi: 'zh',
+  kor: 'ko',
+}
+
+const translationOf = (
+  fields: Map<string, Subfields[]>,
+  namesItsOriginal: boolean,
+): CataloguedTranslation | undefined => {
   const title = fields.get('200')?.[0]?.a
   if (!title) return undefined
   const isbn13 = isbn13Of(fields.get('010')?.[0]?.a)
@@ -153,10 +185,14 @@ const translationOf = (fields: Map<string, Subfields[]>): CataloguedTranslation 
   // 214 is the publication statement since 2016; older records carry 210.
   const imprint = fields.get('214')?.[0] ?? fields.get('210')?.[0]
   const year = Number(/\d{4}/.exec(imprint?.d ?? '')?.[0])
+  const translatedFrom = namesItsOriginal
+    ? MARC_LANGUAGES[fields.get('101')?.[0]?.c ?? '']
+    : undefined
   return {
     title,
     ...(isbn13 ? { isbn13 } : {}),
     ...(year ? { year } : {}),
+    ...(translatedFrom && translatedFrom !== 'fr' ? { translatedFrom } : {}),
     ...(set?.t
       ? {
           series: {

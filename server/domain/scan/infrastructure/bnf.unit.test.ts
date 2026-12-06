@@ -224,12 +224,13 @@ describe('reading the French translations of a book', () => {
       field('461', { '0': '45843836', t: 'Les salauds gentilshommes', v: '1' }),
     )
 
-  test('reads the title, the ISBN and the saga in French of each printing', () => {
+  test('reads the title, the ISBN, the saga in French and the original language of each printing', () => {
     expect(translationsIn(answer(lamora('979-10-281-0591-4')), 'The Lies of Locke Lamora')).toEqual(
       [
         {
           title: 'Les mensonges de Locke Lamora',
           isbn13: '9791028105914' as never,
+          translatedFrom: 'en',
           series: { name: 'Les salauds gentilshommes', volume: 1 },
         },
       ],
@@ -250,7 +251,7 @@ describe('reading the French translations of a book', () => {
     expect(translationsIn(answer(original, another), 'The Lies of Locke Lamora')).toEqual([])
   })
 
-  test('takes a translation catalogued without its original title, after one naming it', () => {
+  test('takes a translation catalogued without its original title, saying nothing of its language', () => {
     const klara = record(
       field('101', { a: 'fre', c: 'eng' }),
       field('200', { a: 'Klara et le soleil', b: 'Texte imprimé' }),
@@ -280,6 +281,15 @@ describe('reading the French translations of a book', () => {
       'Le dragon des glaces',
       "L'assassin royal",
     ])
+  })
+
+  test('says no original language the app does not know', () => {
+    const latin = record(
+      field('101', { a: 'fre', c: 'lat' }),
+      field('200', { a: 'Les métamorphoses', b: 'Texte imprimé' }),
+      field('454', { t: 'Metamorphoses' }),
+    )
+    expect(translationsIn(answer(latin), 'Metamorphoses')).toEqual([{ title: 'Les métamorphoses' }])
   })
 
   test('leaves out a recording of the translation', () => {

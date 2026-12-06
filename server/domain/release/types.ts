@@ -83,7 +83,14 @@ export type TranslatedEdition = {
 /** When the catalogue was asked, and what it listed: no edition when it lists
  *  no translation — a book never published in that language, which keeps its
  *  original title, rightly. */
-export type TranslationLookup = { lookedUpAt: Date; edition?: TranslatedEdition }
+export type TranslationLookup = {
+  lookedUpAt: Date
+  edition?: TranslatedEdition
+  /** The language the catalogue says the book was written in, when one of
+   *  its translations names it as its original: what corrects a book of
+   *  another language labelled in the edition's own. */
+  originalLanguage?: BookLanguage
+}
 
 /** A cover picked by hand for a release, and when. */
 export type ChosenReleaseCover = { url: CoverUrl; chosenAt: Date }

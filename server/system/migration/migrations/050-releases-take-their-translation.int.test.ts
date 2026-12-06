@@ -10,6 +10,7 @@ mock.module('~/domain/scan/infrastructure/bnf', () => ({
     if (title === 'Klara and the Sun')
       return [{ title: 'Klara et le soleil', isbn13: '9782072927546' }]
     if (title === 'Guards! Guards!') return 'unreachable'
+    if (title === 'Snow Crash') return [{ title: 'Le samouraï virtuel', translatedFrom: 'en' }]
     return []
   },
 }))
@@ -28,7 +29,10 @@ const { releasesTakeTheirTranslation } = await import(
 
 let fake = resetFakeFirestore()
 
-type Kept = { translation?: { lookedUpAt?: Date; edition?: unknown } } | null
+type Kept = {
+  originalLanguage?: string
+  translation?: { lookedUpAt?: Date; edition?: unknown }
+} | null
 const release = (key: string) => fake.data('releases', key) as Kept
 
 beforeEach(() => {
@@ -48,6 +52,20 @@ beforeEach(() => {
       language: 'en',
     },
   })
+  fake.seed('awaited-editions', 'snow-crash', {
+    id: 'snow-crash',
+    userId: 'reader',
+    format: 'audiobook',
+    language: 'fr',
+    watchKey: 'snow-crash--neal-stephenson--audiobook--fr',
+    awaitedAt: new Date('2026-12-06'),
+    source: {
+      ownerId: 'reader',
+      title: 'Snow Crash',
+      authors: ['Neal Stephenson'],
+      language: 'fr',
+    },
+  })
   fake.seed('suggestion-queues', 'reader', {
     userId: 'reader',
     month: '2026-12',
@@ -64,7 +82,12 @@ describe('the books awaited and suggested', () => {
   test('take their French translation, once per book whatever the format', async () => {
     await releasesTakeTheirTranslation.migrate({ db: fakeDb() })
 
-    expect(asked.sort()).toEqual(['Backyard Starship', 'Guards! Guards!', 'Klara and the Sun'])
+    expect(asked.sort()).toEqual([
+      'Backyard Starship',
+      'Guards! Guards!',
+      'Klara and the Sun',
+      'Snow Crash',
+    ])
     for (const format of ['audiobook', 'book'])
       expect(
         release(`klara-and-the-sun--kazuo-ishiguro--${format}--fr`)?.translation?.edition,
@@ -82,5 +105,17 @@ describe('the books awaited and suggested', () => {
     expect(untranslated?.translation?.lookedUpAt).toBeDefined()
     expect(untranslated?.translation?.edition).toBeUndefined()
     expect(fake.data('releases', 'guards-guards--terry-pratchett--book--fr')).toBeNull()
+  })
+
+  test('take the language their translation was made from when labelled in the one awaited', async () => {
+    await releasesTakeTheirTranslation.migrate({ db: fakeDb() })
+
+    const snowCrash = fake.data('awaited-editions', 'snow-crash') as {
+      source: { language: string }
+    }
+    expect(snowCrash.source.language).toBe('en')
+    expect(release('snow-crash--neal-stephenson--audiobook--fr')?.originalLanguage).toBe('en')
+    const klara = fake.data('awaited-editions', 'klara') as { source: { language: string } }
+    expect(klara.source.language).toBe('en')
   })
 })

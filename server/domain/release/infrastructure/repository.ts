@@ -1,4 +1,4 @@
-import type { CoverUrl } from '~/domain/book/types'
+import type { BookLanguage, CoverUrl } from '~/domain/book/types'
 import type {
   KeptDescription,
   Release,
@@ -100,11 +100,20 @@ export const saveChosenCover = async (
 export const saveTranslation = async (
   identity: ReleaseIdentity,
   translation: TranslationLookup,
+  originalLanguage?: BookLanguage,
 ): Promise<void> => {
   const ref = releases().doc(identity.key)
   await db().runTransaction(async (tx) => {
     const existing = (await tx.get(ref)).data() as Release | undefined
-    tx.set(ref, withoutAbsentFields({ ...identity, ...existing, translation }))
+    tx.set(
+      ref,
+      withoutAbsentFields({
+        ...identity,
+        ...existing,
+        ...(originalLanguage ? { originalLanguage } : {}),
+        translation,
+      }),
+    )
   })
   evictFromRequestCache(cacheKeyOf(identity.key))
 }

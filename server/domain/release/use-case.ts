@@ -38,6 +38,7 @@ import { BookTitle } from '~/domain/shared/primitives'
 import type { UserId } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import { optionally } from '~/utils/input'
+import { slugify } from '~/utils/slug'
 
 const logger = createLogger('release')
 
@@ -199,11 +200,21 @@ export namespace ReleaseUseCase {
             // A catalogue out of reach says nothing: the book is asked again next time.
             if (found === 'unreachable') return
             const edition = await translatedEditionOf(found)
+            // A translation published under the original's own title ("Spin",
+            // "Indian Creek") leaves the label unsure: the book the reader
+            // holds may be that very translation, rightly labelled French.
+            const underItsOwnTitle = found.some(
+              (record) => slugify(record.title) === slugify(first.title),
+            )
+            const originalLanguage = underItsOwnTitle
+              ? undefined
+              : found.find((record) => record.translatedFrom)?.translatedFrom
             await Promise.all(
               sameWork.map((identity) =>
                 ReleaseCommand.keepTranslation(identity, {
                   lookedUpAt: now,
                   ...(edition ? { edition } : {}),
+                  ...(originalLanguage ? { originalLanguage } : {}),
                 }),
               ),
             )

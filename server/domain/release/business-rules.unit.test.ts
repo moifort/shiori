@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { CoverUrl } from '~/domain/book/types'
 import type { ReleaseDescription } from '~/domain/discovery/types'
 import {
+  correctedOriginalLanguage,
   DESCRIPTION_KEPT_DAYS,
   describedFromOf,
   isDescriptionFresh,
@@ -303,5 +304,24 @@ describe('releaseCoverChoicesOf', () => {
   test('marks none current when the page draws no cover', () => {
     const choices = releaseCoverChoicesOf(undefined, [], { amazon, otherEditions: [] })
     expect(choices).toEqual([{ source: 'amazon', url: amazon, current: false }])
+  })
+})
+
+describe('the language a book was written in, as its translation corrects it', () => {
+  const identity = { originalLanguage: 'fr', language: 'fr' } as const
+
+  test("is the translation's source for a book labelled in the language awaited", () => {
+    expect(correctedOriginalLanguage(identity, { originalLanguage: 'en' })).toBe('en')
+  })
+
+  test('is nothing to correct otherwise', () => {
+    expect(correctedOriginalLanguage(identity, undefined)).toBeUndefined()
+    expect(correctedOriginalLanguage(identity, {})).toBeUndefined()
+    expect(
+      correctedOriginalLanguage(
+        { originalLanguage: 'it', language: 'fr' },
+        { originalLanguage: 'en' },
+      ),
+    ).toBeUndefined()
   })
 })

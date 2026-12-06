@@ -1,4 +1,5 @@
 import type { CoverUrl } from '~/domain/book/types'
+import { correctedOriginalLanguage } from '~/domain/release/business-rules'
 import * as repository from '~/domain/release/infrastructure/repository'
 import type {
   KeptDescription,
@@ -26,8 +27,15 @@ export namespace ReleaseCommand {
     repository.saveChosenCover(key, url, at)
 
   /** What a catalogue lists of its book in the edition's language. */
+  /** Keep what the catalogue lists of a release's translation, and the
+   *  language its book was written in when the catalogue corrects it. */
   export const keepTranslation = (
     identity: ReleaseIdentity,
     translation: TranslationLookup,
-  ): Promise<void> => repository.saveTranslation(identity, translation)
+  ): Promise<void> =>
+    repository.saveTranslation(
+      identity,
+      translation,
+      correctedOriginalLanguage(identity, translation),
+    )
 }

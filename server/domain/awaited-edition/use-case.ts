@@ -43,6 +43,7 @@ import type { ReleaseFormat } from '~/domain/discovery/types'
 import { DiscoveryUseCase } from '~/domain/discovery/use-case'
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import { NotificationUseCase } from '~/domain/notification/use-case'
+import { correctedOriginalLanguage } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
 import type { ReleaseView } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
@@ -222,7 +223,7 @@ export namespace AwaitedEditionUseCase {
     const known = already.find((awaited) => awaited.id === id)
     if (known) return (await named(userId, [viewOf(known, watches.get(watchKey), today)]))[0]
     if (already.length >= MAX_AWAITED) return 'too-many'
-    const awaited = await AwaitedEditionCommand.save({
+    const saved = await AwaitedEditionCommand.save({
       id,
       userId,
       format,
@@ -232,6 +233,12 @@ export namespace AwaitedEditionUseCase {
       awaitedAt: now,
       ...(origin ? { origin } : {}),
     })
+    // Its title and cover in the language awaited while nobody announced it:
+    // a free catalogue lookup, kept for every reader of the same book. It
+    // runs before the web is searched, whose prompt names the language the
+    // book was written in, which the catalogue may correct.
+    await ReleaseUseCase.translate([releaseIdentityOf(saved)], now)
+    const [awaited = saved] = await inCatalogueLanguage([saved])
     let watch = watches.get(watchKey)
     if (!watch)
       try {
@@ -239,12 +246,34 @@ export namespace AwaitedEditionUseCase {
       } catch (error) {
         logger.warn('edition lookup failed', { error, watchKey })
       }
-    // Its title and cover in the language awaited while nobody announced it:
-    // a free catalogue lookup, kept for every reader of the same book.
-    await ReleaseUseCase.translate([releaseIdentityOf(awaited)], now)
     const [view] = await named(userId, [viewOf(awaited, watch, today)])
     if (view.state !== 'available') return view
     return { ...view, ...(await AwaitedEditionCommand.markNotified(awaited, now)) }
+  }
+
+  /** These awaited editions, each with the language its book was written in
+   *  as the catalogue of its translation corrects it — an English novel a
+   *  draft sent without its language, taken to be in the language awaited —
+   *  saved when corrected. Run once its release's translation was looked up. */
+  export const inCatalogueLanguage = async (
+    editions: readonly AwaitedEdition[],
+  ): Promise<AwaitedEdition[]> => {
+    const releases = await ReleaseQuery.byKeys(editions.map((awaited) => awaited.watchKey))
+    return Promise.all(
+      editions.map(async (awaited) => {
+        const language = correctedOriginalLanguage(
+          releaseIdentityOf(awaited),
+          releases.get(awaited.watchKey)?.translation,
+        )
+        if (!language) return awaited
+        logger.info('awaited source language corrected', {
+          id: awaited.id,
+          from: awaited.source.language,
+          to: language,
+        })
+        return AwaitedEditionCommand.save({ ...awaited, source: { ...awaited.source, language } })
+      }),
+    )
   }
 
   /** Stop awaiting an edition. False when the reader awaits nothing by that id. */
