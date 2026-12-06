@@ -483,8 +483,9 @@ describe('a write to a friend’s shelf, on the next opening', () => {
 })
 
 describe('a reader who hearts more than one document holds', () => {
-  // Incompressible text, as a real synopsis is to gzip once there are
-  // thousands of different ones.
+  // Incompressible text, as a reader's own notes are to gzip once there are
+  // thousands of different ones. Not the synopsis: the shared shelf is read
+  // without it, so it never reaches the projection.
   const noise = (seed: number) => {
     let state = seed
     return Array.from({ length: 1200 }, () => {
@@ -498,7 +499,7 @@ describe('a reader who hearts more than one document holds', () => {
       shelve(sacha, `heart-${index}`, {
         title: `Coup de cœur ${index}`,
         authors: [`Auteur ${index}`],
-        synopsis: noise(index + 1),
+        note: noise(index + 1),
         favorite: true,
         favoritedAt: daysAgo(60 + index),
       })

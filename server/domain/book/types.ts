@@ -366,6 +366,12 @@ export type Book = {
   finishedAt?: Date
 }
 
+/** A book as the screens that list a library read it: every field but the
+ *  synopsis, which no list draws and which is a third of the record. Never
+ *  saved back (`BookCommand` takes a `Book`, and the repository refuses one read
+ *  this way). */
+export type ShelfBook = Omit<Book, 'synopsis'>
+
 /** A book as it is read back: the record plus the one URL its cover is drawn
  *  from, whichever source that turned out to be. The signed photo URL is not
  *  re-branded: in local development the object store signs plain-HTTP URLs, which

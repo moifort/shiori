@@ -104,7 +104,7 @@ export namespace AuthorUseCase {
     limit: number,
   ): Promise<FollowedAuthor[]> => {
     const [books, opinions] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     const authors = inActivityOrder(shelvedAuthorsOf(books.filter(keep), opinions))
@@ -151,7 +151,7 @@ export namespace AuthorUseCase {
    *  what Découvrir watches. The books and the opinions, one scan each. */
   export const shelvedAuthors = async (userId: UserId): Promise<ShelvedAuthor<Book>[]> => {
     const [books, opinions] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     return shelvedAuthorsOf(books, opinions)

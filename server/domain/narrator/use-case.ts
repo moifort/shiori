@@ -72,7 +72,7 @@ export namespace NarratorUseCase {
     order: AuthorOrder = 'loved',
   ): Promise<{ items: FollowedNarrator[]; hasMore: boolean; endCursor: string | null }> => {
     const [books, opinions, hearted] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
       NarratorQuery.favoriteKeys(userId),
     ])
@@ -96,7 +96,7 @@ export namespace NarratorUseCase {
     limit: number,
   ): Promise<FollowedNarrator[]> => {
     const [books, opinions] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     const narrators = inActivityOrder(shelvedNarratorsOf(books.filter(keep), opinions)).slice(
@@ -136,7 +136,7 @@ export namespace NarratorUseCase {
     { waitForCatalogue = true }: { waitForCatalogue?: boolean } = {},
   ): Promise<NarratorPage | undefined> => {
     const [books, opinions] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     const shelved =
@@ -219,7 +219,7 @@ export namespace NarratorUseCase {
   /** The narrator among the reader's recordings, null when they hold none. */
   const shelvedNarrator = async (userId: UserId, key: NarratorKey) => {
     const [books, opinions] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     return shelvedNarratorsOf(books, opinions).find((narrator) => narrator.key === key) ?? null

@@ -10,7 +10,7 @@ const { BookCommand } = await import('~/domain/book/command')
 const { BookQuery } = await import('~/domain/book/query')
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
 const { SagaKey, SeriesName, VolumeNumber } = await import('~/domain/series/primitives')
-const { CoverUrl, StarRating, ReadingNote, Publisher, PageCount, RecommendationComment } =
+const { CoverUrl, StarRating, ReadingNote, Publisher, PageCount, RecommendationComment, Synopsis } =
   await import('~/domain/book/primitives')
 const { PersonName } = await import('~/domain/shared/primitives')
 const { SeriesOpinionCommand } = await import('~/domain/series-opinion/command')
@@ -1117,5 +1117,72 @@ describe('the shelf keys', () => {
     await add('La Peur du sage')
 
     expect((await BookQuery.shelfKeys(reader)).size).toBe(2)
+  })
+})
+
+describe('the shelf, read without the synopses', () => {
+  const described = () =>
+    BookCommand.add(
+      reader,
+      {
+        title: BookTitle('Le Nom du vent'),
+        authors: [AuthorName('Patrick Rothfuss')],
+        synopsis: Synopsis('Kvothe raconte sa vie à un chroniqueur.'),
+      },
+      NOW,
+    )
+
+  test('reads every book in one query, each without its synopsis', async () => {
+    await described()
+    startFakeRequest()
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+
+    const shelf = await BookQuery.shelf(reader)
+
+    expect(shelf).toHaveLength(1)
+    expect(shelf[0]?.title).toBe(BookTitle('Le Nom du vent'))
+    expect(shelf[0]).not.toHaveProperty('synopsis')
+    expect(fake.queryReads - before.queries).toBe(1)
+    expect(fake.docReads - before.docs).toBe(0)
+  })
+
+  test('is the whole library when the request already holds it', async () => {
+    await described()
+    startFakeRequest()
+    await BookQuery.all(reader)
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+
+    const shelf = await BookQuery.shelf(reader)
+
+    expect(fake.queryReads - before.queries).toBe(0)
+    expect(fake.docReads - before.docs).toBe(0)
+    expect((shelf[0] as { synopsis?: unknown }).synopsis).toBeDefined()
+  })
+
+  // Written back, a book read this way would lose its synopsis.
+  test('never saves a book read only without its synopsis', async () => {
+    await described()
+    startFakeRequest()
+    const [shelved] = await BookQuery.shelf(reader)
+    if (!shelved) throw new Error('no book')
+    const repository = await import('~/domain/book/infrastructure/repository')
+
+    await expect(repository.save({ ...shelved, note: ReadingNote('Relu') })).rejects.toThrow(
+      'without its synopsis',
+    )
+    expect(fake.data('books', shelved.id)?.synopsis).toBe('Kvothe raconte sa vie à un chroniqueur.')
+  })
+
+  test('saves it once read whole, its synopsis kept', async () => {
+    await described()
+    startFakeRequest()
+    const [shelved] = await BookQuery.shelf(reader)
+    if (!shelved) throw new Error('no book')
+
+    const rated = await BookCommand.rate(reader, shelved.id, StarRating(5), NOW)
+
+    expect(rated).not.toBe('not-found')
+    expect(fake.data('books', shelved.id)?.synopsis).toBe('Kvothe raconte sa vie à un chroniqueur.')
+    expect(fake.data('books', shelved.id)?.rating).toBe(5)
   })
 })

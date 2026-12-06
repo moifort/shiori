@@ -7,6 +7,7 @@ import type {
   BookId,
   BookMedium,
   ReadingStatus,
+  ShelfBook,
   SyncedBookRemoval,
   SyncSource,
 } from '~/domain/book/types'
@@ -61,6 +62,68 @@ const ownedBy = (userId: UserId) => books().where('userId', '==', userId)
 
 const allCacheKey = (userId: UserId) => `books:all:${userId}`
 const namesCacheKey = (userId: UserId) => `books:names:${userId}`
+const shelfCacheKey = (userId: UserId) => `books:shelf:${userId}`
+
+/** Every stored field of a book but its synopsis: what the screens that list a
+ *  library read. The synopsis is a third of a record and no list draws it.
+ *  Checked against the stored record below, so a field added to the book is
+ *  read here too, or the build says so. */
+const SHELF_FIELDS = [
+  'id',
+  'userId',
+  'title',
+  'authors',
+  'format',
+  'media',
+  'publisher',
+  'firstPublishedIn',
+  'editionYear',
+  'genre',
+  'subgenres',
+  'pageCount',
+  'currentPage',
+  'currentPageAt',
+  'kindlePosition',
+  'durationMinutes',
+  'narrators',
+  'listenedMinutes',
+  'listenedAt',
+  'isbn13',
+  'language',
+  'audibleAsin',
+  'kindleAsin',
+  'kindleCoverUrl',
+  'series',
+  'coverPath',
+  'publishedCoverUrl',
+  'chosenCover',
+  'awaitingDescription',
+  'awaitingCatalogue',
+  'status',
+  'rating',
+  'favorite',
+  'favoritedAt',
+  'note',
+  'recommendation',
+  'origin',
+  'hidden',
+  'addedAt',
+  'updatedAt',
+  'statusChangedAt',
+  'startedAt',
+  'finishedAt',
+  'shelvedAt',
+] as const satisfies readonly Exclude<keyof StoredBook, 'synopsis'>[]
+
+type FieldsLeftOut = Exclude<keyof StoredBook, 'synopsis' | (typeof SHELF_FIELDS)[number]>
+const everyFieldButTheSynopsis: [FieldsLeftOut] extends [never] ? true : FieldsLeftOut = true
+void everyFieldButTheSynopsis
+
+/** The books this request read only without their synopsis, by reader. Saving
+ *  one of them would write the record back without it, so `save` refuses to;
+ *  a book read whole since, by any path, leaves the set. */
+const readWithoutSynopsis = (userId: UserId): Set<BookId> =>
+  memoizedPerRequest(`books:no-synopsis:${userId}`, () => new Set<BookId>())
 
 /** The books this request read or wrote one by one, by id, as it last saw
  *  them: what `save` measures a write against. Outside a request there is
@@ -73,7 +136,10 @@ const seenCopies = (userId: UserId): Map<BookId, Book> =>
  *  book read by id. Every read path goes through here — a book read some
  *  other way would be written whole over whatever landed since. */
 const seen = (read: Book[]): Book[] => {
-  for (const book of read) seenCopies(book.userId).set(book.id, book)
+  for (const book of read) {
+    seenCopies(book.userId).set(book.id, book)
+    readWithoutSynopsis(book.userId).delete(book.id)
+  }
   return read
 }
 
@@ -87,23 +153,54 @@ export const findAllByUser = (userId: UserId): Promise<Book[]> =>
     allCacheKey(userId),
     async () => {
       const snapshot = await ownedBy(userId).get()
+      readWithoutSynopsis(userId).clear()
       return snapshot.docs.map((doc) => asBook(doc.data()))
     },
     { shareInFlight: true },
   )
+
+/** Every book of the reader without its synopsis: what the screens that list a
+ *  library — the shelves, the home, Découvrir, the Actu tab — read. A library
+ *  of five hundred books decodes in about half the time without it, on the one
+ *  vCPU the requests of an opening share. Taken from the whole library when
+ *  this request already holds it, or another one is reading it right now.
+ *
+ *  Never to be saved back: a record written from one of these would lose its
+ *  synopsis, and `save` refuses them. */
+export const findShelfByUser = async (userId: UserId): Promise<ShelfBook[]> => {
+  if (isInRequestCache(allCacheKey(userId)) || isJoinableInFlight(allCacheKey(userId)))
+    return findAllByUser(userId)
+  return memoizedPerRequest(
+    shelfCacheKey(userId),
+    async () => {
+      // `select` drops the converter: put back, or the dates would come back raw.
+      const snapshot = await ownedBy(userId)
+        .select(...SHELF_FIELDS)
+        .withConverter(genericDataConverter<StoredBook>())
+        .get()
+      const read = snapshot.docs.map((doc) => asBook(doc.data()))
+      const withoutSynopsis = readWithoutSynopsis(userId)
+      for (const book of read) if (!seenCopies(userId).has(book.id)) withoutSynopsis.add(book.id)
+      return read
+    },
+    { shareInFlight: true },
+  )
+}
 
 /** The title and authors of every book of the reader, and nothing else: what
  *  "do they already own it?" asks, read without the rest of each record. A
  *  library of five hundred books is some 2 MB whole and a seventh of that here,
  *  and the app opens on requests that each asked it whole side by side, on one
  *  instance, where decoding it three times over took the home seconds. Taken
- *  from the whole library when this request already holds it, or another one
- *  is reading it right now. */
+ *  from the whole library, or the shelf, when this request already holds it,
+ *  or another one is reading it right now. */
 export const findNamesByUser = async (
   userId: UserId,
 ): Promise<Pick<Book, 'title' | 'authors'>[]> => {
   if (isInRequestCache(allCacheKey(userId)) || isJoinableInFlight(allCacheKey(userId)))
     return findAllByUser(userId)
+  if (isInRequestCache(shelfCacheKey(userId)) || isJoinableInFlight(shelfCacheKey(userId)))
+    return findShelfByUser(userId)
   return memoizedPerRequest(
     namesCacheKey(userId),
     async () => {
@@ -159,6 +256,7 @@ export const findById = async (userId: UserId, bookId: BookId): Promise<Book | u
   if (book?.userId !== userId) return undefined
   const read = asBook(book)
   seenCopies(userId).set(bookId, read)
+  readWithoutSynopsis(userId).delete(bookId)
   return read
 }
 
@@ -216,6 +314,8 @@ export const findInSeries = async (seriesId: SeriesId): Promise<Book[]> => {
 // last. A book deleted meanwhile stays deleted. A book never read here — a new
 // one — and a batched write, which a transaction cannot join, are written whole.
 export const save = async (written: Book, batch?: WriteBatch): Promise<Book> => {
+  if (written.synopsis === undefined && readWithoutSynopsis(written.userId).has(written.id))
+    throw new Error('A book read without its synopsis cannot be saved: read it whole first')
   const book = inItsEdition(written)
   const ref = books().doc(book.id)
   if (batch) {
@@ -286,6 +386,7 @@ export const remove = async (userId: UserId, bookId: BookId, batch?: WriteBatch)
 
 const reviseLibrary = (userId: UserId, revise: (library: Book[]) => Book[]) => {
   evictFromRequestCache(namesCacheKey(userId))
+  evictFromRequestCache(shelfCacheKey(userId))
   reviseInRequestCache<Promise<Book[]>>(allCacheKey(userId), (library) => library.then(revise))
 }
 
@@ -294,6 +395,7 @@ const reviseLibrary = (userId: UserId, revise: (library: Book[]) => Book[]) => {
 const forgetLibrary = (userId: UserId) => {
   evictFromRequestCache(allCacheKey(userId))
   evictFromRequestCache(namesCacheKey(userId))
+  evictFromRequestCache(shelfCacheKey(userId))
 }
 
 // In batches of a few hundred: a library imported from Audible easily runs past

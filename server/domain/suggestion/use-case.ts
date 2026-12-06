@@ -6,7 +6,7 @@ import {
 import { AwaitedEditionQuery } from '~/domain/awaited-edition/query'
 import type { AwaitedEditionId } from '~/domain/awaited-edition/types'
 import { BookQuery } from '~/domain/book/query'
-import type { Book } from '~/domain/book/types'
+import type { Book, ShelfBook } from '~/domain/book/types'
 import { todayOf } from '~/domain/discovery/business-rules'
 import { RELEASE_FORMATS, type ReleaseFormat } from '~/domain/discovery/types'
 import { EntitlementQuery } from '~/domain/entitlement/query'
@@ -234,7 +234,7 @@ export namespace SuggestionUseCase {
 const READERS_PER_PASS = 5
 
 type Library = {
-  books: Book[]
+  books: ShelfBook[]
   opinions: SeriesOpinion[]
   dismissals: Dismissal[]
   awaited: Awaited<ReturnType<typeof AwaitedEditionQuery.byUser>>
@@ -244,7 +244,7 @@ type Library = {
 /** What the selection is made from and checked against. */
 const libraryOf = async (userId: UserId): Promise<Library> => {
   const [books, opinions, dismissals, awaited, wishes] = await Promise.all([
-    BookQuery.all(userId),
+    BookQuery.shelf(userId),
     SeriesOpinionQuery.all(userId),
     SuggestionQuery.dismissals(userId),
     AwaitedEditionQuery.byUser(userId),
