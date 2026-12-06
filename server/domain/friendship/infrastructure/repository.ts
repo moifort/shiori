@@ -3,7 +3,12 @@ import type { Friendship, Invitation, InvitationCode } from '~/domain/friendship
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
-import { deleteInBatches, genericDataConverter, withoutAbsentFields } from '~/utils/firestore'
+import {
+  deleteInBatches,
+  genericDataConverter,
+  transactionally,
+  withoutAbsentFields,
+} from '~/utils/firestore'
 
 // Flat, like every other collection. The code IS the document id: an invitation
 // is looked up by the only thing the person holding it knows.
@@ -59,6 +64,40 @@ export const saveFriendship = async (
   else await ref.set(document)
   for (const userId of friendship.userIds) evictFromRequestCache(friendsCacheKey(userId))
   return friendship
+}
+
+/** Spend an invitation on the reader holding it, in one transaction: the
+ *  invitation is read, checked, turned into a friendship and deleted together,
+ *  so two readers tapping the same forwarded link at once cannot both get in.
+ *  The loser of the race finds the code gone. The friendship is read by its id
+ *  rather than scanned for, so a reader accepting twice is answered the one
+ *  that already exists. */
+export const takeUpInvitation = async (
+  code: InvitationCode,
+  userId: UserId,
+  friendshipOf: (invitation: Invitation) => Friendship,
+  now: Date,
+): Promise<Friendship | 'not-found' | 'expired' | 'own-invitation'> => {
+  const outcome = await transactionally(async (transaction) => {
+    const invitationRef = invitations().doc(code)
+    const invitation = (await transaction.get(invitationRef)).data()
+    if (!invitation) return 'not-found' as const
+    if (invitation.expiresAt <= now) {
+      transaction.delete(invitationRef)
+      return 'expired' as const
+    }
+    if (invitation.userId === userId) return 'own-invitation' as const
+    const friendship = friendshipOf(invitation)
+    const friendshipRef = friendships().doc(friendship.id)
+    const existing = (await transaction.get(friendshipRef)).data()
+    if (!existing) transaction.set(friendshipRef, withoutAbsentFields(friendship))
+    transaction.delete(invitationRef)
+    return existing ?? friendship
+  })
+  if (typeof outcome !== 'string') {
+    for (const member of outcome.userIds) evictFromRequestCache(friendsCacheKey(member))
+  }
+  return outcome
 }
 
 export const removeFriendship = async (friendship: Friendship): Promise<void> => {
