@@ -2,7 +2,7 @@ import type { WriteBatch } from 'firebase-admin/firestore'
 import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import { BookCommand } from '~/domain/book/command'
 import { BookQuery } from '~/domain/book/query'
-import type { Book, BookLanguage, StarRating } from '~/domain/book/types'
+import type { BookLanguage, ShelfBook, StarRating } from '~/domain/book/types'
 import type { SagaKey, VolumeNumber } from '~/domain/series/types'
 import { volumesRatedByHeart } from '~/domain/series-opinion/business-rules'
 import { SeriesOpinionCommand } from '~/domain/series-opinion/command'
@@ -43,7 +43,7 @@ export namespace SeriesOpinionUseCase {
     language?: BookLanguage,
   ) => {
     const heldLanguages =
-      language === undefined ? [] : heldLanguagesOf(await BookQuery.all(userId), saga)
+      language === undefined ? [] : heldLanguagesOf(await BookQuery.shelf(userId), saga)
     return withAnalytics(userId, (batch) =>
       SeriesOpinionCommand.setFollowed(userId, saga, followed, language, heldLanguages, batch),
     )
@@ -65,7 +65,7 @@ const withAnalytics = (
   write: (batch: WriteBatch) => Promise<SeriesOpinion>,
 ): Promise<SeriesOpinion> => AnalyticsUseCase.afterWrite(userId, write)
 
-const heldLanguagesOf = (books: readonly Book[], sagaKey: SagaKey): BookLanguage[] => [
+const heldLanguagesOf = (books: readonly ShelfBook[], sagaKey: SagaKey): BookLanguage[] => [
   ...new Set(
     books.flatMap((book) =>
       book.series?.saga === sagaKey && book.language !== undefined ? [book.language] : [],

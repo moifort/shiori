@@ -8,7 +8,14 @@ import {
   StarRating,
   Year,
 } from '~/domain/book/primitives'
-import type { Book, BookFormat, BookLanguage, BookMedium, CoverUrl } from '~/domain/book/types'
+import type {
+  Book,
+  BookFormat,
+  BookLanguage,
+  BookMedium,
+  CoverUrl,
+  ShelfBook,
+} from '~/domain/book/types'
 import type {
   GoodreadsChoices,
   GoodreadsPreview,
@@ -200,7 +207,7 @@ const subtitleOf = (title: string): string | undefined => {
  *  saga; new otherwise. An uncertain row is left for the reader to decide. */
 export const verdictsOf = (
   rows: readonly GoodreadsRow[],
-  owned: readonly Book[],
+  owned: readonly ShelfBook[],
   languageOfIsbn: (isbn: string) => BookLanguage | undefined,
 ): GoodreadsPreviewRow[] =>
   rows.map((row) => {

@@ -10,7 +10,12 @@ import {
 import { BookCommand } from '~/domain/book/command'
 import { KindlePosition } from '~/domain/book/primitives'
 import { BookQuery } from '~/domain/book/query'
-import type { Book, BookLanguage, KindlePosition as KindlePositionValue } from '~/domain/book/types'
+import type {
+  Book,
+  BookLanguage,
+  KindlePosition as KindlePositionValue,
+  ShelfBook,
+} from '~/domain/book/types'
 import { DiscoveryCommand } from '~/domain/discovery/command'
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import {
@@ -65,9 +70,10 @@ export namespace KindleUseCase {
     const library = await fetchLibrary(userId)
     if (library === 'not-connected') return library
     const { titles, store } = library
+    // A proposal saves nothing: the library without its synopses.
     return toImportable(
       titles,
-      await BookQuery.all(userId),
+      await BookQuery.shelf(userId),
       await readingsOf(titles),
       store,
       await BookQuery.removedAsins(userId, 'kindle'),
@@ -246,7 +252,7 @@ export namespace KindleUseCase {
     userId: UserId,
     csv: string,
   ): Promise<ExportedKindleBook[] | UnreadableExport> =>
-    importablesFrom(csv, await BookQuery.all(userId))
+    importablesFrom(csv, await BookQuery.shelf(userId))
 
   /** Catalogue the export rows the reader ticked, from a second read of the same
    *  file. Kept for the deprecated export import. */
@@ -384,7 +390,7 @@ const connectedCredentials = (userId: UserId) =>
 
 const toImportable = (
   titles: readonly KindleTitle[],
-  owned: readonly Book[],
+  owned: readonly ShelfBook[],
   reads: ReadonlyMap<string, ReadKindleTitle>,
   store: BookLanguage,
   removed: ReadonlySet<string> = new Set(),

@@ -36,7 +36,7 @@ import type {
 import { listeningProgressOf, markedRemovedByReader } from '~/domain/book/business-rules'
 import { BookCommand } from '~/domain/book/command'
 import { BookQuery } from '~/domain/book/query'
-import type { Book, BookLanguage } from '~/domain/book/types'
+import type { Book, BookLanguage, ShelfBook } from '~/domain/book/types'
 import { BookUseCase } from '~/domain/book/use-case'
 import { watchKeyOf } from '~/domain/discovery/business-rules'
 import { DiscoveryCommand } from '~/domain/discovery/command'
@@ -66,7 +66,8 @@ export namespace AudibleUseCase {
   ): Promise<ImportableBook[] | 'not-connected'> => {
     const fetched = await fetchLibrary(userId)
     if (fetched === 'not-connected') return fetched
-    const owned = await BookQuery.all(userId)
+    // A proposal saves nothing: the library without its synopses.
+    const owned = await BookQuery.shelf(userId)
     return toImportable(fetched, owned, await BookQuery.removedAsins(userId, 'audible'))
   }
 
@@ -497,7 +498,7 @@ const toImportable = (
     items: Awaited<ReturnType<typeof api.library>>['items']
     positions: Awaited<ReturnType<typeof api.lastPositions>>['positions']
   },
-  owned: readonly Book[],
+  owned: readonly ShelfBook[],
   removed: ReadonlySet<string> = new Set(),
 ): ImportableBook[] => {
   const shelf = shelfOf(owned)

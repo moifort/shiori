@@ -56,7 +56,8 @@ export namespace GoodreadsUseCase {
   ): Promise<GoodreadsPreview | UnreadableGoodreadsExport> => {
     const rows = rowsOf(csv)
     if (typeof rows === 'string') return rows
-    return previewOf(verdictsOf(rows, await BookQuery.all(userId), BookQuery.languageOfIsbn))
+    // Saves nothing: the library without its synopses.
+    return previewOf(verdictsOf(rows, await BookQuery.shelf(userId), BookQuery.languageOfIsbn))
   }
 
   /** Catalogue the rows the reader ticked, from a second read of the same file:
@@ -75,13 +76,17 @@ export namespace GoodreadsUseCase {
     choices: GoodreadsChoices,
     now = new Date(),
   ): Promise<GoodreadsImportOutcome | UnreadableGoodreadsExport> => {
-    const found = await preview(userId, csv)
-    if (typeof found === 'string') return found
+    const parsed = rowsOf(csv)
+    if (typeof parsed === 'string') return parsed
+    // Read whole: a held record is completed and written back, and the preview's
+    // shelf, without the synopses, cannot be saved.
+    const library = await BookQuery.all(userId)
     const wanted = new Set(choices.keys)
     const same = new Set(choices.sameBooks)
-    const rows = found.rows.filter((row) => wanted.has(row.key))
+    const rows = verdictsOf(parsed, library, BookQuery.languageOfIsbn).filter((row) =>
+      wanted.has(row.key),
+    )
 
-    const library = await BookQuery.all(userId)
     const owned = new Map(library.map((book) => [book.id, book]))
     const wishes = await WishQuery.byUser(userId)
     const wishIds = new Set(wishes.map((wish) => wish.id))

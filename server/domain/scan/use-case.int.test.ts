@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { UserId } from '~/domain/shared/types'
 import { SpendCapReached } from '~/system/gemini/spend-cap'
-import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
+import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firestore'
+import { holdsWholeLibrary } from '~/test/library-reads'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // The BnF is a network call: a French edition falls through to the grounded step.
@@ -51,6 +52,7 @@ mock.module('~/domain/scan/infrastructure/page-title', () => ({
 const { ScanUseCase } = await import('~/domain/scan/use-case')
 const { monthOf } = await import('~/domain/quota/business-rules')
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
+const { Synopsis } = await import('~/domain/book/primitives')
 const { BookCommand } = await import('~/domain/book/command')
 
 const reader = 'reader-1' as UserId
@@ -210,6 +212,27 @@ describe('a shelf photo', () => {
       scans: 0,
       vision: { promptTokens: 10 },
     })
+  })
+
+  // Owned or not is a title and an author: the synopses are not decoded for it.
+  test('flags the owned books from the library read without its synopses', async () => {
+    premiumUserIds = [reader]
+    await BookCommand.add(reader, {
+      title: BookTitle('Fondation'),
+      authors: [AuthorName('Isaac Asimov')],
+      synopsis: Synopsis('Hari Seldon prédit la chute de l’Empire.'),
+    })
+    answers = [shelf]
+    startFakeRequest()
+
+    const outcome = await ScanUseCase.detectBooks(reader, image, 'fr')
+
+    expect(outcome).toMatchObject([
+      { title: 'Dune', owned: false },
+      { owned: false },
+      { title: 'Fondation', owned: true },
+    ])
+    expect(await holdsWholeLibrary(fake, reader)).toBe(false)
   })
 
   test('is refused to a free account before the model is called', async () => {

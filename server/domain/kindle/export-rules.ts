@@ -1,6 +1,6 @@
 import { shelfKeyOf } from '~/domain/book/business-rules'
 import type { NewBook } from '~/domain/book/command'
-import type { Book } from '~/domain/book/types'
+import type { ShelfBook } from '~/domain/book/types'
 import { isAmazonDocument } from '~/domain/kindle/business-rules'
 import type { ExportedKindleBook, UnreadableExport } from '~/domain/kindle/types'
 import { AuthorName, BookTitle } from '~/domain/shared/primitives'
@@ -84,7 +84,7 @@ export { shelfKeyOf }
  *  want their library to count their purchases. */
 export const importablesFrom = (
   csv: string,
-  owned: readonly Book[],
+  owned: readonly ShelfBook[],
 ): ExportedKindleBook[] | UnreadableExport => {
   const rows = csvRowsOf(csv, delimiterOf(csv))
   const [headers, ...body] = rows
