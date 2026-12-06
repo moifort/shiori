@@ -25,7 +25,19 @@ mock.module('~/system/config', () => ({
   config: () => ({ premiumUserIds: ['reader', 'other'] }),
 }))
 // The BnF is a network call: a French edition falls through to the grounded step.
-mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
+const translations: Record<string, unknown[]> = {
+  'The Lies of Locke Lamora': [
+    {
+      title: 'Les mensonges de Locke Lamora',
+      isbn13: '9791028105914',
+      series: { name: 'Les salauds gentilshommes', volume: 1 },
+    },
+  ],
+}
+mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfEditionsOf: async () => [],
+  bnfTranslationsOf: async ({ title }: { title: string }) => translations[title] ?? [],
+}))
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),
 }))
@@ -91,6 +103,7 @@ const { BookCommand } = await import('~/domain/book/command')
 const { CoverUrl } = await import('~/domain/book/primitives')
 const { releaseShownOf } = await import('~/domain/awaited-edition/business-rules')
 const { releaseViewOf } = await import('~/domain/release/business-rules')
+const { ReleaseQuery } = await import('~/domain/release/query')
 
 const reader = 'reader' as UserId
 const other = 'other' as UserId
@@ -559,6 +572,34 @@ describe('the editions awaited', () => {
     const listed = releaseViewOf(releaseShownOf(view), undefined, 'fr', now)
     expect(listed.fallbackCoverUrl).toBe(cover)
     expect(listed.coverUrl).toBeUndefined()
+  })
+
+  test('not announced yet, read as their translation in the language awaited', async () => {
+    // 2026-12-06: a recording awaited in French read "The Lies of Locke Lamora"
+    // under the English cover, though the BnF lists its French translation.
+    await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      {
+        title: BookTitle('The Lies of Locke Lamora'),
+        authors: [AuthorName('Scott Lynch')],
+        language: 'en',
+        format: 'book',
+      },
+      'audiobook',
+      'fr',
+      now,
+    )
+    startFakeRequest()
+
+    const [view] = await AwaitedEditionUseCase.everyAwaited(reader, now)
+    if (!view) throw new Error('no edition awaited')
+    expect(view.state).toBe('unannounced')
+    const release = (await ReleaseQuery.byKeys([view.watchKey])).get(view.watchKey)
+    const listed = releaseViewOf(releaseShownOf(view), release, 'fr', now)
+    expect(listed.title).toBe(BookTitle('Les mensonges de Locke Lamora'))
+    expect(listed.originalTitle).toBe(BookTitle('The Lies of Locke Lamora'))
+    expect(listed.coverUrl).toBe(CoverUrl('https://covers.example/vent.jpg'))
+    expect(listed.series?.name).toBe('Les salauds gentilshommes' as never)
   })
 
   test('awaited with a cover of their own, never ask the catalogue', async () => {

@@ -10,7 +10,10 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 let freeSearches = false
 mock.module('~/system/gemini/free-searches', () => ({ freeSearchesLeft: async () => freeSearches }))
 // The BnF is a network call: a French edition falls through to the grounded step.
-mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
+mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfEditionsOf: async () => [],
+  bnfTranslationsOf: async () => [],
+}))
 let premiumUserIds: string[] = []
 mock.module('~/system/config', () => ({
   config: () => ({ googleApiKey: 'test-key', premiumUserIds }),

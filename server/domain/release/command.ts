@@ -1,12 +1,18 @@
 import type { CoverUrl } from '~/domain/book/types'
 import * as repository from '~/domain/release/infrastructure/repository'
-import type { KeptDescription, Release, ReleaseIdentity } from '~/domain/release/types'
+import type {
+  KeptDescription,
+  Release,
+  ReleaseIdentity,
+  TranslationLookup,
+} from '~/domain/release/types'
 import type { Language } from '~/domain/shared/language'
 
 export namespace ReleaseCommand {
   /** What the web says of an edition, its descriptions kept. */
-  export const saveWatch = (watch: Omit<Release, 'descriptions' | 'chosenCover'>): Promise<void> =>
-    repository.saveWatch(watch)
+  export const saveWatch = (
+    watch: Omit<Release, 'descriptions' | 'chosenCover' | 'translation'>,
+  ): Promise<void> => repository.saveWatch(watch)
 
   /** Its page's description in one language of the app. */
   export const keepDescription = (
@@ -18,4 +24,10 @@ export namespace ReleaseCommand {
   /** The cover a reader picked for a release, for every reader. */
   export const chooseCover = (key: string, url: CoverUrl, at: Date = new Date()) =>
     repository.saveChosenCover(key, url, at)
+
+  /** What a catalogue lists of its book in the edition's language. */
+  export const keepTranslation = (
+    identity: ReleaseIdentity,
+    translation: TranslationLookup,
+  ): Promise<void> => repository.saveTranslation(identity, translation)
 }

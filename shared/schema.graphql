@@ -5204,7 +5204,7 @@ type Release {
   authors: [AuthorName!]!
 
   """
-  The edition’s own cover once found, else the cover of the book shown, else the one its page’s description found.
+  The edition’s own cover once found, else its translation’s, else the cover of the book shown, else the one its page’s description found.
   """
   coverUrl: String
 
@@ -5256,7 +5256,9 @@ type Release {
   subgenres: [Subgenre!]!
   synopsis: Synopsis
 
-  """Its title as shown: the edition’s once found, else the original’s."""
+  """
+  Its title as shown: the edition’s once found, else its translation’s in the edition’s language when a catalogue lists one, else the original’s.
+  """
   title: BookTitle!
 
   """Whether the web was ever searched for it."""

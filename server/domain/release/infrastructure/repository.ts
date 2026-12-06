@@ -1,5 +1,10 @@
 import type { CoverUrl } from '~/domain/book/types'
-import type { KeptDescription, Release, ReleaseIdentity } from '~/domain/release/types'
+import type {
+  KeptDescription,
+  Release,
+  ReleaseIdentity,
+  TranslationLookup,
+} from '~/domain/release/types'
 import type { Language } from '~/domain/shared/language'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache } from '~/system/request-cache'
@@ -27,18 +32,19 @@ export const findReleases = (keys: readonly string[]): Promise<Release[]> =>
  *  look said and beside its descriptions and the cover picked for it, which
  *  stay: one transaction, so nothing kept meanwhile is lost. */
 export const saveWatch = async (
-  watch: Omit<Release, 'descriptions' | 'chosenCover'>,
+  watch: Omit<Release, 'descriptions' | 'chosenCover' | 'translation'>,
 ): Promise<void> => {
   const ref = releases().doc(watch.key)
   await db().runTransaction(async (tx) => {
     const existing = (await tx.get(ref)).data() as Release | undefined
-    const { descriptions, chosenCover } = existing ?? {}
+    const { descriptions, chosenCover, translation } = existing ?? {}
     tx.set(
       ref,
       withoutAbsentFields({
         ...watch,
         ...(descriptions ? { descriptions } : {}),
         ...(chosenCover ? { chosenCover } : {}),
+        ...(translation ? { translation } : {}),
       }),
     )
   })
@@ -86,4 +92,19 @@ export const saveChosenCover = async (
   })
   evictFromRequestCache(cacheKeyOf(key))
   return outcome
+}
+
+/** What a catalogue lists of a release's book in its edition's language,
+ *  beside everything else the release holds. The release is created with the
+ *  book it is of when it held nothing yet. */
+export const saveTranslation = async (
+  identity: ReleaseIdentity,
+  translation: TranslationLookup,
+): Promise<void> => {
+  const ref = releases().doc(identity.key)
+  await db().runTransaction(async (tx) => {
+    const existing = (await tx.get(ref)).data() as Release | undefined
+    tx.set(ref, withoutAbsentFields({ ...identity, ...existing, translation }))
+  })
+  evictFromRequestCache(cacheKeyOf(identity.key))
 }

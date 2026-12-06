@@ -63,7 +63,27 @@ export type Release = {
   /** The cover a reader picked for it by hand, drawn before any other for
    *  every reader: a shared correction, logged apart with who made it. */
   chosenCover?: ChosenReleaseCover
+  /** What a free catalogue lists of the book in the edition's language — its
+   *  translation — looked up once: drawn while nobody announced the edition,
+   *  so a book awaited or suggested in French reads as its French title and
+   *  cover rather than the original's. */
+  translation?: TranslationLookup
 }
+
+/** The book as a catalogue lists it in a reader's language: the title its
+ *  translation was published under, the cover of one of its printings, and
+ *  the name its saga carries in that language. */
+export type TranslatedEdition = {
+  title: BookTitle
+  isbn13?: Isbn13
+  coverUrl?: CoverUrl
+  series?: { name: SeriesName; volume?: VolumeNumber }
+}
+
+/** When the catalogue was asked, and what it listed: no edition when it lists
+ *  no translation — a book never published in that language, which keeps its
+ *  original title, rightly. */
+export type TranslationLookup = { lookedUpAt: Date; edition?: TranslatedEdition }
 
 /** A cover picked by hand for a release, and when. */
 export type ChosenReleaseCover = { url: CoverUrl; chosenAt: Date }
@@ -144,4 +164,7 @@ export type ReleaseShown = {
 
 /** The book a release is of, written beside its description when the release
  *  held nothing yet. */
-export type ReleaseIdentity = Omit<Release, 'descriptions' | 'checkedAt' | 'found' | 'chosenCover'>
+export type ReleaseIdentity = Omit<
+  Release,
+  'descriptions' | 'checkedAt' | 'found' | 'chosenCover' | 'translation'
+>

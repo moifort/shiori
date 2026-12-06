@@ -1,9 +1,11 @@
 import { Isbn13, PageCount } from '~/domain/book/primitives'
+import type { Isbn13 as Isbn13Value } from '~/domain/book/types'
 import type { LibraryEdition } from '~/domain/scan/types'
 import { createLogger } from '~/system/logger'
 import { addressFromCloudflare, fetchFromAddress } from '~/utils/dns-over-https'
 import { isTimeout, USER_AGENT } from '~/utils/fetch'
 import { isPresent, optionally } from '~/utils/input'
+import { slugify } from '~/utils/slug'
 
 const logger = createLogger('bnf')
 
@@ -57,6 +59,81 @@ export const bnfEditionsOf = async (book: CataloguedBook): Promise<LibraryEditio
     if (isTimeout(error)) logger.info('BnF lookup timed out', { title: book.title })
     else logger.warn('BnF lookup failed', { error, title: book.title })
     return []
+  }
+}
+
+/** A French translation of a book, as the BnF catalogues one of its printings:
+ *  the title it was published under, its ISBN and the French name of its saga. */
+export type CataloguedTranslation = {
+  title: string
+  isbn13?: Isbn13Value
+  series?: { name: string; volume?: number }
+}
+
+/** The French translations the BnF lists of a book written in another
+ *  language, most relevant first; empty when it lists none, which for a book
+ *  the legal deposit would hold means it was never published in French;
+ *  `unreachable` when the catalogue did not answer, which says nothing.
+ *
+ *  A record counts only when its text is in French (101 $a) and it names the
+ *  book as the original it translates (454 $t): a search by the original title
+ *  also answers the original itself, catalogued in English, and other books of
+ *  the author. Free, and never throws. */
+export const bnfTranslationsOf = async (original: {
+  title: string
+  author: string
+}): Promise<CataloguedTranslation[] | 'unreachable'> => {
+  const query = `bib.title all "${cqlWords(original.title)}" and bib.author all "${cqlWords(surnameOf(original.author))}"`
+  const url = `https://catalogue.bnf.fr/api/SRU?${new URLSearchParams({
+    version: '1.2',
+    operation: 'searchRetrieve',
+    recordSchema: 'unimarcxchange',
+    maximumRecords: String(MAX_RECORDS),
+    query,
+  })}`
+  try {
+    const response = await answered(url)
+    if (!response.ok) {
+      logger.warn('BnF translation lookup failed', {
+        status: response.status,
+        title: original.title,
+      })
+      return 'unreachable'
+    }
+    return translationsIn(await response.text(), original.title)
+  } catch (error) {
+    if (isTimeout(error)) logger.info('BnF translation lookup timed out', { title: original.title })
+    else logger.warn('BnF translation lookup failed', { error, title: original.title })
+    return 'unreachable'
+  }
+}
+
+/** The French translations of `originalTitle` in an SRU answer. Exported for
+ *  its tests. */
+export const translationsIn = (xml: string, originalTitle: string): CataloguedTranslation[] => {
+  const wanted = slugify(originalTitle)
+  return [...xml.matchAll(/<mxc:record[\s\S]*?<\/mxc:record>/g)]
+    .map(([record]) => fieldsOf(record))
+    .filter(
+      (fields) =>
+        fields.get('101')?.[0]?.a === 'fre' &&
+        !NOT_PRINTED.test(fields.get('200')?.[0]?.b ?? '') &&
+        (fields.get('454') ?? []).some((translated) => slugify(translated.t ?? '') === wanted),
+    )
+    .map(translationOf)
+    .filter(isPresent)
+}
+
+const translationOf = (fields: Map<string, Subfields[]>): CataloguedTranslation | undefined => {
+  const title = fields.get('200')?.[0]?.a
+  if (!title) return undefined
+  const isbn13 = isbn13Of(fields.get('010')?.[0]?.a)
+  const set = fields.get('461')?.[0]
+  const volume = Number.parseInt(set?.v ?? '', 10)
+  return {
+    title,
+    ...(isbn13 ? { isbn13 } : {}),
+    ...(set?.t ? { series: { name: set.t, ...(Number.isFinite(volume) ? { volume } : {}) } } : {}),
   }
 }
 

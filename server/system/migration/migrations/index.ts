@@ -44,6 +44,7 @@ import { awaitedSourcesTakeGenre } from '~/system/migration/migrations/046-await
 import { awaitedSourcesTakeCatalogueCover } from '~/system/migration/migrations/047-awaited-sources-take-catalogue-cover'
 import { awaitedDiscoveriesTakeTheirOrigin } from '~/system/migration/migrations/048-awaited-discoveries-take-their-origin'
 import { accountsTakeTheirLanguage } from '~/system/migration/migrations/049-accounts-take-their-language'
+import { releasesTakeTheirTranslation } from '~/system/migration/migrations/050-releases-take-their-translation'
 import type { Migration } from '~/system/migration/types'
 
 // Forward-only, sequential, no rollback. Adding a new optional field or a new
@@ -100,4 +101,5 @@ export const migrations: Migration[] = [
   awaitedSourcesTakeCatalogueCover,
   awaitedDiscoveriesTakeTheirOrigin,
   accountsTakeTheirLanguage,
+  releasesTakeTheirTranslation,
 ]

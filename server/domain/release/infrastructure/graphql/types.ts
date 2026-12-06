@@ -58,7 +58,9 @@ export const ReleaseType = builder.objectRef<ReleaseView>('Release').implement({
     }),
     title: t.field({
       type: 'BookTitle',
-      description: 'Its title as shown: the edition’s once found, else the original’s.',
+      description:
+        'Its title as shown: the edition’s once found, else its translation’s in the ' +
+        'edition’s language when a catalogue lists one, else the original’s.',
       resolve: (view) => view.title,
     }),
     originalTitle: t.field({ type: 'BookTitle', resolve: (view) => view.originalTitle }),
@@ -93,8 +95,8 @@ export const ReleaseType = builder.objectRef<ReleaseView>('Release').implement({
     coverUrl: t.string({
       nullable: true,
       description:
-        'The edition’s own cover once found, else the cover of the book shown, else the ' +
-        'one its page’s description found.',
+        'The edition’s own cover once found, else its translation’s, else the cover of the ' +
+        'book shown, else the one its page’s description found.',
       resolve: releaseCoverUrlOf,
     }),
     storeUrl: t.string({

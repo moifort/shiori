@@ -35,7 +35,7 @@ import { todayOf } from '~/domain/discovery/business-rules'
 import { RELEASE_FORMATS, type ReleaseFormat } from '~/domain/discovery/types'
 import { watchOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
-import type { Release, ReleaseView } from '~/domain/release/types'
+import type { Release, ReleaseIdentity, ReleaseView } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
 import type { Language } from '~/domain/shared/language'
 import type { UserId } from '~/domain/shared/types'
@@ -202,9 +202,30 @@ export namespace AwardUseCase {
         logger.warn('award winners not read', { error, award })
       }
     }
+    // The latest winners are named in the language they won in: each is looked
+    // up once in French, free, so a French reader reads it by its French title.
+    try {
+      await ReleaseUseCase.translate(translationIdentitiesOf(await latestWorksOf(AWARDS)), now)
+    } catch (error) {
+      logger.warn('award translations not looked up', { error })
+    }
     return { found, failed }
   }
 }
+
+/** The releases of these works in French, in every format, whose translation
+ *  is looked up together. */
+const translationIdentitiesOf = (works: readonly AwardedWork[]): ReleaseIdentity[] =>
+  works.flatMap((work) =>
+    RELEASE_FORMATS.map((format) => ({
+      key: watchKeyOf(work, format, 'fr'),
+      title: work.title,
+      ...(work.authors[0] ? { author: work.authors[0] } : {}),
+      originalLanguage: work.language,
+      format,
+      language: 'fr' as const,
+    })),
+  )
 
 /** The works of these awards' latest ceremonies, the years found by the daily
  *  pass included. */

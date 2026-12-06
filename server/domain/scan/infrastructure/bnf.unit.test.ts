@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import * as Sentry from '@sentry/node'
-import { bnfEditionsOf, editionsIn, isbn13Of, pagesIn } from '~/domain/scan/infrastructure/bnf'
+import {
+  bnfEditionsOf,
+  editionsIn,
+  isbn13Of,
+  pagesIn,
+  translationsIn,
+} from '~/domain/scan/infrastructure/bnf'
 import * as dnsOverHttps from '~/utils/dns-over-https'
 
 const field = (tag: string, subfields: Record<string, string>) =>
@@ -205,5 +211,51 @@ describe('bnfEditionsOf', () => {
 
     expect(await bnfEditionsOf(book)).toEqual([])
     expect(reports).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('reading the French translations of a book', () => {
+  const lamora = (isbn: string) =>
+    record(
+      field('010', { a: isbn, b: 'br.' }),
+      field('101', { a: 'fre', c: 'eng' }),
+      field('200', { a: 'Les mensonges de Locke Lamora', b: 'Texte imprimé', f: 'Scott Lynch' }),
+      field('454', { t: 'The lies of Locke Lamora' }),
+      field('461', { '0': '45843836', t: 'Les salauds gentilshommes', v: '1' }),
+    )
+
+  test('reads the title, the ISBN and the saga in French of each printing', () => {
+    expect(translationsIn(answer(lamora('979-10-281-0591-4')), 'The Lies of Locke Lamora')).toEqual(
+      [
+        {
+          title: 'Les mensonges de Locke Lamora',
+          isbn13: '9791028105914' as never,
+          series: { name: 'Les salauds gentilshommes', volume: 1 },
+        },
+      ],
+    )
+  })
+
+  test('leaves out the original catalogued in English, and another book of the author', () => {
+    const original = record(
+      field('010', { a: '978-0-575-07939-8' }),
+      field('101', { a: 'eng' }),
+      field('200', { a: 'The lies of Locke Lamora', b: 'Texte imprimé' }),
+    )
+    const another = record(
+      field('101', { a: 'fre', c: 'eng' }),
+      field('200', { a: 'Des horizons rouge sang', b: 'Texte imprimé' }),
+      field('454', { t: 'Red seas under red skies' }),
+    )
+    expect(translationsIn(answer(original, another), 'The Lies of Locke Lamora')).toEqual([])
+  })
+
+  test('leaves out a recording of the translation', () => {
+    const recording = record(
+      field('101', { a: 'fre', c: 'eng' }),
+      field('200', { a: 'La guerre éternelle', b: 'Enregistrement sonore' }),
+      field('454', { t: 'The forever war' }),
+    )
+    expect(translationsIn(answer(recording), 'The Forever War')).toEqual([])
   })
 })

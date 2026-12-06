@@ -239,6 +239,9 @@ export namespace AwaitedEditionUseCase {
       } catch (error) {
         logger.warn('edition lookup failed', { error, watchKey })
       }
+    // Its title and cover in the language awaited while nobody announced it:
+    // a free catalogue lookup, kept for every reader of the same book.
+    await ReleaseUseCase.translate([releaseIdentityOf(awaited)], now)
     const [view] = await named(userId, [viewOf(awaited, watch, today)])
     if (view.state !== 'available') return view
     return { ...view, ...(await AwaitedEditionCommand.markNotified(awaited, now)) }

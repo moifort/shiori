@@ -4,7 +4,14 @@ import { shelfKeyOf } from '~/domain/book/copies'
 import type { BookFormat, BookLanguage, CoverChoice, CoverUrl, Isbn13 } from '~/domain/book/types'
 import { lastDayOf } from '~/domain/discovery/business-rules'
 import type { ReleaseFormat, ReleaseSeed } from '~/domain/discovery/types'
-import type { KeptDescription, Release, ReleaseShown, ReleaseView } from '~/domain/release/types'
+import type {
+  KeptDescription,
+  Release,
+  ReleaseIdentity,
+  ReleaseShown,
+  ReleaseView,
+  TranslatedEdition,
+} from '~/domain/release/types'
 import { seriesIdOf, seriesKeyOf } from '~/domain/series/primitives'
 import type { ReleaseDate, SeriesId, SeriesName, VolumeNumber } from '~/domain/series/types'
 import type { Language } from '~/domain/shared/language'
@@ -68,7 +75,7 @@ export const isDescriptionFresh = (
  *  the ISBN of the print is not its own. */
 export const releaseViewOf = (
   shown: ReleaseShown,
-  release: Pick<Release, 'descriptions' | 'chosenCover'> | undefined,
+  release: Pick<Release, 'descriptions' | 'chosenCover' | 'translation'> | undefined,
   appLanguage: Language,
   now: Date,
 ): ReleaseView => {
@@ -77,10 +84,14 @@ export const releaseViewOf = (
   const described = kept?.description
   const book = described?.book
   const heard = shown.releaseFormat === 'audiobook'
-  const coverUrl = found?.coverUrl ?? seed.coverUrl
+  const translated = translatedEditionShown(shown, release)
+  const coverUrl = found?.coverUrl ?? translated?.coverUrl ?? seed.coverUrl
   const date = found?.date ?? seed.releasedOn
-  const isbn13 = heard ? undefined : (found?.isbn13 ?? seed.isbn13 ?? book?.isbn13)
+  const isbn13 = heard
+    ? undefined
+    : (found?.isbn13 ?? translated?.isbn13 ?? seed.isbn13 ?? book?.isbn13)
   const named =
+    translated?.series ??
     shown.series ??
     (book?.series ? { name: book.series.name, volume: book.series.volume } : undefined)
   const author = seed.authors[0] ?? book?.authors[0]
@@ -88,12 +99,14 @@ export const releaseViewOf = (
     named && seriesOfEdition(named, author, heard ? 'audiobook' : seed.format, shown.language)
   return {
     key: shown.key,
-    title: seed.title,
+    title: translated?.title ?? seed.title,
     originalTitle: shown.originalTitle,
     authors: seed.authors.length > 0 ? seed.authors : (book?.authors ?? []),
     format: seed.format,
     releaseFormat: shown.releaseFormat,
-    language: shown.drawnLanguage ?? seed.language ?? shown.language,
+    language: translated
+      ? shown.language
+      : (shown.drawnLanguage ?? seed.language ?? shown.language),
     editionLanguage: shown.language,
     originalLanguage: shown.originalLanguage,
     state: shown.state,
@@ -103,7 +116,8 @@ export const releaseViewOf = (
     ...(found?.asin ? { asin: found.asin } : {}),
     ...(release?.chosenCover ? { chosenCoverUrl: release.chosenCover.url } : {}),
     ...(coverUrl ? { coverUrl } : {}),
-    ...(shown.coverPath ? { coverPath: shown.coverPath } : {}),
+    // The reader's photo of the original gives way to the translation's cover.
+    ...(shown.coverPath && !translated?.coverUrl ? { coverPath: shown.coverPath } : {}),
     ...(book?.coverUrl ? { describedCoverUrl: book.coverUrl } : {}),
     ...(shown.fallbackCoverUrl ? { fallbackCoverUrl: shown.fallbackCoverUrl } : {}),
     ...(series ? { series } : {}),
@@ -119,6 +133,27 @@ export const releaseViewOf = (
     ...(found ? { found } : {}),
   }
 }
+
+/** The translation a release is drawn as: what a catalogue lists of its book
+ *  in the edition's language, while nobody found the edition itself — whose
+ *  own title and cover then come first. None when the catalogue lists no
+ *  translation, and the original stands in, rightly. */
+export const translatedEditionShown = (
+  shown: Pick<ReleaseShown, 'found'>,
+  release: Pick<Release, 'translation'> | undefined,
+): TranslatedEdition | undefined => (shown.found ? undefined : release?.translation?.edition)
+
+/** Whether a release's book is looked up in its edition's language: only in
+ *  French, the language a free catalogue (the BnF) answers for, and only with
+ *  an author to search it by. */
+export const wantsTranslation = (identity: Pick<ReleaseIdentity, 'language' | 'author'>) =>
+  identity.language === 'fr' && Boolean(identity.author)
+
+/** One book in one language, whatever the format: the releases of its print
+ *  and its recording share one lookup of its translation. */
+export const translationWorkOf = (
+  identity: Pick<ReleaseIdentity, 'title' | 'author' | 'language'>,
+): string => `${shelfKeyOf(identity.title, identity.author)}~${identity.language}`
 
 /** The saga a release is a volume of, in the edition shown: its id built from
  *  the name and first author as a scanned volume's would be, in the edition's

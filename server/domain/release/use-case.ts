@@ -2,6 +2,7 @@ import {
   isbnCoversOf,
   isImageAt,
   otherEditionCoversOf,
+  publishedCoverOf,
 } from '~/domain/book/infrastructure/published-cover'
 import type { CoverChoice, CoverUrl } from '~/domain/book/types'
 import { CatalogueCorrectionCommand } from '~/domain/catalogue-correction/command'
@@ -16,14 +17,29 @@ import {
   knownCoversOf,
   releaseCoverChoicesOf,
   releaseViewOf,
+  translationWorkOf,
+  wantsTranslation,
 } from '~/domain/release/business-rules'
 import { ReleaseCommand } from '~/domain/release/command'
 import { ReleaseQuery } from '~/domain/release/query'
-import type { Release, ReleaseIdentity, ReleaseShown, ReleaseView } from '~/domain/release/types'
+import type {
+  Release,
+  ReleaseIdentity,
+  ReleaseShown,
+  ReleaseView,
+  TranslatedEdition,
+} from '~/domain/release/types'
+import { bnfTranslationsOf, type CataloguedTranslation } from '~/domain/scan/infrastructure/bnf'
 import type { ScanResult } from '~/domain/scan/types'
 import { type ScanOutcome, ScanUseCase } from '~/domain/scan/use-case'
+import { SeriesName, VolumeNumber } from '~/domain/series/primitives'
 import type { Language } from '~/domain/shared/language'
+import { BookTitle } from '~/domain/shared/primitives'
 import type { UserId } from '~/domain/shared/types'
+import { createLogger } from '~/system/logger'
+import { optionally } from '~/utils/input'
+
+const logger = createLogger('release')
 
 /** Why a release could not be described: the reader's allowance, the model. */
 export type DescribeRefusal = Exclude<ScanOutcome, ScanResult>
@@ -150,5 +166,84 @@ export namespace ReleaseUseCase {
       now,
     )
     return 'chosen'
+  }
+
+  /** Look up, in a free catalogue, the book of each release in its edition's
+   *  language — its translation's title, cover and saga — for those never
+   *  looked up yet, and keep it on the release for every reader. One lookup
+   *  per book, whatever the formats asked. Only French is looked up, in the
+   *  BnF: the legal deposit lists every book printed in France. Never throws:
+   *  a catalogue out of reach leaves the release as it was, to be asked again
+   *  next time. Free: no model, no search billed. */
+  export const translate = async (
+    identities: readonly ReleaseIdentity[],
+    now: Date = new Date(),
+  ): Promise<void> => {
+    const wanted = identities.filter(wantsTranslation)
+    if (wanted.length === 0) return
+    const kept = await ReleaseQuery.byKeys(wanted.map((identity) => identity.key))
+    const works = new Map<string, ReleaseIdentity[]>()
+    for (const identity of wanted) {
+      if (kept.get(identity.key)?.translation) continue
+      const work = translationWorkOf(identity)
+      works.set(work, [...(works.get(work) ?? []), identity])
+    }
+    const pending = [...works.values()]
+    for (let start = 0; start < pending.length; start += LOOKUPS_AT_ONCE)
+      await Promise.all(
+        pending.slice(start, start + LOOKUPS_AT_ONCE).map(async (sameWork) => {
+          const [first] = sameWork
+          if (!first?.author) return
+          try {
+            const found = await bnfTranslationsOf({ title: first.title, author: first.author })
+            // A catalogue out of reach says nothing: the book is asked again next time.
+            if (found === 'unreachable') return
+            const edition = await translatedEditionOf(found)
+            await Promise.all(
+              sameWork.map((identity) =>
+                ReleaseCommand.keepTranslation(identity, {
+                  lookedUpAt: now,
+                  ...(edition ? { edition } : {}),
+                }),
+              ),
+            )
+          } catch (error) {
+            logger.warn('translation not kept', { error, key: first.key })
+          }
+        }),
+      )
+  }
+}
+
+/** How many books are looked up in the catalogue at once. */
+const LOOKUPS_AT_ONCE = 4
+
+/** How many of a translation's printings are tried for a cover. */
+const PRINTINGS_TRIED = 3
+
+/** The translation as kept: the first printing's title and saga, and the
+ *  cover of the first printing a cover is found for. */
+const translatedEditionOf = async (
+  found: readonly CataloguedTranslation[],
+): Promise<TranslatedEdition | undefined> => {
+  const [first] = found
+  const title = optionally(first?.title, BookTitle)
+  if (!first || !title) return undefined
+  let covered: { isbn13: NonNullable<typeof first.isbn13>; coverUrl: CoverUrl } | undefined
+  for (const printing of found.filter((candidate) => candidate.isbn13).slice(0, PRINTINGS_TRIED)) {
+    const isbn13 = printing.isbn13
+    if (!isbn13) continue
+    const coverUrl = await publishedCoverOf(isbn13)
+    if (coverUrl) {
+      covered = { isbn13, coverUrl }
+      break
+    }
+  }
+  const seriesName = optionally(first.series?.name, SeriesName)
+  const volume = optionally(first.series?.volume, VolumeNumber)
+  return {
+    title,
+    ...(covered ?? (first.isbn13 ? { isbn13: first.isbn13 } : {})),
+    ...(seriesName ? { series: { name: seriesName, ...(volume ? { volume } : {}) } } : {}),
   }
 }

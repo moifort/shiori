@@ -21,7 +21,10 @@ mock.module('~/domain/suggestion/infrastructure/catalogue', () => ({
   },
 }))
 // The BnF is a network call: a French edition falls through to the grounded step.
-mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
+mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfEditionsOf: async () => [],
+  bnfTranslationsOf: async () => [],
+}))
 
 /** Stands in for Gemini: nothing here may ask it anything. */
 const asked: string[] = []

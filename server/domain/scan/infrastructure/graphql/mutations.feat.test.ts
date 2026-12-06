@@ -10,7 +10,10 @@ mock.module('~/system/firebase', () => ({ db: fakeDb }))
 let freeSearches = false
 mock.module('~/system/gemini/free-searches', () => ({ freeSearchesLeft: async () => freeSearches }))
 // The BnF is a network call: a French edition falls through to the grounded step.
-mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
+mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfEditionsOf: async () => [],
+  bnfTranslationsOf: async () => [],
+}))
 // Open Library and the cover sources are network calls too: every lookup
 // answers nothing, but for the ISBNs a test files under a work.
 let catalogueIsbns: string[] = []

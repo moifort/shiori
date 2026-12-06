@@ -5,7 +5,10 @@ import { mock } from 'bun:test'
  *  adds books must not wait on the BnF, Open Library or Amazon. Every lookup answers
  *  nothing, so a book is saved as sent. */
 export const offlineCatalogues = () => {
-  mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
+  mock.module('~/domain/scan/infrastructure/bnf', () => ({
+    bnfEditionsOf: async () => [],
+    bnfTranslationsOf: async () => [],
+  }))
   mock.module('~/domain/book/infrastructure/open-library', () => ({
     openLibraryWorksOf: async () => [],
     openLibraryEditionOf: async () => undefined,

@@ -15,7 +15,7 @@ import { NotificationQuery } from '~/domain/notification/query'
 import { NotificationUseCase } from '~/domain/notification/use-case'
 import { watchOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
-import type { ReleaseView } from '~/domain/release/types'
+import type { ReleaseIdentity, ReleaseView } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
 import { SeriesOpinionQuery } from '~/domain/series-opinion/query'
 import type { SeriesOpinion } from '~/domain/series-opinion/types'
@@ -302,8 +302,28 @@ const newSelection = async (
     generatedAt: now,
     suggestions,
   })
+  // Each drawn by its title and cover in the reader's language: the model's
+  // title is a guess, a free catalogue knows the one it was published under.
+  await ReleaseUseCase.translate(translationIdentitiesOf(suggestions, language), now)
   return suggestions
 }
+
+/** The releases a selection is drawn from, in every format it may be awaited
+ *  in, whose translation is looked up together. */
+export const translationIdentitiesOf = (
+  suggestions: readonly Suggestion[],
+  language: Language,
+): ReleaseIdentity[] =>
+  suggestions.flatMap((suggestion) =>
+    RELEASE_FORMATS.map((format) => ({
+      key: watchKeyOf(suggestion, format, language),
+      title: suggestion.originalTitle,
+      ...(suggestion.authors[0] ? { author: suggestion.authors[0] } : {}),
+      originalLanguage: suggestion.language,
+      format,
+      language,
+    })),
+  )
 
 /** The model's suggestions for this library, each given the cover Open
  *  Library has. None is left out for a catalogue not knowing it: the 2026-10-12

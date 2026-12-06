@@ -172,6 +172,41 @@ describe('releaseViewOf', () => {
     )
   })
 
+  test('draws the translation a catalogue lists while nobody found the edition', () => {
+    const translation = {
+      lookedUpAt: now,
+      edition: {
+        title: 'La fille dans le brouillard',
+        coverUrl: 'https://covers.example/fr.jpg',
+        isbn13: '9782253259220',
+        series: { name: 'Les enquêtes de Vogel', volume: 1 },
+      },
+    } as never
+    const view = releaseViewOf(
+      shown({ coverPath: 'users/u/photo.jpg' as never }),
+      { translation },
+      'fr',
+      now,
+    )
+    expect(view.title).toBe('La fille dans le brouillard' as never)
+    expect(view.originalTitle).toBe('La ragazza nella nebbia' as never)
+    expect(view.coverUrl).toBe('https://covers.example/fr.jpg' as never)
+    expect(view.coverPath).toBeUndefined()
+    expect(view.language).toBe('fr' as never)
+    expect(view.series?.name).toBe('Les enquêtes de Vogel' as never)
+  })
+
+  test('draws the edition found before the translation, and the original when none is listed', () => {
+    const translation = { lookedUpAt: now, edition: { title: 'Traduit' } } as never
+    const found = { title: 'Le livre audio', coverUrl: 'https://covers.example/found.jpg' }
+    const announced = releaseViewOf(shown({ found } as never), { translation }, 'fr', now)
+    expect(announced.title).toBe('La ragazza nella nebbia' as never)
+    expect(announced.coverUrl).toBe('https://covers.example/found.jpg' as never)
+    const untranslated = releaseViewOf(shown(), { translation: { lookedUpAt: now } }, 'fr', now)
+    expect(untranslated.title).toBe('La ragazza nella nebbia' as never)
+    expect(untranslated.language).toBe('it' as never)
+  })
+
   test('still draws a stale description, and says it is to be asked again', () => {
     const stale = kept(new Date(now.getTime() - 61 * DAY))
     const view = releaseViewOf(shown(), { descriptions: { fr: stale } }, 'fr', now)

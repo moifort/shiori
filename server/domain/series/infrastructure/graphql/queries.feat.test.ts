@@ -7,7 +7,10 @@ import { offlineCatalogues } from '~/test/offline-catalogues'
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 offlineCatalogues()
 // The BnF is a network call: a French edition falls through to the grounded step.
-mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
+mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfEditionsOf: async () => [],
+  bnfTranslationsOf: async () => [],
+}))
 
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),
