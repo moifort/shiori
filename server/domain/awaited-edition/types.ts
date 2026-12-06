@@ -37,6 +37,10 @@ export type AwaitedSource = {
   /** The reader's own photo of their copy, signed when drawn. Never a friend's:
    *  it lives under their account. */
   coverPath?: ObjectPath
+  /** The free catalogue's cover, looked up when it was awaited with neither of
+   *  the above — the one a Découvrir suggestion is drawn with — and drawn
+   *  last, after the edition's and its description's. */
+  catalogueCoverUrl?: CoverUrl
   /** The genre of the book it was awaited from, kept from the start so the
    *  wishlist can be narrowed to a genre. */
   genre?: Genre

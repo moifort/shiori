@@ -48,6 +48,7 @@ import type { ReleaseView } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
 import type { Language } from '~/domain/shared/language'
 import type { UserId } from '~/domain/shared/types'
+import { SuggestionQuery } from '~/domain/suggestion/query'
 import { UserQuery } from '~/domain/user/query'
 import { generate } from '~/system/gemini'
 import { isSpendCapReached } from '~/system/gemini/spend-cap'
@@ -193,7 +194,7 @@ export namespace AwaitedEditionUseCase {
       userId,
       format,
       language: appLanguage,
-      source,
+      source: await withCatalogueCover(source),
       watchKey,
       awaitedAt: now,
     })
@@ -494,6 +495,16 @@ const sourceOf = (
     ...(covers.coverPath && ownerId === userId ? { coverPath: covers.coverPath } : {}),
     ...(book.genre ? { genre: book.genre } : {}),
   }
+}
+
+/** The source with the free catalogue's cover when it brings none of its
+ *  own: a book awaited from Découvrir, an award or a scan whose page drew the
+ *  catalogue's cover, which the app does not send back. Every screen that
+ *  awaits a book is covered at once, installed builds included. */
+const withCatalogueCover = async (source: AwaitedSource): Promise<AwaitedSource> => {
+  if (source.coverUrl || source.coverPath || !source.authors[0]) return source
+  const catalogueCoverUrl = await SuggestionQuery.catalogueCoverOf(source.title, source.authors[0])
+  return catalogueCoverUrl ? { ...source, catalogueCoverUrl } : source
 }
 
 type WatchSeed = Omit<EditionWatch, 'checkedAt' | 'found'>

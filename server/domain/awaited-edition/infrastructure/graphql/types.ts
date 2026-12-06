@@ -96,7 +96,9 @@ export const AwaitedEditionType = builder
         resolve: async (view) =>
           view.found?.coverUrl ??
           view.source.coverUrl ??
-          (view.source.coverPath ? await objectStore().downloadUrl(view.source.coverPath) : null),
+          (view.source.coverPath
+            ? await objectStore().downloadUrl(view.source.coverPath)
+            : (view.source.catalogueCoverUrl ?? null)),
       }),
       storeUrl: t.string({
         nullable: true,

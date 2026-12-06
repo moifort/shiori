@@ -157,6 +157,7 @@ export const releaseShownOf = (view: AwaitedEditionView): ReleaseShown => {
     watched: view.watched,
     ...(view.found ? { found: view.found } : {}),
     ...(source.coverPath && !source.coverUrl ? { coverPath: source.coverPath } : {}),
+    ...(source.catalogueCoverUrl ? { fallbackCoverUrl: source.catalogueCoverUrl } : {}),
     ...(source.series ? { series: source.series } : {}),
   }
 }

@@ -10,6 +10,16 @@ import {
 } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+/** Stands in for Open Library: a cover for every book but the ones it misses. */
+const catalogueAsked: string[] = []
+mock.module('~/domain/suggestion/infrastructure/catalogue', () => ({
+  coverOf: async (title: string) => {
+    catalogueAsked.push(title)
+    return title === 'Unknown'
+      ? undefined
+      : `https://covers.openlibrary.test/${encodeURIComponent(title)}.jpg`
+  },
+}))
 // The readers subscribe: the scheduled passes serve subscribers only.
 mock.module('~/system/config', () => ({
   config: () => ({ premiumUserIds: ['reader', 'other'] }),
@@ -77,6 +87,7 @@ const { DeviceToken } = await import('~/domain/notification/primitives')
 const { AuthorName, BookTitle, PersonName } = await import('~/domain/shared/primitives')
 const { BookQuery } = await import('~/domain/book/query')
 const { BookCommand } = await import('~/domain/book/command')
+const { CoverUrl } = await import('~/domain/book/primitives')
 const { releaseShownOf } = await import('~/domain/awaited-edition/business-rules')
 const { releaseViewOf } = await import('~/domain/release/business-rules')
 
@@ -111,6 +122,7 @@ beforeEach(() => {
   pushed.length = 0
   answers = {}
   capped = false
+  catalogueAsked.length = 0
 })
 
 describe('awaiting a book of one’s own', () => {
@@ -504,6 +516,52 @@ describe('the editions awaited', () => {
 
     expect((await AwaitedEditionUseCase.awaited(reader, 'audiobook', now)).length).toBe(1)
     expect(fake.snapshot('awaited-editions').size).toBe(1)
+  })
+
+  test('awaited from Découvrir without a cover, keep the catalogue’s, drawn last', async () => {
+    // 2026-12-06: a suggestion drawn with Open Library's cover arrived bare in
+    // the wishlist, the app sending back only its title and author.
+    await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      {
+        title: BookTitle('The Lies of Locke Lamora'),
+        authors: [AuthorName('Scott Lynch')],
+        language: 'en',
+        format: 'book',
+      },
+      'audiobook',
+      'fr',
+      now,
+    )
+    startFakeRequest()
+
+    const [view] = await AwaitedEditionUseCase.everyAwaited(reader, now)
+    if (!view) throw new Error('no edition awaited')
+    const cover = CoverUrl('https://covers.openlibrary.test/The%20Lies%20of%20Locke%20Lamora.jpg')
+    expect(view.source.catalogueCoverUrl).toBe(cover)
+    const listed = releaseViewOf(releaseShownOf(view), undefined, 'fr', now)
+    expect(listed.fallbackCoverUrl).toBe(cover)
+    expect(listed.coverUrl).toBeUndefined()
+  })
+
+  test('awaited with a cover of their own, never ask the catalogue', async () => {
+    await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      {
+        title: BookTitle('Wind and Truth'),
+        authors: [AuthorName('Brandon Sanderson')],
+        language: 'en',
+        format: 'book',
+        coverUrl: CoverUrl('https://covers.example/wind.jpg'),
+      },
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    expect(catalogueAsked).toEqual([])
+    const [view] = await AwaitedEditionUseCase.everyAwaited(reader, now)
+    expect(view?.source.catalogueCoverUrl).toBeUndefined()
   })
 
   test('are read in one query and one getAll of their releases', async () => {

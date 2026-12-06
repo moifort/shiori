@@ -20,6 +20,16 @@ import {
 } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+/** Stands in for Open Library: a cover for every book but the ones it misses. */
+const catalogueAsked: string[] = []
+mock.module('~/domain/suggestion/infrastructure/catalogue', () => ({
+  coverOf: async (title: string) => {
+    catalogueAsked.push(title)
+    return title === 'Unknown'
+      ? undefined
+      : `https://covers.openlibrary.test/${encodeURIComponent(title)}.jpg`
+  },
+}))
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),
 }))

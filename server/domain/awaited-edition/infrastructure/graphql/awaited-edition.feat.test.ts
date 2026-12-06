@@ -4,6 +4,16 @@ import type { UserId } from '~/domain/shared/types'
 import { type FakeFirestore, fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+/** Stands in for Open Library: a cover for every book but the ones it misses. */
+const catalogueAsked: string[] = []
+mock.module('~/domain/suggestion/infrastructure/catalogue', () => ({
+  coverOf: async (title: string) => {
+    catalogueAsked.push(title)
+    return title === 'Unknown'
+      ? undefined
+      : `https://covers.openlibrary.test/${encodeURIComponent(title)}.jpg`
+  },
+}))
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),
 }))
@@ -153,6 +163,21 @@ describe('awaiting a book from a scan, without adding it', () => {
     expect(fake.snapshot('books').size).toBe(0)
     const listed = await as(bob)('{ awaitedEditions(format: AUDIOBOOK) { title sourceBookId } }')
     expect(listed.data?.awaitedEditions).toEqual([{ title: 'Vent et vérité', sourceBookId: null }])
+  })
+
+  test('draws it in the wishlist with the catalogue’s cover when it brings none', async () => {
+    // 2026-12-06: awaited from Découvrir, whose page drew Open Library's cover.
+    await as(bob)(AWAIT_SCANNED, {
+      book: { ...scanned, title: 'The Lies of Locke Lamora', authors: ['Scott Lynch'] },
+    })
+
+    const listed = await as(bob)('{ wishlist { awaited { coverUrl release { coverUrl } } } }')
+
+    const cover = 'https://covers.openlibrary.test/The%20Lies%20of%20Locke%20Lamora.jpg'
+    expect(listed.errors).toBeUndefined()
+    expect(listed.data?.wishlist).toEqual({
+      awaited: [{ coverUrl: cover, release: { coverUrl: cover } }],
+    })
   })
 
   test('shows it awaited on the book’s page once the book is added after all', async () => {
