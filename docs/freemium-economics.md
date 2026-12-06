@@ -147,6 +147,23 @@ Volumes are small (11 accounts, 0 subscribers): the per-call figures hold, the s
 - Claude Haiku: not called once in the window, so its 0.045 € is still the October estimate
   from logged tokens; the Anthropic invoice was not read.
 
+## What the free catalogues describe alone (measured 2026-12-06)
+
+One reader's library, 201 books, looked up through `confirmedEditionOf` and `bnfEditionsOf`
+only: no model call, nothing billed. A proxy: 185 are recordings, looked up as the printed
+edition of the same title, which is pessimistic (Audible-only titles have no printed edition); the
+16 printed ones alone confirm at 81%.
+
+| | All (201) | French (180) | English (21) |
+|---|---|---|---|
+| Edition confirmed: ISBN, pages, publisher | 69% | 73% | 33% |
+| Blurb on the confirmed edition | 31% | 35% | 0% |
+| Blurb on any edition the BnF lists for the title | 59% | 66% | 0% |
+
+No catalogue gives a genre. So a book is complete without a web search for a third of a library
+as the code stands, up to six in ten if another edition's blurb is accepted, and the genre
+always needs a model call, ungrounded or not. Median lookup: 0.5 s a book.
+
 ## Measuring it
 
 - `admin-metrics` counts active Premium and, since 2026-11-25, those still in a free trial
