@@ -164,6 +164,11 @@ No catalogue gives a genre. So a book is complete without a web search for a thi
 as the code stands, up to six in ten if another edition's blurb is accepted, and the genre
 always needs a model call, ungrounded or not. Median lookup: 0.5 s a book.
 
+**Covers from the free sources alone (same 201 books, 2026-12-06):** 75% get one (`coverOfBook`:
+Amazon 124, ePagine 19, Open Library 7). With the edition confirmed, 99% (137 of 139); without,
+21% (13 of 62). The cover follows the ISBN: a book the catalogues do not identify is a book
+without a cover until a web search names its edition.
+
 **A summary written from memory was tried and rejected (2026-12-06).** Thirty of those books
 with no catalogue blurb, described by Claude Haiku without search and told to say when it does
 not know the book (Gemini's local key was out of credit), read against the stored synopses: 13
