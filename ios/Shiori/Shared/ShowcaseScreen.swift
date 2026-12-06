@@ -15,7 +15,7 @@ struct ShowcaseScreen: View {
         "premium", "libraries", "libraries-all", "goodreads-same-book", "goodreads-progress",
         "goodreads-not-goodreads", "goodreads-empty", "player-sleep", "settings", "preparation", "kindle", "audible",
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
-        "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "settings-free", "premium-spent",
+        "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "notifications-blocked", "settings-free", "premium-spent",
         "premium-member", "premium-member-store",
         "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
@@ -482,6 +482,13 @@ struct ShowcaseScreen: View {
                     profileSubtitle: "lecteur@example.com", isPremium: name != "settings-free",
                     notificationsBlocked: name == "settings-blocked",
                     appVersion: "1.4", buildNumber: "212"
+                ) { _ in }
+            }
+        case "notifications-blocked":
+            // The notifications page once the phone has refused them.
+            NavigationStack {
+                NotificationSettingsPage(
+                    settings: .preview, blocked: true, errorMessage: nil, saving: false
                 ) { _ in }
             }
         case "preparation":
