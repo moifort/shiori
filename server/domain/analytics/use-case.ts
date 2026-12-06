@@ -59,7 +59,7 @@ export namespace AnalyticsUseCase {
    *  nothing stored: the page is opened rarely, and a stored copy would be
    *  marked stale by every write for nobody to read. */
   export const genreInsights = async (userId: UserId): Promise<GenreInsights> =>
-    genreInsightsOf(await BookQuery.all(userId))
+    genreInsightsOf(await BookQuery.shelf(userId))
 
   /** The years of reading the statistics page draws, a cover per book. One
    *  read of the library, nothing stored, as the genres: the page is opened
@@ -71,7 +71,7 @@ export namespace AnalyticsUseCase {
     timeZone: TimeZoneValue,
   ): Promise<ReadingYear[]> =>
     Promise.all(
-      readingYearsOf(await BookQuery.all(userId), timeZone).map(async (year) => ({
+      readingYearsOf(await BookQuery.shelf(userId), timeZone).map(async (year) => ({
         ...year,
         books: await Promise.all(year.books.map(withCover)),
       })),
@@ -179,7 +179,7 @@ const rebuild = async (
   now: Date,
 ): Promise<AnalyticsView> => {
   const [books, opinions] = await Promise.all([
-    BookQuery.all(userId),
+    BookQuery.shelf(userId),
     SeriesOpinionQuery.all(userId),
   ])
   const editions = books.flatMap((book) =>

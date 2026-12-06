@@ -315,6 +315,58 @@ describe('the book a saved position plays', () => {
     expect((await bookNow())?.updatedAt).toEqual(NOW)
   })
 
+  // The player saves about every minute: each used to rebuild the dashboard
+  // and Découvrir on the next opening, seconds for a large library.
+  describe('what the next opening works out again', () => {
+    const settled = async () => {
+      await fakeDb()
+        .collection('analytics')
+        .doc(reader)
+        .set({ userId: reader, stale: false }, { merge: true })
+      await fakeDb().collection('discovery-library-changes').doc(reader).delete()
+    }
+    const dashboardStale = () => fake.data('analytics', reader)?.stale === true
+    const discoveryChanged = () => fake.data('discovery-library-changes', reader) !== null
+
+    test('is nothing while the percentage shown and the status stay', async () => {
+      await connect()
+      await shelve('reading')
+      await save(60 * 60 * 1000)
+      await settled()
+
+      // 60 then 61 minutes of 720: 8 % either way.
+      await save(61 * 60 * 1000)
+
+      expect((await bookNow())?.listenedMinutes).toBe(ListeningMinutes(61))
+      expect(dashboardStale()).toBe(false)
+      expect(discoveryChanged()).toBe(false)
+    })
+
+    test('is the dashboard alone when the percentage moves', async () => {
+      await connect()
+      await shelve('reading')
+      await save(60 * 60 * 1000)
+      await settled()
+
+      await save(70 * 60 * 1000)
+
+      expect(dashboardStale()).toBe(true)
+      expect(discoveryChanged()).toBe(false)
+    })
+
+    test('is both when the status moves', async () => {
+      await connect()
+      await shelve()
+      await settled()
+
+      await save(5 * 60 * 1000)
+
+      expect((await bookNow())?.status).toBe('reading')
+      expect(dashboardStale()).toBe(true)
+      expect(fake.data('discovery-library-changes', reader)?.changedAt).toEqual(NOW)
+    })
+  })
+
   test('keeps a book already read where it is when it is heard again', async () => {
     await connect()
     await shelve('read')

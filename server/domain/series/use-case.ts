@@ -662,7 +662,7 @@ type Shelf = { books: Book[]; opinions: SeriesOpinion[]; sagas: ShelvedSaga[] }
 
 const shelfOf = async (userId: UserId): Promise<Shelf> => {
   const [books, opinions] = await Promise.all([
-    BookQuery.all(userId),
+    BookQuery.shelf(userId),
     SeriesOpinionQuery.all(userId),
   ])
   const bySaga = new Map(opinions.map((opinion) => [opinion.seriesId, opinion]))

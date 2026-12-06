@@ -39,7 +39,7 @@ export namespace NewsUseCase {
   ): Promise<FeedPage> => {
     const [friends, library, received] = await Promise.all([
       FriendshipUseCase.friends(userId),
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       RecommendationUseCase.received(userId, {}, now),
     ])
     return feedPageOf(
@@ -68,7 +68,7 @@ export namespace NewsUseCase {
     const [{ upcoming: narrated }, awaited, library] = await Promise.all([
       narratedOf(userId, now),
       AwaitedEditionUseCase.everyAwaited(userId, now),
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
     ])
     const waiting = awaited.filter(
       (view) => view.state !== 'available' && !isHeld(view, view.found, library),
@@ -99,7 +99,7 @@ export namespace NewsUseCase {
   ): Promise<UpcomingRelease[]> => {
     const [awaited, library] = await Promise.all([
       AwaitedEditionUseCase.everyAwaited(userId, now),
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
     ])
     const wanted = awaited.filter((view) => !isHeld(view, view.found, library))
     return withReleaseViews(wishlistReleasesOf(wanted, todayOf(now)), language, now)
@@ -124,7 +124,7 @@ const withReleaseViews = async (
 const narratedOf = async (userId: UserId, now: Date) => {
   const [reader, library, hearted] = await Promise.all([
     DiscoveryQuery.reader(userId),
-    BookQuery.all(userId),
+    BookQuery.shelf(userId),
     NarratorQuery.favoriteKeys(userId),
   ])
   const watches = await DiscoveryQuery.narratorWatches(

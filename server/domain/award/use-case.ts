@@ -55,7 +55,7 @@ export namespace AwardUseCase {
     now = new Date(),
   ): Promise<AwardShelf | undefined> => {
     const [books, dismissed] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       AwardQuery.dismissedKeys(userId),
     ])
     const genres = genresOf(books)
@@ -116,7 +116,7 @@ export namespace AwardUseCase {
     now = new Date(),
   ): Promise<AwardSection[]> => {
     const [books, dismissed] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       AwardQuery.dismissedKeys(userId),
     ])
     const genres = genresOf(books).slice(0, MAX_AWARD_SECTIONS)

@@ -45,6 +45,7 @@ import type {
   LibrarySection,
   LibraryView,
   ReadingStatus,
+  ShelfBook,
   ShelfVocabulary,
   Subgenre,
   SyncedBookRemoval,
@@ -293,15 +294,24 @@ export namespace BookQuery {
 
   export const all = async (userId: UserId): Promise<Book[]> => repository.findAllByUser(userId)
 
+  /** The reader's books without their synopsis: what a screen listing the
+   *  library reads, at about half the cost of `all`. Read only — a book from
+   *  here is never saved back. */
+  export const shelf = async (userId: UserId): Promise<ShelfBook[]> =>
+    repository.findShelfByUser(userId)
+
   /** A reader's books as somebody else may see them: everything they did not
    *  mark "do not share". The one place the `hidden` flag is enforced, so a
    *  shared view cannot forget it.
    *
    *  Covers are not signed here: a profile draws three shortlists out of a whole
    *  library, and signing four hundred URLs to show thirty is four hundred calls
-   *  for nothing. Pass what will actually be drawn through `withSignedCovers`. */
-  export const shared = async (userId: UserId): Promise<Book[]> =>
-    (await repository.findAllByUser(userId)).filter((book) => !book.hidden)
+   *  for nothing. Pass what will actually be drawn through `withSignedCovers`.
+   *
+   *  Without the synopses, as `shelf`: every view built from here is a list, and
+   *  a friend's book opened on its page is read whole by `sharedById`. */
+  export const shared = async (userId: UserId): Promise<ShelfBook[]> =>
+    (await repository.findShelfByUser(userId)).filter((book) => !book.hidden)
 
   /** The volumes of one saga a reader holds, as somebody else may see them:
    *  the ones marked "do not share" left out. Covers unsigned. */
@@ -350,8 +360,8 @@ export namespace BookQuery {
 }
 
 // Firestore refuses a query whose composite index does not exist, or is still
-// building. Over gRPC that is FAILED_PRECONDITION (code 9). Over REST, which
-// `preferRest` makes the transport here, Firestore answers HTTP 400 and
+// building. Over gRPC, the transport here, that is FAILED_PRECONDITION (code 9).
+// Over REST, the transport from 2026-11-10 to 2026-12-06, Firestore answers HTTP 400 and
 // google-gax maps the HTTP status rather than the body's `status`, so the error
 // carries INVALID_ARGUMENT (code 3), no status at all, and only its message
 // says an index is wanted. The message is what the two shapes share.

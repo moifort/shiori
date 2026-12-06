@@ -805,7 +805,7 @@ const everyWatchOf = (readers: readonly DiscoveryReader[]) =>
 /** What a reader holds and awaits, folded, to tell a work they care for from
  *  one named by another alert. */
 const workContextOf = async (userId: UserId, now: Date): Promise<WorkContext> => {
-  const [books, awaited] = await Promise.all([BookQuery.all(userId), awaitedOf(userId, now)])
+  const [books, awaited] = await Promise.all([BookQuery.shelf(userId), awaitedOf(userId, now)])
   const titlesIn = (format: ReleaseFormat) =>
     new Set(
       books
@@ -918,7 +918,7 @@ const libraryOf = async (userId: UserId, known?: DiscoveryReader): Promise<Libra
     SeriesUseCase.followed(userId),
     AuthorUseCase.shelvedAuthors(userId),
     known ? Promise.resolve(known) : DiscoveryQuery.reader(userId),
-    BookQuery.all(userId),
+    BookQuery.shelf(userId),
     SeriesOpinionQuery.all(userId),
     NarratorQuery.favoriteKeys(userId),
   ])

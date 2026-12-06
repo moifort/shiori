@@ -47,7 +47,7 @@ export namespace LibraryUseCase {
    *  leave only the one chosen. */
   export const formats = async (userId: UserId, view: ShelvesView): Promise<BookFormat[]> =>
     formatsOf(
-      (await BookQuery.all(userId)).filter((book) =>
+      (await BookQuery.shelf(userId)).filter((book) =>
         inLibraryView(book, { genre: view.genre, subgenre: view.subgenre }),
       ),
     )
@@ -59,7 +59,7 @@ export namespace LibraryUseCase {
   ): Promise<BookView[]> => {
     if (rail === 'favorites') return favorites(userId, view)
     return BookQuery.withSignedCovers(
-      railsOf(shelvedInView(await BookQuery.all(userId), view))[rail],
+      railsOf(shelvedInView(await BookQuery.shelf(userId), view))[rail],
     )
   }
 
@@ -67,7 +67,7 @@ export namespace LibraryUseCase {
    *  its saga — read beside the saga opinions. */
   const favorites = async (userId: UserId, view: ShelvesView): Promise<BookView[]> => {
     const [books, opinions] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     const sagas = sagaJudgementsOf(opinions)
@@ -85,7 +85,7 @@ export namespace LibraryUseCase {
     view: ShelvesView,
   ): Promise<BookView[]> => {
     const [books, opinions] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     const sagas = sagaJudgementsOf(opinions)
@@ -105,7 +105,7 @@ export namespace LibraryUseCase {
   /** Whether the view holds a book given up on: the "Abandonnés" row shows
    *  only then. */
   export const hasDropped = async (userId: UserId, view: ShelvesView): Promise<boolean> =>
-    (await BookQuery.all(userId)).some(
+    (await BookQuery.shelf(userId)).some(
       (book) => book.status === 'dropped' && inLibraryView(book, view),
     )
 
@@ -114,7 +114,7 @@ export namespace LibraryUseCase {
     userId: UserId,
     view: ShelvesView,
   ): Promise<(GenreShelf & { cover?: BookView })[]> => {
-    const shelves = genreShelvesOf(shelvedInView(await BookQuery.all(userId), view))
+    const shelves = genreShelvesOf(shelvedInView(await BookQuery.shelf(userId), view))
     const covers = new Map(
       (await BookQuery.withSignedCovers(shelves.flatMap((shelf) => shelf.cover ?? []))).map(
         (book) => [book.id, book],
@@ -135,7 +135,7 @@ export namespace LibraryUseCase {
     language: BookLanguage,
   ): Promise<Subgenre[]> => {
     if (!view.genre) return []
-    const books = (await BookQuery.all(userId)).filter((book) =>
+    const books = (await BookQuery.shelf(userId)).filter((book) =>
       inLibraryView(book, { format: view.format, genre: view.genre }),
     )
     return subgenresOf(books, language).slice(0, SUBGENRE_LIMIT)
@@ -169,7 +169,7 @@ export namespace LibraryUseCase {
     view: ShelvesView,
   ): Promise<PileSection<BookView>[]> => {
     const [books, found, hearted] = await Promise.all([
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       AwardQuery.foundWinners(),
       NarratorQuery.favoriteKeys(userId),
     ])
@@ -197,10 +197,10 @@ export namespace LibraryUseCase {
   /** The format pills over the pile: the formats of its books and of those in
    *  progress, under a genre page those of the genre. */
   export const pileFormats = async (userId: UserId, view: ShelvesView): Promise<BookFormat[]> =>
-    pileFormatsOf(await BookQuery.all(userId), view)
+    pileFormatsOf(await BookQuery.shelf(userId), view)
 
   /** The genre pills over the pile: the genres of its books and of those in
    *  progress, in the format pill. */
   export const pileGenres = async (userId: UserId, view: ShelvesView): Promise<Genre[]> =>
-    pileGenresOf(await BookQuery.all(userId), view)
+    pileGenresOf(await BookQuery.shelf(userId), view)
 }

@@ -55,6 +55,8 @@ type FakeQuery = {
   offset: (count: number) => FakeQuery
   startAfter: (cursor: FakeSnapshot) => FakeQuery
   select: (...fields: string[]) => FakeQuery
+  /** A no-op, as on the collection: the fake stores what the converter would. */
+  withConverter: (converter: unknown) => FakeQuery
   get: () => Promise<{ docs: Array<{ data: () => Doc; ref: FakeRef }> }>
   count: () => { get: () => Promise<{ data: () => { count: number } }> }
 }
@@ -238,6 +240,7 @@ export const createFakeFirestore = () => {
     startAfter: (cursor) =>
       makeQuery(collection, { ...state, startAfter: { id: cursor.id, data: cursor.data() } }),
     select: (...fields) => makeQuery(collection, { ...state, fields }),
+    withConverter: () => makeQuery(collection, state),
     get: async () => {
       if (queryError) {
         const error = queryError

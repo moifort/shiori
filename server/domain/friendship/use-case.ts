@@ -523,7 +523,7 @@ export namespace FriendshipUseCase {
     if (friendIds.length === 0) return { books: [], sagas: [], authors: [] }
     const [names, held, shelves] = await Promise.all([
       UserQuery.namesOf(friendIds),
-      BookQuery.all(userId),
+      BookQuery.shelf(userId),
       heartShelvesOf(friendIds, now),
     ])
     const picks = friendPicksOf(shelves, held, RECOMMENDATIONS_SHOWN)

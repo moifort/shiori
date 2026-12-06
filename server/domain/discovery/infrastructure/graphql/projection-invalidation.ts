@@ -7,12 +7,17 @@ import { createLogger } from '~/system/logger'
 const logger = createLogger('discovery')
 
 /** The mutations that change nothing a Découvrir tab is drawn from: devices,
- *  friends, the account's look, the lookups that only answer. Any other one
- *  marks the reader's projections stale — one forgotten here only costs a tab
- *  worked out again. `lookUpDiscovery` keeps the projection it works out
- *  itself, and `deleteAccount` must not leave a document behind. */
+ *  friends, the account's look, the lookups that only answer, the player.
+ *  Any other one marks the reader's projections stale — one forgotten here
+ *  only costs a tab worked out again, but the player sends a position about
+ *  every minute, and each used to make the next opening work the tab out
+ *  again. `saveAudiblePosition` tells Découvrir itself when a position moves
+ *  a status. `lookUpDiscovery` keeps the projection it works out itself, and
+ *  `deleteAccount` must not leave a document behind. */
 const LEAVE_DISCOVERY_ALONE = new Set([
   'acceptFriendInvitation',
+  'audibleFairPlayKey',
+  'audibleWidevineKey',
   'changeAvatar',
   'completeOnboarding',
   'deleteAccount',
@@ -22,9 +27,11 @@ const LEAVE_DISCOVERY_ALONE = new Set([
   'lookUpDiscovery',
   'registerDevice',
   'removeFriend',
+  'saveAudiblePosition',
   'scanTitle',
   'searchTitle',
   'startAudibleLogin',
+  'startAudiblePlayback',
   'startKindleLogin',
   'syncEntitlement',
   'unregisterDevice',
