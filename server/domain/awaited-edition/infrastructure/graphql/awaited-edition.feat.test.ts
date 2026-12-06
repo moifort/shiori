@@ -193,8 +193,11 @@ describe('awaiting a book from a scan, without adding it', () => {
     const listed = await as(bob)('{ wishlist { awaited { title origin } } }')
 
     expect(listed.errors).toBeUndefined()
+    expect(listed.data).toBeDefined()
     const awaited = (
-      listed.data?.wishlist as { awaited: { title: string; origin: string | null }[] }
+      (listed.data as Record<string, unknown>).wishlist as {
+        awaited: { title: string; origin: string | null }[]
+      }
     ).awaited
     const originOf = (title: string) => awaited.find((edition) => edition.title === title)?.origin
     expect(originOf('Vent et vérité')).toBe('DISCOVERY')
