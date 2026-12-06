@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// The friends as a row of avatars, the way the page is narrowed. "Tous"
-/// comes first and shows every friend; an avatar tapped picks that friend
-/// alone, in place of the one picked before, and tapped again goes back to
-/// "Tous". The pick wears a white ring, which glides from one avatar to the
-/// next, the others fade, and the row scrolls the pick to its centre, so the
-/// page says at a glance whose books it shows, however many friends there are.
+/// The friends as avatars, the way the page is narrowed. "Tous" comes first
+/// and shows every friend; an avatar tapped picks that friend alone, in place
+/// of the one picked before, and tapped again goes back to "Tous". The pick
+/// wears a white ring, which glides from one avatar to the next, the others
+/// fade, and the row scrolls the pick to its centre.
 ///
-/// An only friend stands picked: the row then has no "Tous".
+/// Up to three friends, one row of large faces, which fits without scrolling.
+/// From four, the faces shrink onto two rows, filled column by column, so a
+/// dozen fit on screen; the switch slides each face to its new place.
+/// "Tous" is a glass disc with the first faces clustered in it, as Messages
+/// draws a group. An only friend stands picked: the row then has no "Tous".
 ///
 /// A friend an invitation just joined arrives with a welcome: their avatar
 /// grows into its place, ringed in white, in a burst of confetti.
@@ -31,24 +34,32 @@ struct FriendAvatarPicker: View {
 
     /// The friend whose removal waits for the reader's answer.
     @State private var removing: String?
-    @Namespace private var ring
+    @Namespace private var place
 
-    private static let size: CGFloat = 44
     private static let allId = "friends-all"
+    /// Past this many friends, one row of large faces no longer fits.
+    private static let oneRowLimit = 3
 
     private var showsAll: Bool { items.count > 1 }
+    private var isGrid: Bool { items.count > Self.oneRowLimit }
+    private var size: CGFloat { isGrid ? 44 : 62 }
 
     var body: some View {
         ScrollViewReader { reader in
             ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 10) {
-                    if showsAll {
-                        all.id(Self.allId)
-                    }
-                    ForEach(items) { item in
-                        avatar(item)
-                            .id(item.id)
-                            .zIndex(item.id == welcomed ? 1 : 0)
+                Group {
+                    if isGrid {
+                        HStack(alignment: .top, spacing: 10) {
+                            ForEach(columns, id: \.first) { column in
+                                VStack(spacing: 12) {
+                                    ForEach(column, id: \.self) { place($0) }
+                                }
+                            }
+                        }
+                    } else {
+                        HStack(alignment: .top, spacing: 14) {
+                            ForEach(ids, id: \.self) { place($0) }
+                        }
                     }
                 }
                 .padding(.vertical, 2)
@@ -57,6 +68,7 @@ struct FriendAvatarPicker: View {
             .contentMargins(.horizontal, 20, for: .scrollContent)
             // The confetti fly well past the row.
             .scrollClipDisabled()
+            .animation(.smooth(duration: 0.4), value: isGrid)
             .onChange(of: welcomed, initial: true) { _, id in
                 guard let id else { return }
                 withAnimation(.smooth) { reader.scrollTo(id, anchor: .center) }
@@ -67,25 +79,36 @@ struct FriendAvatarPicker: View {
         }
     }
 
-    /// Every friend at once: a glass disc holding the first three faces.
+    /// Every place in order, "Tous" first.
+    private var ids: [String] {
+        (showsAll ? [Self.allId] : []) + items.map(\.id)
+    }
+
+    /// The places two by two, top then bottom, for the grid.
+    private var columns: [[String]] {
+        stride(from: 0, to: ids.count, by: 2).map { Array(ids[$0 ..< min($0 + 2, ids.count)]) }
+    }
+
+    @ViewBuilder
+    private func place(_ id: String) -> some View {
+        if id == Self.allId {
+            all.id(id)
+        } else if let item = items.first(where: { $0.id == id }) {
+            avatar(item)
+                .id(id)
+                .zIndex(id == welcomed ? 1 : 0)
+        }
+    }
+
+    /// Every friend at once: a glass disc with the first faces clustered in
+    /// it, as Messages draws a group.
     private var all: some View {
         let isPicked = selected == nil
         return Button {
             if let selected { onToggle(selected) }
         } label: {
-            label(String(localized: "Tous"), isPicked: isPicked, isFaded: !isPicked) {
-                Circle()
-                    .fill(.white.opacity(0.14))
-                    .overlay { Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1) }
-                    .overlay {
-                        HStack(spacing: -7) {
-                            ForEach(items.prefix(3)) { item in
-                                AccountAvatarView(avatar: item.avatar, firstName: item.name, size: 18)
-                                    .overlay { Circle().strokeBorder(Color(white: 0.24), lineWidth: 1.5) }
-                            }
-                        }
-                    }
-                    .frame(width: Self.size, height: Self.size)
+            label(String(localized: "Tous"), id: Self.allId, isPicked: isPicked, isFaded: !isPicked) {
+                GroupFaces(items: Array(items.prefix(4)), size: size)
             }
         }
         .buttonStyle(.plain)
@@ -97,8 +120,8 @@ struct FriendAvatarPicker: View {
         let isPicked = selected == item.id
         let isFaded = selected != nil && !isPicked
         return Button { onToggle(item.id) } label: {
-            label(item.name, isPicked: isPicked, isFaded: isFaded) {
-                AccountAvatarView(avatar: item.avatar, firstName: item.name, size: Self.size)
+            label(item.name, id: item.id, isPicked: isPicked, isFaded: isFaded) {
+                AccountAvatarView(avatar: item.avatar, firstName: item.name, size: size)
                     .modifier(Welcome(isOn: item.id == welcomed))
             }
         }
@@ -133,6 +156,7 @@ struct FriendAvatarPicker: View {
     /// under it.
     private func label(
         _ name: String,
+        id: String,
         isPicked: Bool,
         isFaded: Bool,
         @ViewBuilder disc: () -> some View
@@ -140,23 +164,55 @@ struct FriendAvatarPicker: View {
         VStack(spacing: 5) {
             disc()
                 .opacity(isFaded ? 0.4 : 1)
-                .padding(3)
+                .padding(isGrid ? 3 : 4)
                 .background {
                     if isPicked {
                         Circle()
                             .strokeBorder(.white, lineWidth: 2)
-                            .matchedGeometryEffect(id: "ring", in: ring)
+                            .matchedGeometryEffect(id: "ring", in: place)
                     }
                 }
+                .matchedGeometryEffect(id: id, in: place)
             Text(name)
-                .font(.caption2.weight(.semibold))
+                .font((isGrid ? Font.caption2 : .caption).weight(.semibold))
                 .foregroundStyle(isFaded ? .secondary : .primary)
                 .lineLimit(1)
         }
-        .frame(width: Self.size + 12)
+        .frame(width: size + (isGrid ? 12 : 8))
         .contentShape(.rect)
         .animation(.smooth(duration: 0.35), value: isPicked)
         .animation(.smooth(duration: 0.35), value: isFaded)
+    }
+}
+
+/// Up to four faces clustered in a glass disc, of different sizes, as
+/// Messages draws a group's picture.
+private struct GroupFaces: View {
+    let items: [FriendAvatarPicker.Item]
+    let size: CGFloat
+
+    /// Each face's centre and radius, as fractions of the disc.
+    private var spots: [(x: CGFloat, y: CGFloat, r: CGFloat)] {
+        switch items.count {
+        case 0, 1: [(0.5, 0.5, 0.3)]
+        case 2: [(0.38, 0.4, 0.25), (0.65, 0.64, 0.21)]
+        case 3: [(0.38, 0.37, 0.24), (0.69, 0.45, 0.18), (0.44, 0.71, 0.18)]
+        default: [(0.36, 0.36, 0.22), (0.68, 0.34, 0.17), (0.65, 0.66, 0.21), (0.32, 0.69, 0.15)]
+        }
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Circle().fill(.white.opacity(0.14))
+            Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1)
+            ForEach(Array(zip(items, spots).enumerated()), id: \.offset) { _, pair in
+                let (item, spot) = pair
+                let diameter = size * spot.r * 2
+                AccountAvatarView(avatar: item.avatar, firstName: item.name, size: diameter)
+                    .position(x: size * spot.x, y: size * spot.y)
+            }
+        }
+        .frame(width: size, height: size)
     }
 }
 
