@@ -379,6 +379,7 @@ enum AwaitedAPI {
             authors: GraphQLHelpers.graphQLNullable(draft.authors.isEmpty ? nil : draft.authors),
             coverUrl: GraphQLHelpers.graphQLNullable(draft.coverURL?.absoluteString),
             format: LibraryAPI.graphQLFormat(draft.format),
+            genre: GraphQLHelpers.graphQLNullable(draft.genre.map(LibraryAPI.graphQLGenre)),
             language: GraphQLHelpers.graphQLNullable(draft.language.map(LibraryAPI.graphQLLanguage)),
             series: GraphQLHelpers.graphQLNullable(
                 draft.series.map { membership in

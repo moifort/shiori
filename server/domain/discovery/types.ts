@@ -7,6 +7,7 @@ import type {
   BookLanguage,
   CoverUrl,
   DrawnFormat,
+  Genre,
   Isbn13,
   ListeningMinutes,
   NarratorName,
@@ -285,6 +286,8 @@ export type ReleaseSeed = {
   /** When it comes or came out, as found. */
   releasedOn?: ReleaseDate
   coverUrl?: CoverUrl
+  /** The genre the app already knew, kept when the description gives none. */
+  genre?: Genre
 }
 
 /** A book described for its page: the record a scan would propose, and what

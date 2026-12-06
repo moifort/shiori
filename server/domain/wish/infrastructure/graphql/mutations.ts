@@ -3,6 +3,7 @@ import { coverSourcesOf } from '~/domain/book/business-rules'
 import {
   BookFormatEnum,
   BookLanguageEnum,
+  GenreEnum,
   heldAs,
 } from '~/domain/book/infrastructure/graphql/enums'
 import { SeriesPlacementInput } from '~/domain/book/infrastructure/graphql/inputs'
@@ -37,6 +38,7 @@ const WishedBookInput = builder.inputType('WishedBookInput', {
     series: t.field({ type: SeriesPlacementInput, required: false }),
     coverUrl: t.field({ type: 'CoverUrl', required: false }),
     isbn13: t.field({ type: 'Isbn13', required: false }),
+    genre: t.field({ type: GenreEnum, required: false }),
   }),
 })
 
@@ -75,6 +77,7 @@ builder.mutationFields((t) => ({
               : {}),
             ...(book.coverUrl ? { coverUrl: book.coverUrl } : {}),
             ...(book.isbn13 ? { isbn13: book.isbn13 } : {}),
+            ...(book.genre ? { genre: book.genre } : {}),
           },
           { kind: origin, ...(originLabel ? { label: originLabel.slice(0, 80) } : {}) },
         ),
@@ -119,6 +122,7 @@ builder.mutationFields((t) => ({
               : {}),
             ...(cover ? { coverUrl: cover } : {}),
             ...(book.isbn13 ? { isbn13: book.isbn13 } : {}),
+            ...(book.genre ? { genre: book.genre } : {}),
           },
           { kind: 'friend', friendId: args.userId, ...(name ? { label: name } : {}) },
         ),

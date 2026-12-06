@@ -31,7 +31,7 @@ beforeEach(() => {
 const as = (userId: UserId) => (source: string, variableValues?: Record<string, unknown>) =>
   graphql({ schema, source, contextValue: { event: {}, userId }, variableValues })
 
-const WISH = 'id title authors format origin originLabel friendId coverUrl'
+const WISH = 'id title authors format origin originLabel friendId coverUrl genre'
 
 const piranesi = {
   title: 'Piranesi',
@@ -81,6 +81,14 @@ describe('wishing for a book', () => {
 
     expect((await wishlist(bob)).wishes).toEqual([
       expect.objectContaining({ title: 'Piranesi', origin: 'DISCOVERY', originLabel: null }),
+    ])
+  })
+
+  test('keeps the genre the page gave it, for the list to be narrowed by', async () => {
+    await wishBook(bob, { ...piranesi, genre: 'FANTASY' } as typeof piranesi)
+
+    expect((await wishlist(bob)).wishes).toEqual([
+      expect.objectContaining({ title: 'Piranesi', genre: 'FANTASY' }),
     ])
   })
 
@@ -137,6 +145,7 @@ describe('wishing for a friend’s book', () => {
       status: 'read',
       language: 'fr',
       format: 'bande-dessinee',
+      genre: 'humor',
     })
 
     const wished = await as(bob)(
@@ -152,6 +161,7 @@ describe('wishing for a friend’s book', () => {
         originLabel: 'Alice',
         friendId: alice,
         coverUrl: null,
+        genre: 'HUMOR',
       }),
     })
   })

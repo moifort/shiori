@@ -8,138 +8,145 @@ enum WishlistAction {
     case dropWish(Wish)
     case dropEdition(AwaitedEdition)
     case selectFormat(BookFormat?)
+    case selectGenre(BookGenre?)
     case refresh
 }
 
-/// "Liste d'envies", as the Series tab lays out its shelf: the editions
-/// awaited announced for a day, as its "Prochaines sorties" cards; then a
-/// rail per way the books came — the editions out, a friend's, the
-/// discoveries, the scans — and the editions nobody announced yet. Each cover
-/// says where it came from, and a long press on it offers "Retirer". A
-/// section with nothing in it is not drawn.
+/// "Liste d'envies", cut as the pile is: what came on last, then a rail per
+/// way a book came onto the list — the editions awaited that are out, a
+/// friend's, the discoveries, the award winners, a followed author's, the
+/// scans, the Goodreads import — and last the editions awaited still to come,
+/// on two rows once there are many. The pills narrow every rail to a genre,
+/// the toolbar's menu to a format. A section with nothing in it is not drawn.
 struct WishlistPage: View {
     let wishlist: Wishlist
     var formats: [BookFormat] = []
     var selectedFormat: BookFormat?
+    var genres: [BookGenre] = []
+    var selectedGenre: BookGenre?
     let isLoading: Bool
     let errorMessage: String?
+    var now: Date = .now
     let onAction: (WishlistAction) -> Void
-
-    @State private var releaseInView: String?
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-                if formats.count > 1 {
+            VStack(alignment: .leading, spacing: 28) {
+                if !genres.isEmpty {
                     FilterPills(
-                        pills: formats.map { FilterPills.Pill(id: $0.rawValue, label: $0.shelfLabel) },
-                        selected: selectedFormat?.rawValue
-                    ) { onAction(.selectFormat($0.flatMap(BookFormat.init(rawValue:)))) }
+                        pills: genres.map { FilterPills.Pill(id: $0.rawValue, label: $0.label) },
+                        selected: selectedGenre?.rawValue
+                    ) { onAction(.selectGenre($0.flatMap(BookGenre.init(rawValue:)))) }
                 }
-                if !wishlist.upcoming.isEmpty {
-                    VStack(alignment: .leading, spacing: SeriesReleaseCard.headerSpacing) {
-                        RowHeader(title: "Prochaines sorties", style: .inline).padding(.horizontal, 20)
-                        releaseRail
-                    }
-                }
-                editionRail("Disponibles", wishlist.released) { _ in String(localized: "Sorti") }
-                wishRail("Conseillés par vos amis", wishlist.fromFriends) { $0.originCaption }
-                wishRail("Découvertes", wishlist.discovered) { $0.originCaption }
-                wishRail("Scannés", wishlist.scanned) {
-                    $0.wishedAt.formatted(.dateTime.day().month(.abbreviated))
-                }
-                editionRail("Pas encore annoncés", wishlist.unannounced) {
-                    $0.format == .audiobook ? String(localized: "Audio") : String(localized: "Traduction")
-                }
+                rail("Récemment ajoutés", wishlist.recentlyAdded(now: now).map(recentItem), id: "recent")
+                rail("Guettés · disponibles", wishlist.released.map { edition(
+                    $0,
+                    caption: $0.date.map { String(localized: "Sorti \(ReleaseDateText.short($0))") }
+                        ?? String(localized: "Sorti")
+                ) }, id: "released")
+                rail("Conseillés par vos amis", wishlist.wishes(from: .friend).map { wish(
+                    $0,
+                    caption: $0.originLabel.map { String(localized: "Par \(PileSection.firstName($0))") }
+                        ?? String(localized: "Un ami")
+                ) }, id: "friends")
+                rail("Découvertes", wishlist.wishes(from: .discovery).map { wish($0, caption: $0.originCaption) }, id: "discovered")
+                rail("Primés", wishlist.wishes(from: .award).map { wish($0, caption: $0.originCaption) }, id: "awarded")
+                rail("De vos auteurs", wishlist.wishes(from: .author).map { wish(
+                    $0,
+                    caption: $0.authors.first.map(PileSection.surname) ?? $0.originCaption
+                ) }, id: "authors")
+                rail("Scannés", wishlist.wishes(from: .scan).map { wish($0, caption: dated($0.wishedAt)) }, id: "scanned")
+                rail("Importés de Goodreads", wishlist.wishes(from: .goodreads).map { wish($0, caption: dated($0.wishedAt)) }, id: "goodreads")
+                rail("Guettés · en cours", wishlist.pending.map { edition($0, caption: pendingCaption($0)) }, id: "pending", rows: wishlist.pending.count > 6 ? 2 : 1)
             }
             // Full width even with every section empty, so the empty state
             // laid over the page is not squeezed into a zero-wide column.
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 4)
             .padding(.bottom, 32)
+            .animation(.smooth, value: selectedGenre)
+            .animation(.smooth, value: selectedFormat)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Liste d'envies")
         .refreshable { onAction(.refresh) }
         .overlay { emptyState }
+        .toolbar { formatMenu }
     }
 
-    private var releaseRail: some View {
-        VStack(spacing: 10) {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(wishlist.upcoming) { edition in
-                        SeriesReleaseCard(
-                            volume: edition.volume,
-                            author: edition.authors.first ?? "",
-                            isAudio: edition.format == .audiobook,
-                            place: edition.place
-                        ) { onAction(.openEdition(edition)) }
-                        .containerRelativeFrame(.horizontal) { width, _ in
-                            SeriesReleaseCard.railWidth(width, count: wishlist.upcoming.count)
+    /// The format, in the toolbar rather than a second row of pills: the
+    /// genres hold the row. Only when the list holds more than one.
+    @ToolbarContentBuilder private var formatMenu: some ToolbarContent {
+        if formats.count > 1 {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Picker("Format", selection: Binding(
+                        get: { selectedFormat },
+                        set: { onAction(.selectFormat($0)) }
+                    )) {
+                        Text("Tout").tag(BookFormat?.none)
+                        ForEach(formats, id: \.self) { format in
+                            Text(format.shelfLabel).tag(BookFormat?.some(format))
                         }
-                        .id(edition.id)
                     }
+                } label: {
+                    ShelfFilterLabel(
+                        symbol: "line.3.horizontal.decrease",
+                        title: selectedFormat?.shelfLabel ?? String(localized: "Tout")
+                    )
                 }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .scrollPosition(id: $releaseInView)
-            if wishlist.upcoming.count > 1 {
-                HStack(spacing: 6) {
-                    ForEach(wishlist.upcoming) { edition in
-                        Circle()
-                            .fill(edition.id == (releaseInView ?? wishlist.upcoming.first?.id)
-                                ? Color.primary : Color.secondary.opacity(0.4))
-                            .frame(width: 6, height: 6)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
+                .accessibilityIdentifier("wishlist-format-filter")
             }
         }
-        .accessibilityIdentifier("wishlist-releases")
+    }
+
+    private func recentItem(_ entry: WishlistEntry) -> PosterRow.Item {
+        let caption = entry.addedAt.map(dated) ?? ""
+        return switch entry {
+        case let .wish(wish): self.wish(wish, caption: caption)
+        case let .edition(edition): self.edition(edition, caption: caption)
+        }
+    }
+
+    private func wish(_ wish: Wish, caption: String) -> PosterRow.Item {
+        PosterRow.Item(
+            book: wish.cover,
+            caption: caption,
+            open: { onAction(.openWish(wish)) },
+            dropWished: { onAction(.dropWish(wish)) }
+        )
+    }
+
+    private func edition(_ edition: AwaitedEdition, caption: String) -> PosterRow.Item {
+        PosterRow.Item(
+            book: edition.cover,
+            caption: caption,
+            open: { onAction(.openEdition(edition)) },
+            dropWished: { onAction(.dropEdition(edition)) }
+        )
+    }
+
+    /// An edition still to come: the day it is announced for, else what is
+    /// awaited of it — the recording, or the translation.
+    private func pendingCaption(_ edition: AwaitedEdition) -> String {
+        if let date = edition.announcedDate { return ReleaseDateText.short(date) }
+        return edition.format == .audiobook ? String(localized: "Audio") : String(localized: "Traduction")
+    }
+
+    private func dated(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated))
     }
 
     @ViewBuilder
-    private func editionRail(
-        _ title: LocalizedStringKey,
-        _ editions: [AwaitedEdition],
-        caption: @escaping (AwaitedEdition) -> String
-    ) -> some View {
-        if !editions.isEmpty {
-            rail(title, items: editions.map { edition in
-                PosterRow.Item(
-                    book: edition.cover,
-                    caption: caption(edition),
-                    open: { onAction(.openEdition(edition)) },
-                    dropWished: { onAction(.dropEdition(edition)) }
-                )
-            })
-        }
-    }
-
-    @ViewBuilder
-    private func wishRail(_ title: LocalizedStringKey, _ wishes: [Wish], caption: @escaping (Wish) -> String) -> some View {
-        if !wishes.isEmpty {
-            rail(title, items: wishes.map { wish in
-                PosterRow.Item(
-                    book: wish.cover,
-                    caption: caption(wish),
-                    open: { onAction(.openWish(wish)) },
-                    dropWished: { onAction(.dropWish(wish)) }
-                )
-            })
-        }
-    }
-
-    private func rail(_ title: LocalizedStringKey, items: [PosterRow.Item]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            RowHeader(title: title, style: .inline).padding(.horizontal, 20)
-            PosterRow(items: items) { _ in }
-                .contentMargins(.horizontal, 20, for: .scrollContent)
+    private func rail(_ title: LocalizedStringKey, _ items: [PosterRow.Item], id: String, rows: Int = 1) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                RowHeader(title: title, style: .inline).padding(.horizontal, 20)
+                PosterRow(items: items, rows: rows) { _ in }
+                    .contentMargins(.horizontal, 20, for: .scrollContent)
+            }
+            .transition(.opacity)
+            .accessibilityIdentifier("wishlist-section-\(id)")
         }
     }
 
@@ -160,28 +167,12 @@ struct WishlistPage: View {
     }
 }
 
-extension AwaitedEdition {
-    /// Drawn as a saga's next volume on the release card.
-    var volume: DiscoveredVolume {
-        DiscoveredVolume(
-            number: 0,
-            title: title,
-            date: date,
-            isbn13: nil,
-            coverURL: coverURL,
-            audibleURL: format == .audiobook ? storeURL : nil
-        )
-    }
-
-    /// Over the card's title: the author. "Audio" is a tag under the title.
-    var place: String { authors.first ?? "" }
-}
-
 #Preview("Filled") {
     NavigationStack {
         WishlistPage(
             wishlist: .preview,
             formats: [.book, .audiobook],
+            genres: Wishlist.preview.genres,
             isLoading: false,
             errorMessage: nil
         ) { _ in }

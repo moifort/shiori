@@ -1,4 +1,5 @@
 import { BookQuery } from '~/domain/book/query'
+import { keptDescriptionOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
 import type { ReleaseView } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
@@ -62,8 +63,19 @@ export namespace WishUseCase {
     const releases = await ReleaseQuery.byKeys(wished.map(keyOf))
     return newestFirst(
       wished.map((wish) => {
-        const chosen = releases.get(keyOf(wish))?.chosenCover
-        return chosen ? { ...wish, coverUrl: chosen.url } : wish
+        const release = releases.get(keyOf(wish))
+        const chosen = release?.chosenCover
+        // A wish kept no genre when its page had none: its description's, if
+        // it was described, narrows the list all the same.
+        const genre =
+          wish.genre ??
+          keptDescriptionOf(release, releaseShownOf(wish, appLanguage).seed, appLanguage)
+            ?.description.book.genre
+        return {
+          ...wish,
+          ...(chosen ? { coverUrl: chosen.url } : {}),
+          ...(genre ? { genre } : {}),
+        }
       }),
     )
   }

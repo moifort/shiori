@@ -9,30 +9,41 @@ extension Wish {
         Wish(
             id: "hyperion", title: "Hypérion", authors: ["Dan Simmons"], format: .book, language: .fr,
             seriesName: "Les Cantos d'Hypérion", volume: 1, coverURL: cover("9782266111560"),
-            isbn13: "9782266111560", origin: .friend, originLabel: "Camille", friendId: "camille",
+            isbn13: "9782266111560", genre: .scienceFiction, origin: .friend, originLabel: "Camille", friendId: "camille",
             wishedAt: .now.addingTimeInterval(-86400)
         ),
         Wish(
             id: "nom-du-vent", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], format: .book,
             language: .fr, seriesName: nil, volume: nil, coverURL: cover("9780756404741"),
-            isbn13: "9782352943259", origin: .friend, originLabel: "Guillaume", friendId: "guillaume",
+            isbn13: "9782352943259", genre: .fantasy, origin: .friend, originLabel: "Guillaume", friendId: "guillaume",
             wishedAt: .now.addingTimeInterval(-2 * 86400)
         ),
         Wish(
             id: "piranesi", title: "Piranesi", authors: ["Susanna Clarke"], format: .book, language: .en,
-            seriesName: nil, volume: nil, coverURL: cover("9781526622426"), isbn13: "9781526622426",
+            seriesName: nil, volume: nil, coverURL: cover("9781526622426"), isbn13: "9781526622426", genre: .fantasy,
             origin: .discovery, originLabel: nil, friendId: nil, wishedAt: .now.addingTimeInterval(-3 * 86400)
         ),
         Wish(
             id: "buffalo", title: "The Buffalo Hunter Hunter", authors: ["Stephen Graham Jones"],
             format: .book, language: .en, seriesName: nil, volume: nil, coverURL: cover("9781668057834"),
-            isbn13: nil, origin: .award, originLabel: "Nebula", friendId: nil,
+            isbn13: nil, genre: .horror, origin: .award, originLabel: "Nebula", friendId: nil,
             wishedAt: .now.addingTimeInterval(-4 * 86400)
         ),
         Wish(
             id: "dune", title: "Dune", authors: ["Frank Herbert"], format: .book, language: .fr,
-            seriesName: "Dune", volume: 1, coverURL: cover("9782266320481"), isbn13: nil,
+            seriesName: "Dune", volume: 1, coverURL: cover("9782266320481"), isbn13: nil, genre: .scienceFiction,
             origin: .scan, originLabel: nil, friendId: nil, wishedAt: .now.addingTimeInterval(-5 * 86400)
+        ),
+        Wish(
+            id: "project-hail-mary", title: "Projet Dernière Chance", authors: ["Andy Weir"], format: .book,
+            language: .fr, seriesName: nil, volume: nil, coverURL: cover("9780593135204"), isbn13: nil,
+            genre: .scienceFiction, origin: .author, originLabel: nil, friendId: nil,
+            wishedAt: .now.addingTimeInterval(-40 * 86400)
+        ),
+        Wish(
+            id: "circe", title: "Circe", authors: ["Madeline Miller"], format: .book, language: .en,
+            seriesName: nil, volume: nil, coverURL: cover("9780316556347"), isbn13: nil, genre: .fantasy,
+            origin: .goodreads, originLabel: nil, friendId: nil, wishedAt: .now.addingTimeInterval(-60 * 86400)
         ),
     ]
 }

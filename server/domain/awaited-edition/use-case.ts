@@ -167,6 +167,7 @@ export namespace AwaitedEditionUseCase {
       ...drawnSourceOf(scanned.format),
       ...(scanned.series ? { series: scanned.series } : {}),
       ...(scanned.coverUrl ? { coverUrl: scanned.coverUrl } : {}),
+      ...(scanned.genre ? { genre: scanned.genre } : {}),
     }
     return awaitSource(userId, source, format, appLanguage, now)
   }
@@ -490,6 +491,7 @@ const sourceOf = (
       : {}),
     ...(covers.publishedCoverUrl ? { coverUrl: covers.publishedCoverUrl } : {}),
     ...(covers.coverPath && ownerId === userId ? { coverPath: covers.coverPath } : {}),
+    ...(book.genre ? { genre: book.genre } : {}),
   }
 }
 

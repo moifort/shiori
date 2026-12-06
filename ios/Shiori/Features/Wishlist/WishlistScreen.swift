@@ -20,6 +20,8 @@ struct WishlistScreen: View {
             wishlist: viewModel.shown,
             formats: viewModel.formats,
             selectedFormat: viewModel.format,
+            genres: viewModel.genres,
+            selectedGenre: viewModel.genre,
             isLoading: viewModel.isLoading,
             errorMessage: viewModel.errorMessage
         ) { action in
@@ -29,6 +31,7 @@ struct WishlistScreen: View {
             case let .dropWish(wish): Task { await viewModel.remove(wish) }
             case let .dropEdition(edition): Task { await viewModel.stopAwaiting(edition) }
             case let .selectFormat(format): withAnimation(.smooth) { viewModel.format = format }
+            case let .selectGenre(genre): withAnimation(.smooth) { viewModel.genre = genre }
             case .refresh: Task { await viewModel.load() }
             }
         }

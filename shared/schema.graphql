@@ -5395,6 +5395,7 @@ input ScannedBookInput {
   authors: [AuthorName!]
   coverUrl: CoverUrl
   format: BookFormat!
+  genre: Genre
 
   """The language of this edition. Absent, it is taken to be the app’s."""
   language: BookLanguage
@@ -5959,6 +5960,11 @@ type Wish {
 
   """The friend it was seen at, for a wish from a friend’s shelf."""
   friendId: UserId
+
+  """
+  Its genre, kept from the page it was wished from, else its description’s: what the list is narrowed by. Null when neither gave one.
+  """
+  genre: Genre
   id: WishId!
   isbn13: Isbn13
   language: BookLanguage
@@ -6005,6 +6011,7 @@ input WishedBookInput {
   authors: [AuthorName!]
   coverUrl: CoverUrl
   format: BookFormat!
+  genre: Genre
   isbn13: Isbn13
   language: BookLanguage
   series: SeriesPlacementInput

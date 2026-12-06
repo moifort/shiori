@@ -4,6 +4,7 @@ import { AwaitedEditionUseCase, type AwaitOutcome } from '~/domain/awaited-editi
 import {
   BookFormatEnum,
   BookLanguageEnum,
+  GenreEnum,
   heldAs,
 } from '~/domain/book/infrastructure/graphql/enums'
 import { SeriesPlacementInput } from '~/domain/book/infrastructure/graphql/inputs'
@@ -41,6 +42,7 @@ const ScannedBookInput = builder.inputType('ScannedBookInput', {
     }),
     series: t.field({ type: SeriesPlacementInput, required: false }),
     coverUrl: t.field({ type: 'CoverUrl', required: false }),
+    genre: t.field({ type: GenreEnum, required: false }),
   }),
 })
 
@@ -92,6 +94,7 @@ builder.mutationFields((t) => ({
                 }
               : {}),
             ...(book.coverUrl ? { coverUrl: book.coverUrl } : {}),
+            ...(book.genre ? { genre: book.genre } : {}),
           },
           format,
           languageOf(context.event),

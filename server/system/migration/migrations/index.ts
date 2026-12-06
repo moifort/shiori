@@ -40,6 +40,7 @@ import { kindleManualsRemoved } from '~/system/migration/migrations/042-kindle-m
 import { bareBooksCompletedByCatalogues } from '~/system/migration/migrations/043-bare-books-completed-by-catalogues'
 import { kindleBooksAwaitCatalogue } from '~/system/migration/migrations/044-kindle-books-await-catalogue'
 import { guessedEditionsCorrected } from '~/system/migration/migrations/045-guessed-editions-corrected'
+import { awaitedSourcesTakeGenre } from '~/system/migration/migrations/046-awaited-sources-take-genre'
 import type { Migration } from '~/system/migration/types'
 
 // Forward-only, sequential, no rollback. Adding a new optional field or a new
@@ -92,4 +93,5 @@ export const migrations: Migration[] = [
   bareBooksCompletedByCatalogues,
   kindleBooksAwaitCatalogue,
   guessedEditionsCorrected,
+  awaitedSourcesTakeGenre,
 ]

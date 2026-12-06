@@ -1,5 +1,5 @@
 import type { Brand } from 'ts-brand'
-import type { BookFormat, BookLanguage, CoverUrl, Isbn13 } from '~/domain/book/types'
+import type { BookFormat, BookLanguage, CoverUrl, Genre, Isbn13 } from '~/domain/book/types'
 import type { SeriesName, VolumeNumber } from '~/domain/series/types'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 
@@ -33,6 +33,11 @@ export type Wish = {
   series?: { name: SeriesName; volume?: VolumeNumber }
   coverUrl?: CoverUrl
   isbn13?: Isbn13
+  /** The genre the page it was wished from gave it, kept from the start so
+   *  the list can be narrowed to a genre without reading anything else. Absent
+   *  where that page had none (a Goodreads import): its description then
+   *  supplies it, when there is one. */
+  genre?: Genre
   origin: WishOrigin
   wishedAt: Date
 }

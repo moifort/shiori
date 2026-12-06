@@ -22,7 +22,7 @@ import type {
   FoundEdition,
 } from '~/domain/awaited-edition/types'
 import type { Book } from '~/domain/book/types'
-import { releaseViewOf } from '~/domain/release/business-rules'
+import { describedFromOf, releaseViewOf } from '~/domain/release/business-rules'
 import type { ReleaseDate } from '~/domain/series/types'
 import type { UserId } from '~/domain/shared/types'
 
@@ -210,6 +210,23 @@ describe('releaseShownOf', () => {
   test('draws it in the language awaited at every state', () => {
     expect(drawn('announced').language).toBe('fr' as never)
     expect(drawn('available').language).toBe('fr' as never)
+  })
+
+  test('keeps its source book’s genre until a description gives one', () => {
+    const base = view()
+    const sourced = view({ source: { ...base.source, genre: 'fantasy' as never } })
+    const shown = releaseShownOf(sourced)
+    expect(releaseViewOf(shown, undefined, 'fr', new Date()).genre).toBe('fantasy' as never)
+    const described = {
+      descriptions: {
+        fr: {
+          description: { book: { genre: 'science-fiction' }, narrators: [] },
+          describedAt: new Date(),
+          describedFrom: describedFromOf(shown.seed),
+        },
+      },
+    } as never
+    expect(releaseViewOf(shown, described, 'fr', new Date()).genre).toBe('science-fiction' as never)
   })
 })
 

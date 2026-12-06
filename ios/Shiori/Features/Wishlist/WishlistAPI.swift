@@ -34,6 +34,7 @@ enum WishlistAPI {
             authors: GraphQLHelpers.graphQLNullable(draft.authors.isEmpty ? nil : draft.authors),
             coverUrl: GraphQLHelpers.graphQLNullable(draft.coverURL?.absoluteString),
             format: LibraryAPI.graphQLFormat(draft.format),
+            genre: GraphQLHelpers.graphQLNullable(draft.genre.map(LibraryAPI.graphQLGenre)),
             isbn13: GraphQLHelpers.graphQLNullable(draft.isbn13),
             language: GraphQLHelpers.graphQLNullable(draft.language.map(LibraryAPI.graphQLLanguage)),
             series: GraphQLHelpers.graphQLNullable(
@@ -120,6 +121,7 @@ private extension Wish {
             volume: fields.volume,
             coverURL: fields.coverUrl.flatMap(URL.init(string:)),
             isbn13: fields.isbn13,
+            genre: fields.genre?.asDomain,
             origin: origin,
             originLabel: fields.originLabel,
             friendId: fields.friendId,

@@ -40,6 +40,7 @@ fragment WishFields on Wish {
   volume
   coverUrl
   isbn13
+  genre
   origin
   originLabel
   friendId

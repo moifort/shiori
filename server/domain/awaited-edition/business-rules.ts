@@ -111,6 +111,7 @@ export const releaseShownOf = (view: AwaitedEditionView): ReleaseShown => {
       ...(unannounced ? { language: source.language } : {}),
       ...(view.found?.date ? { releasedOn: view.found.date } : {}),
       ...(source.coverUrl ? { coverUrl: source.coverUrl } : {}),
+      ...(source.genre ? { genre: source.genre } : {}),
     },
     originalTitle: source.title,
     originalLanguage: source.language,

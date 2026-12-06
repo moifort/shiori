@@ -110,7 +110,7 @@ export const releaseViewOf = (
     ...(book?.publisher ? { publisher: book.publisher } : {}),
     ...(book?.firstPublishedIn ? { firstPublishedIn: book.firstPublishedIn } : {}),
     ...(book?.synopsis ? { synopsis: book.synopsis } : {}),
-    ...(book?.genre ? { genre: book.genre } : {}),
+    ...((book?.genre ?? seed.genre) ? { genre: book?.genre ?? seed.genre } : {}),
     subgenres: book?.subgenres ?? [],
     ...(!heard && book?.pageCount ? { pageCount: book.pageCount } : {}),
     narrators: described?.narrators ?? [],

@@ -6,6 +6,7 @@ import type {
   BookLanguage,
   CoverUrl,
   DrawnFormat,
+  Genre,
   Isbn13,
 } from '~/domain/book/types'
 import type { ReleaseFormat } from '~/domain/discovery/types'
@@ -36,6 +37,9 @@ export type AwaitedSource = {
   /** The reader's own photo of their copy, signed when drawn. Never a friend's:
    *  it lives under their account. */
   coverPath?: ObjectPath
+  /** The genre of the book it was awaited from, kept from the start so the
+   *  wishlist can be narrowed to a genre. */
+  genre?: Genre
 }
 
 /** A book a scan proposed, awaited from its review without being added to the
@@ -47,6 +51,7 @@ export type ScannedBook = {
   format: BookFormat
   series?: { name: SeriesName; volume?: VolumeNumber }
   coverUrl?: CoverUrl
+  genre?: Genre
 }
 
 /** A book a reader waits to see come out in the app's language, in one format:

@@ -74,6 +74,7 @@ export const releaseShownOf = (wish: Wish, appLanguage: Language): ReleaseShown 
       ...(wish.language ? { language: wish.language } : {}),
       ...(wish.isbn13 ? { isbn13: wish.isbn13 } : {}),
       ...(wish.coverUrl ? { coverUrl: wish.coverUrl } : {}),
+      ...(wish.genre ? { genre: wish.genre } : {}),
     },
     originalTitle: wish.title,
     originalLanguage: identity.language,

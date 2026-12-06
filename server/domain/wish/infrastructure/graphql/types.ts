@@ -1,6 +1,10 @@
 import { AwaitedEditionType } from '~/domain/awaited-edition/infrastructure/graphql/types'
 import type { AwaitedEditionView } from '~/domain/awaited-edition/types'
-import { BookFormatEnum, BookLanguageEnum } from '~/domain/book/infrastructure/graphql/enums'
+import {
+  BookFormatEnum,
+  BookLanguageEnum,
+  GenreEnum,
+} from '~/domain/book/infrastructure/graphql/enums'
 import { builder } from '~/domain/shared/graphql/builder'
 import type { Wish } from '~/domain/wish/types'
 
@@ -48,6 +52,14 @@ export const WishType = builder.objectRef<Wish>('Wish').implement({
       resolve: (wish) => wish.coverUrl ?? null,
     }),
     isbn13: t.field({ type: 'Isbn13', nullable: true, resolve: (wish) => wish.isbn13 ?? null }),
+    genre: t.field({
+      type: GenreEnum,
+      nullable: true,
+      description:
+        'Its genre, kept from the page it was wished from, else its description’s: what ' +
+        'the list is narrowed by. Null when neither gave one.',
+      resolve: (wish) => wish.genre ?? null,
+    }),
     origin: t.field({ type: WishOriginEnum, resolve: (wish) => wish.origin.kind }),
     originLabel: t.string({
       nullable: true,

@@ -19,6 +19,9 @@ struct Wish: Identifiable, Hashable, Codable, Sendable {
     let volume: Int?
     let coverURL: URL?
     let isbn13: String?
+    /// Its genre, kept from the page it was wished from: what the pills
+    /// narrow the list by.
+    var genre: BookGenre? = nil
     let origin: Origin
     /// The friend's first name, the award's: what the cover is labelled with.
     let originLabel: String?
@@ -82,41 +85,92 @@ extension SnapshotCache where Value == Wishlist {
     /// The one wishlist snapshot, shared by the wishlist screen and the pile's
     /// rail: whichever loaded last leaves it for the other to open on. Bump
     /// the version whenever `Wishlist` changes shape.
-    static var wishlist: SnapshotCache<Wishlist> { SnapshotCache("wishlist", version: 1) }
+    static var wishlist: SnapshotCache<Wishlist> { SnapshotCache("wishlist", version: 2) }
 }
 
 /// Everything the reader would like and does not hold: the books wished for
-/// and the editions awaited, cut into the sections the list draws.
+/// and the editions awaited, cut into the sections the list draws — one per
+/// way a book came onto it.
 struct Wishlist: Codable, Sendable, Equatable {
     var wishes: [Wish] = []
     var awaited: [AwaitedEdition] = []
 
     var isEmpty: Bool { wishes.isEmpty && awaited.isEmpty }
 
-    /// The editions announced for a known day still to come, the soonest first.
-    var upcoming: [AwaitedEdition] {
-        awaited
-            .filter { $0.announcedDate != nil }
-            .sorted { ($0.date ?? "") < ($1.date ?? "") }
+    /// How far back "Récemment ajoutés" reaches.
+    static let recentDays = 30
+
+    /// What came onto the list in the last month, wished for or awaited, the
+    /// latest first.
+    func recentlyAdded(now: Date = .now, calendar: Calendar = .current) -> [WishlistEntry] {
+        guard let since = calendar.date(byAdding: .day, value: -Self.recentDays, to: now) else { return [] }
+        let entries = wishes.map(WishlistEntry.wish) + awaited.map(WishlistEntry.edition)
+        return entries
+            .filter { ($0.addedAt ?? .distantPast) >= since }
+            .sorted { ($0.addedAt ?? .distantPast) > ($1.addedAt ?? .distantPast) }
     }
 
     /// The editions awaited that are out.
     var released: [AwaitedEdition] { awaited.filter { $0.state == .available } }
 
-    /// The editions nobody announced yet, or announced with no day to come.
-    var unannounced: [AwaitedEdition] {
-        awaited.filter { $0.state != .available && $0.announcedDate == nil }
+    /// The editions awaited still to come: the ones announced for a day, the
+    /// soonest first, then the others as the server ordered them.
+    var pending: [AwaitedEdition] {
+        let waiting = awaited.filter { $0.state != .available }
+        let dated = waiting.filter { $0.announcedDate != nil }.sorted { ($0.date ?? "") < ($1.date ?? "") }
+        return dated + waiting.filter { $0.announcedDate == nil }
     }
 
-    var fromFriends: [Wish] { wishes.filter { $0.origin == .friend } }
+    /// The books wished for from one origin, the latest first as the server
+    /// sends them.
+    func wishes(from origin: Wish.Origin) -> [Wish] { wishes.filter { $0.origin == origin } }
 
-    var discovered: [Wish] { wishes.filter { [.discovery, .award, .author].contains($0.origin) } }
+    /// The genres on the list, as the pills offer them: alphabetical.
+    var genres: [BookGenre] {
+        let held = Set(wishes.compactMap(\.genre) + awaited.compactMap(\.genre))
+        return held.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+    }
 
-    var scanned: [Wish] { wishes.filter { $0.origin == .scan } }
+    /// The list narrowed to a format and a genre; nil keeps every one.
+    func narrowed(format: BookFormat?, genre: BookGenre?) -> Wishlist {
+        Wishlist(
+            wishes: wishes.filter { (format == nil || $0.format == format) && (genre == nil || $0.genre == genre) },
+            awaited: awaited.filter {
+                (format == nil || $0.cover.format == format) && (genre == nil || $0.genre == genre)
+            }
+        )
+    }
 
     /// What can be had now, for the pile's rail: the editions out, then every
     /// book wished for.
     var availableNow: [Book] { released.map(\.cover) + wishes.map(\.cover) }
+}
+
+/// One cover of the wishlist, whichever way it came: a book wished for or an
+/// edition awaited.
+enum WishlistEntry: Identifiable, Hashable {
+    case wish(Wish)
+    case edition(AwaitedEdition)
+
+    var id: String {
+        switch self {
+        case let .wish(wish): "wish-\(wish.id)"
+        case let .edition(edition): "edition-\(edition.id)"
+        }
+    }
+
+    var addedAt: Date? {
+        switch self {
+        case let .wish(wish): wish.wishedAt
+        case let .edition(edition): edition.awaitedAt
+        }
+    }
+}
+
+extension AwaitedEdition {
+    /// Its genre, the source book's or its description's: what the pills
+    /// narrow the list by.
+    var genre: BookGenre? { release.genre }
 }
 
 extension Wishlist {

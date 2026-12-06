@@ -6489,6 +6489,22 @@
         }
       }
     },
+    "De vos auteurs" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vos auteurs"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your authors"
+          }
+        }
+      }
+    },
     "Depuis %@" : {
       "localizations" : {
         "en" : {
@@ -6629,22 +6645,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disponible"
-          }
-        }
-      }
-    },
-    "Disponibles" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Available"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disponibles"
           }
         }
       }
@@ -8057,6 +8057,38 @@
         }
       }
     },
+    "Guettés · disponibles" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guettés · disponibles"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watched · out now"
+          }
+        }
+      }
+    },
+    "Guettés · en cours" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guettés · en cours"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watched · on the way"
+          }
+        }
+      }
+    },
     "Guettés, pas encore annoncés" : {
       "localizations" : {
         "en" : {
@@ -8901,6 +8933,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importé le"
+          }
+        }
+      }
+    },
+    "Importés de Goodreads" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importés de Goodreads"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported from Goodreads"
           }
         }
       }
@@ -13057,22 +13105,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas encore annoncé"
-          }
-        }
-      }
-    },
-    "Pas encore annoncés" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not announced yet"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas encore annoncés"
           }
         }
       }
