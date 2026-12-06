@@ -82,6 +82,17 @@ struct PosterLabelTests {
         #expect(label.isGreyed)
     }
 
+    @Test func aFriendsFavouriteNamesItsShortGenreOrNothing() {
+        var loved = book("g", .read, shelved: 3)
+        loved.favorite = true
+        loved.genre = .scienceFiction
+        #expect(PosterLabel.of(loved, in: .genre, now: now, calendar: calendar).caption == String(localized: "SF"))
+        loved.genre = nil
+        let bare = PosterLabel.of(loved, in: .genre, now: now, calendar: calendar)
+        #expect(bare.caption.isEmpty)
+        #expect(bare.rating == nil)
+    }
+
     @Test func halfStarsAreKept() {
         #expect(PosterLabel.stars(3.5) == "★★★½")
         #expect(PosterLabel.stars(4) == "★★★★")

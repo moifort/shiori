@@ -40,13 +40,14 @@ extension Showcase {
     /// A book a friend holds that the reader does not.
     static func theirs(
         _ id: String, _ title: String, _ authors: [String], format: BookFormat = .book,
-        status: ReadingStatus, series: (name: String, volume: Int)? = nil
+        status: ReadingStatus, series: (name: String, volume: Int)? = nil, genre: BookGenre? = nil
     ) -> Book {
         Book(
             id: "friend-\(id)",
             title: title,
             authors: authors,
             format: format,
+            genre: genre,
             language: language,
             series: series.map { SeriesMembership(id: $0.name, name: $0.name, volume: $0.volume, kind: .main) },
             coverURL: cover(id),
@@ -56,11 +57,11 @@ extension Showcase {
 
     private static let sorceleur = theirs(
         "sorceleur-01", local("Le Dernier Vœu", "The Last Wish"), ["Andrzej Sapkowski"], status: .read,
-        series: (local("Sorceleur", "The Witcher"), 1)
+        series: (local("Sorceleur", "The Witcher"), 1), genre: .fantasy
     )
     private static let spyFamily = theirs(
         "spy-family-01", local("Spy x Family, tome 1", "Spy x Family, Vol. 1"), ["Tatsuya Endo"],
-        format: .manga, status: .read, series: ("Spy x Family", 1)
+        format: .manga, status: .read, series: ("Spy x Family", 1), genre: .humor
     )
 
     /// The friends, by the names they go by in each language.

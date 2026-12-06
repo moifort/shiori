@@ -24,10 +24,6 @@ struct PosterLabel: Hashable, Sendable {
     /// date, its own line then free for the person it is announced for.
     var cornerTag: String?
 
-    /// Nothing in the foot, so no blur there either: the rail's title says
-    /// it all, as "Coups de cœur récents" does of a heart.
-    static let bare = PosterLabel(caption: "")
-
     /// The dimming of a book given up on, or of a saga set aside.
     static let setAsideDimming = 0.5
 
@@ -49,6 +45,10 @@ struct PosterLabel: Hashable, Sendable {
         case lovedByAuthor
         /// The books given up on: how long ago, the cover dimmed and in black and white.
         case dropped
+        /// A rail whose title already says the heart, as a friend's
+        /// "Coups de cœur récents": the book's genre, short enough for the
+        /// foot; a book without one keeps a bare foot.
+        case genre
     }
 
     /// The label of `book` in `context`, as of `now`.
@@ -74,6 +74,8 @@ struct PosterLabel: Hashable, Sendable {
             )
         case .read:
             return readLabel(book, now: now, calendar: calendar)
+        case .genre:
+            return PosterLabel(caption: book.genre?.shortLabel ?? "")
         case .recent, .journal:
             return movedLabel(book, journal: context == .journal, since: since, now: now, calendar: calendar)
         }

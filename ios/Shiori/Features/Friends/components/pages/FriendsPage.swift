@@ -116,14 +116,14 @@ struct FriendsPage: View {
 
     @ViewBuilder private var rails: some View {
         rail("Lecture en cours", shelf.reading, context: .recent)
-        // The title says they are hearted: no heart, no line on the covers.
-        rail("Coups de cœur récents", shelf.favorites, context: nil)
+        // The title says they are hearted: the foot names the genre instead.
+        rail("Coups de cœur récents", shelf.favorites, context: .genre)
         rail("Terminés récemment", shelf.finished, context: .read)
         rail(isOne ? "Sur sa pile" : "Sur leur pile", shelf.pile, context: .pile)
     }
 
     @ViewBuilder
-    private func rail(_ title: LocalizedStringKey, _ entries: [FriendsShelfEntry], context: PosterLabel.Context?) -> some View {
+    private func rail(_ title: LocalizedStringKey, _ entries: [FriendsShelfEntry], context: PosterLabel.Context) -> some View {
         if !entries.isEmpty {
             FriendsRail(
                 title: title,
@@ -131,7 +131,7 @@ struct FriendsPage: View {
                     FriendsRail.Item(
                         id: entry.id,
                         book: entry.book.book,
-                        label: context.map { PosterLabel.of(entry.book.book, in: $0) } ?? .bare,
+                        label: PosterLabel.of(entry.book.book, in: context),
                         friendName: isOne ? nil : (entry.friendName ?? String(localized: "Un lecteur")),
                         friendAvatar: entry.avatar(among: friends)
                     )
