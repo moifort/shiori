@@ -861,6 +861,22 @@
         }
       }
     },
+    "%lld envies" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld envies"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld wishes"
+          }
+        }
+      }
+    },
     "%lld favoris" : {
       "localizations" : {
         "en" : {
@@ -1737,6 +1753,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 an offert"
+          }
+        }
+      }
+    },
+    "1 envie" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 envie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 wish"
           }
         }
       }
@@ -3369,6 +3401,22 @@
         }
       }
     },
+    "Aucun livre ne correspond à ces filtres." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun livre ne correspond à ces filtres."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No book matches these filters."
+          }
+        }
+      }
+    },
     "Aucun livre reconnu" : {
       "localizations" : {
         "en" : {
@@ -3669,6 +3717,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune série n'a été ajoutée à cette bibliothèque."
+          }
+        }
+      }
+    },
+    "Aucune série ne correspond à ces filtres." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune série ne correspond à ces filtres."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No series matches these filters."
           }
         }
       }
@@ -6491,16 +6555,16 @@
     },
     "De vos auteurs" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De vos auteurs"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "From your authors"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De vos auteurs"
           }
         }
       }
@@ -8057,34 +8121,50 @@
         }
       }
     },
-    "Guettés · disponibles" : {
+    "Guettés" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guettés · disponibles"
+            "value" : "Guettés"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "Watched"
+          }
+        }
+      }
+    },
+    "Guettés · disponibles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "Watched · out now"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guettés · disponibles"
           }
         }
       }
     },
     "Guettés · en cours" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guettés · en cours"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Watched · on the way"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guettés · en cours"
           }
         }
       }
@@ -8939,16 +9019,16 @@
     },
     "Importés de Goodreads" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importés de Goodreads"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imported from Goodreads"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importés de Goodreads"
           }
         }
       }
@@ -13413,6 +13493,22 @@
         }
       }
     },
+    "Plus ancien" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus ancien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Older"
+          }
+        }
+      }
+    },
     "Plus d'actions" : {
       "localizations" : {
         "en" : {
@@ -13985,6 +14081,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progression"
+          }
+        }
+      }
+    },
+    "Provenance" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provenance"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
           }
         }
       }

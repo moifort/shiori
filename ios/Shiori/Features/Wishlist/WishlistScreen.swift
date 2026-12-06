@@ -9,6 +9,13 @@ struct WishlistScreen: View {
     @State private var viewModel: WishlistViewModel
     @State private var openedEdition: AwaitedEdition?
     @State private var openedWish: Wish?
+    @State private var shelf: Shelf?
+
+    /// The lists the rows at the top open.
+    private enum Shelf: String, Identifiable {
+        case books, series
+        var id: String { rawValue }
+    }
 
     init(client: WishlistClient = .live) {
         self.client = client
@@ -23,7 +30,8 @@ struct WishlistScreen: View {
             genres: viewModel.genres,
             selectedGenre: viewModel.genre,
             isLoading: viewModel.isLoading,
-            errorMessage: viewModel.errorMessage
+            errorMessage: viewModel.errorMessage,
+            hasSeries: !viewModel.wishlist.series.isEmpty
         ) { action in
             switch action {
             case let .openEdition(edition): openedEdition = edition
@@ -32,6 +40,8 @@ struct WishlistScreen: View {
             case let .dropEdition(edition): Task { await viewModel.stopAwaiting(edition) }
             case let .selectFormat(format): withAnimation(.smooth) { viewModel.format = format }
             case let .selectGenre(genre): withAnimation(.smooth) { viewModel.genre = genre }
+            case .openBooks: shelf = .books
+            case .openSeries: shelf = .series
             case .refresh: Task { await viewModel.load() }
             }
         }
@@ -46,6 +56,12 @@ struct WishlistScreen: View {
         .pushesDetail(item: $openedWish) { WishScreen(wish: $0) }
         .pushesDetail(item: $openedEdition) { edition in
             AwaitedEditionScreen(edition: edition)
+        }
+        .pushesDetail(item: $shelf) { shelf in
+            switch shelf {
+            case .books: WishlistBooksScreen(viewModel: viewModel)
+            case .series: WishlistSeriesScreen(viewModel: viewModel)
+            }
         }
         .task { await viewModel.loadOnAppear() }
         .onReceive(NotificationCenter.default.publisher(for: .shioriWishlistDidChange)) { _ in

@@ -1,0 +1,174 @@
+import Foundation
+
+/// Where a book of the wishlist came from, as the "Livres" page's menu
+/// narrows it: the wish's origin, or an edition awaited.
+enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
+    case friend, discovery, award, author, scan, goodreads, awaited
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .friend: String(localized: "Amis")
+        case .discovery: String(localized: "Découvertes")
+        case .award: String(localized: "Primés")
+        case .author: String(localized: "Auteurs")
+        case .scan: String(localized: "Scans")
+        case .goodreads: "Goodreads"
+        case .awaited: String(localized: "Guettés")
+        }
+    }
+}
+
+extension Wish.Origin {
+    var source: WishlistSource {
+        switch self {
+        case .friend: .friend
+        case .discovery: .discovery
+        case .award: .award
+        case .author: .author
+        case .scan: .scan
+        case .goodreads: .goodreads
+        }
+    }
+}
+
+extension WishlistEntry {
+    var source: WishlistSource {
+        switch self {
+        case let .wish(wish): wish.origin.source
+        case .edition: .awaited
+        }
+    }
+
+    /// Drawn as the shelves draw a book.
+    var cover: Book {
+        switch self {
+        case let .wish(wish): wish.cover
+        case let .edition(edition): edition.cover
+        }
+    }
+
+    var genre: BookGenre? {
+        switch self {
+        case let .wish(wish): wish.genre
+        case let .edition(edition): edition.genre
+        }
+    }
+
+    /// The saga it belongs to, by name: what the "Séries" page groups by.
+    var seriesName: String? {
+        switch self {
+        case let .wish(wish): wish.seriesName
+        case let .edition(edition): edition.release.series?.name
+        }
+    }
+
+    /// Under its cover on the "Livres" page: where it came from — the
+    /// friend, "Découverte", the award, the author — or, for an edition
+    /// awaited, where it stands.
+    var originCaption: String {
+        switch self {
+        case let .wish(wish):
+            switch wish.origin {
+            case .friend: wish.originLabel.map { String(localized: "Par \(PileSection.firstName($0))") } ?? wish.originCaption
+            case .author: wish.authors.first.map(PileSection.surname) ?? wish.originCaption
+            default: wish.originCaption
+            }
+        case let .edition(edition):
+            switch edition.state {
+            case .available: String(localized: "Sorti")
+            case .announced: edition.date.map(ReleaseDateText.short) ?? String(localized: "Annoncé")
+            case .unannounced: edition.format == .audiobook ? String(localized: "Audio") : String(localized: "Traduction")
+            }
+        }
+    }
+}
+
+/// A saga of the wishlist: the books wished for or awaited in it.
+struct WishlistSeries: Identifiable, Hashable {
+    let name: String
+    let entries: [WishlistEntry]
+    var id: String { name }
+
+    /// Drawn with its first cover, as a saga always is.
+    var progress: Dashboard.SeriesProgress {
+        let books = entries.map(\.cover)
+        let languages = Set(books.compactMap(\.language))
+        return Dashboard.SeriesProgress(
+            id: "wishlist-\(name)",
+            name: name,
+            isAudio: books.allSatisfy { $0.format == .audiobook },
+            language: languages.count == 1 ? languages.first : nil,
+            readCount: 0,
+            totalCount: 0,
+            coverURL: books.lazy.compactMap(\.coverURL).first
+        )
+    }
+
+    /// "2 envies", under its name.
+    var countLine: String {
+        entries.count == 1 ? String(localized: "1 envie") : String(localized: "\(entries.count) envies")
+    }
+}
+
+/// The books added in one month, as the "Livres" page cuts them.
+struct WishlistMonth: Identifiable, Hashable {
+    let title: String
+    let entries: [WishlistEntry]
+    var id: String { title }
+}
+
+extension Wishlist {
+    /// Every cover of the list, the latest added first.
+    var entries: [WishlistEntry] {
+        (wishes.map(WishlistEntry.wish) + awaited.map(WishlistEntry.edition))
+            .sorted { ($0.addedAt ?? .distantPast) > ($1.addedAt ?? .distantPast) }
+    }
+
+    /// The ways the list's books came onto it, in the menu's order.
+    var sources: [WishlistSource] {
+        let held = Set(entries.map(\.source))
+        return WishlistSource.allCases.filter(held.contains)
+    }
+
+    /// The list narrowed to one way in; nil keeps every one.
+    func narrowed(source: WishlistSource?) -> Wishlist {
+        guard let source else { return self }
+        return Wishlist(
+            wishes: source == .awaited ? [] : wishes.filter { $0.origin.source == source },
+            awaited: source == .awaited ? awaited : []
+        )
+    }
+
+    /// The list narrowed to one saga.
+    func narrowed(series name: String) -> Wishlist {
+        Wishlist(
+            wishes: wishes.filter { $0.seriesName == name },
+            awaited: awaited.filter { $0.release.series?.name == name }
+        )
+    }
+
+    /// The sagas on the list, alphabetical.
+    var series: [WishlistSeries] {
+        Dictionary(grouping: entries.filter { $0.seriesName != nil }) { $0.seriesName ?? "" }
+            .map { WishlistSeries(name: $0.key, entries: $0.value) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// The covers by month added, the latest first; those with no date last.
+    func months(calendar: Calendar = .current) -> [WishlistMonth] {
+        var months: [WishlistMonth] = []
+        for entry in entries {
+            let title = entry.addedAt.map {
+                $0.formatted(.dateTime.month(.wide).year()).capitalized(with: .current)
+            } ?? String(localized: "Plus ancien")
+            if let last = months.last, last.title == title {
+                months[months.count - 1] = WishlistMonth(title: title, entries: last.entries + [entry])
+            } else {
+                months.append(WishlistMonth(title: title, entries: [entry]))
+            }
+        }
+        return months
+    }
+}

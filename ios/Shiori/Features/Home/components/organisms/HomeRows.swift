@@ -343,6 +343,9 @@ struct SeriesShowCard: View {
     var tag: String?
     /// The smaller card of a rail on two rows: the name on two lines.
     var isCompact = false
+    /// A line under the name where no progress is known: the wishlist's
+    /// "2 envies".
+    var note: String?
     /// A saga set aside: the card greyed, to say it sleeps.
     var isSetAside = false
     /// The volume's day, `YYYY-MM-DD` or looser: a calendar leaf in the top
@@ -370,7 +373,13 @@ struct SeriesShowCard: View {
                     .lineLimit(isCompact ? 2 : 1)
                     .multilineTextAlignment(.leading)
                 // No count where it is not known: Découvrir's followed series.
-                if series.totalCount > 0 { progressLine }
+                if series.totalCount > 0 {
+                    progressLine
+                } else if let note {
+                    Text(note)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.85))
+                }
             }
             .foregroundStyle(.white)
             // Lifts the white text off a pale cover, now the card is no longer

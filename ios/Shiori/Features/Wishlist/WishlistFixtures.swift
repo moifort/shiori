@@ -24,9 +24,9 @@ extension Wish {
             origin: .discovery, originLabel: nil, friendId: nil, wishedAt: .now.addingTimeInterval(-3 * 86400)
         ),
         Wish(
-            id: "buffalo", title: "The Buffalo Hunter Hunter", authors: ["Stephen Graham Jones"],
-            format: .book, language: .en, seriesName: nil, volume: nil, coverURL: cover("9781668057834"),
-            isbn13: nil, genre: .horror, origin: .award, originLabel: "Nebula", friendId: nil,
+            id: "station-eleven", title: "Station Eleven", authors: ["Emily St. John Mandel"],
+            format: .book, language: .en, seriesName: nil, volume: nil, coverURL: cover("9780804172448"),
+            isbn13: nil, genre: .scienceFiction, origin: .award, originLabel: "Clarke 2015", friendId: nil,
             wishedAt: .now.addingTimeInterval(-4 * 86400)
         ),
         Wish(

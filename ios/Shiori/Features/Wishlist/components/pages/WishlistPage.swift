@@ -9,6 +9,8 @@ enum WishlistAction {
     case dropEdition(AwaitedEdition)
     case selectFormat(BookFormat?)
     case selectGenre(BookGenre?)
+    case openBooks
+    case openSeries
     case refresh
 }
 
@@ -27,11 +29,30 @@ struct WishlistPage: View {
     let isLoading: Bool
     let errorMessage: String?
     var now: Date = .now
+    /// Whether the list holds a saga: the "Séries" row only then.
+    var hasSeries = true
     let onAction: (WishlistAction) -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                if !wishlist.isEmpty || selectedGenre != nil || selectedFormat != nil {
+                    // As the library and a friend's page open their lists.
+                    VStack(spacing: 0) {
+                        LibraryLinkRow(symbol: "book.pages", title: String(localized: "Livres")) {
+                            onAction(.openBooks)
+                        }
+                        .accessibilityIdentifier("wishlist-books")
+                        if hasSeries {
+                            LibraryLinkRow(symbol: "square.stack", title: String(localized: "Séries")) {
+                                onAction(.openSeries)
+                            }
+                            .accessibilityIdentifier("wishlist-series")
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, -12)
+                }
                 if !genres.isEmpty {
                     FilterPills(
                         pills: genres.map { FilterPills.Pill(id: $0.rawValue, label: $0.label) },
