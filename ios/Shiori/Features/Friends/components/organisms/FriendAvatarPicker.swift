@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// The friends as a row of avatars, the way the page is narrowed: nobody
-/// picked shows every friend, an avatar tapped picks that friend alone, in
-/// place of the one picked before, tapped again lets them go. Once one is
-/// picked, it wears a white ring and the others fade, so the page says at a
-/// glance whose books it shows.
+/// The friends as a row of avatars, the way the page is narrowed. "Tous"
+/// comes first and shows every friend; an avatar tapped picks that friend
+/// alone, in place of the one picked before, and tapped again goes back to
+/// "Tous". The pick wears a white ring, which glides from one avatar to the
+/// next, the others fade, and the row scrolls the pick to its centre, so the
+/// page says at a glance whose books it shows, however many friends there are.
+///
+/// An only friend stands picked: the row then has no "Tous".
 ///
 /// A friend an invitation just joined arrives with a welcome: their avatar
 /// grows into its place, ringed in white, in a burst of confetti.
@@ -28,13 +31,20 @@ struct FriendAvatarPicker: View {
 
     /// The friend whose removal waits for the reader's answer.
     @State private var removing: String?
+    @Namespace private var ring
 
-    private static let size: CGFloat = 62
+    private static let size: CGFloat = 44
+    private static let allId = "friends-all"
+
+    private var showsAll: Bool { items.count > 1 }
 
     var body: some View {
         ScrollViewReader { reader in
             ScrollView(.horizontal) {
-                HStack(spacing: 14) {
+                HStack(alignment: .top, spacing: 10) {
+                    if showsAll {
+                        all.id(Self.allId)
+                    }
                     ForEach(items) { item in
                         avatar(item)
                             .id(item.id)
@@ -51,32 +61,48 @@ struct FriendAvatarPicker: View {
                 guard let id else { return }
                 withAnimation(.smooth) { reader.scrollTo(id, anchor: .center) }
             }
+            .onChange(of: selected, initial: true) { _, id in
+                withAnimation(.smooth) { reader.scrollTo(id ?? Self.allId, anchor: .center) }
+            }
         }
+    }
+
+    /// Every friend at once: a glass disc holding the first three faces.
+    private var all: some View {
+        let isPicked = selected == nil
+        return Button {
+            if let selected { onToggle(selected) }
+        } label: {
+            label(String(localized: "Tous"), isPicked: isPicked, isFaded: !isPicked) {
+                Circle()
+                    .fill(.white.opacity(0.14))
+                    .overlay { Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1) }
+                    .overlay {
+                        HStack(spacing: -7) {
+                            ForEach(items.prefix(3)) { item in
+                                AccountAvatarView(avatar: item.avatar, firstName: item.name, size: 18)
+                                    .overlay { Circle().strokeBorder(Color(white: 0.24), lineWidth: 1.5) }
+                            }
+                        }
+                    }
+                    .frame(width: Self.size, height: Self.size)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Tous"))
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 
     private func avatar(_ item: Item) -> some View {
         let isPicked = selected == item.id
         let isFaded = selected != nil && !isPicked
         return Button { onToggle(item.id) } label: {
-            VStack(spacing: 6) {
+            label(item.name, isPicked: isPicked, isFaded: isFaded) {
                 AccountAvatarView(avatar: item.avatar, firstName: item.name, size: Self.size)
-                    .opacity(isFaded ? 0.4 : 1)
-                    .padding(4)
-                    .overlay {
-                        Circle().strokeBorder(.white, lineWidth: isPicked ? 2 : 0)
-                    }
                     .modifier(Welcome(isOn: item.id == welcomed))
-                Text(item.name)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(isFaded ? .secondary : .primary)
-                    .lineLimit(1)
             }
-            .frame(width: Self.size + 8)
-            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .animation(.smooth, value: isPicked)
-        .animation(.smooth, value: isFaded)
         .accessibilityLabel(Text(item.name))
         .accessibilityAddTraits(isPicked ? .isSelected : [])
         .contextMenu {
@@ -101,6 +127,36 @@ struct FriendAvatarPicker: View {
         } message: {
             Text("Vos bibliothèques ne seront plus partagées.")
         }
+    }
+
+    /// One place in the row: the disc, ringed in white when picked, its name
+    /// under it.
+    private func label(
+        _ name: String,
+        isPicked: Bool,
+        isFaded: Bool,
+        @ViewBuilder disc: () -> some View
+    ) -> some View {
+        VStack(spacing: 5) {
+            disc()
+                .opacity(isFaded ? 0.4 : 1)
+                .padding(3)
+                .background {
+                    if isPicked {
+                        Circle()
+                            .strokeBorder(.white, lineWidth: 2)
+                            .matchedGeometryEffect(id: "ring", in: ring)
+                    }
+                }
+            Text(name)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(isFaded ? .secondary : .primary)
+                .lineLimit(1)
+        }
+        .frame(width: Self.size + 12)
+        .contentShape(.rect)
+        .animation(.smooth(duration: 0.35), value: isPicked)
+        .animation(.smooth(duration: 0.35), value: isFaded)
     }
 }
 
@@ -150,11 +206,26 @@ private struct Arrival: ViewModifier {
         .preferredColorScheme(.dark)
 }
 
+#Preview("Many friends, one picked") {
+    FriendAvatarPicker(items: FriendAvatarPicker.manyPreviewItems, selected: "chloe") { _ in }
+        .preferredColorScheme(.dark)
+}
+
 extension FriendAvatarPicker {
     static let previewItems: [Item] = [
         Item(id: "marc", name: "Marc", avatar: .hero(.kvothe)),
         Item(id: "sophie", name: "Sophie", avatar: .hero(.alice)),
         Item(id: "lea", name: "Léa", avatar: .hero(.katniss)),
         Item(id: "camille", name: "Camille", avatar: .initials),
+    ]
+
+    static let manyPreviewItems: [Item] = previewItems + [
+        Item(id: "hugo", name: "Hugo", avatar: .hero(.geralt)),
+        Item(id: "julien", name: "Julien", avatar: .hero(.gandalf)),
+        Item(id: "chloe", name: "Chloé", avatar: .hero(.arya)),
+        Item(id: "thomas", name: "Thomas", avatar: .hero(.holmes)),
+        Item(id: "ines", name: "Inès", avatar: .hero(.dorothy)),
+        Item(id: "lucas", name: "Lucas", avatar: .hero(.harry)),
+        Item(id: "manon", name: "Manon", avatar: .hero(.lupin)),
     ]
 }

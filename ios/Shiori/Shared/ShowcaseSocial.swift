@@ -146,6 +146,21 @@ extension Showcase {
         }
     }
 
+    /// Fifteen friends, for the Amis tab's row when it no longer fits.
+    static var manyFriends: [Friend] {
+        let more: [(String, String, String)] = [
+            ("marc", "Marc", "GERALT"), ("sophie", "Sophie", "HERMIONE"), ("julien", "Julien", "GANDALF"),
+            ("chloe", "Chloé", "ARYA"), ("thomas", "Thomas", "HOLMES"), ("ines", "Inès", "DOROTHY"),
+            ("lucas", "Lucas", "HARRY"), ("manon", "Manon", "LUPIN"), ("paul", "Paul", "POIROT"),
+            ("emma", "Emma", ""), ("nathan", "Nathan", "NEMO"), ("zoe", "Zoé", "MERLIN"),
+        ]
+        return friendsWithAvatars + more.map { id, name, hero in
+            var friend = Friend(userId: id, firstName: name, since: daysAgo(100))
+            friend.avatarHero = hero.isEmpty ? nil : hero
+            return friend
+        }
+    }
+
     /// The Amis tab's rails, from the friends' recent activity and a few of
     /// the shelf's books, narrowed to the friends chosen.
     static func friendsShelf(_ ids: [String]) -> FriendsShelf {

@@ -21,7 +21,7 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "statistics", "statistics-first", "friend-statistics", "friends-one",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-many",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -735,6 +735,16 @@ struct ShowcaseScreen: View {
                 FriendsPage(
                     friends: Showcase.friendsWithAvatars, selected: Self.camille.userId,
                     shelf: Showcase.friendsShelf([Self.camille.userId]), soleFriend: Self.camille,
+                    myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
+                ) { _ in }
+            } }
+        case "friends-many":
+            // Fifteen friends, Chloé picked: the row scrolled to her.
+            inTab(.friends) { NavigationStack {
+                FriendsPage(
+                    friends: Showcase.manyFriends, selected: "chloe",
+                    shelf: Showcase.friendsShelf(["lea", "hugo", "camille"]),
+                    soleFriend: Showcase.manyFriends.first { $0.userId == "chloe" },
                     myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
                 ) { _ in }
             } }
