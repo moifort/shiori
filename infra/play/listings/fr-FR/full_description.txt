@@ -1,23 +1,38 @@
-Shiori, c’est votre bibliothèque dans votre poche.
+Une alerte à chaque nouveau tome de vos séries. Shiori range vos livres et veille sur vos séries à votre place.
 
-Photographiez la couverture d’un livre : Shiori le reconnaît et remplit sa fiche tout seul — titre, auteur, éditeur, résumé, genre et série. Romans, BD, mangas, comics ou livres audio : tout trouve sa place.
+NE RATEZ PLUS AUCUN TOME
+Shiori surveille chaque série que vous lisez. Vous êtes prévenu à l’annonce du prochain tome, puis le jour de sa sortie : en livre, en audio ou en traduction.
 
-FONCTIONNALITÉS
-• Scan de couverture : une photo suffit pour cataloguer un livre
-• Séries tome par tome : vos sagas regroupées, les tomes qui vous manquent et ceux à paraître
-• Nouveautés : Shiori surveille vos séries et vous prévient à la sortie du prochain tome
-• Suivi de lecture : à lire, en cours, lu ou abandonné, avec vos étoiles, vos favoris et vos notes
-• Tableau de bord : livres lus par an, pages lues et heures d’écoute, genres préférés, pile à lire
-• Kindle et Audible : importez votre bibliothèque existante et gardez-la synchronisée
-• Papier et numérique réunis : un livre que vous avez en papier et sur liseuse reste une seule fiche
+VOTRE BIBLIOTHÈQUE SE REMPLIT TOUTE SEULE
+Importez vos livres Kindle, Audible et Goodreads en une fois. Ensuite, chaque nuit, vos nouveaux achats et votre progression arrivent d’eux-mêmes.
 
-ENTRE AMIS
-Invitez vos amis : chacun voit la bibliothèque de l’autre, ses coups de cœur et ses lectures du moment. Piochez une idée chez eux en un geste, et lancez-vous un défi lecture pour l’année. Vos notes restent privées, et un livre masqué n’est jamais partagé.
+UN SCAN, ET LE LIVRE EST RANGÉ
+Photographiez une couverture : titre, auteur, série et tome sont reconnus. Ou toute une étagère d’un coup.
 
-SHIORI PREMIUM
-Shiori est gratuit, avec des scans offerts chaque mois. Premium débloque les scans illimités, le scan d’une étagère entière en une photo et le catalogue complet de vos séries, tomes à paraître compris.
-• Premium mensuel ou annuel, premier mois offert sur l’abonnement annuel
+TOUTES VOS SORTIES AU MÊME ENDROIT
+Romans, mangas et livres audio : les sorties de vos séries sur une page, et les lauréats des grands prix.
+
+VOYEZ TOUT CE QUE VOUS AVEZ LU
+Vos livres lus, année après année, avec les pages tournées et les heures d’écoute.
+
+DES DÉCOUVERTES FAITES POUR VOUS
+Chaque mois, des livres choisis d’après vos coups de cœur.
+
+CONSEILLEZ VOS COUPS DE CŒUR
+Conseillez un livre à un ami, avec un petit mot, et voyez ce que vos amis lisent en ce moment.
+
+ÉCOUTEZ VOS LIVRES AUDIO
+Vos livres Audible dans l’app : reprise là où vous en étiez, minuterie pour vous endormir.
+
+ET AUSSI
+• Lu, en cours, à lire ou abandonné, vos étoiles et vos favoris
+• Un livre en papier et sur Kindle, c’est une seule fiche
+• Romans, BD, mangas, comics et livres audio
+• Un livre masqué n’apparaît chez aucun ami
+
+UN SEUL ABONNEMENT, TOUT COMPRIS
+Le premier mois est offert, puis 34,99 € par an. Alertes de sortie, import Kindle, Audible et Goodreads, 30 scans par mois et tout le reste. Aussi en mensuel, à 4,99 € par mois. Sans publicité. Rien n’est prélevé si vous résiliez pendant le mois offert.
 
 L’abonnement se renouvelle automatiquement sauf résiliation au moins 24 heures avant la fin de la période en cours, depuis vos abonnements Google Play.
 
-Confidentialité : https://shiori.polyforms.co/privacy.html
+Confidentialité : https://shiori.polyforms.co/privacy.html
