@@ -233,7 +233,8 @@ export namespace ScanUseCase {
     try {
       const [{ books, usage }, owned] = await Promise.all([
         ScanCommand.detectBooks(image, language),
-        BookQuery.all(userId),
+        // Owned or not is a title and an author: read without the synopses.
+        BookQuery.shelf(userId),
       ])
       if (usage)
         await AdminCommand.recordShelfUsage(usage).catch((error) =>

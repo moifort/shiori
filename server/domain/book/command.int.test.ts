@@ -3,6 +3,7 @@ import { GoogleError } from 'google-gax'
 import { seriesIdOf } from '~/domain/series/primitives'
 import type { UserId } from '~/domain/shared/types'
 import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firestore'
+import { holdsWholeLibrary } from '~/test/library-reads'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
@@ -10,8 +11,16 @@ const { BookCommand } = await import('~/domain/book/command')
 const { BookQuery } = await import('~/domain/book/query')
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
 const { SagaKey, SeriesName, VolumeNumber } = await import('~/domain/series/primitives')
-const { CoverUrl, StarRating, ReadingNote, Publisher, PageCount, RecommendationComment, Synopsis } =
-  await import('~/domain/book/primitives')
+const {
+  CoverUrl,
+  StarRating,
+  ReadingNote,
+  Publisher,
+  PageCount,
+  RecommendationComment,
+  Subgenre,
+  Synopsis,
+} = await import('~/domain/book/primitives')
 const { PersonName } = await import('~/domain/shared/primitives')
 const { SeriesOpinionCommand } = await import('~/domain/series-opinion/command')
 
@@ -1184,5 +1193,46 @@ describe('the shelf, read without the synopses', () => {
     expect(rated).not.toBe('not-found')
     expect(fake.data('books', shelved.id)?.synopsis).toBe('Kvothe raconte sa vie à un chroniqueur.')
     expect(fake.data('books', shelved.id)?.rating).toBe(5)
+  })
+})
+
+// What the edit form proposes is a list of words: the synopses are not decoded for it.
+describe('the vocabulary of the edit form', () => {
+  const described = () =>
+    BookCommand.add(
+      reader,
+      {
+        title: BookTitle('Dune'),
+        synopsis: Synopsis('Arrakis.'),
+        subgenres: [{ label: Subgenre('Space opera'), language: 'fr' }],
+        series: {
+          saga: SagaKey('dune--frank-herbert'),
+          name: SeriesName('Dune'),
+          volume: VolumeNumber(1),
+          kind: 'main',
+        },
+      },
+      NOW,
+    )
+
+  test('the subgenres and sagas, from the library read without its synopses', async () => {
+    await described()
+    startFakeRequest()
+
+    const vocabulary = await BookQuery.vocabulary(reader, 'fr')
+
+    expect(vocabulary).toEqual({
+      subgenres: [Subgenre('Space opera')],
+      sagas: [SeriesName('Dune')],
+    })
+    expect(await holdsWholeLibrary(fake, reader)).toBe(false)
+  })
+
+  test('the subgenres alone, read the same way', async () => {
+    await described()
+    startFakeRequest()
+
+    expect(await BookQuery.subgenres(reader, 'fr')).toEqual([Subgenre('Space opera')])
+    expect(await holdsWholeLibrary(fake, reader)).toBe(false)
   })
 })

@@ -349,14 +349,14 @@ export namespace BookQuery {
 
   /** The reader's own subgenre vocabulary, for the edit form to propose. */
   export const subgenres = async (userId: UserId, language: BookLanguage): Promise<Subgenre[]> =>
-    subgenresOf(await repository.findAllByUser(userId), language)
+    subgenresOf(await repository.findShelfByUser(userId), language)
 
   /** The reader's subgenres and sagas together, for the edit form: one scan of
    *  the library where asking for each apart would cost two. */
   export const vocabulary = async (
     userId: UserId,
     language: BookLanguage,
-  ): Promise<ShelfVocabulary> => vocabularyOf(await repository.findAllByUser(userId), language)
+  ): Promise<ShelfVocabulary> => vocabularyOf(await repository.findShelfByUser(userId), language)
 }
 
 // Firestore refuses a query whose composite index does not exist, or is still

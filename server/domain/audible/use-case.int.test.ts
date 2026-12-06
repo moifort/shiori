@@ -6,6 +6,7 @@ import { seriesIdOf } from '~/domain/series/primitives'
 import type { UserId } from '~/domain/shared/types'
 import { fakeAudibleApi, stageAudibleApi } from '~/test/fake-audible-api'
 import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firestore'
+import { holdsWholeLibrary } from '~/test/library-reads'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // One key for the whole file: config() is read on every seal and every open, and
@@ -132,7 +133,7 @@ const { DiscoveryQuery } = await import('~/domain/discovery/query')
 const { SeriesQuery } = await import('~/domain/series/query')
 const { BookCommand } = await import('~/domain/book/command')
 const { BookTitle, AuthorName, Year } = await import('~/domain/shared/primitives')
-const { ListeningMinutes } = await import('~/domain/book/primitives')
+const { ListeningMinutes, Synopsis } = await import('~/domain/book/primitives')
 const { SagaKey, SeriesName, VolumeNumber } = await import('~/domain/series/primitives')
 
 const reader = 'reader-1' as UserId
@@ -232,6 +233,24 @@ describe('listing what could be imported', () => {
       ['Le Nom du vent', true],
       ['La Peur du sage', false],
     ])
+  })
+
+  // A proposal saves nothing: the library is read without its synopses.
+  test('marks what the reader has from the library read without its synopses', async () => {
+    await connect()
+    await BookCommand.add(reader, {
+      title: BookTitle('Le Nom du vent'),
+      authors: [AuthorName('Patrick Rothfuss')],
+      synopsis: Synopsis('Kvothe raconte sa vie à un chroniqueur.'),
+    })
+    items = [anItem(), anItem({ asin: 'B00X57B4KE', title: 'La Peur du sage' })]
+    startFakeRequest()
+
+    const importable = await AudibleUseCase.importableBooks(reader)
+
+    if (importable === 'not-connected') throw new Error('unreachable')
+    expect(importable.map((book) => book.alreadyInLibrary)).toEqual([true, false])
+    expect(await holdsWholeLibrary(fake, reader)).toBe(false)
   })
 
   test('skips a row with nothing to catalogue rather than failing the list', async () => {

@@ -8,6 +8,7 @@ import {
   startFakeRequest,
 } from '~/test/fake-firestore'
 import { GOODREADS_EXPORT } from '~/test/goodreads-export'
+import { holdsWholeLibrary } from '~/test/library-reads'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
@@ -16,6 +17,7 @@ const { BookCommand } = await import('~/domain/book/command')
 const { BookQuery } = await import('~/domain/book/query')
 const { WishQuery } = await import('~/domain/wish/query')
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
+const { Synopsis } = await import('~/domain/book/primitives')
 
 const reader = 'reader-1' as UserId
 const now = new Date('2026-11-25T10:00:00Z')
@@ -60,6 +62,23 @@ describe('previewing an export', () => {
     expect(fake.queryReads - before.queries).toBe(1)
     expect(fake.docReads - before.docs).toBe(0)
     expect(await BookQuery.all(reader)).toEqual([])
+  })
+
+  // A preview saves nothing: the synopses are not decoded for it.
+  test('marks the held rows from the library read without its synopses', async () => {
+    await BookCommand.add(reader, {
+      title: BookTitle('Le Nom du vent'),
+      authors: [AuthorName('Patrick Rothfuss')],
+      language: 'fr',
+      synopsis: Synopsis('Kvothe raconte sa vie à un chroniqueur.'),
+    })
+    startFakeRequest()
+
+    const preview = await GoodreadsUseCase.preview(reader, GOODREADS_EXPORT)
+
+    if (typeof preview === 'string') throw new Error(preview)
+    expect(preview.rows.find((row) => row.title === 'Le Nom du vent')?.verdict).toBe('held')
+    expect(await holdsWholeLibrary(fake, reader)).toBe(false)
   })
 })
 
@@ -115,6 +134,26 @@ describe('importing an export', () => {
     expect(books).toHaveLength(1)
     expect(Number(books[0].rating)).toBe(4)
     expect(books[0].status).toBe('read')
+  })
+
+  // The preview read the shelf in this same request: the record completed is
+  // the one read whole, so its synopsis survives the write.
+  test('completes a held book after a preview in the same request, its synopsis kept', async () => {
+    const held = await BookCommand.add(reader, {
+      title: BookTitle('Le Nom du vent'),
+      authors: [AuthorName('Patrick Rothfuss')],
+      language: 'fr',
+      synopsis: Synopsis('Kvothe raconte sa vie à un chroniqueur.'),
+    })
+    startFakeRequest()
+
+    const outcome = await importAll()
+
+    expect(outcome).toMatchObject({ completed: 1 })
+    expect(fake.data('books', held.id)).toMatchObject({
+      synopsis: 'Kvothe raconte sa vie à un chroniqueur.',
+      status: 'read',
+    })
   })
 
   test('leaves out the rows the reader unticked', async () => {

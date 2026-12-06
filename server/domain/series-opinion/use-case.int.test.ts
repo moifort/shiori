@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-import { StarRating } from '~/domain/book/primitives'
+import { StarRating, Synopsis } from '~/domain/book/primitives'
 import type { ReadingStatus } from '~/domain/book/types'
 import { SagaKey, SeriesName, VolumeNumber } from '~/domain/series/primitives'
 import { BookTitle } from '~/domain/shared/primitives'
 import type { UserId } from '~/domain/shared/types'
-import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
+import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firestore'
+import { holdsWholeLibrary } from '~/test/library-reads'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
@@ -109,5 +110,33 @@ describe('hearting a saga', () => {
       'analytics',
       'shared-hearts',
     ])
+  })
+})
+
+// Following one edition keeps the others aside: which languages the reader
+// holds is all it reads of the library, without the synopses, and no book is
+// written back.
+describe('following one edition of a saga', () => {
+  test('keeps the other held editions aside, from the library read without its synopses', async () => {
+    const held = await BookCommand.add(reader, {
+      title: BookTitle('Dune'),
+      language: 'en',
+      synopsis: Synopsis('Arrakis.'),
+      series: { saga: dune, name: SeriesName('Dune'), volume: VolumeNumber(1), kind: 'main' },
+    })
+    await BookCommand.add(reader, {
+      title: BookTitle('Dune'),
+      language: 'fr',
+      series: { saga: dune, name: SeriesName('Dune'), volume: VolumeNumber(1), kind: 'main' },
+    })
+    await SeriesOpinionUseCase.setFollowed(reader, dune, false)
+    startFakeRequest()
+
+    const opinion = await SeriesOpinionUseCase.setFollowed(reader, dune, true, 'fr')
+
+    expect(opinion.unfollowed).toBeUndefined()
+    expect(opinion.unfollowedLanguages).toEqual(['en'])
+    expect(await holdsWholeLibrary(fake, reader)).toBe(false)
+    expect(fake.data('books', held.id)?.synopsis).toBe('Arrakis.')
   })
 })
