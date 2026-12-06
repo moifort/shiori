@@ -149,6 +149,12 @@ describe('releaseViewOf', () => {
     expect(view.editionLanguage).toBe('fr' as never)
   })
 
+  test('says the language it is drawn in, when the item names one', () => {
+    const view = releaseViewOf(shown({ drawnLanguage: 'fr' as never }), undefined, 'fr', now)
+    expect(view.language).toBe('fr' as never)
+    expect(view.originalLanguage).toBe('it' as never)
+  })
+
   test('gives a recording no pages, nor the ISBN of the print', () => {
     const view = releaseViewOf(shown(), { descriptions: { fr: kept() } }, 'fr', now)
     expect(view.pageCount).toBeUndefined()

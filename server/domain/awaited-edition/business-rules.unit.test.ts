@@ -10,6 +10,7 @@ import {
   isConfirmed,
   isHeld,
   passStateUnchanged,
+  releaseShownOf,
   stateOf,
   storeUrlOf,
 } from '~/domain/awaited-edition/business-rules'
@@ -21,6 +22,7 @@ import type {
   FoundEdition,
 } from '~/domain/awaited-edition/types'
 import type { Book } from '~/domain/book/types'
+import { releaseViewOf } from '~/domain/release/business-rules'
 import type { ReleaseDate } from '~/domain/series/types'
 import type { UserId } from '~/domain/shared/types'
 
@@ -185,6 +187,29 @@ describe('dueWatchesOf', () => {
       ],
     ])
     expect(dueWatchesOf([awaited()], unconfirmed, now, today)).toHaveLength(1)
+  })
+})
+
+describe('releaseShownOf', () => {
+  const drawn = (state: AwaitedEditionView['state']) =>
+    releaseViewOf(
+      releaseShownOf(view({ state, ...(state === 'unannounced' ? {} : { found: found() }) })),
+      undefined,
+      'fr',
+      new Date(),
+    )
+
+  test('draws a recording awaited in French in French, while the English original stands in', () => {
+    const shown = releaseShownOf(view())
+    expect(shown.seed.language).toBe('en' as never)
+    expect(shown.seed.title).toBe('Wind and Truth' as never)
+    expect(drawn('unannounced').language).toBe('fr' as never)
+    expect(drawn('unannounced').originalLanguage).toBe('en' as never)
+  })
+
+  test('draws it in the language awaited at every state', () => {
+    expect(drawn('announced').language).toBe('fr' as never)
+    expect(drawn('available').language).toBe('fr' as never)
   })
 })
 

@@ -93,7 +93,7 @@ export const releaseViewOf = (
     authors: seed.authors.length > 0 ? seed.authors : (book?.authors ?? []),
     format: seed.format,
     releaseFormat: shown.releaseFormat,
-    language: seed.language ?? shown.language,
+    language: shown.drawnLanguage ?? seed.language ?? shown.language,
     editionLanguage: shown.language,
     originalLanguage: shown.originalLanguage,
     state: shown.state,

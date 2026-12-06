@@ -96,7 +96,9 @@ export const viewOf = (
 }
 
 /** What the server knows of an awaited edition before its description: the
- *  original while nobody announced it, the edition once found. */
+ *  original while nobody announced it, the edition once found. It is drawn in
+ *  the language awaited whatever it stands at: a recording awaited in French
+ *  never reads as the English original whose cover stands in for it. */
 export const releaseShownOf = (view: AwaitedEditionView): ReleaseShown => {
   const { source } = view
   const unannounced = view.state === 'unannounced'
@@ -113,6 +115,7 @@ export const releaseShownOf = (view: AwaitedEditionView): ReleaseShown => {
     originalTitle: source.title,
     originalLanguage: source.language,
     language: view.language,
+    drawnLanguage: view.language,
     releaseFormat: view.format,
     state: view.state,
     watched: view.watched,

@@ -5167,7 +5167,7 @@ type Release {
   key: String!
 
   """
-  The language of the book shown: the original’s while nobody announced the edition, the edition’s once found.
+  The language of the book shown: the original’s while nobody announced the edition, the edition’s once found. An awaited edition is always drawn in the language awaited.
   """
   language: BookLanguage!
 

@@ -76,7 +76,8 @@ export type ReleaseView = {
   format: BookFormat
   releaseFormat: ReleaseFormat
   /** The language of the book shown: the original's while nobody announced
-   *  the edition, the edition's once found. */
+   *  the edition, the edition's once found — but always the language awaited
+   *  for an awaited edition (`ReleaseShown.drawnLanguage`). */
   language: BookLanguage
   /** The language of the edition looked for: whose store sells it. */
   editionLanguage: BookLanguage
@@ -130,6 +131,11 @@ export type ReleaseShown = {
   /** A cover found elsewhere, a catalogue's, drawn after its description's. */
   fallbackCoverUrl?: CoverUrl
   series?: { seriesId?: SeriesId; name: SeriesName; volume?: VolumeNumber }
+  /** The language the item is drawn in when it is not its seed's: an awaited
+   *  edition is the edition in the language awaited, even while nobody
+   *  announced it and the original — its seed, what its page is described
+   *  from — stands in for it. Without it, the seed's. */
+  drawnLanguage?: BookLanguage
 }
 
 /** The book a release is of, written beside its description when the release

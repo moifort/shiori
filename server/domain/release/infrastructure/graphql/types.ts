@@ -73,7 +73,7 @@ export const ReleaseType = builder.objectRef<ReleaseView>('Release').implement({
       type: BookLanguageEnum,
       description:
         'The language of the book shown: the original’s while nobody announced the edition, ' +
-        'the edition’s once found.',
+        'the edition’s once found. An awaited edition is always drawn in the language awaited.',
       resolve: (view) => view.language,
     }),
     originalLanguage: t.field({ type: BookLanguageEnum, resolve: (view) => view.originalLanguage }),
