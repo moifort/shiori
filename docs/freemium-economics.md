@@ -177,6 +177,27 @@ paraphrased, nothing of the volume), 5 wrong (another volume's plot, invented se
 series volume is where it fails, and that is most of a genre library. The genre alone was sound
 whenever the book or its series was known (17 of 30). About 0.10 EUR, estimated.
 
+## Unlimited adds, an invisible web budget (decided 2026-12-06)
+
+The reader is never refused a book any more; what is capped is what one reader can cost.
+
+- **A shelf book spends nothing** when it is added (`addDetectedBook`), and nothing is refused
+  for a spent allowance: a new reader brings a whole library in on the first evening.
+- **A web lookup is free while the month's free Google searches last**, and spends nothing then
+  (`webLookupFor`: `free`). Past them it spends one scan of the allowance (`metered`), the same
+  30 a month, plus 100 at the first **yearly** payment only (200 for any first payment until
+  then; a monthly subscription nets 3.53 EUR and earns none).
+- **With nothing left the book is never refused**: a cover is read and described from the free
+  catalogues (`catalogue-only`), and a shelf book the catalogues do not describe stays « Fiche IA
+  à venir » until searches are free again.
+- **The worst a reader costs** is therefore 30 paid lookups a month at ≈ 0.05 EUR, 1.50 EUR,
+  under the 2.07 EUR the yearly plan nets a month; the welcome adds 5 EUR once.
+- The app, the paywall, the site and the store say « Import IA illimité » instead of « 30 scans
+  par mois ».
+- `SEARCHES_PER_GROUNDED_CALL` went from 6.3 to the measured 5.
+- Not built yet: one grounded search for every book of a shelf photo, which needs Gemini credit
+  on the local key to measure.
+
 ## Measuring it
 
 - `admin-metrics` counts active Premium and, since 2026-11-25, those still in a free trial

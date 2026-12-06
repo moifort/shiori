@@ -5,6 +5,10 @@ import { SpendCapReached } from '~/system/gemini/spend-cap'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+// Searches are paid unless a test says otherwise: that is when a lookup spends the reader's
+// allowance, and the case these tests were written for.
+const freeSearches = false
+mock.module('~/system/gemini/free-searches', () => ({ freeSearchesLeft: async () => freeSearches }))
 // The BnF is a network call: a French edition falls through to the grounded step.
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 mock.module('~/system/config', () => ({
@@ -384,7 +388,7 @@ describe('a book added from a shelf photo', () => {
   }
   const cover = 'https://m.media-amazon.com/images/P/2723434826.01._SCLZZZZZZZ_.jpg'
 
-  test('is saved from its spine, flagged, with no model call, for one scan', async () => {
+  test('is saved from its spine, flagged, with no model call, spending nothing', async () => {
     shelfCovers['One Piece'] = cover
 
     const added = await BookUseCase.addFromShelf(reader, onePiece)
@@ -401,18 +405,18 @@ describe('a book added from a shelf photo', () => {
     expect(shelfSearches).toEqual([
       { title: 'One Piece', author: 'Eiichiro Oda', volume: 5, language: 'fr' },
     ])
-    expect(spent()).toBe(1)
+    expect(spent()).toBe(0)
   })
 
-  test('is refused, and nothing saved, once the allowance is used up', async () => {
+  test('is saved even once the allowance is used up: adding a shelf book costs nothing', async () => {
     fake.seed('ai-quotas', `${reader}~${monthOf(new Date())}`, {
       userId: reader,
       month: monthOf(new Date()),
       scans: 30,
     })
 
-    expect(await BookUseCase.addFromShelf(reader, onePiece)).toBe('quota-exhausted')
-    expect(fake.snapshot('books').size).toBe(0)
+    expect(await BookUseCase.addFromShelf(reader, onePiece)).toMatchObject({ title: 'One Piece' })
+    expect(fake.snapshot('books').size).toBe(1)
   })
 
   test('joins the copy the reader keeps on another medium, which stays described', async () => {

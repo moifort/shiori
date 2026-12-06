@@ -3253,7 +3253,7 @@ type Mutation {
   """
   Catalogue a book ticked on the shelf checklist from what its spine printed, with no model call: a cover found by title and volume through Open Library, the saga keyed from its printed name, and `awaitingDescription` set until `describeBook` describes it on its first opening. A book the reader keeps on another medium joins that record, as with `addBook`.
   
-  Spends one scan of the allowance once saved. Fails with `QUOTA_EXHAUSTED` once nothing is left.
+  Spends nothing. Fails with `QUOTA_EXHAUSTED` without Premium.
   """
   addDetectedBook(book: DetectedBookInput!): Book!
 
@@ -3468,7 +3468,7 @@ type Mutation {
   """
   Describe a book saved before anything described it (`awaitingDescription`): a shelf pick, or a book `addBook` took without a genre. The first time its page opens: looked up on the web as `refreshBook` looks it up, and its summary, genre, subgenres, page count, first publication, ISBN and published cover written, the cover sought again by the ISBN found. `awaitingDescription` is then false.
   
-  Spends nothing, and is not refused once the allowance is used up: the scan was spent on adding the book. A book not awaiting its description comes back as it is, with no lookup. Fails with `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors — the record is then untouched and still awaiting.
+  Spends nothing while the month keeps free web searches, then one scan of the allowance. With nothing left it is described from the free catalogues alone, and comes back still awaiting when they do not describe it: the app shows it as being prepared, and asks again later. A book not awaiting its description comes back as it is, with no lookup. Fails with `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors — the record is then untouched and still awaiting.
   """
   describeBook(id: BookId!): Book!
 
@@ -3498,7 +3498,7 @@ type Mutation {
   
   One model call without web search: only what is printed is read, and a spine that cannot be read comes back with no title rather than a guess. At most 30 books, left to right and top to bottom. Books the reader already owns are flagged `owned`.
   
-  Premium only: fails with `PREMIUM_REQUIRED` for a free account. Spends nothing — each book kept costs its own `describeDetectedBook` — but fails with `QUOTA_EXHAUSTED` once the allowance is used up, `IMAGE_TOO_LARGE` above the 10 MB limit, or `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.
+  Premium only: fails with `PREMIUM_REQUIRED` for a free account. Spends nothing, and neither does `addDetectedBook`: a shelf comes in whole. Fails with `IMAGE_TOO_LARGE` above the 10 MB limit, or `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.
   """
   detectBooks(
     """The photo as a base64-encoded JPEG (no data URL prefix), up to 10 MB"""
@@ -3739,7 +3739,7 @@ type Mutation {
   
   Two model calls — the cover and a web-grounded enrichment. The saga and the author are catalogued when their pages are first opened, as after an import or a shelf photo. Results are cached by SHA-256 and language, so scanning the same cover twice calls nothing.
   
-  Spends one scan of the allowance (see the `quota` query): the month first, then the scans granted at onboarding. Only a real model call is charged — a cached cover is free, and so is a failure. Fails with `QUOTA_EXHAUSTED` once nothing is left, `IMAGE_TOO_LARGE` above the 10 MB limit, or `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.
+  Spends nothing while the month keeps free web searches; once they are paid, one scan of the allowance (see the `quota` query), and with nothing left the cover is described from the free catalogues alone rather than refused. Only a real model call is charged — a cached cover is free, and so is a failure. Fails with `QUOTA_EXHAUSTED` without Premium, `IMAGE_TOO_LARGE` above the 10 MB limit, or `SCAN_FAILED` (`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.
   """
   scanBook(
     """Cover photo as a base64-encoded JPEG (no data URL prefix), up to 10 MB"""

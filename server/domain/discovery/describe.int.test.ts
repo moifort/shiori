@@ -3,6 +3,10 @@ import type { UserId } from '~/domain/shared/types'
 import { type FakeFirestore, fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+// Searches are paid unless a test says otherwise: that is when a lookup spends the reader's
+// allowance, and the case these tests were written for.
+const freeSearches = false
+mock.module('~/system/gemini/free-searches', () => ({ freeSearchesLeft: async () => freeSearches }))
 // The BnF is a network call: a French edition falls through to the grounded step.
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 mock.module('~/system/config', () => ({

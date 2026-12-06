@@ -136,10 +136,11 @@ builder.mutationField('scanBook', (t) =>
       'or a shelf photo. Results are ' +
       'cached by SHA-256 and language, so scanning the same cover twice calls ' +
       'nothing.\n\n' +
-      'Spends one scan of the allowance (see the `quota` query): the month first, ' +
-      'then the scans granted at onboarding. Only a real model call is charged — ' +
-      'a cached cover is free, and so is a failure. Fails with `QUOTA_EXHAUSTED` ' +
-      'once nothing is left, `IMAGE_TOO_LARGE` above the 10 MB limit, or ' +
+      'Spends nothing while the month keeps free web searches; once they are paid, one ' +
+      'scan of the allowance (see the `quota` query), and with nothing left the cover is ' +
+      'described from the free catalogues alone rather than refused. Only a real model ' +
+      'call is charged — a cached cover is free, and so is a failure. Fails with ' +
+      '`QUOTA_EXHAUSTED` without Premium, `IMAGE_TOO_LARGE` above the 10 MB limit, or ' +
       '`SCAN_FAILED` ' +
       '(`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.',
     args: {
@@ -204,9 +205,9 @@ builder.mutationField('detectBooks', (t) =>
       'that cannot be read comes back with no title rather than a guess. At most 30 ' +
       'books, left to right and top to bottom. Books the reader already owns are ' +
       'flagged `owned`.\n\n' +
-      'Premium only: fails with `PREMIUM_REQUIRED` for a free account. Spends nothing ' +
-      '— each book kept costs its own `describeDetectedBook` — but fails with ' +
-      '`QUOTA_EXHAUSTED` once the allowance is used up, `IMAGE_TOO_LARGE` above the ' +
+      'Premium only: fails with `PREMIUM_REQUIRED` for a free account. Spends nothing, ' +
+      'and neither does `addDetectedBook`: a shelf comes in whole. Fails with ' +
+      '`IMAGE_TOO_LARGE` above the ' +
       '10 MB limit, or `SCAN_FAILED` ' +
       '(`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors.',
     args: {
@@ -238,8 +239,7 @@ builder.mutationField('addDetectedBook', (t) =>
       'the saga keyed from its printed name, and `awaitingDescription` set until ' +
       '`describeBook` describes it on its first opening. A book the reader keeps on ' +
       'another medium joins that record, as with `addBook`.\n\n' +
-      'Spends one scan of the allowance once saved. Fails with `QUOTA_EXHAUSTED` once ' +
-      'nothing is left.',
+      'Spends nothing. Fails with `QUOTA_EXHAUSTED` without Premium.',
     args: { book: t.arg({ type: DetectedBookInput, required: true }) },
     resolve: async (_root, { book }, { userId, event }) => {
       const added = await BookUseCase.addFromShelf(userId, {

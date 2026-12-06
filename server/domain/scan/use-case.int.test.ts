@@ -5,6 +5,10 @@ import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firest
 import { holdsWholeLibrary } from '~/test/library-reads'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+// Searches are paid unless a test says otherwise: that is when a lookup spends the reader's
+// allowance, and the case these tests were written for.
+let freeSearches = false
+mock.module('~/system/gemini/free-searches', () => ({ freeSearchesLeft: async () => freeSearches }))
 // The BnF is a network call: a French edition falls through to the grounded step.
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 let premiumUserIds: string[] = []
@@ -67,6 +71,7 @@ beforeEach(() => {
   answers = []
   calls.length = 0
   pageTitle = undefined
+  freeSearches = false
   // A subscriber by default: there is no free plan.
   premiumUserIds = [reader]
 })
@@ -93,6 +98,29 @@ describe('a metered scan', () => {
 
     expect(spent()).toBe(1)
     expect(fake.data('ai-usage', monthOf(new Date()))).toMatchObject({ scans: 1, cacheHits: 1 })
+  })
+
+  test('spends nothing while the month keeps free searches', async () => {
+    freeSearches = true
+    fake.seed('ai-quotas', quotaDoc(), { userId: reader, month: monthOf(new Date()), scans: 30 })
+    answers = [aCover, anEnrichment]
+
+    const outcome = await ScanUseCase.scanCover(reader, image, 'fr')
+
+    expect(outcome).toMatchObject({ recognized: true, title: 'Le Nom du vent' })
+    expect(calls).toEqual(['vision', 'enrichment'])
+    expect(spent()).toBe(30)
+  })
+
+  test('reads a cover from the free catalogues alone once the allowance is used up', async () => {
+    fake.seed('ai-quotas', quotaDoc(), { userId: reader, month: monthOf(new Date()), scans: 30 })
+    answers = [aCover]
+
+    const outcome = await ScanUseCase.scanCover(reader, image, 'fr')
+
+    expect(outcome).toMatchObject({ recognized: true, title: 'Le Nom du vent' })
+    expect(calls).toEqual(['vision'])
+    expect(spent()).toBe(30)
   })
 
   test('refuses before calling the model once the allowance is used up', async () => {
@@ -241,12 +269,13 @@ describe('a shelf photo', () => {
     expect(calls).toHaveLength(0)
   })
 
-  test('is refused once the allowance is used up', async () => {
+  test('is read even once the allowance is used up: a shelf book costs nothing to add', async () => {
     premiumUserIds = [reader]
     fake.seed('ai-quotas', quotaDoc(), { userId: reader, month: monthOf(new Date()), scans: 100 })
+    answers = [{ books: [{ box_2d: [0, 0, 10, 10], title: 'Dune', authors: ['Frank Herbert'] }] }]
 
-    expect(await ScanUseCase.detectBooks(reader, image, 'fr')).toBe('quota-exhausted')
-    expect(calls).toHaveLength(0)
+    expect(await ScanUseCase.detectBooks(reader, image, 'fr')).toMatchObject([{ title: 'Dune' }])
+    expect(calls).toEqual(['shelf'])
   })
 
   test('keeps the thirty books read first', async () => {

@@ -3,7 +3,7 @@ import { keepsStory } from '~/domain/book/business-rules'
 import { BookQuery } from '~/domain/book/query'
 import { watchKeyOf } from '~/domain/discovery/business-rules'
 import { DiscoveryQuery } from '~/domain/discovery/query'
-import { exhausted, refusalOf } from '~/domain/quota/business-rules'
+import { refusalOf, type WebLookup, webLookupFor } from '~/domain/quota/business-rules'
 import { QuotaCommand } from '~/domain/quota/command'
 import { QuotaQuery } from '~/domain/quota/query'
 import { ScanCommand } from '~/domain/scan/command'
@@ -21,6 +21,7 @@ import { SeriesQuery } from '~/domain/series/query'
 import type { VolumeKind, VolumeNumber } from '~/domain/series/types'
 import { BookTitle } from '~/domain/shared/primitives'
 import type { BookTitle as BookTitleValue, Plan, UserId } from '~/domain/shared/types'
+import { freeSearchesLeft } from '~/system/gemini/free-searches'
 import { isSpendCapReached } from '~/system/gemini/spend-cap'
 import { createLogger } from '~/system/logger'
 import { isSubscriptionRequired } from '~/system/subscriber-gate'
@@ -47,7 +48,12 @@ export namespace ScanUseCase {
   /** Read a cover. A cover already scanned is served from the cache and spends
    *  nothing; a model failure spends nothing either. */
   export const scanCover = (userId: UserId, image: Buffer, language: ScanLanguage) =>
-    metered(userId, 'cover scan failed', async () => ScanCommand.scanWithCache(image, language))
+    metered(
+      userId,
+      'cover scan failed',
+      async () => ScanCommand.scanWithCache(image, language),
+      async () => ScanCommand.scanFromCatalogues(image, language),
+    )
 
   /** Look a book up from a title the reader typed. Never cached, so it always
    *  spends one scan. */
@@ -87,21 +93,33 @@ export namespace ScanUseCase {
     return lookUpEdition(userId, named, language, hints)
   }
 
-  /** Describe a book added from a shelf photo, the first time its page is
-   *  opened: the lookup a refresh runs, a saga volume with what is known of its
-   *  saga beside it. Spends nothing and is not refused once the allowance is
-   *  used up — the scan was spent when the book was added. */
+  /** Describe a book added from a shelf photo, the first time its page is opened or while
+   *  the app prepares an import: the lookup a refresh runs, a saga volume with what is known
+   *  of its saga beside it. Adding it spent nothing, so the web search follows `webLookupFor`:
+   *  free while the month's free searches last, then taken from the reader's allowance, then
+   *  the free catalogues alone. `waiting` when they do not describe it either: the book keeps
+   *  its flag, and is described once searches are free again. */
   export const describeOnFirstOpening = async (
     userId: UserId,
     seen: ScanResult,
     language: ScanLanguage,
-  ): Promise<ScanOutcome> => {
+  ): Promise<ScanOutcome | 'waiting'> => {
+    const lookup = await lookupFor(userId)
+    if (lookup.mode === 'refused') return 'premium-required'
     const { series } = seen
     const { named, hints } = series
       ? await volumeKnownAs(userId, { ...seen, series })
       : { named: seen, hints: undefined }
     try {
+      if (lookup.mode === 'catalogue-only') {
+        const { result, usage } = await ScanCommand.describedWithoutSearch(named, language, hints)
+        await AdminCommand.recordAiUsage({ cacheHit: false, usage: { enrichment: usage } }).catch(
+          (error) => logger.warn('AI usage not recorded', { error }),
+        )
+        return result ?? 'waiting'
+      }
       const { result, usage } = await ScanCommand.lookUpEdition(named, language, hints)
+      if (lookup.mode === 'metered') await QuotaCommand.record(userId, lookup.plan)
       await AdminCommand.recordAiUsage({ cacheHit: false, usage }).catch((error) =>
         logger.warn('AI usage not recorded', { error }),
       )
@@ -216,20 +234,17 @@ export namespace ScanUseCase {
   }
 
   /** The books of a shelf photo, each flagged when the reader already owns it.
-   *  Premium only, and asked before anything else so a free reader is told
-   *  what would open it rather than that they ran out. Spends nothing — every
-   *  book kept is its own scan — but refused once the allowance is used up,
-   *  since those scans would be. */
+   *  Premium only, and asked before anything else so a reader without it is told
+   *  what would open it. Never refused for a spent allowance: a shelf book costs
+   *  nothing when it is added, and is described as searches allow
+   *  (`describeOnFirstOpening`). */
   export const detectBooks = async (
     userId: UserId,
     image: Buffer,
     language: ScanLanguage,
   ): Promise<ShelfOutcome> => {
-    const allowance = await QuotaQuery.allowanceOf(userId)
-    const { plan, quota, credit } = allowance
-    if (exhausted(plan, quota, credit)) logRefusal(userId, allowance)
-    if (plan !== 'premium') return 'premium-required'
-    if (exhausted(plan, quota, credit)) return 'quota-exhausted'
+    const lookup = await lookupFor(userId)
+    if (lookup.mode === 'refused') return 'premium-required'
     try {
       const [{ books, usage }, owned] = await Promise.all([
         ScanCommand.detectBooks(image, language),
@@ -267,11 +282,13 @@ export namespace ScanUseCase {
   }
 }
 
-const planIfAllowed = async (userId: UserId): Promise<Plan | undefined> => {
-  const allowance = await QuotaQuery.allowanceOf(userId)
-  if (!exhausted(allowance.plan, allowance.quota, allowance.credit)) return allowance.plan
-  logRefusal(userId, allowance)
-  return undefined
+/** How the next web lookup is served, and on which plan. A lookup the reader cannot have is
+ *  logged as a refusal; one served from the catalogues alone is not refused, and not logged. */
+const lookupFor = async (userId: UserId): Promise<{ mode: WebLookup; plan: Plan }> => {
+  const [allowance, free] = await Promise.all([QuotaQuery.allowanceOf(userId), freeSearchesLeft()])
+  const mode = webLookupFor(allowance.plan, allowance.quota, allowance.credit, free)
+  if (mode === 'refused' || mode === 'catalogue-only') logRefusal(userId, allowance)
+  return { mode, plan: allowance.plan }
 }
 
 /** One line per refused scan, at info: a refusal is the gate working, never a Sentry
@@ -289,21 +306,29 @@ export const logRefusal = (
   })
 
 // The reads are memoized for the request, so checking twice — once before a
-// link is fetched, once before the model is called — costs one set of reads.
-const isExhausted = async (userId: UserId) => (await planIfAllowed(userId)) === undefined
+// link is fetched, once before the model is called — costs one set of reads. A lookup
+// with no catalogue fallback is refused when its web search could not be paid for.
+const isExhausted = async (userId: UserId) => {
+  const { mode } = await lookupFor(userId)
+  return mode === 'refused' || mode === 'catalogue-only'
+}
 
+/** One lookup, served as `lookupFor` says: with its web search, spending the reader's
+ *  allowance only when that search is paid and only once the model answered (a cache hit
+ *  costs nothing), or from the free catalogues when it has a way to be. */
 const metered = async (
   userId: UserId,
   failure: string,
   scan: () => Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }>,
+  withoutSearch?: () => Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }>,
 ): Promise<ScanOutcome> => {
-  const plan = await planIfAllowed(userId)
-  if (!plan) return 'quota-exhausted'
+  const { mode, plan } = await lookupFor(userId)
+  if (mode === 'refused') return 'quota-exhausted'
+  if (mode === 'catalogue-only' && !withoutSearch) return 'quota-exhausted'
   try {
-    const { result, cacheHit, usage } = await scan()
-    // Metered after the fact, and only on a real model call: a failure must
-    // not cost the reader a scan, and a cache hit costs us nothing.
-    if (!cacheHit) await QuotaCommand.record(userId, plan)
+    const { result, cacheHit, usage } =
+      mode === 'catalogue-only' && withoutSearch ? await withoutSearch() : await scan()
+    if (mode === 'metered' && !cacheHit) await QuotaCommand.record(userId, plan)
     // Pure telemetry: the scan already succeeded, so a failed counter write is
     // logged rather than turned into an error the reader has to read.
     await AdminCommand.recordAiUsage({ cacheHit, usage }).catch((error) =>

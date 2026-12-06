@@ -264,9 +264,11 @@ builder.mutationFields((t) => ({
       'summary, genre, subgenres, page count, first publication, ISBN and published ' +
       'cover written, the cover sought again by the ISBN found. `awaitingDescription` ' +
       'is then false.\n\n' +
-      'Spends nothing, and is not refused once the allowance is used up: the scan was ' +
-      'spent on adding the book. A book not awaiting its description comes back as it ' +
-      'is, with no lookup. Fails with `SCAN_FAILED` ' +
+      'Spends nothing while the month keeps free web searches, then one scan of the ' +
+      'allowance. With nothing left it is described from the free catalogues alone, and ' +
+      'comes back still awaiting when they do not describe it: the app shows it as being ' +
+      'prepared, and asks again later. A book not awaiting its description comes back as ' +
+      'it is, with no lookup. Fails with `SCAN_FAILED` ' +
       '(`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors — the ' +
       'record is then untouched and still awaiting.',
     args: { id: t.arg({ type: 'BookId', required: true }) },

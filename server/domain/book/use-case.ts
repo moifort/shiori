@@ -36,8 +36,6 @@ import type {
 } from '~/domain/book/types'
 import { DEFAULT_BOOK_LANGUAGE } from '~/domain/book/types'
 import { releaseFormatOf } from '~/domain/discovery/business-rules'
-import { exhausted } from '~/domain/quota/business-rules'
-import { QuotaCommand } from '~/domain/quota/command'
 import { QuotaQuery } from '~/domain/quota/query'
 import { releaseKeyOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
@@ -319,14 +317,13 @@ export namespace BookUseCase {
   /** Catalogue a book ticked on a shelf photo from what its spine printed, with
    *  no model call: a cover found by title through Open Library, the saga keyed
    *  from its printed name, and the record flagged until its first opening
-   *  describes it (`describe`). Spends one scan once saved, as describing it
-   *  up front did, so the allowance means what it meant; refused once nothing
-   *  is left. Like any addition, a book the reader keeps on another medium
-   *  joins that record. */
+   *  describes it (`describe`). Costs nothing and spends nothing since
+   *  2026-12-06: a library comes in whole, and only its description may need a
+   *  paid web search. Premium only. Like any addition, a book the reader keeps
+   *  on another medium joins that record. */
   export const addFromShelf = async (userId: UserId, pick: ShelfPick) => {
     const allowance = await QuotaQuery.allowanceOf(userId)
-    const { plan, quota, credit } = allowance
-    if (exhausted(plan, quota, credit)) {
+    if (allowance.plan !== 'premium') {
       logRefusal(userId, allowance)
       return 'quota-exhausted' as const
     }
@@ -363,20 +360,22 @@ export namespace BookUseCase {
       awaitingDescription: true,
       origin: { kind: 'shelf' },
     })
-    await QuotaCommand.record(userId, plan)
     return book
   }
 
   /** Describe a book added from a shelf photo, the first time its page is
-   *  opened: looked up as a refresh looks it up, its facts written, the flag
-   *  cleared. Free — the scan was spent on adding it. A book not flagged comes
-   *  back as it is, with no model call: this is never a free refresh. A failed
+   *  opened or while the app prepares an import: looked up as a refresh looks it
+   *  up, its facts written, the flag cleared. Its web search is paid for as
+   *  `describeOnFirstOpening` says; a book the free catalogues alone cannot
+   *  describe comes back as it is, still flagged. A book not flagged comes back
+   *  as it is, with no model call: this is never a free refresh. A failed
    *  lookup writes nothing and leaves the flag, for the next opening to retry. */
   export const describe = async (userId: UserId, bookId: BookId, language: Language) => {
     const book = await BookQuery.byId(userId, bookId)
     if (!book) return 'not-found' as const
     if (!book.awaitingDescription) return book
     const found = await ScanUseCase.describeOnFirstOpening(userId, seenOf(book), language)
+    if (found === 'waiting') return book
     if (typeof found === 'string' || 'failed' in found) return found
     return rewrittenFrom(userId, book, found, language)
   }

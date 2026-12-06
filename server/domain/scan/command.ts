@@ -140,6 +140,50 @@ export namespace ScanCommand {
     return { result, cacheHit: false, usage: { vision, enrichment } }
   }
 
+  /** Read a cover without a web search, for a reader whose lookups would be paid and who has
+   *  none left: the cover read, then described from the BnF when it lists the book, its ISBN
+   *  and published cover found by the free catalogues. A cover already scanned is served
+   *  whole from the cache. What this leaves out is never cached, so the next scan of the
+   *  same cover, once lookups are free again, gets the full record. */
+  export const scanFromCatalogues = async (
+    image: Buffer,
+    language: ScanLanguage,
+  ): Promise<{ result: ScanResult; cacheHit: boolean; usage: ScanUsage }> => {
+    if (import.meta.dev && config().scanStub)
+      return { result: STUBBED_SCAN, cacheHit: false, usage: {} }
+
+    const cached = await repository.findBy(hashImage(image), language)
+    if (cached) return { result: cached.result, cacheHit: true, usage: {} }
+
+    const { result: seen, usage: vision } = await readCover(image, language)
+    if (!seen.recognized) return { result: seen, cacheHit: false, usage: { vision } }
+    const { result, usage: enrichment } = await describedWithoutSearch(seen, language)
+    return {
+      result: result ?? (await withPublishedCover(seen, undefined, language)),
+      cacheHit: false,
+      usage: { vision, enrichment },
+    }
+  }
+
+  /** A book already named, described from the free catalogues alone: the BnF's edition and
+   *  blurb, then the ISBN and published cover they give. `result` is absent when the BnF
+   *  does not describe it, for the caller to leave the book waiting rather than half
+   *  written. */
+  export const describedWithoutSearch = async (
+    seen: ScanResult,
+    language: ScanLanguage,
+    hints?: EditionHints,
+  ): Promise<{ result?: ScanResult; usage?: AiStepUsage }> => {
+    if (import.meta.dev && config().scanStub) return { result: STUBBED_SCAN }
+    const library = await describedFromLibrary(seen, language, hints)
+    if (!library.found) return { usage: library.usage }
+    const { result: described, regularEdition } = library.found
+    return {
+      result: await withPublishedCover(described, regularEdition, language, hints),
+      usage: library.usage,
+    }
+  }
+
   /** A book named rather than photographed: the reader typed a title, and the
    *  grounded step does the rest, exactly as it does after a cover was read.
    *  Never cached — a typed string has no image to hash and is rarely typed

@@ -14,6 +14,7 @@ import {
   PREMIUM_WELCOME_SCANS,
   renewsOn,
   totalRemaining,
+  webLookupFor,
   withPremiumWelcome,
 } from '~/domain/quota/business-rules'
 import { QuotaMonth } from '~/domain/quota/primitives'
@@ -173,5 +174,28 @@ describe('spending a scan', () => {
 
   it('never draws the granted balance below zero', () => {
     expect(consumedCredit(creditOf(0))).toEqual({ userId: UserId('u1'), scans: Count(0) })
+  })
+})
+
+describe('how a web lookup is served', () => {
+  it('refuses an account without Premium, whatever the month', () => {
+    expect(webLookupFor('free', quotaOf(0), empty, true)).toBe('refused')
+  })
+
+  it('is free, and spends nothing, while the month keeps free searches', () => {
+    expect(webLookupFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS), empty, true)).toBe('free')
+  })
+
+  it('is metered once searches are paid and the reader has some left', () => {
+    expect(webLookupFor('premium', quotaOf(0), empty, false)).toBe('metered')
+    expect(webLookupFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS), creditOf(1), false)).toBe(
+      'metered',
+    )
+  })
+
+  it('falls back on the free catalogues rather than refusing, once nothing is left', () => {
+    expect(webLookupFor('premium', quotaOf(PREMIUM_MONTHLY_SCANS), empty, false)).toBe(
+      'catalogue-only',
+    )
   })
 })

@@ -28,12 +28,13 @@ export const SCAN_COST_EUR = { withFreeSearches: 0.03, allSearchesPaid: 0.15 } a
 // printed books a month; Kindle and Audible imports cost no scan and are not counted.
 export const PREMIUM_MONTHLY_SCANS: CountType = Count(30)
 
-// What an account is handed at its first paid Premium period, once and for good, on top of
-// whatever it still holds. Subscribing is when a reader brings in the printed library rather
-// than a shelf, and the monthly ceiling alone would refuse that evening. Two hundred since
-// 2026-11-25, down from 500: 6 to 30 EUR at SCAN_COST_EUR, against 24.78 EUR netted by a
-// first year, where 500 could cost three years of it.
-export const PREMIUM_WELCOME_SCANS: CountType = Count(200)
+// What an account is handed at its first paid yearly period, once and for good, on top of
+// whatever it still holds. Since 2026-12-06 these count paid web lookups only: a shelf book and
+// any lookup made while the month's free searches last spend nothing, so a library comes in
+// whatever is left here. A hundred, down from 200: 5 EUR at 0.05 EUR a paid lookup
+// (docs/freemium-economics.md), a fifth of what a first year nets. A monthly subscription
+// earns none: a month nets 3.53 EUR, which a welcome would spend before it was paid.
+export const PREMIUM_WELCOME_SCANS: CountType = Count(100)
 
 // The month a moment belongs to, `"2026-07"`. UTC on purpose: the window must not
 // move with the caller's timezone, and someone scanning near midnight on the 1st
@@ -107,3 +108,29 @@ export const consumedCredit = (credit: ScanCredit): ScanCredit => ({
 // with nothing left.
 export const refusalOf = (plan: Plan): 'no-subscription' | 'allowance-spent' =>
   plan === 'premium' ? 'allowance-spent' : 'no-subscription'
+
+// How a lookup that needs a web search is served (2026-12-06, "Import IA illimité"):
+// - `free`: the month's free Google searches are not spent, so nobody pays for it and the
+//   reader's allowance is left alone;
+// - `metered`: every search is paid, and the reader still has some of the month or of the
+//   grant, which it spends;
+// - `catalogue-only`: paid searches and nothing left: the book is described from the free
+//   catalogues alone, never refused, and what they miss waits for the next month;
+// - `refused`: no Premium, so nothing is looked up at all.
+// The allowance is never shown: it caps what one reader can cost once searches are paid,
+// 30 a month at ~0.05 EUR, under the 2.07 EUR the yearly plan nets a month.
+export type WebLookup = 'free' | 'metered' | 'catalogue-only' | 'refused'
+
+export const webLookupFor = (
+  plan: Plan,
+  quota: Quota,
+  credit: ScanCredit,
+  freeSearchesLeft: boolean,
+): WebLookup =>
+  plan !== 'premium'
+    ? 'refused'
+    : freeSearchesLeft
+      ? 'free'
+      : exhausted(plan, quota, credit)
+        ? 'catalogue-only'
+        : 'metered'

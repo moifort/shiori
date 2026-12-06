@@ -119,6 +119,7 @@ import { SeriesOpinionQuery } from '~/domain/series-opinion/query'
 import type { Language } from '~/domain/shared/language'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 import { UserQuery } from '~/domain/user/query'
+import { freeSearchesLeft } from '~/system/gemini/free-searches'
 import { createLogger } from '~/system/logger'
 import { withRequestCacheScope } from '~/system/request-cache'
 import { slugify } from '~/utils/slug'
@@ -520,8 +521,10 @@ export namespace DiscoveryUseCase {
     if (typeof told === 'string' || 'failed' in told) return told
     const kept = told.release.descriptions?.[appLanguage]
     if (!kept) throw new Error('A release just described holds no description')
-    // Described by this very call: the model was asked, and the caller pays its scan.
-    if (told.described) await QuotaCommand.record(userId, await EntitlementQuery.planOf(userId))
+    // Described by this very call: the model was asked, and the caller pays for its search
+    // once searches are paid; while the month's free ones last, nobody does.
+    if (told.described && !(await freeSearchesLeft()))
+      await QuotaCommand.record(userId, await EntitlementQuery.planOf(userId))
     return kept.description
   }
 

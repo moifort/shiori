@@ -62,4 +62,9 @@ describe('the Premium welcome', () => {
   test('is never earned in the Sandbox, which nobody pays', () => {
     expect(earnsPremiumWelcome(entitlement({ sandbox: true }), now)).toBe(false)
   })
+
+  test('is never earned by a monthly subscription, which a welcome would cost more than it pays', () => {
+    const monthly = 'com.polyforms.shiori.app.premium.monthly' as Entitlement['productId']
+    expect(earnsPremiumWelcome(entitlement({ productId: monthly }), now)).toBe(false)
+  })
 })

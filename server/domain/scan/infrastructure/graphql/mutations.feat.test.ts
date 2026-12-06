@@ -5,6 +5,10 @@ import { SpendCapReached } from '~/system/gemini/spend-cap'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
+// Searches are paid unless a test says otherwise: that is when a lookup spends the reader's
+// allowance, and the case these tests were written for.
+let freeSearches = false
+mock.module('~/system/gemini/free-searches', () => ({ freeSearchesLeft: async () => freeSearches }))
 // The BnF is a network call: a French edition falls through to the grounded step.
 mock.module('~/domain/scan/infrastructure/bnf', () => ({ bnfEditionsOf: async () => [] }))
 // Open Library and the cover sources are network calls too: every lookup
@@ -226,6 +230,7 @@ describe('describeDetectedBook', () => {
 
 describe('adding a shelf book, then opening it', () => {
   beforeEach(() => {
+    freeSearches = false
     // Open Library finds nothing and no cover source has one: no network here.
     spyOn(globalThis, 'fetch').mockImplementation((async (url: string) =>
       url.includes('search.json')
@@ -271,7 +276,7 @@ describe('adding a shelf book, then opening it', () => {
       contextValue: { event: undefined, userId },
     })
 
-  test('saves the book awaiting its description, for one scan and no model call', async () => {
+  test('saves the book awaiting its description, for nothing and no model call', async () => {
     const result = await addDetectedBook()
 
     expect(result.errors).toBeUndefined()
@@ -281,10 +286,23 @@ describe('adding a shelf book, then opening it', () => {
       series: { name: 'One Piece', volume: 5 },
     })
     expect(prompts).toEqual([])
-    expect(scans()).toBe(1)
+    expect(scans()).toBe(0)
   })
 
-  test('describes it on its first opening without spending a scan', async () => {
+  test('describes it for nothing while the month keeps free searches', async () => {
+    freeSearches = true
+    const id = idOf(await addDetectedBook())
+    answers = [{ title: 'One Piece', authors: ['Eiichiro Oda'], synopsis: 'Luffy prend la mer.' }]
+
+    const result = await describeBook(id)
+
+    expect(result.data).toEqual({
+      describeBook: { synopsis: 'Luffy prend la mer.', awaitingDescription: false },
+    })
+    expect(scans()).toBe(0)
+  })
+
+  test('describes it on its first opening, spending one paid search', async () => {
     const id = idOf(await addDetectedBook())
     answers = [{ title: 'One Piece', authors: ['Eiichiro Oda'], synopsis: 'Luffy prend la mer.' }]
 
@@ -297,16 +315,21 @@ describe('adding a shelf book, then opening it', () => {
     expect(scans()).toBe(1)
   })
 
-  test('refuses to add once the allowance is used up', async () => {
+  test('adds once the allowance is used up, and leaves the book waiting for free searches', async () => {
     fake.seed('ai-quotas', `${userId}~${monthOf(new Date())}`, {
       userId,
       month: monthOf(new Date()),
       scans: 30,
     })
 
-    const result = await addDetectedBook()
+    const id = idOf(await addDetectedBook())
+    const result = await describeBook(id)
 
-    expect(result.errors?.[0]?.extensions?.code).toBe('QUOTA_EXHAUSTED')
+    expect(result.data).toEqual({
+      describeBook: { synopsis: null, awaitingDescription: true },
+    })
+    expect(prompts).toEqual([])
+    expect(scans()).toBe(30)
   })
 
   test('answers SCAN_FAILED and keeps the book awaiting when the lookup fails', async () => {

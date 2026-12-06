@@ -43,8 +43,17 @@ export const isActive = (entitlement: Entitlement, now: Date): boolean =>
 // from earning it again. A Sandbox purchase (TestFlight, App Review) never earns it: it is
 // Premium, so a reviewer meets the app a subscriber gets, but nothing was paid, and the
 // Sandbox renews a month in minutes — 200 scans of Gemini for anyone who taps « buy ».
+// Since 2026-12-06 only a yearly subscription earns it: a month nets 3.53 EUR, which the
+// welcome could spend before it was paid (docs/freemium-economics.md). Both stores name the
+// yearly product with "year" in it.
 export const earnsPremiumWelcome = (entitlement: Entitlement, now: Date): boolean =>
-  isActive(entitlement, now) && entitlement.freeTrial !== true && entitlement.sandbox !== true
+  isActive(entitlement, now) &&
+  entitlement.freeTrial !== true &&
+  entitlement.sandbox !== true &&
+  isYearly(entitlement)
+
+const isYearly = (entitlement: Entitlement): boolean =>
+  (entitlement.productId as string).toLowerCase().includes('year')
 
 // The plan an account is on: Premium while any of its entitlements — one per store — is
 // active. None, expired, revoked: all are `free`. There is no other way to be Premium.
