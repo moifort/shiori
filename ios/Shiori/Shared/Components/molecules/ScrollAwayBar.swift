@@ -34,6 +34,7 @@ private struct ScrollAwayBar<Trailing: View>: ViewModifier {
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top
             } action: { old, offset in
+                bar.leaveTop(offset > 6)
                 // At the very top, or bouncing above it, the bar shows.
                 if offset <= 6 {
                     bar.call(true)
@@ -44,8 +45,10 @@ private struct ScrollAwayBar<Trailing: View>: ViewModifier {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            // The bar stays clear over the page, as the TV app's does.
-            .scrollEdgeEffectHidden(true, for: .top)
+            // The bar stays clear over the top of the page, as the TV app's
+            // does. Called back further down, its name would sit on a rail's
+            // title: the page then blurs under it, never darkened.
+            .scrollBarGround(bar)
             .toolbar {
                 ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
                 ToolbarItem(placement: .topBarLeading) {
@@ -69,6 +72,27 @@ private struct ScrollAwayBar<Trailing: View>: ViewModifier {
     }
 }
 
+extension View {
+    /// The page blurred under a bar that scrolls away, only while the bar is
+    /// called back over the page: at the top the bar stays clear. `always`
+    /// keeps the blur wherever the page is, for a page without a hero.
+    /// Read in a modifier of its own, so a call of the bar rebuilds only it.
+    func scrollBarGround(_ bar: ScrollBarState, always: Bool = false) -> some View {
+        modifier(ScrollBarGround(bar: bar, always: always))
+    }
+}
+
+private struct ScrollBarGround: ViewModifier {
+    let bar: ScrollBarState
+    let always: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(!always && !bar.coversPage, for: .top)
+    }
+}
+
 /// Whether a bar that scrolls away is called. Held in a class, and read only by the items that fade: on the
 /// page's own state, each call rebuilt the page and every item of the bar,
 /// a burst of late frames on each change of direction.
@@ -76,14 +100,24 @@ private struct ScrollAwayBar<Trailing: View>: ViewModifier {
 @Observable
 final class ScrollBarState {
     private(set) var isCalled: Bool
+    /// The page has scrolled off its top, so the bar, when called, sits on it.
+    private(set) var isOffTop = false
 
     init(isCalled: Bool = true) {
         self.isCalled = isCalled
     }
 
+    /// The bar shows over the page rather than over its top: it needs a ground.
+    var coversPage: Bool { isCalled && isOffTop }
+
     func call(_ called: Bool) {
         guard called != isCalled else { return }
         withAnimation(.smooth(duration: 0.25)) { isCalled = called }
+    }
+
+    func leaveTop(_ offTop: Bool) {
+        guard offTop != isOffTop else { return }
+        withAnimation(.smooth(duration: 0.25)) { isOffTop = offTop }
     }
 }
 

@@ -215,9 +215,10 @@ struct HomeScreen: View {
                     trailingButtons
                 }
             }
-            // The bar stays clear over the page, as the TV app's does, the
-            // buttons on their own glass.
-            .scrollEdgeEffectHidden(opensOnHero, for: .top)
+            // The bar stays clear over the hero, as the TV app's does, the
+            // buttons on their own glass. Called back over the rails, the page
+            // blurs under it so its name sits on no rail's title.
+            .scrollBarGround(bar, always: !opensOnHero)
             // The first time only: after that, writes made anywhere
             // arrive through the change notice below.
             .task {
@@ -360,6 +361,7 @@ struct HomeScreen: View {
                     isSideBySide: isSplit && detail == nil,
                     isCompact: !isSplit,
                     onBarCalled: { bar.call($0) },
+                    onLeftTop: { bar.leaveTop($0) },
                     onDiscoveryChoice: viewModel.choose,
                     discoveryChoices: viewModel.discoveryChoices,
                     onTakeRecommendation: viewModel.take,

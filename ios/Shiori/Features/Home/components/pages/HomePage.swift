@@ -84,6 +84,9 @@ struct HomePage: View {
     /// its room above the page, and by scrolling up below the hero, as Safari
     /// brings its bar back.
     var onBarCalled: (Bool) -> Void = { _ in }
+    /// Whether the page has left its very top, so a bar called back sits on
+    /// the rails rather than above the page.
+    var onLeftTop: (Bool) -> Void = { _ in }
     /// A choice on a discovery of the carousel, waited on: its buttons follow
     /// the answer.
     var onDiscoveryChoice: (Suggestion, DiscoveryChoice) async -> Bool = { _, _ in true }
@@ -224,6 +227,7 @@ struct HomePage: View {
             // At the very top, or bouncing above it, the bar has its room
             // over the page: it shows. Scrolling down sends it away; scrolling
             // up calls it back once below the figures, where it covers none.
+            onLeftTop(offset > 6)
             if offset <= 6 {
                 onBarCalled(true)
             } else if offset > old + 4 {
