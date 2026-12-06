@@ -7,7 +7,7 @@ enum WishlistAction {
     /// "Retirer", from a cover's long press: off the list.
     case dropWish(Wish)
     case dropEdition(AwaitedEdition)
-    case selectFormat(BookFormat?)
+    case selectGenre(BookGenre?)
     /// "Livres", narrowed to one way in when a rail's header asked.
     case openBooks(WishlistSource?)
     case openSeries
@@ -20,12 +20,12 @@ enum WishlistAction {
 /// friend's, the discoveries, the award winners, a followed author's, the
 /// scans, the Goodreads import. An edition awaited sits in the rail of the
 /// page it was awaited from, under its day; one not to be had yet comes last,
-/// greyed. The pills narrow every rail to a format, as the library's do. A
-/// section with nothing in it is not drawn.
+/// greyed. The pills narrow every rail to a genre; a book with none shows
+/// under "Tout" alone. A section with nothing in it is not drawn.
 struct WishlistPage: View {
     let wishlist: Wishlist
-    var formats: [BookFormat] = []
-    var selectedFormat: BookFormat?
+    var genres: [BookGenre] = []
+    var selectedGenre: BookGenre?
     let isLoading: Bool
     let errorMessage: String?
     var now: Date = .now
@@ -36,7 +36,7 @@ struct WishlistPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                if !wishlist.isEmpty || selectedFormat != nil {
+                if !wishlist.isEmpty || selectedGenre != nil {
                     // As the library and a friend's page open their lists.
                     VStack(spacing: 0) {
                         LibraryLinkRow(symbol: "book.pages", title: String(localized: "Livres")) {
@@ -53,11 +53,11 @@ struct WishlistPage: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, -12)
                 }
-                if formats.count > 1 {
+                if !genres.isEmpty {
                     FilterPills(
-                        pills: formats.map { FilterPills.Pill(id: $0.rawValue, label: $0.shelfLabel) },
-                        selected: selectedFormat?.rawValue
-                    ) { onAction(.selectFormat($0.flatMap(BookFormat.init(rawValue:)))) }
+                        pills: genres.map { FilterPills.Pill(id: $0.rawValue, label: $0.label) },
+                        selected: selectedGenre?.rawValue
+                    ) { onAction(.selectGenre($0.flatMap(BookGenre.init(rawValue:)))) }
                 }
                 // Each header opens "Livres", the latest added first: the
                 // whole list from the newest rail, else its own way in.
@@ -75,7 +75,7 @@ struct WishlistPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 4)
             .padding(.bottom, 32)
-            .animation(.smooth, value: selectedFormat)
+            .animation(.smooth, value: selectedGenre)
             .animation(.smooth, value: wishlist)
         }
         .background(Color(.systemGroupedBackground))
@@ -177,7 +177,7 @@ struct WishlistPage: View {
     NavigationStack {
         WishlistPage(
             wishlist: .preview,
-            formats: [.book, .audiobook],
+            genres: Wishlist.preview.genres,
             isLoading: false,
             errorMessage: nil
         ) { _ in }

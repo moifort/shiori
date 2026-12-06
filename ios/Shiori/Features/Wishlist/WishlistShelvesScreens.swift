@@ -19,11 +19,16 @@ struct WishlistBooksScreen: View {
     @State private var format: BookFormat?
     @State private var source: WishlistSource?
 
-    /// A rail's header opens it narrowed to that rail's way in.
-    init(viewModel: WishlistViewModel, series: String? = nil, source: WishlistSource? = nil) {
+    /// A rail's header opens it narrowed to that rail's way in, and to the
+    /// genre the list's pills hold.
+    init(
+        viewModel: WishlistViewModel, series: String? = nil, source: WishlistSource? = nil,
+        genre: BookGenre? = nil
+    ) {
         self.viewModel = viewModel
         self.series = series
         _source = State(initialValue: source)
+        _genre = State(initialValue: series == nil ? genre : nil)
     }
     @State private var openedEdition: AwaitedEdition?
     @State private var openedWish: Wish?
@@ -77,6 +82,12 @@ struct WishlistSeriesScreen: View {
     @State private var genre: BookGenre?
     @State private var format: BookFormat?
     @State private var opened: WishlistSeries?
+
+    /// Opened from the list, narrowed to the genre its pills hold.
+    init(viewModel: WishlistViewModel, genre: BookGenre? = nil) {
+        self.viewModel = viewModel
+        _genre = State(initialValue: genre)
+    }
 
     private var genres: [BookGenre] {
         let genres = viewModel.wishlist.narrowed(format: format, genre: nil).genres

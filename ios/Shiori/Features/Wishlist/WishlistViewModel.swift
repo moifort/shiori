@@ -20,19 +20,20 @@ final class WishlistViewModel {
     private(set) var errorMessage: String?
     /// Why a wish could not be acted on, said in an alert.
     var actionError: String?
-    /// The format pill picked; nil is "Tout".
-    var format: BookFormat?
+    /// The genre pill picked; nil is "Tout".
+    var genre: BookGenre?
 
     private var loaded = false
 
-    /// The formats the pills offer: the ones the list holds.
-    var formats: [BookFormat] {
-        let held = Set(wishlist.wishes.map(\.format) + wishlist.awaited.map(\.cover.format))
-        return BookFormat.allCases.filter(held.contains)
+    /// The genre pills: the genres the list holds, books wished for and
+    /// editions awaited alike. One alone offers none.
+    var genres: [BookGenre] {
+        let genres = wishlist.genres
+        return genres.count > 1 ? genres : []
     }
 
-    /// The list narrowed to the format picked.
-    var shown: Wishlist { wishlist.narrowed(format: format, genre: nil) }
+    /// The list narrowed to the genre picked.
+    var shown: Wishlist { wishlist.narrowed(format: nil, genre: genre) }
 
     func loadOnAppear() async {
         guard !loaded, !isLoading else { return }
@@ -46,7 +47,7 @@ final class WishlistViewModel {
             let fetched = try await client.wishlist()
             withAnimation(wishlist.isEmpty ? nil : .smooth) { wishlist = fetched }
             loaded = true
-            if let format, !formats.contains(format) { self.format = nil }
+            if let genre, !genres.contains(genre) { self.genre = nil }
             if let cache { Task.detached { cache.write(fetched) } }
         } catch {
             guard !isCancellation(error) else {

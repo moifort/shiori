@@ -207,15 +207,27 @@ struct ShowcaseScreen: View {
 
     /// A wishlist full enough to read as one, on the showcase's own covers.
     private static let wishlist: Wishlist = {
+        // What the list's genre pills offer.
+        let genres: [String: BookGenre] = [
+            "hyperion": .scienceFiction, "nom-du-vent": .fantasy, "horde-du-contrevent": .fantasy,
+            "murderbot": .scienceFiction, "foret-sombre": .scienceFiction, "leviathan": .scienceFiction,
+            "main-gauche-nuit": .scienceFiction, "depossedes": .scienceFiction, "fondation": .scienceFiction,
+            "rama": .scienceFiction, "ender": .scienceFiction, "one-piece-114": .adventure,
+            "frieren-15": .fantasy, "golden-son": .scienceFiction, "morning-star": .scienceFiction,
+            "mort-immortelle": .scienceFiction, "dcc-06": .fantasy, "projet-derniere-chance": .scienceFiction,
+            "station-eleven": .literaryFiction,
+        ]
         func wish(
             _ slug: String, _ title: String, _ author: String, _ origin: Wish.Origin,
             _ label: String? = nil, days: Double
         ) -> Wish {
-            Wish(
+            var wish = Wish(
                 id: slug, title: title, authors: [author], format: .book, language: Showcase.language,
                 seriesName: nil, volume: nil, coverURL: Showcase.cover(slug), isbn13: nil,
                 origin: origin, originLabel: label, friendId: label, wishedAt: Showcase.daysAgo(days)
             )
+            wish.genre = genres[slug]
+            return wish
         }
         func awaited(
             _ slug: String, _ title: String, _ author: String, _ format: ReleaseFormat,
@@ -230,6 +242,7 @@ struct ShowcaseScreen: View {
             edition.recommendedBy = friend
             edition.seenAt = seen.map(Showcase.daysAgo)
             edition.origin = origin
+            edition.release.genre = genres[slug]
             return edition
         }
         func local(_ french: String, _ english: String) -> String { Showcase.local(french, english) }
@@ -737,7 +750,7 @@ struct ShowcaseScreen: View {
         case "wishlist":
             inTab(.library) { NavigationStack {
                 WishlistPage(
-                    wishlist: Self.wishlist, formats: [.book, .audiobook], isLoading: false,
+                    wishlist: Self.wishlist, genres: Self.wishlist.genres, isLoading: false,
                     errorMessage: nil
                 ) { _ in }
                 .toolbarTitleDisplayMode(.inlineLarge)

@@ -30,8 +30,8 @@ struct WishlistScreen: View {
     var body: some View {
         WishlistPage(
             wishlist: viewModel.shown,
-            formats: viewModel.formats,
-            selectedFormat: viewModel.format,
+            genres: viewModel.genres,
+            selectedGenre: viewModel.genre,
             isLoading: viewModel.isLoading,
             errorMessage: viewModel.errorMessage,
             hasSeries: !viewModel.wishlist.series.isEmpty
@@ -41,7 +41,7 @@ struct WishlistScreen: View {
             case let .openWish(wish): openedWish = wish
             case let .dropWish(wish): Task { await viewModel.remove(wish) }
             case let .dropEdition(edition): Task { await viewModel.stopAwaiting(edition) }
-            case let .selectFormat(format): withAnimation(.smooth) { viewModel.format = format }
+            case let .selectGenre(genre): withAnimation(.smooth) { viewModel.genre = genre }
             case let .openBooks(source): shelf = .books(source)
             case .openSeries: shelf = .series
             case .refresh: Task { await viewModel.load() }
@@ -61,8 +61,9 @@ struct WishlistScreen: View {
         }
         .pushesDetail(item: $shelf) { shelf in
             switch shelf {
-            case let .books(source): WishlistBooksScreen(viewModel: viewModel, source: source)
-            case .series: WishlistSeriesScreen(viewModel: viewModel)
+            // The genre picked on the list follows into its pages.
+            case let .books(source): WishlistBooksScreen(viewModel: viewModel, source: source, genre: viewModel.genre)
+            case .series: WishlistSeriesScreen(viewModel: viewModel, genre: viewModel.genre)
             }
         }
         .task { await viewModel.loadOnAppear() }
