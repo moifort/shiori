@@ -221,8 +221,8 @@ const LOOKUPS_AT_ONCE = 4
 /** How many of a translation's printings are tried for a cover. */
 const PRINTINGS_TRIED = 3
 
-/** The translation as kept: the first printing's title and saga, and the
- *  cover of the first printing a cover is found for. */
+/** The translation as kept: the surest record's title and saga, and the cover
+ *  of the latest printing a cover is found for. */
 const translatedEditionOf = async (
   found: readonly CataloguedTranslation[],
 ): Promise<TranslatedEdition | undefined> => {
@@ -230,7 +230,12 @@ const translatedEditionOf = async (
   const title = optionally(first?.title, BookTitle)
   if (!first || !title) return undefined
   let covered: { isbn13: NonNullable<typeof first.isbn13>; coverUrl: CoverUrl } | undefined
-  for (const printing of found.filter((candidate) => candidate.isbn13).slice(0, PRINTINGS_TRIED)) {
+  // The latest printings first: an old ISBN-10 may now lead a store to
+  // another book's cover ("Au guet !" of 1998 to "La saison de la Couleuvre").
+  const latest = found
+    .filter((candidate) => candidate.isbn13)
+    .toSorted((a, b) => (b.year ?? 0) - (a.year ?? 0))
+  for (const printing of latest.slice(0, PRINTINGS_TRIED)) {
     const isbn13 = printing.isbn13
     if (!isbn13) continue
     const coverUrl = await publishedCoverOf(isbn13)

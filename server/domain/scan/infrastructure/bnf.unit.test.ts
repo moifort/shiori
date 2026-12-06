@@ -250,6 +250,38 @@ describe('reading the French translations of a book', () => {
     expect(translationsIn(answer(original, another), 'The Lies of Locke Lamora')).toEqual([])
   })
 
+  test('takes a translation catalogued without its original title, after one naming it', () => {
+    const klara = record(
+      field('101', { a: 'fre', c: 'eng' }),
+      field('200', { a: 'Klara et le soleil', b: 'Texte imprimé' }),
+    )
+    const french = record(
+      field('101', { a: 'fre' }),
+      field('200', { a: 'Alticcio', b: 'Texte imprimé' }),
+    )
+    expect(translationsIn(answer(french, klara), 'Klara and the Sun')).toEqual([
+      { title: 'Klara et le soleil' },
+    ])
+  })
+
+  test('puts the volume of its own before an omnibus gathering the book with another', () => {
+    const omnibus = record(
+      field('101', { a: 'fre', c: 'eng' }),
+      field('200', { a: "L'assassin royal", b: 'Texte imprimé' }),
+      field('454', { t: "Fool's errand" }),
+      field('454', { t: "Fool's fate" }),
+    )
+    const split = record(
+      field('101', { a: 'fre' }),
+      field('200', { a: 'Le dragon des glaces', b: 'Texte imprimé' }),
+      field('454', { t: "Fool's Fate - The Tawny Man - Livre III" }),
+    )
+    expect(translationsIn(answer(omnibus, split), "Fool's Fate").map((t) => t.title)).toEqual([
+      'Le dragon des glaces',
+      "L'assassin royal",
+    ])
+  })
+
   test('leaves out a recording of the translation', () => {
     const recording = record(
       field('101', { a: 'fre', c: 'eng' }),

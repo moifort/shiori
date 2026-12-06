@@ -67,6 +67,8 @@ export const bnfEditionsOf = async (book: CataloguedBook): Promise<LibraryEditio
 export type CataloguedTranslation = {
   title: string
   isbn13?: Isbn13Value
+  /** The year the printing came out. */
+  year?: number
   series?: { name: string; volume?: number }
 }
 
@@ -75,10 +77,9 @@ export type CataloguedTranslation = {
  *  the legal deposit would hold means it was never published in French;
  *  `unreachable` when the catalogue did not answer, which says nothing.
  *
- *  A record counts only when its text is in French (101 $a) and it names the
- *  book as the original it translates (454 $t): a search by the original title
- *  also answers the original itself, catalogued in English, and other books of
- *  the author. Free, and never throws. */
+ *  A search by the original title also answers the original itself,
+ *  catalogued in English, and other books of the author: `translationsIn`
+ *  keeps the translations alone. Free, and never throws. */
 export const bnfTranslationsOf = async (original: {
   title: string
   author: string
@@ -108,19 +109,38 @@ export const bnfTranslationsOf = async (original: {
   }
 }
 
-/** The French translations of `originalTitle` in an SRU answer. Exported for
- *  its tests. */
+/** The French translations of `originalTitle` in an SRU answer, the surest
+ *  first. Exported for its tests.
+ *
+ *  A record counts when its text is in French (101 $a) and either names the
+ *  book as its original (454 $t), or says it is translated (101 $c) without
+ *  naming what from — "Klara et le soleil" is catalogued so, and the search
+ *  found it by the original title. A record naming the book among others is
+ *  an omnibus ("L'assassin royal" gathers two novels): kept, but after the
+ *  volume of its own, as is a split volume naming the book as the start of a
+ *  longer original title ("Fool's fate - The Tawny Man - Livre III"). */
 export const translationsIn = (xml: string, originalTitle: string): CataloguedTranslation[] => {
   const wanted = slugify(originalTitle)
+  const rankOf = (fields: Map<string, Subfields[]>): number | undefined => {
+    if (fields.get('101')?.[0]?.a !== 'fre') return undefined
+    if (NOT_PRINTED.test(fields.get('200')?.[0]?.b ?? '')) return undefined
+    const originals = (fields.get('454') ?? []).map((translated) => slugify(translated.t ?? ''))
+    if (originals.length === 1 && originals[0] === wanted) return 0
+    if (originals.some((original) => original.startsWith(`${wanted}-`))) return 1
+    if (originals.includes(wanted)) return 2
+    const from = fields.get('101')?.[0]?.c
+    if (originals.length === 0 && from && from !== 'fre') return 3
+    return undefined
+  }
   return [...xml.matchAll(/<mxc:record[\s\S]*?<\/mxc:record>/g)]
     .map(([record]) => fieldsOf(record))
+    .map((fields) => ({ fields, rank: rankOf(fields) }))
     .filter(
-      (fields) =>
-        fields.get('101')?.[0]?.a === 'fre' &&
-        !NOT_PRINTED.test(fields.get('200')?.[0]?.b ?? '') &&
-        (fields.get('454') ?? []).some((translated) => slugify(translated.t ?? '') === wanted),
+      (ranked): ranked is { fields: Map<string, Subfields[]>; rank: number } =>
+        ranked.rank !== undefined,
     )
-    .map(translationOf)
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ fields }) => translationOf(fields))
     .filter(isPresent)
 }
 
@@ -130,10 +150,22 @@ const translationOf = (fields: Map<string, Subfields[]>): CataloguedTranslation 
   const isbn13 = isbn13Of(fields.get('010')?.[0]?.a)
   const set = fields.get('461')?.[0]
   const volume = Number.parseInt(set?.v ?? '', 10)
+  // 214 is the publication statement since 2016; older records carry 210.
+  const imprint = fields.get('214')?.[0] ?? fields.get('210')?.[0]
+  const year = Number(/\d{4}/.exec(imprint?.d ?? '')?.[0])
   return {
     title,
     ...(isbn13 ? { isbn13 } : {}),
-    ...(set?.t ? { series: { name: set.t, ...(Number.isFinite(volume) ? { volume } : {}) } } : {}),
+    ...(year ? { year } : {}),
+    ...(set?.t
+      ? {
+          series: {
+            // A record may close the saga's name with its punctuation.
+            name: set.t.replace(/[\s.,;:]+$/, ''),
+            ...(Number.isFinite(volume) ? { volume } : {}),
+          },
+        }
+      : {}),
   }
 }
 
