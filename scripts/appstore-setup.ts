@@ -51,7 +51,7 @@ const paywall = join(import.meta.dir, '../screenshots/captures/fr/paywall.png')
 const REVIEW_NOTES = [
   'Sign in with Apple is the only sign-in. Use your own Apple ID: an account is created on ' +
     'the spot, no demo account is needed. The backend is in production.',
-  'Shiori is used with a subscription (no free plan). During the short setup, the ' +
+  'Boukin is used with a subscription (no free plan). During the short setup, the ' +
     'subscription screen offers the yearly plan with its first month free, or the monthly ' +
     'plan without a trial. To review the app: sign in with Apple, then tap "Commencer le mois ' +
     'offert" (Start the free month). In the sandbox the free month costs nothing, and the ' +

@@ -1,12 +1,12 @@
 /**
  * The web page an invitation link lands on when the app does not open it.
  *
- * On an iPhone with Shiori installed the link never gets here: it is a
+ * On an iPhone with Boukin installed the link never gets here: it is a
  * universal link, so iOS opens the app on the invitation. This page is what is
  * left — somebody without the app, on a laptop or an Android phone, or in an
  * app whose in-app browser swallowed the universal link — so it sends them to
  * the App Store. That one button serves the last case too: the App Store sees
- * Shiori installed and offers to open it, so no separate `shiori://` button.
+ * Boukin installed and offers to open it, so no separate `shiori://` button.
  *
  * The store is a button, never an automatic redirect: inside WhatsApp or
  * Instagram the universal link does not fire even with the app installed, and
@@ -19,7 +19,7 @@
  *
  * One line of script, on an iPhone: tapping the App Store badge copies the
  * link, because a link opened before the app is installed does not survive
- * the App Store. Shiori, opened for the first time, sees a link waiting and
+ * the App Store. Boukin, opened for the first time, sees a link waiting and
  * offers to paste it — one tap, and the invitation is taken up.
  *
  * Its Open Graph tags are what Messages, WhatsApp or Mail show of the link
@@ -33,9 +33,9 @@ const PREVIEW_IMAGE_URL = 'https://shiori.polyforms.co/icon-256.png'
 
 const TITLE = 'Une bibliothèque vous est ouverte'
 const DESCRIPTION =
-  "Quelqu'un vous invite à partager sa bibliothèque sur Shiori, et à voir la sienne."
+  "Quelqu'un vous invite à partager sa bibliothèque sur Boukin, et à voir la sienne."
 
-/** Where the page is read, which decides what it offers. Shiori is not on
+/** Where the page is read, which decides what it offers. Boukin is not on
  *  Google Play yet, so an Android phone is told so rather than sent nowhere. */
 export type InvitationPlatform = 'iphone' | 'android' | 'desktop'
 
@@ -74,10 +74,10 @@ const copyOnTap = (code: string) =>
 
 const nextStepFor = (platform: InvitationPlatform) =>
   platform === 'android'
-    ? `<p class="note">Shiori n'existe pas encore sur Android : il arrive bientôt sur Google Play.</p>`
+    ? `<p class="note">Boukin n'existe pas encore sur Android : il arrive bientôt sur Google Play.</p>`
     : platform === 'desktop'
       ? `<p class="note">Ouvrez ce lien sur votre iPhone.</p>`
-      : `<p class="note">Le lien est copié : ouvrez Shiori une fois installé, et collez l'invitation.</p>`
+      : `<p class="note">Le lien est copié : ouvrez Boukin une fois installé, et collez l'invitation.</p>`
 
 export const invitationPage = (code: string | undefined, platform: InvitationPlatform): string => {
   const body = code
@@ -93,9 +93,9 @@ export const invitationPage = (code: string | undefined, platform: InvitationPla
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Invitation Shiori</title>
+<title>Invitation Boukin</title>
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Shiori">
+<meta property="og:site_name" content="Boukin">
 <meta property="og:title" content="${TITLE}">
 <meta property="og:description" content="${escaped(DESCRIPTION)}">
 <meta property="og:image" content="${PREVIEW_IMAGE_URL}">

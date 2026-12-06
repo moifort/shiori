@@ -1,4 +1,4 @@
-/* Shiori landing page.
+/* Boukin landing page.
  *
  *  1. The hero's wall of covers, as the app opens on it.
  *  2. The screens, in the visitor's language, and each chapter's backdrop:

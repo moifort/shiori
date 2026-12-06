@@ -1,1 +1,1 @@
-reading,library,manga,comics,series,kindle,audible,audiobook,goodreads,scanner,tbr,novel,release
+tracker,reading,library,manga,comics,kindle,audible,goodreads,scanner,tbr,novel,release,log,shelf

@@ -1,7 +1,7 @@
-An alert for every new volume in your series. Shiori shelves your books and keeps watch over your series for you.
+An alert for every new volume in your series. Boukin shelves your books and keeps watch over your series for you.
 
 NEVER MISS THE NEXT VOLUME
-Shiori watches every series you read. You hear when the next volume is announced, then on the day it comes out: in print, in audio or in translation.
+Boukin watches every series you read. You hear when the next volume is announced, then on the day it comes out: in print, in audio or in translation.
 
 YOUR LIBRARY FILLS ITSELF
 Import your Kindle, Audible and Goodreads books in one go. Then, every night, your new purchases and your progress arrive on their own.

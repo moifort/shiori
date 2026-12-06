@@ -69,7 +69,7 @@ export namespace KindleCommand {
         locale: pending.marketplace,
         createdAt: pending.startedAt,
       },
-      { deviceName: 'Shiori' },
+      { deviceName: 'Boukin' },
     )
 
     const account: ConnectedKindleAccount = {

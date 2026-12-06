@@ -1,4 +1,4 @@
-/* Shiori landing page: English for every browser that is not set to French.
+/* Boukin landing page: English for every browser that is not set to French.
  * The page is written in French; elements carrying data-i18n get their English
  * HTML from here before the first paint (the head script hides the page until
  * then). data-i18n-aria translates an aria-label, data-i18n-alt an image's alt. */
@@ -8,7 +8,7 @@
   if (!root.classList.contains("i18n-en")) return;
 
   const EN = {
-    "meta.title": "Shiori — Your books sorted, your series followed",
+    "meta.title": "Boukin — Your books sorted, your series followed",
     "nav.features": "Features",
     "nav.pricing": "Pricing",
     "nav.faq": "FAQ",
@@ -126,14 +126,14 @@
     "faq.q7": "Where does my data go?",
     "faq.a7": "Sign in with your Apple account, email hideable. Library stored in Europe, in Frankfurt. The photo of a cover is used to recognise it, then deleted.",
     "faq.q8": "What about Android?",
-    "faq.a8": "Shiori is coming soon to Google Play, with the same subscription. For now, the app is on iPhone, iOS 26.",
+    "faq.a8": "Boukin is coming soon to Google Play, with the same subscription. For now, the app is on iPhone, iOS 26.",
 
     "stats.title": "Your books read, year by year.",
     "stats.text": "With pages turned and hours listened.",
     "faq.q9": "What if I stop?",
     "faq.a9": "Your books, series and ratings are kept: you find them again when you subscribe again. Nothing is charged if you cancel during the free month.",
     "alt.stats": "Statistics: the books read this year, year after year",
-    "footer.credit": "Shiori is an app by <a href=\"https://github.com/moifort\" rel=\"noopener\">Polyforms</a>. 栞 (<i>shiori</i>) means “bookmark” in Japanese.",
+    "footer.credit": "Boukin is an app by <a href=\"https://github.com/moifort\" rel=\"noopener\">Polyforms</a>. A <i>bouquin</i>, French for a well-loved book, with the k of “book”.",
     "footer.privacy": "Privacy",
     "footer.source": "Source code",
     "footer.issues": "Report a problem",

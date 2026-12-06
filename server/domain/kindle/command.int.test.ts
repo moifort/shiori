@@ -109,7 +109,7 @@ describe('completing a Kindle sign-in', () => {
   test('registers the device under the app’s name', async () => {
     await connect()
 
-    expect(deviceNames).toEqual(['Shiori'])
+    expect(deviceNames).toEqual(['Boukin'])
   })
 
   test('refuses a code when no sign-in is in progress', async () => {

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="screenshots/appstore/header/en.png" alt="Shiori on three iPhones: the home screen, the library and Discover" width="100%">
+  <img src="screenshots/appstore/header/en.png" alt="Boukin on three iPhones: the home screen, the library and Discover" width="100%">
 </p>
 
-<h1 align="center">Shiori: Book Tracker</h1>
+<h1 align="center">Boukin: Track, Share, Discover</h1>
 
 <p align="center">
   <b>Scan and track your reading</b><br>
@@ -10,15 +10,15 @@
   <a href="https://shiori.polyforms.co">shiori.polyforms.co</a> · <a href="https://apps.apple.com/app/id6811938144">App Store</a>
 </p>
 
-> 栞 (*shiori*) is Japanese for a bookmark.
+> A *bouquin* is French for a well-loved book; Boukin spells it with the k of "book". The repository keeps its first name, Shiori.
 
-Shiori is your library in your pocket. Take a photo of a book cover: Shiori recognizes it and
+Boukin is your library in your pocket. Take a photo of a book cover: Boukin recognizes it and
 fills in its record for you — title, author, publisher, summary, genre and series. Novels,
 graphic novels, manga, comics or audiobooks: everything has its place.
 
 ---
 
-## Snap a cover. Shiori does the rest.
+## Snap a cover. Boukin does the rest.
 
 <p align="center">
   <img src="screenshots/appstore/en/03-scan.png" alt="One scan: the record of The Eye of the Bedlam Bride, filled in from its cover" width="300">
@@ -59,7 +59,7 @@ Your books group themselves under the series they belong to, volume by volume. O
 you see the whole series: the volumes you own, the ones you are missing, and the next one
 announced, with its release date.
 
-- **Never miss a release.** Shiori watches your series and sends you an alert the day the next
+- **Never miss a release.** Boukin watches your series and sends you an alert the day the next
   volume comes out.
 - **Waiting for a translation?** A book not yet out in your language or as an audiobook can
   tell you the day it is.
@@ -99,9 +99,9 @@ notes stay private, and a hidden book is never shared.
 
 ---
 
-## Shiori Premium
+## Boukin Premium
 
-Shiori is used with a subscription, and the first month is free. **Premium** includes:
+Boukin is used with a subscription, and the first month is free. **Premium** includes:
 
 - Kindle and Audible kept up to date every night,
 - release alerts for your series,
@@ -112,7 +112,7 @@ Shiori is used with a subscription, and the first month is free. **Premium** inc
 
 ## License
 
-Shiori is proprietary software. You may keep, copy and run the code for your own private,
+Boukin is proprietary software. You may keep, copy and run the code for your own private,
 non-commercial use; sharing it, reselling it or publishing an app built from it is forbidden
 without written permission. See [LICENSE](LICENSE).
 

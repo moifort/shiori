@@ -116,7 +116,7 @@ export const nameSubscriptions = async (appId: string, log = console.log) => {
       'subscriptionGroupLocalizations',
       await api(`/v1/subscriptionGroups/${group.id}/subscriptionGroupLocalizations`),
       locale,
-      { name: 'Shiori Premium' },
+      { name: 'Boukin Premium' },
       { subscriptionGroup: { data: { type: 'subscriptionGroups', id: group.id } } },
     )
     for (const subscription of subscriptions.data) {
@@ -130,6 +130,6 @@ export const nameSubscriptions = async (appId: string, log = console.log) => {
         { subscription: { data: { type: 'subscriptions', id: subscription.id } } },
       )
     }
-    log(`${locale}: Shiori Premium and its ${subscriptions.data.length} plans named`)
+    log(`${locale}: Boukin Premium and its ${subscriptions.data.length} plans named`)
   }
 }

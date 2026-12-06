@@ -222,7 +222,7 @@ const caption = async (input: string, output: string, text: string) => {
     { output: '01-scan-livre.png', text: say('Scannez…', 'Scan…'), offset: 0 },
     {
       output: '02-scan-fiche.png',
-      text: say('…Shiori fait le reste', '…Shiori does the rest'),
+      text: say('…Boukin fait le reste', '…Boukin does the rest'),
       offset: 1320,
     },
   ]
