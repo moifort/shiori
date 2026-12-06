@@ -1313,11 +1313,14 @@ describe("the friends' page", () => {
         { friendId: 'carol', book: { title: 'Ubik' } },
       ],
     })
-    expect(
-      (aliceAlone.data?.friendsShelf as { favorites: { book: { title: string } }[] }).favorites.map(
-        (entry) => entry.book.title,
-      ),
-    ).toEqual(['Le Nom du vent', 'Hypérion', 'Dune'])
+    const alone = aliceAlone.data?.friendsShelf as
+      | { favorites: { book: { title: string } }[] }
+      | undefined
+    expect(alone?.favorites.map((entry) => entry.book.title)).toEqual([
+      'Le Nom du vent',
+      'Hypérion',
+      'Dune',
+    ])
   })
 
   // A write that is not a reading — here a sharing flag — moves `updatedAt`
