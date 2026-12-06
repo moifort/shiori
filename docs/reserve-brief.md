@@ -70,6 +70,15 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   (2026-11-30).
 - **One turn per result.** Chain your steps in one turn; end a turn only when you have something
   to show the user or a question for them, never after each small step.
+- **Never end a turn on a wait nothing will end.** A build, a test run or a capture you wait
+  for runs in the foreground of your turn, or in the background with a task that wakes you when
+  it exits: never "I resume when it finishes" on a job no notification is tied to. Waiting for
+  another session's build slot is done inside the turn too: look at `ps` (`xcodebuild`,
+  `devicectl`, a test run) every minute and start as soon as nothing runs; a session's word that
+  it is building is not proof that it still is. Past ten minutes of real waiting, tell the
+  parent in one line what you wait for and who holds it. On 2026-12-06 two standbys sat idle for
+  a quarter of an hour, one on tests that had ended without waking it, the other on the slot
+  the first no longer held, until the user noticed.
 - **Board threads.** Resolve a thread without replying as soon as the change is made. Handle new
   comments on your theme and no other: the rest goes to the parent. Keep no auto-replying board
   watch: turn it off after each publish (`ArtifactComments`, `watch`, `on: false`).
