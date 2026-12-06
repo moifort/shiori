@@ -148,10 +148,10 @@ struct WishlistPage: View {
     }
 
     /// An edition still to come: the day it is announced for, else what is
-    /// awaited of it — the recording, or the translation.
+    /// awaited of it — "En FR", "Audio FR".
     private func pendingCaption(_ edition: AwaitedEdition) -> String {
         if let date = edition.announcedDate { return ReleaseDateText.short(date) }
-        return edition.format == .audiobook ? String(localized: "Audio") : String(localized: "Traduction")
+        return edition.awaitedLabel
     }
 
     private func dated(_ date: Date) -> String {

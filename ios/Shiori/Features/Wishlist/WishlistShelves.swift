@@ -79,9 +79,18 @@ extension WishlistEntry {
             switch edition.state {
             case .available: String(localized: "Sorti")
             case .announced: edition.date.map(ReleaseDateText.short) ?? String(localized: "Annoncé")
-            case .unannounced: edition.format == .audiobook ? String(localized: "Audio") : String(localized: "Traduction")
+            case .unannounced: edition.awaitedLabel
             }
         }
+    }
+}
+
+extension AwaitedEdition {
+    /// What an edition not yet announced waits for: the app's language —
+    /// "En FR" —, heard for a recording — "Audio FR".
+    var awaitedLabel: String {
+        let code = (BookLanguage.app ?? .fr).code
+        return format == .audiobook ? String(localized: "Audio \(code)") : String(localized: "En \(code)")
     }
 }
 
