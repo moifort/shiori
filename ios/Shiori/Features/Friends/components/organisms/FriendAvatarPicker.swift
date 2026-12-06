@@ -12,8 +12,8 @@ import SwiftUI
 /// From ten, the faces shrink onto two rows, filled row by row: the first takes
 /// the larger half, the second the rest, and both scroll together; the switch
 /// slides each face to its new place. "Tous" is one place like the others,
-/// first in the first row: a glass disc with the first faces clustered in it,
-/// as Messages draws a group. An only friend stands picked: the row then has
+/// first in the first row: a dark disc with the first faces packed in it, of
+/// different sizes, as Messages draws a group. An only friend stands picked: the row then has
 /// no "Tous".
 ///
 /// A friend an invitation just joined arrives with a welcome: their avatar
@@ -107,15 +107,16 @@ struct FriendAvatarPicker: View {
         }
     }
 
-    /// Every friend at once: a glass disc with the first faces clustered in
-    /// it, as Messages draws a group.
+    /// Every friend at once: a dark disc with the first faces packed in it, as
+    /// Messages draws a group. Five on the large faces, three on the small
+    /// ones, where a fourth and a fifth would shrink to dots.
     private var all: some View {
         let isPicked = selected == nil
         return Button {
             if let selected { onToggle(selected) }
         } label: {
             label(String(localized: "Tous"), id: Self.allId, isPicked: isPicked, isFaded: !isPicked) {
-                GroupFaces(items: Array(items.prefix(4)), size: size)
+                GroupFaces(items: Array(items.prefix(isGrid ? 3 : 5)), size: size)
             }
         }
         .buttonStyle(.plain)
@@ -198,34 +199,50 @@ struct FriendAvatarPicker: View {
     }
 }
 
-/// Up to four faces clustered in a glass disc, of different sizes, as
-/// Messages draws a group's picture.
+/// Up to five faces packed in a dark disc, as Messages draws a group's
+/// picture: the largest at the top left, a middle one on the right, a smaller
+/// one below, and the fourth and fifth, small, in the gaps left. The faces
+/// touch nothing, the same small gap between each, and keep one arrangement
+/// per count, so the disc only changes when a friend comes or goes, and then
+/// the faces glide to their new places.
 private struct GroupFaces: View {
     let items: [FriendAvatarPicker.Item]
     let size: CGFloat
 
-    /// Each face's centre and radius, as fractions of the disc.
-    private var spots: [(x: CGFloat, y: CGFloat, r: CGFloat)] {
+    /// A face's centre and radius, as fractions of the disc's diameter,
+    /// measured on Messages' own group pictures.
+    private typealias Spot = (x: CGFloat, y: CGFloat, r: CGFloat)
+
+    private static let largest: Spot = (0.357, 0.353, 0.24)
+    private static let right: Spot = (0.742, 0.583, 0.179)
+    private static let below: Spot = (0.432, 0.765, 0.148)
+    private static let topRight: Spot = (0.728, 0.264, 0.112)
+    private static let left: Spot = (0.186, 0.656, 0.08)
+
+    private var spots: [Spot] {
         switch items.count {
         case 0, 1: [(0.5, 0.5, 0.3)]
-        case 2: [(0.38, 0.4, 0.25), (0.65, 0.64, 0.21)]
-        case 3: [(0.38, 0.37, 0.24), (0.69, 0.45, 0.18), (0.44, 0.71, 0.18)]
-        default: [(0.36, 0.36, 0.22), (0.68, 0.34, 0.17), (0.65, 0.66, 0.21), (0.32, 0.69, 0.15)]
+        case 2: [Self.largest, (0.682, 0.678, 0.19)]
+        case 3: [Self.largest, Self.right, Self.below]
+        case 4: [Self.largest, Self.right, Self.below, Self.topRight]
+        default: [Self.largest, Self.right, Self.below, Self.topRight, Self.left]
         }
     }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Circle().fill(.white.opacity(0.14))
-            Circle().strokeBorder(.white.opacity(0.22), lineWidth: 1)
-            ForEach(Array(zip(items, spots).enumerated()), id: \.offset) { _, pair in
-                let (item, spot) = pair
+            // Messages' dark disc: grey on black, darkened colour on a tint.
+            Circle().fill(Color(white: 0.19).opacity(0.88))
+            ForEach(Array(zip(items, spots)), id: \.0.id) { item, spot in
                 let diameter = size * spot.r * 2
                 AccountAvatarView(avatar: item.avatar, firstName: item.name, size: diameter)
                     .position(x: size * spot.x, y: size * spot.y)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
         .frame(width: size, height: size)
+        .animation(.smooth(duration: 0.4), value: items.map(\.id))
+        .animation(.smooth(duration: 0.4), value: size)
     }
 }
 
