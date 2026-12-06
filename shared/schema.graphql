@@ -750,6 +750,11 @@ type AwaitedEdition {
   release: Release!
 
   """
+  The last time something new was seen of it: the weekly look that found it announced or dated, or its day of release once out. Null while nothing was ever found. A list of what came lately files it at this moment when it is later than `awaitedAt`.
+  """
+  seenAt: DateTime
+
+  """
   The book it was awaited from, on its owner’s shelf. Null for one awaited from a scan’s review without being added to the library.
   """
   sourceBookId: BookId

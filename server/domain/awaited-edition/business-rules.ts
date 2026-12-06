@@ -87,12 +87,47 @@ export const viewOf = (
   today: string,
 ): AwaitedEditionView => {
   const found = release?.checkedAt ? release.found : undefined
+  const state = stateOf(found, awaited.format, today)
+  const seenAt = seenAtOf(found, release?.checkedAt ? release.foundAt : undefined, state)
   return {
     ...awaited,
-    state: stateOf(found, awaited.format, today),
+    state,
     ...(found ? { found } : {}),
     watched: release?.checkedAt !== undefined,
+    ...(seenAt ? { seenAt } : {}),
   }
+}
+
+/** When a look last found something new of an edition: now when it is found
+ *  for the first time or its date is given or moved, else the moment the
+ *  look before kept. A cover or an ISBN found later is nothing new to a
+ *  reader. */
+export const foundAtOf = (
+  previous: Pick<Release, 'found' | 'foundAt'> | undefined,
+  found: FoundEdition | undefined,
+  now: Date,
+): Date | undefined => {
+  if (!found) return previous?.foundAt
+  if (!previous?.found || previous.found.date !== found.date) return now
+  return previous.foundAt
+}
+
+/** The last time something new was seen of an edition: the look that found
+ *  it or its date, or, once out, its day of release when that is later. A
+ *  release dated to the month or the year has no day to stand on. */
+export const seenAtOf = (
+  found: FoundEdition | undefined,
+  foundAt: Date | undefined,
+  state: AwaitedState,
+): Date | undefined => {
+  if (!found) return undefined
+  const released =
+    state === 'available' && found.date?.length === 10
+      ? new Date(`${found.date}T00:00:00Z`)
+      : undefined
+  if (!released) return foundAt
+  if (!foundAt) return released
+  return released > foundAt ? released : foundAt
 }
 
 /** What the server knows of an awaited edition before its description: the

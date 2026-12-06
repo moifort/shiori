@@ -54,6 +54,10 @@ export type Release = {
    *  for on its own. */
   checkedAt?: Date
   found?: FoundEdition
+  /** When a look first found it or found its date given or moved: the last
+   *  time the web told something new of it. A look that finds the same keeps
+   *  the moment of the one before. */
+  foundAt?: Date
   /** Its page's description, in each language of the app it was asked in. */
   descriptions?: Partial<Record<Language, KeptDescription>>
   /** The cover a reader picked for it by hand, drawn before any other for

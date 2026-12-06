@@ -124,6 +124,16 @@ export const AwaitedEditionType = builder
         description: 'When the reader started awaiting it.',
         resolve: (view) => view.awaitedAt,
       }),
+      seenAt: t.field({
+        type: 'DateTime',
+        nullable: true,
+        description:
+          'The last time something new was seen of it: the weekly look that found it ' +
+          'announced or dated, or its day of release once out. Null while nothing was ' +
+          'ever found. A list of what came lately files it at this moment when it is ' +
+          'later than `awaitedAt`.',
+        resolve: (view) => view.seenAt ?? null,
+      }),
       sourceBookId: t.field({
         type: 'BookId',
         nullable: true,

@@ -7,6 +7,7 @@ import {
   awaitedIdOf,
   dueWatchesOf,
   editionWatchKeyOf,
+  foundAtOf,
   inShelfOrder,
   isNoLongerAwaited,
   MAX_AWAITED,
@@ -533,7 +534,13 @@ const lookUp = async (
       ? await DiscoveryUseCase.confirmedRecording(raw, previous?.found, seed.language)
       : await DiscoveryUseCase.confirmedPrinting(raw, previous?.found, seed.language)
     : previous?.found
-  const watch: EditionWatch = { ...seed, checkedAt: now, ...(found ? { found } : {}) }
+  const foundAt = foundAtOf(previous, found, now)
+  const watch: EditionWatch = {
+    ...seed,
+    checkedAt: now,
+    ...(found ? { found } : {}),
+    ...(foundAt ? { foundAt } : {}),
+  }
   await AwaitedEditionCommand.saveWatch(watch)
   return watch
 }

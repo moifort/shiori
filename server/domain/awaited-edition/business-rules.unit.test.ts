@@ -6,11 +6,13 @@ import {
   awaitableFormatsOf,
   dueWatchesOf,
   editionWatchKeyOf,
+  foundAtOf,
   inShelfOrder,
   isConfirmed,
   isHeld,
   passStateUnchanged,
   releaseShownOf,
+  seenAtOf,
   stateOf,
   storeUrlOf,
 } from '~/domain/awaited-edition/business-rules'
@@ -411,5 +413,53 @@ describe('passStateUnchanged', () => {
 
   test('a rebuilt state is always saved', () => {
     expect(passStateUnchanged(state(entries), state(entries, new Date()))).toBe(false)
+  })
+})
+
+describe('foundAtOf', () => {
+  const before = new Date('2026-11-01T10:00:00Z')
+  const now = new Date('2026-12-06T10:00:00Z')
+
+  test('a first find is new', () => {
+    expect(foundAtOf(undefined, found({ date: '2027-02' as ReleaseDate }), now)).toEqual(now)
+  })
+
+  test('a date given or moved is new', () => {
+    const previous = { found: found({ date: '2027-02' as ReleaseDate }), foundAt: before }
+    expect(foundAtOf(previous, found({ date: '2027-02-12' as ReleaseDate }), now)).toEqual(now)
+  })
+
+  test('the same find keeps the moment of the one before', () => {
+    const previous = { found: found({ date: '2027-02' as ReleaseDate }), foundAt: before }
+    expect(foundAtOf(previous, found({ date: '2027-02' as ReleaseDate }), now)).toEqual(before)
+  })
+
+  test('nothing found is nothing new', () => {
+    expect(foundAtOf(undefined, undefined, now)).toBeUndefined()
+  })
+})
+
+describe('seenAtOf', () => {
+  const foundAt = new Date('2026-10-01T10:00:00Z')
+
+  test('an edition out is seen on its day of release when that is later', () => {
+    const seen = seenAtOf(found({ date: '2026-12-04' as ReleaseDate }), foundAt, 'available')
+    expect(seen).toEqual(new Date('2026-12-04T00:00:00Z'))
+  })
+
+  test('an edition announced is seen when it was found', () => {
+    expect(seenAtOf(found({ date: '2027-02-12' as ReleaseDate }), foundAt, 'announced')).toEqual(
+      foundAt,
+    )
+  })
+
+  test('a release dated to the month keeps the moment it was found', () => {
+    expect(seenAtOf(found({ date: '2026-10' as ReleaseDate }), foundAt, 'available')).toEqual(
+      foundAt,
+    )
+  })
+
+  test('nothing found was never seen', () => {
+    expect(seenAtOf(undefined, foundAt, 'unannounced')).toBeUndefined()
   })
 })
