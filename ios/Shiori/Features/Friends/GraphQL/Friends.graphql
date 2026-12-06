@@ -251,3 +251,21 @@ mutation AddFriendBook(
     id
   }
 }
+
+# A friend's statistics page, drawn as the reader's own: their figures and the
+# years they read, from the books they share only. Asked from that page alone.
+query FriendStatistics($userId: UserId!, $timeZone: TimeZone!) {
+  friendStatistics(userId: $userId, timeZone: $timeZone) {
+    dashboard {
+      ...DashboardFields
+    }
+    years {
+      year
+      count
+      books {
+        ...DashboardBookCard
+        genre
+      }
+    }
+  }
+}

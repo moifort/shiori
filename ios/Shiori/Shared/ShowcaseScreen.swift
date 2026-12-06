@@ -21,10 +21,15 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "statistics", "statistics-first",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "statistics", "statistics-first", "friend-statistics", "friends-one",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
+
+    /// The friend the friends' pages open on.
+    private static var camille: Friend {
+        Showcase.friendsWithAvatars.first { $0.userId == "camille" } ?? Showcase.friendsWithAvatars[0]
+    }
 
     @State private var choices = GoodreadsChoices(preview: .preview)
     /// Held across redraws: a store made in `body` came back empty on each one, after the
@@ -678,6 +683,25 @@ struct ShowcaseScreen: View {
         case "statistics":
             inTab(.home) { NavigationStack {
                 StatisticsPage(dashboard: Showcase.dashboard, years: Showcase.readingYears) { _ in }
+            } }
+        case "friend-statistics":
+            // Pushed over the Amis tab, as the friend's "Statistiques" row opens it.
+            inTab(.friends) { NavigationStack(path: .constant([0])) {
+                Color.clear.navigationDestination(for: Int.self) { _ in
+                    StatisticsPage(
+                        dashboard: Showcase.dashboard, years: Showcase.readingYears,
+                        friend: .init(name: Self.camille.displayName, avatar: Self.camille.avatar)
+                    ) { _ in }
+                }
+            } }
+        case "friends-one":
+            // The Amis tab narrowed to Camille: her rows, statistics among them.
+            inTab(.friends) { NavigationStack {
+                FriendsPage(
+                    friends: Showcase.friendsWithAvatars, selected: Self.camille.userId,
+                    shelf: Showcase.friendsShelf([Self.camille.userId]), soleFriend: Self.camille,
+                    myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
+                ) { _ in }
             } }
         case "statistics-first":
             inTab(.home) { NavigationStack {

@@ -14,6 +14,7 @@ import {
   FriendRecommendationsType,
   FriendSagaPageType,
   FriendSagaType,
+  FriendStatisticsType,
   FriendsShelfType,
   FriendType,
 } from '~/domain/friendship/infrastructure/graphql/types'
@@ -163,6 +164,37 @@ builder.queryFields((t) => ({
         args.bookId,
         languageOf(context.event),
       ),
+  }),
+
+  friendStatistics: t.field({
+    type: FriendStatisticsType,
+    nullable: true,
+    description:
+      "One friend's statistics page: their figures and the years they read, worked out " +
+      'from the books they share only, so a book marked "do not share" counts nowhere. ' +
+      'Reads their shared library on each call: ask it from that page only. Null for a ' +
+      'stranger.\n\n' +
+      'Pass the device time zone: every day, month and year is counted in it.\n\n' +
+      '```graphql\n' +
+      'query {\n' +
+      '  friendStatistics(userId: "…", timeZone: "Europe/Paris") {\n' +
+      '    dashboard { readCount booksPerYear { year count } }\n' +
+      '    years { year count books { id coverUrl } }\n' +
+      '  }\n' +
+      '}\n' +
+      '```',
+    args: {
+      userId: t.arg({ type: 'UserId', required: true, description: 'The friend' }),
+      timeZone: t.arg({ type: 'TimeZone', required: true }),
+    },
+    resolve: async (_root, args, context) => {
+      const statistics = await FriendshipUseCase.statistics(
+        context.userId,
+        args.userId,
+        args.timeZone,
+      )
+      return statistics === 'not-friends' ? null : statistics
+    },
   }),
 
   friendLibraryPage: t.field({

@@ -26,6 +26,8 @@ struct FriendsClient: Sendable {
     var removeWish: @Sendable (_ wishId: String) async throws -> Void = { _ in }
     /// The Amis tab's rails for the friends chosen; none means every friend.
     var friendsShelf: @Sendable (_ friendIds: [String]) async throws -> FriendsShelf = { _ in FriendsShelf() }
+    /// One friend's statistics page; nil for somebody no longer a friend.
+    var statistics: @Sendable (_ friendId: String) async throws -> FriendStatistics? = { _ in nil }
 }
 
 extension FriendsClient {
@@ -45,7 +47,8 @@ extension FriendsClient {
         remove: { try await FriendsAPI.remove(userId: $0) },
         wish: { try await WishlistAPI.wish(friendId: $0, bookId: $1).id },
         removeWish: { try await WishlistAPI.remove(id: $0) },
-        friendsShelf: { try await FriendsAPI.friendsShelf(friendIds: $0) }
+        friendsShelf: { try await FriendsAPI.friendsShelf(friendIds: $0) },
+        statistics: { try await FriendsAPI.statistics(friendId: $0) }
     )
 
     /// Answers from the fixtures, at once, and accepts every write.
@@ -63,6 +66,7 @@ extension FriendsClient {
         invite: { .preview },
         accept: { _ in Friend.previews[1] },
         remove: { _ in },
-        friendsShelf: { ids in FriendsShelf.preview.narrowed(to: ids) }
+        friendsShelf: { ids in FriendsShelf.preview.narrowed(to: ids) },
+        statistics: { _ in FriendStatistics(dashboard: .preview, years: ReadingYear.preview) }
     )
 }

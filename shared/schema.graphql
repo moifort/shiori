@@ -2438,6 +2438,19 @@ type FriendSagaPage {
 }
 
 """
+A friend's statistics page, drawn as the reader's own: worked out from the books they share only, so a book marked "do not share" counts in no figure, genre or year.
+"""
+type FriendStatistics {
+  """
+  Their figures, as the reader’s own dashboard carries them. Only the statistics are meant to be read: the sagas in progress are always empty here.
+  """
+  dashboard: Dashboard!
+
+  """The years they finished books in, the latest first, a cover per book."""
+  years: [ReadingYear!]!
+}
+
+"""
 The friends’ page: what the chosen friends are reading, have hearted, have finished and mean to read. Each rail holds every chosen friend’s books together, the most recent first, twenty at most. A book marked "do not share" is never among them.
 """
 type FriendsShelf {
@@ -4562,6 +4575,27 @@ type Query {
     """The friend"""
     userId: UserId!
   ): FriendSagaPage
+
+  """
+  One friend's statistics page: their figures and the years they read, worked out from the books they share only, so a book marked "do not share" counts nowhere. Reads their shared library on each call: ask it from that page only. Null for a stranger.
+  
+  Pass the device time zone: every day, month and year is counted in it.
+  
+  ```graphql
+  query {
+    friendStatistics(userId: "…", timeZone: "Europe/Paris") {
+      dashboard { readCount booksPerYear { year count } }
+      years { year count books { id coverUrl } }
+    }
+  }
+  ```
+  """
+  friendStatistics(
+    timeZone: TimeZone!
+
+    """The friend"""
+    userId: UserId!
+  ): FriendStatistics
 
   """
   Everybody the reader shares libraries with, by first name.

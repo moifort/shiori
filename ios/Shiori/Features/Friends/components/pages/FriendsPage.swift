@@ -7,6 +7,7 @@ enum FriendsAction {
     case openMyBook(FriendBook)
     case openLibrary(Friend)
     case openSeries(Friend)
+    case openStatistics(Friend)
     case invite
     /// A friend's avatar held, "Retirer" chosen and confirmed.
     case remove(String)
@@ -84,6 +85,9 @@ struct FriendsPage: View {
                             }
                             LibraryLinkRow(symbol: "square.stack", title: String(localized: "Séries")) {
                                 Task { await onAction(.openSeries(soleFriend)) }
+                            }
+                            LibraryLinkRow(symbol: "chart.bar", title: String(localized: "Statistiques")) {
+                                Task { await onAction(.openStatistics(soleFriend)) }
                             }
                         }
                         .padding(.horizontal, 20)

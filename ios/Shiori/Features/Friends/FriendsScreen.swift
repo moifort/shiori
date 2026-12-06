@@ -54,6 +54,7 @@ struct FriendsScreen: View {
                 case let .openMyBook(book): openedBook = OpenedBook(bookId: book.id, friendId: nil, friendName: "")
                 case let .openLibrary(friend): route = .library(friend.userId, friend.displayName)
                 case let .openSeries(friend): route = .series(friend.userId, friend.displayName)
+                case let .openStatistics(friend): route = .statistics(friend)
                 case .invite: await viewModel.invite()
                 case let .remove(friendId): await viewModel.remove(friendId)
                 case .refresh: await viewModel.load()
@@ -65,6 +66,8 @@ struct FriendsScreen: View {
                     FriendLibraryScreen(friendId: friendId, friendName: name).closesAsPushed()
                 case let .series(friendId, name):
                     FriendSeriesListScreen(friendId: friendId, friendName: name).closesAsPushed()
+                case let .statistics(friend):
+                    FriendStatisticsScreen(friend: friend).closesAsPushed()
                 }
             }
         } detail: { opened in
@@ -115,12 +118,22 @@ struct FriendsScreen: View {
     }
 }
 
-/// What a row of the tab pushes: one friend's library or series.
+/// What a row of the tab pushes: one friend's library, series or statistics.
 private enum FriendsRoute: Hashable, Identifiable {
     case library(String, String)
     case series(String, String)
+    case statistics(Friend)
 
-    var id: Self { self }
+    var id: String {
+        switch self {
+        case let .library(friendId, _): "library-\(friendId)"
+        case let .series(friendId, _): "series-\(friendId)"
+        case let .statistics(friend): "statistics-\(friend.userId)"
+        }
+    }
+
+    static func == (left: Self, right: Self) -> Bool { left.id == right.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 /// A book opened from a cover: a friend's, or the reader's own when the

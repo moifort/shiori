@@ -176,6 +176,13 @@ struct FriendSaga: Identifiable, Codable, Sendable {
     var state: SeriesState?
 }
 
+/// A friend's statistics page: their figures and their years read, counted
+/// on the books they share only.
+struct FriendStatistics: Sendable {
+    let dashboard: Dashboard
+    let years: [ReadingYear]
+}
+
 /// A friend's shelf at a glance.
 struct FriendProfile: Codable, Sendable {
     let userId: String
@@ -398,6 +405,31 @@ enum FriendsAPI {
         )
         guard let page = data.friendLibraryPage else { return ([], false) }
         return (page.books.map { FriendBook(row: $0.fragments.friendBookRow) }, page.hasMore)
+    }
+
+    /// A friend's statistics, from the books they share: their figures and
+    /// the years they read, a cover per book, counted in the device time zone
+    /// as the reader's own. Nil for somebody who is no longer a friend.
+    static func statistics(friendId: String) async throws -> FriendStatistics? {
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: ShioriGraphQL.FriendStatisticsQuery(userId: friendId, timeZone: TimeZone.current.identifier)
+        )
+        guard let statistics = data.friendStatistics else { return nil }
+        return FriendStatistics(
+            dashboard: Dashboard(fields: statistics.dashboard.fragments.dashboardFields),
+            years: statistics.years.map { year in
+                ReadingYear(
+                    year: year.year,
+                    count: year.count,
+                    books: year.books.map { book in
+                        var read = book.fragments.dashboardBookCard.asBook(status: .read)
+                        read.genre = book.genre?.asDomain
+                        return read
+                    }
+                )
+            }
+        )
     }
 
     /// One page of a friend's sagas, each with every volume as a cover.

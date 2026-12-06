@@ -22,7 +22,7 @@
 #              | onboarding-audible-connected | onboarding-audible-failed | onboarding-amazon
 #              site extras: site-book | series | shelf | scan-review | player | wishlist
 #              | pile | agenda | news-full | suggestion | awaited-series
-#              | statistics | statistics-first
+#              | statistics | statistics-first | friend-statistics | friends-one
 #              recommending to a friend: recommend-book | recommend-book-sent | recommend-sheet
 #              | recommend-sent | recommend-finished | friend-book-recommended
 #   -- -showcase-anchor center|bottom  opens a long page scrolled, for a stitched capture
@@ -73,7 +73,7 @@ case "$SCREEN" in
     | onboarding-audible | onboarding-kindle | onboarding-goodreads | onboarding-audible-connected \
     | onboarding-audible-failed | onboarding-amazon \
     | site-book | series | shelf | scan-review | player | wishlist | pile | agenda | news-full | suggestion \
-    | awaited-series | series-not-heard | statistics | statistics-first \
+    | awaited-series | series-not-heard | statistics | statistics-first | friend-statistics | friends-one \
     | recommend-book | recommend-book-sent | recommend-sheet | recommend-sent | recommend-finished \
     | friend-book-recommended | demo-book | demo-series | demo-sync | demo-sync-done | demo-scan)
     SCREEN_FLAG=-showcase-screen ;;

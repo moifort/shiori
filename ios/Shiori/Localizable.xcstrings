@@ -1449,6 +1449,22 @@
         }
       }
     },
+    "%lld sur sa pile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld on their pile"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sur sa pile"
+          }
+        }
+      }
+    },
     "%lld tomes" : {
       "localizations" : {
         "en" : {
@@ -4517,6 +4533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce fichier ne vient pas de Goodreads"
+          }
+        }
+      }
+    },
+    "Ce lecteur ne partage plus sa bibliothèque avec vous." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This reader no longer shares their library with you."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce lecteur ne partage plus sa bibliothèque avec vous."
           }
         }
       }
@@ -9093,6 +9125,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible d'enregistrer"
+          }
+        }
+      }
+    },
+    "Impossible de charger ses statistiques" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load their statistics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger ses statistiques"
           }
         }
       }
@@ -15125,6 +15173,22 @@
         }
       }
     },
+    "Rien de terminé parmi ses livres partagés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing finished among their shared books."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien de terminé parmi ses livres partagés."
+          }
+        }
+      }
+    },
     "Rien ici pour l'instant" : {
       "localizations" : {
         "en" : {
@@ -16385,6 +16449,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Statistiques"
+          }
+        }
+      }
+    },
+    "Statistiques de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s statistics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiques de %@"
           }
         }
       }

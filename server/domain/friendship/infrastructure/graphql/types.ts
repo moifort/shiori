@@ -1,4 +1,5 @@
-import type { SharedActivity } from '~/domain/analytics/types'
+import { DashboardType, ReadingYearType } from '~/domain/analytics/infrastructure/graphql/types'
+import type { Dashboard, ReadingYear, SharedActivity } from '~/domain/analytics/types'
 import { AudibleQuery } from '~/domain/audible/query'
 import { authorKeyOf } from '~/domain/author/primitives'
 import {
@@ -727,3 +728,25 @@ export const FriendsShelfType = builder.objectRef<FriendsShelf>('FriendsShelf').
     }),
   }),
 })
+
+export const FriendStatisticsType = builder
+  .objectRef<{ dashboard: Dashboard; years: ReadingYear[] }>('FriendStatistics')
+  .implement({
+    description:
+      "A friend's statistics page, drawn as the reader's own: worked out from the books " +
+      'they share only, so a book marked "do not share" counts in no figure, genre or year.',
+    fields: (t) => ({
+      dashboard: t.field({
+        type: DashboardType,
+        description:
+          'Their figures, as the reader’s own dashboard carries them. Only the statistics ' +
+          'are meant to be read: the sagas in progress are always empty here.',
+        resolve: (statistics) => statistics.dashboard,
+      }),
+      years: t.field({
+        type: [ReadingYearType],
+        description: 'The years they finished books in, the latest first, a cover per book.',
+        resolve: (statistics) => statistics.years,
+      }),
+    }),
+  })

@@ -19,16 +19,19 @@ struct FriendLibraryScreen: View {
     @State private var openSeries: SeriesDestinationID?
     @State private var openAuthor: AuthorDestination?
 
-    init(friendId: String, friendName: String, client: FriendsClient = .live) {
+    /// - Parameter status: the status the view opens on, as the friend's
+    ///   statistics ask for their books read or their pile; nil for every one.
+    init(friendId: String, friendName: String, status: ReadingStatus? = nil, client: FriendsClient = .live) {
         self.friendId = friendId
         self.friendName = friendName
         self.client = client
-        // The view opens on every status and format: that query's last first
-        // page is read now, so the first frame carries it.
+        _status = State(initialValue: status)
+        // The view opens on its status and every format: that query's last
+        // first page is read now, so the first frame carries it.
         _model = State(initialValue: FriendShelfListModel(
             ownedFlag: \.inLibrary,
             snapshot: "friend-books-\(friendId)",
-            query: Self.query(status: nil, format: nil)
+            query: Self.query(status: status, format: nil)
         ))
     }
 

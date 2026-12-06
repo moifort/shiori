@@ -7,7 +7,9 @@ struct GenrePosters: View {
     let genres: [Dashboard.GenreSlice]
     /// The books read, the last finished first: where each genre finds its cover.
     let books: [Book]
-    let onOpen: () -> Void
+    /// Nil on a friend's page: the genres page is the reader's own, so the
+    /// posters are shown, not tapped.
+    let onOpen: (() -> Void)?
 
     static let width: CGFloat = 132
 
@@ -15,10 +17,16 @@ struct GenrePosters: View {
         ScrollView(.horizontal) {
             HStack(spacing: 10) {
                 ForEach(Array(genres.enumerated()), id: \.element.id) { index, slice in
-                    Button(action: onOpen) {
-                        poster(slice, color: color(of: slice, at: index))
+                    Group {
+                        if let onOpen {
+                            Button(action: onOpen) {
+                                poster(slice, color: color(of: slice, at: index))
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            poster(slice, color: color(of: slice, at: index))
+                        }
                     }
-                    .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
                 }
             }

@@ -11,7 +11,18 @@ struct StatisticsPage: View {
     /// The years read, a cover per book. Nil while they are fetched: the wall
     /// stands as its shapes, the years' place is left empty.
     let years: [ReadingYear]?
+    /// Whose statistics these are: nil for the reader's own, a friend for
+    /// theirs, worked out from the books they share. A friend's page wears
+    /// their tag in the bar, as their book page does, and opens neither their
+    /// favourites nor the genres, which are the reader's own screens.
+    var friend: Owner? = nil
     let onAction: (HomeAction) -> Void
+
+    /// The friend a page belongs to, as their tag draws them.
+    struct Owner {
+        let name: String
+        let avatar: AccountAvatar
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -71,6 +82,15 @@ struct StatisticsPage: View {
             // Said by the hero's own label; the title stays for VoiceOver and
             // the back button's menu.
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+            if let friend {
+                // Whose figures these are, as on the friend's book page.
+                ToolbarItem(placement: .topBarTrailing) {
+                    FriendToolbarTag(name: friend.name, avatar: friend.avatar)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("Statistiques de \(friend.name)"))
+                        .accessibilityIdentifier("friend-statistics-owner")
+                }
+            }
         }
     }
 
@@ -109,7 +129,9 @@ struct StatisticsPage: View {
                 Text("Aucun livre lu")
                     .font(.system(size: 34, weight: .heavy))
                     .padding(.top, 4)
-                Text("Terminez un livre : sa couverture prendra place ici.")
+                Text(friend == nil
+                    ? "Terminez un livre : sa couverture prendra place ici."
+                    : "Rien de terminé parmi ses livres partagés.")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.85))
                     .padding(.top, 2)
@@ -121,14 +143,21 @@ struct StatisticsPage: View {
                     pill(
                         dashboard.favoriteCount > 0 ? "\(dashboard.favoriteCount) favoris" : "– favoris",
                         systemImage: "heart.fill",
-                        opens: dashboard.favoriteCount > 0
+                        opens: friend == nil && dashboard.favoriteCount > 0
                     )
                 }
-                .disabled(dashboard.favoriteCount == 0)
+                // A friend's favourites are a figure, not a list: shown at full
+                // strength, as the pile beside it, but not tapped.
+                .disabled(friend == nil && dashboard.favoriteCount == 0)
+                .allowsHitTesting(friend == nil)
                 Button {
                     onAction(.showLibrary(LibraryRequest(filter: .status(.toRead))))
                 } label: {
-                    pill("\(dashboard.toReadCount) sur la pile", systemImage: "bookmark.fill", opens: dashboard.toReadCount > 0)
+                    pill(
+                        friend == nil ? "\(dashboard.toReadCount) sur la pile" : "\(dashboard.toReadCount) sur sa pile",
+                        systemImage: "bookmark.fill",
+                        opens: dashboard.toReadCount > 0
+                    )
                 }
                 .disabled(dashboard.toReadCount == 0)
             }
@@ -229,11 +258,11 @@ struct StatisticsPage: View {
 
     private var genresSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            header("Genres lus") { onAction(.openGenres) }
+            header("Genres lus", opens: friend == nil ? { onAction(.openGenres) } : nil)
             if dashboard.genres.isEmpty {
                 GenrePostersPlaceholder()
             } else {
-                GenrePosters(genres: dashboard.genres, books: booksRead) { onAction(.openGenres) }
+                GenrePosters(genres: dashboard.genres, books: booksRead, onOpen: friend == nil ? { onAction(.openGenres) } : nil)
             }
         }
     }
@@ -276,6 +305,15 @@ extension ReadingYear {
 #Preview("Loading") {
     NavigationStack {
         StatisticsPage(dashboard: .preview, years: nil) { _ in }
+    }
+}
+
+#Preview("A friend's") {
+    NavigationStack {
+        StatisticsPage(
+            dashboard: .preview, years: ReadingYear.preview,
+            friend: .init(name: "Camille", avatar: .tinted(.green))
+        ) { _ in }
     }
 }
 

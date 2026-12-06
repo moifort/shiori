@@ -1,3 +1,4 @@
+import type { TimeZone } from '~/domain/analytics/types'
 import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import { AuthorQuery } from '~/domain/author/query'
 import type { AuthorKey, PortraitUrl } from '~/domain/author/types'
@@ -231,6 +232,18 @@ export namespace FriendshipUseCase {
           : [],
       )
       .sort((left, right) => (left.firstName ?? '').localeCompare(right.firstName ?? ''))
+  }
+
+  /** One friend's statistics page, worked out from the books they share only.
+   *  Answers `'not-friends'` for anybody the reader is not friends with, as
+   *  `profile` does, so a stranger cannot tell a refusal from no account. */
+  export const statistics = async (
+    userId: UserId,
+    friendId: UserId,
+    timeZone: TimeZone,
+  ): Promise<Awaited<ReturnType<typeof AnalyticsUseCase.sharedStatistics>> | 'not-friends'> => {
+    if (!(await FriendshipQuery.areFriends(userId, friendId))) return 'not-friends'
+    return AnalyticsUseCase.sharedStatistics(friendId, timeZone)
   }
 
   /** What one friend is reading.

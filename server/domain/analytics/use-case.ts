@@ -1,5 +1,6 @@
 import type { WriteBatch } from 'firebase-admin/firestore'
 import {
+  analyticsViewOf,
   dashboardOf,
   genreInsightsOf,
   heartsAreFresh,
@@ -76,6 +77,46 @@ export namespace AnalyticsUseCase {
         books: await Promise.all(year.books.map(withCover)),
       })),
     )
+
+  /** A friend's statistics page: their figures and their years read, worked out
+   *  from the books they share only. A book marked "do not share" is dropped
+   *  before anything is counted, so no figure, genre or cover can betray it,
+   *  and an opinion on a saga they share no volume of is left out with it. One
+   *  read of their shared library, nothing stored, as the reader's own years:
+   *  the page is opened rarely, and a stored copy would be marked stale by
+   *  every write of theirs for nobody to read. The access check is the
+   *  caller's. */
+  export const sharedStatistics = async (
+    ownerId: UserId,
+    timeZone: TimeZoneValue,
+    now = new Date(),
+  ): Promise<{ dashboard: Dashboard; years: ReadingYear[] }> => {
+    const [books, opinions] = await Promise.all([
+      BookQuery.shared(ownerId),
+      SeriesOpinionQuery.all(ownerId),
+    ])
+    const sagas = new Set(books.flatMap((book) => (book.series ? [book.series.saga] : [])))
+    const view = analyticsViewOf({
+      userId: ownerId,
+      books,
+      // No catalogue: the sagas in progress are not on the page, and their
+      // catalogues would cost a read each.
+      catalogues: [],
+      opinions: opinions.filter((opinion) => sagas.has(opinion.seriesId)),
+      timeZone,
+      now,
+    })
+    const [dashboard, years] = await Promise.all([
+      withCovers(dashboardOf(view, localDateOf(now, timeZone))),
+      Promise.all(
+        readingYearsOf(books, timeZone).map(async (year) => ({
+          ...year,
+          books: await Promise.all(year.books.map(withCover)),
+        })),
+      ),
+    ])
+    return { dashboard, years }
+  }
 
   /** Run a write the dashboard reflects, with the view's stale flag in the same
    *  batch. `wrote` tells an outcome that changed nothing (a book not found, an
