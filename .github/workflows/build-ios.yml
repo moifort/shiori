@@ -32,10 +32,14 @@ jobs:
   ios:
     name: 📱 iOS
     runs-on: xcode-27
-    # A run is eight to ten minutes: restoring the packages, a cold build, one
-    # simulator booted while they go, and tests that take seconds once the app is
-    # up. Thirty leaves room for a slow cache, not for a second simulator boot.
-    timeout-minutes: 30
+    # A pull request compiles the app twice, Debug for the tests and Release for the
+    # archive, and both start cold: restoring and resolving the packages and
+    # generating Apollo took ten to seventeen minutes, the Debug build ten to twelve
+    # (2026-12-02 and 03), and the Release compile has no cache at all. Thirty cut
+    # every pull request off in the Release compile from 2026-12-02 on, before it
+    # could fail or pass (#53). Sixty leaves room for a slow cache, not for a
+    # second simulator boot.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -206,10 +210,13 @@ jobs:
           }
           du -sh "$RUNNER_TEMP/DerivedData"/* 2>/dev/null || true
 
-      # Saved from each release, before the tests so a failing test keeps the
-      # build warm for the run that follows its fix.
+      # Saved from each release and each manual run, before the tests so a failing
+      # test keeps the build warm for the run that follows its fix. A pull request
+      # reads only the caches of main, never those of a tag: a manual run on main is
+      # what warms its build (a push to main builds no app). A pull request saves
+      # nothing, since no other pull request could read it.
       - name: Save the compiled DerivedData
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         uses: actions/cache/save@v6
         with:
           path: |
