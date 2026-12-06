@@ -164,6 +164,14 @@ No catalogue gives a genre. So a book is complete without a web search for a thi
 as the code stands, up to six in ten if another edition's blurb is accepted, and the genre
 always needs a model call, ungrounded or not. Median lookup: 0.5 s a book.
 
+**A summary written from memory was tried and rejected (2026-12-06).** Thirty of those books
+with no catalogue blurb, described by Claude Haiku without search and told to say when it does
+not know the book (Gemini's local key was out of credit), read against the stored synopses: 13
+honestly unknown, 6 right (famous standalones and first volumes), 6 hollow (the series
+paraphrased, nothing of the volume), 5 wrong (another volume's plot, invented settings). A
+series volume is where it fails, and that is most of a genre library. The genre alone was sound
+whenever the book or its series was known (17 of 30). About 0.10 EUR, estimated.
+
 ## Measuring it
 
 - `admin-metrics` counts active Premium and, since 2026-11-25, those still in a free trial
