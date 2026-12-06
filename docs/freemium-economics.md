@@ -111,6 +111,42 @@ spent. Call it **≈ 30 € a month** at October's activity, an estimate.
 Break-even on that fixed cost, before each subscriber's own scans: **≈ 15 yearly subscribers**
 at 24.78 € net (30 € × 12 ÷ 24.78).
 
+## A scan step by step (measured 2026-12-06)
+
+Read-only, 2026-11-06 → 2026-12-06: the billing export, the `[scan] gemini usage` and
+`[graphql] operation served` log lines, `ai-usage/2026-11|12` and `grounding-months/2026-11|12`.
+Volumes are small (11 accounts, 0 subscribers): the per-call figures hold, the shares do not.
+
+| Step | When | Model | Calls (30 d) | Per call | Cost per call |
+|---|---|---|---|---|---|
+| `vision` (cover photo) | every cover scan | Gemini flash-lite, ungrounded | 60 | 1.6k in / 80 out tokens | ≈ 0.0005 € |
+| `shelf` (DetectBooks) | one per shelf photo | flash-lite, ungrounded | 0 | — | ≈ 0.001 € (estimated) |
+| `addDetectedBook` | each shelf book kept | **none**: spine + Open Library cover | 0 | — | ≈ 0 € |
+| `enrichment-library` | French print book the BnF lists | flash-lite, ungrounded | 11 | 1.0k in / 120 out | ≈ 0.0005 € |
+| `enrichment` | cover scan, typed title, first opening of a shelf book the BnF missed, refresh | **grounded** | 154 | 1.5k in / 225 out, **5.0 searches** | free, else 0.062 € (Gemini) / ≈ 0.045 € (Haiku) |
+| `catalogue` | first opening of a series new in that language — shared | grounded | 35 | 5 searches | same |
+| `author` | first opening of a new author — shared | grounded | 8 | 5 searches | same |
+| cover lookups (Open Library, Amazon, BnF) | every book | none | — | — | 0 € |
+
+- **Searches per grounded call: 5.0** (November: 1,767 billed for 350 calls; December so far
+  4.3). The code's switch uses 6.3, so it hands over to Claude at ≈ 714 calls where ≈ 900
+  would still be free.
+- **No search was paid since November**: 1,767 then 1,211 free, Gemini bill 0.25 € in
+  November. The whole app ran on ≈ 1 € of tokens; November's total bill was 3.14 €.
+- **Free pool left for scans ≈ 400 grounded calls a month**, app-wide: the release watch
+  (`discovery-*` 214, `awaited-edition` 108) takes the rest. Two readers importing a library
+  spend it, so any sizing must assume the paid regime.
+- **Per book, paid regime:** one grounded call, **≈ 0.05 €**; a book whose series *and* author
+  are also new, and whose pages the reader opens, ≈ 0.15 € (the old `allSearchesPaid`). Those
+  two pages are shared and unmetered: they fall towards zero as the catalogue fills.
+- **A shelf book already costs nothing when it is added** (since 2026-10-18, 095aacbf): the
+  grounded call moves to its first opening, and is skipped when the BnF describes it. The
+  0.15 € a shelf book measured on 2026-10-17 predates that. Yet the shelf spends one scan per
+  book, "so the allowance means what it meant", and the first-opening description is free and
+  unmetered: the quota counts what costs nothing and misses what costs.
+- Claude Haiku: not called once in the window, so its 0.045 € is still the October estimate
+  from logged tokens; the Anthropic invoice was not read.
+
 ## Measuring it
 
 - `admin-metrics` counts active Premium and, since 2026-11-25, those still in a free trial
