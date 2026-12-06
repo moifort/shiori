@@ -346,7 +346,6 @@ struct ShelfImportViewModelTests {
         #expect(viewModel.step == .checklist)
         // Fondation is owned and the fourth spine unread: both left unticked.
         #expect(viewModel.ticked == [0, 1, 4])
-        #expect(viewModel.remainingScans == 94)
     }
 
     @Test func nothingFoundSaysNoResult() async {
@@ -369,13 +368,15 @@ struct ShelfImportViewModelTests {
         #expect(viewModel.paywallShown)
     }
 
-    @Test func moreTickedThanScansLeftIsSaid() async {
+    // Shelf books are free (2026-12-06): a spent allowance holds none of them back.
+    @Test func aSpentAllowanceTicksEveryBookThatCanBeAdded() async {
         var client = ScanClient.preview
-        client.remainingScans = { 2 }
+        client.remainingScans = { 0 }
         let viewModel = ShelfImportViewModel(client: client)
 
         await viewModel.detect(Data([1]))
 
-        #expect(viewModel.exceedsAllowance)
+        #expect(viewModel.step == .checklist)
+        #expect(viewModel.ticked == [0, 1, 4])
     }
 }

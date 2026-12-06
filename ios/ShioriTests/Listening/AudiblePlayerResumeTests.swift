@@ -147,12 +147,14 @@ struct AudiblePlayerResumeTests {
 
         player.play(.preview)
         await eventually(within: .seconds(5)) { player.phase == .waiting }
-        let clock = ContinuousClock()
-        let took = await clock.measure {
-            player.pause()
-            player.resume()
-        }
-        #expect(took < .milliseconds(100))
+        // The save never answers, and pause and play are synchronous: nothing in
+        // them can wait on it. What they leave behind, read before anything else
+        // runs, says they did their work at once. A stopwatch measured it before,
+        // and a simulator busy with the other suites took longer than 100 ms
+        // over the same work (2026-12-06).
+        player.pause()
+        #expect(!player.isPlaying)
+        player.resume()
         #expect(player.isPlaying)
     }
 }
@@ -165,21 +167,55 @@ struct DeadlineTests {
         #expect(value == 42)
     }
 
-    @Test("a call that ignores cancellation still ends at the deadline")
+    // The call answers only once the test lets it, after the deadline has spoken:
+    // ending at all proves the deadline ended it, whatever the load. A stopwatch
+    // measured it before, and a simulator busy with the other suites woke the
+    // deadline late (2026-12-06). The time limit turns a deadline that waits for
+    // the call into a failure rather than a run that never ends.
+    @Test("a call that ignores cancellation still ends at the deadline", .timeLimit(.minutes(1)))
     func endsAtDeadline() async {
-        let clock = ContinuousClock()
+        let gate = Gate()
         var failure: Error?
-        let took = await clock.measure {
-            do {
-                _ = try await withDeadline(seconds: 0.2) {
-                    for _ in 0..<50 { try? await Task.sleep(for: .milliseconds(100)) }
-                    return 0
-                }
-            } catch {
-                failure = error
+        do {
+            _ = try await withDeadline(seconds: 0.2) {
+                await gate.wait()
+                return 0
             }
+        } catch {
+            failure = error
         }
         #expect((failure as? URLError)?.code == .timedOut)
-        #expect(took < .seconds(2))
+        #expect(!gate.isOpen)
+        gate.open()
+    }
+}
+
+/// A call that answers when the test says so, cancelled or not: a checked
+/// continuation ignores the cancellation of the task that waits on it.
+private final class Gate: Sendable {
+    private let state = OSAllocatedUnfairLock<(open: Bool, waiter: CheckedContinuation<Void, Never>?)>(
+        initialState: (false, nil)
+    )
+
+    var isOpen: Bool { state.withLock { $0.open } }
+
+    func wait() async {
+        await withCheckedContinuation { continuation in
+            let openAlready = state.withLock { current -> Bool in
+                if current.open { return true }
+                current.waiter = continuation
+                return false
+            }
+            if openAlready { continuation.resume() }
+        }
+    }
+
+    func open() {
+        let waiter = state.withLock { current -> CheckedContinuation<Void, Never>? in
+            current.open = true
+            defer { current.waiter = nil }
+            return current.waiter
+        }
+        waiter?.resume()
     }
 }
