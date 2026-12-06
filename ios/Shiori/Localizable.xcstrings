@@ -433,6 +433,22 @@
         }
       }
     },
+    "%@ ne partage encore aucun livre avec vous." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne partage encore aucun livre avec vous."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn't sharing any books with you yet."
+          }
+        }
+      }
+    },
     "%@ ont adoré" : {
       "localizations" : {
         "en" : {
@@ -3353,6 +3369,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun livre lu"
+          }
+        }
+      }
+    },
+    "Aucun livre n'a été ajouté à cette bibliothèque." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun livre n'a été ajouté à cette bibliothèque."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No books have been added to this library."
           }
         }
       }
@@ -18425,6 +18457,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos achats et vos lectures arrivent chaque nuit, sans rien faire."
+          }
+        }
+      }
+    },
+    "Vos amis ne partagent encore aucun livre avec vous." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos amis ne partagent encore aucun livre avec vous."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your friends aren't sharing any books with you yet."
           }
         }
       }

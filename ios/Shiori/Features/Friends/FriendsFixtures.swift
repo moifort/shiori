@@ -91,6 +91,12 @@ extension Friend {
     ]
 }
 
+extension Friend {
+    /// A friend who shares no book: none added yet, or every one kept to
+    /// themselves.
+    static let sharingNothing = Friend(userId: "hugo", firstName: "Hugo", since: .now)
+}
+
 extension FriendBook {
     static let preview = FriendBook(
         book: Book(

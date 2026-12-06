@@ -22,6 +22,10 @@ enum FriendsAction {
 /// waits on their pile. A rail with nothing in it is not drawn. With every
 /// friend shown, each cover says whose it is.
 ///
+/// Nobody shown sharing a book — a friend who added none, or keeps every one
+/// to themselves — the rows and rails give way to an empty state: the rows
+/// would only open empty pages.
+///
 /// Without a friend, the page invites one: the reader's avatar among empty
 /// places, and what their friends will see of their shelf.
 struct FriendsPage: View {
@@ -78,7 +82,7 @@ struct FriendsPage: View {
                         onRemove: { id in Task { await onAction(.remove(id)) } }
                     ) { id in Task { await onAction(.toggle(id)) } }
                     .accessibilityIdentifier("friends-avatars")
-                    if let soleFriend {
+                    if let soleFriend, !sharesNothing {
                         VStack(spacing: 0) {
                             LibraryLinkRow(symbol: "book.pages", title: String(localized: "Livres")) {
                                 Task { await onAction(.openLibrary(soleFriend)) }
@@ -97,11 +101,18 @@ struct FriendsPage: View {
                 .environment(\.colorScheme, .dark)
                 // Over the rails, so a welcome's confetti fall in front of them.
                 .zIndex(1)
-                rails
+                if sharesNothing {
+                    nothingShared
+                        .padding(.top, 60)
+                        .transition(.opacity)
+                } else {
+                    rails
+                }
             }
             .padding(.top, 4)
             .padding(.bottom, 32)
             .animation(.smooth, value: selected)
+            .animation(.smooth, value: sharesNothing)
             .background(alignment: .top) {
                 CoverBackdrop(url: backdropURL, fadeHeight: 160, ground: Color(.systemBackground))
                     .frame(height: 760)
@@ -113,6 +124,31 @@ struct FriendsPage: View {
 
     /// One friend shown speaks of them in the singular, every friend in the plural.
     private var isOne: Bool { soleFriend != nil }
+
+    /// Nobody shown shares a single book: what the friends list counts, the
+    /// books kept to themselves left out. The rails must be empty too, so a
+    /// count that lags never hides books on screen.
+    private var sharesNothing: Bool {
+        guard shelf.isEmpty, !friends.isEmpty else { return false }
+        if let soleFriend { return soleFriend.bookCount == 0 }
+        return friends.allSatisfy { $0.bookCount == 0 }
+    }
+
+    @ViewBuilder private var nothingShared: some View {
+        if let soleFriend {
+            EmptyState(
+                systemImage: "book.pages",
+                title: "Aucun livre",
+                verbatim: String(localized: "\(soleFriend.displayName) ne partage encore aucun livre avec vous.")
+            )
+        } else {
+            EmptyState(
+                systemImage: "book.pages",
+                title: "Aucun livre",
+                message: "Vos amis ne partagent encore aucun livre avec vous."
+            )
+        }
+    }
 
     @ViewBuilder private var rails: some View {
         rail("Lecture en cours", shelf.reading, context: .recent)
@@ -176,6 +212,16 @@ struct FriendsPage: View {
             friends: [Friend.previews[0]], selected: Friend.previews[0].userId,
             shelf: FriendsShelf.preview.narrowed(to: [Friend.previews[0].userId]),
             soleFriend: Friend.previews[0], myShelf: nil,
+            hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
+        ) { _ in }
+    }
+}
+
+#Preview("Friend sharing nothing") {
+    NavigationStack {
+        FriendsPage(
+            friends: Friend.previews + [.sharingNothing], selected: Friend.sharingNothing.userId,
+            shelf: FriendsShelf(), soleFriend: .sharingNothing, myShelf: nil,
             hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
         ) { _ in }
     }

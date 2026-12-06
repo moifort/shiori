@@ -21,7 +21,7 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-many", "friends-five", "friends-nine", "friends-ten",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -775,6 +775,21 @@ struct ShowcaseScreen: View {
                 FriendsPage(
                     friends: Showcase.friendsWithAvatars, selected: Self.camille.userId,
                     shelf: Showcase.friendsShelf([Self.camille.userId]), soleFriend: Self.camille,
+                    myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
+                ) { _ in }
+            } }
+        case "friends-empty":
+            // The Amis tab narrowed to Hugo, who shares no book: the empty
+            // state in place of his rows and rails.
+            let friends = Showcase.friendsWithAvatars.map { friend in
+                var friend = friend
+                if friend.userId == "hugo" { friend.bookCount = 0 }
+                return friend
+            }
+            inTab(.friends) { NavigationStack {
+                FriendsPage(
+                    friends: friends, selected: "hugo", shelf: FriendsShelf(),
+                    soleFriend: friends.first { $0.userId == "hugo" },
                     myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
                 ) { _ in }
             } }
