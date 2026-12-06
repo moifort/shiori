@@ -187,9 +187,19 @@ struct PosterRow: View {
         var id: String { book.id }
         var caption: String { label.caption }
 
-        init(book: Book, caption: String, open: (() -> Void)? = nil, dropWished: (() -> Void)? = nil) {
+        /// `greyed` draws it in black and white and dimmed, as a volume a
+        /// series still lacks: on the wishlist, an edition not to be had yet.
+        init(
+            book: Book,
+            caption: String,
+            greyed: Bool = false,
+            open: (() -> Void)? = nil,
+            dropWished: (() -> Void)? = nil
+        ) {
             self.book = book
-            label = PosterLabel(caption: caption)
+            label = greyed
+                ? PosterLabel(caption: caption, dimming: PosterLabel.setAsideDimming, isGreyed: true)
+                : PosterLabel(caption: caption)
             self.open = open
             self.dropWished = dropWished
         }

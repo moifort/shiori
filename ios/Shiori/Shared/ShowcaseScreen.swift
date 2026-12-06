@@ -20,7 +20,7 @@ struct ShowcaseScreen: View {
         "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
-                "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
+                "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
         "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
@@ -219,13 +219,17 @@ struct ShowcaseScreen: View {
         }
         func awaited(
             _ slug: String, _ title: String, _ author: String, _ format: ReleaseFormat,
-            _ state: AwaitedState, _ date: String?
+            _ state: AwaitedState, _ date: String?, seen: Double? = nil, scanned: Bool = false,
+            friend: String? = nil
         ) -> AwaitedEdition {
-            AwaitedEdition(
+            var edition = AwaitedEdition(
                 id: slug, format: format, state: state, title: title, originalTitle: title,
                 originalLanguage: .en, authors: [author], date: date, coverURL: Showcase.cover(slug),
-                storeURL: nil, awaitedAt: .now, bookId: slug, ownerId: "me"
+                storeURL: nil, awaitedAt: Showcase.daysAgo(40), bookId: scanned ? nil : slug, ownerId: "me"
             )
+            edition.recommendedBy = friend
+            edition.seenAt = seen.map(Showcase.daysAgo)
+            return edition
         }
         func local(_ french: String, _ english: String) -> String { Showcase.local(french, english) }
         return Wishlist(
@@ -245,8 +249,12 @@ struct ShowcaseScreen: View {
             awaited: [
                 awaited("one-piece-114", local("One Piece, tome 114", "One Piece, Vol. 114"), "Eiichiro Oda", .book, .announced, dayFromNow(9)),
                 awaited("frieren-15", local("Frieren, tome 15", "Frieren, Vol. 15"), "Kanehito Yamada", .book, .announced, dayFromNow(23)),
-                awaited("golden-son", "Golden Son", "Pierce Brown", .audiobook, .available, dayFromNow(-6)),
+                awaited("golden-son", "Golden Son", "Pierce Brown", .audiobook, .available, dayFromNow(-6), seen: 0.5),
                 awaited("morning-star", "Morning Star", "Pierce Brown", .audiobook, .available, dayFromNow(-20)),
+                awaited("mort-immortelle", local("La Mort immortelle", "Death's End"), "Liu Cixin", .audiobook, .unannounced, nil),
+                awaited("dcc-06", local("Dungeon Crawler Carl, tome 6", "The Butcher's Masquerade"), "Matt Dinniman", .audiobook, .unannounced, nil),
+                awaited("projet-derniere-chance", local("Projet Dernière Chance", "Project Hail Mary"), "Andy Weir", .audiobook, .unannounced, nil, scanned: true),
+                awaited("station-eleven", "Station Eleven", "Emily St. John Mandel", .audiobook, .unannounced, nil, friend: local("Camille", "Chloe")),
             ]
         )
     }()
@@ -709,6 +717,13 @@ struct ShowcaseScreen: View {
             ShowcaseDemoScan(cover: Showcase.cover("dcc-06")) { scanReview }
         case "player":
             ShowcasePlayer()
+        case "wishlist-books":
+            inTab(.library) { NavigationStack {
+                WishlistBooksPage(
+                    title: String(localized: "Livres"), months: Self.wishlist.months(),
+                    genres: Self.wishlist.genres, formats: [.book, .audiobook], sources: Self.wishlist.sources
+                ) { _ in }
+            } }
         case "wishlist":
             inTab(.library) { NavigationStack {
                 WishlistPage(

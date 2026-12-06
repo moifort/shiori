@@ -1,21 +1,23 @@
 import Foundation
 
-/// Where a book of the wishlist came from, as the "Livres" page's menu
-/// narrows it: the wish's origin, or an edition awaited.
+/// Where a book of the wishlist came from, as the list files it in a rail and
+/// the "Livres" page's menu narrows it: the wish's origin, or for an edition
+/// awaited, the page it was awaited from — the reader's own shelf, a friend's,
+/// a scan.
 enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
-    case friend, discovery, award, author, scan, goodreads, awaited
+    case library, friend, discovery, award, author, scan, goodreads
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
+        case .library: String(localized: "Bibliothèque")
         case .friend: String(localized: "Amis")
         case .discovery: String(localized: "Découvertes")
         case .award: String(localized: "Primés")
         case .author: String(localized: "Auteurs")
         case .scan: String(localized: "Scans")
         case .goodreads: "Goodreads"
-        case .awaited: String(localized: "Guettés")
         }
     }
 }
@@ -37,7 +39,7 @@ extension WishlistEntry {
     var source: WishlistSource {
         switch self {
         case let .wish(wish): wish.origin.source
-        case .edition: .awaited
+        case let .edition(edition): edition.source
         }
     }
 
@@ -64,9 +66,9 @@ extension WishlistEntry {
         }
     }
 
-    /// Under its cover on the "Livres" page: where it came from — the
-    /// friend, "Découverte", the award, the author — or, for an edition
-    /// awaited, where it stands.
+    /// Under its cover in a rail: where it came from — the friend,
+    /// "Découverte", the award, the author — or, for an edition awaited,
+    /// where it stands.
     var originCaption: String {
         switch self {
         case let .wish(wish):
@@ -75,22 +77,36 @@ extension WishlistEntry {
             case .author: wish.authors.first.map(PileSection.surname) ?? wish.originCaption
             default: wish.originCaption
             }
-        case let .edition(edition):
-            switch edition.state {
-            case .available: String(localized: "Sorti")
-            case .announced: edition.date.map(ReleaseDateText.short) ?? String(localized: "Annoncé")
-            case .unannounced: edition.awaitedLabel
-            }
+        case let .edition(edition): edition.wishlistCaption
         }
+    }
+
+    /// An edition awaited with no day to come out on: drawn greyed, as a
+    /// volume a series still lacks. One dated stays bright under its day.
+    var isUnavailable: Bool {
+        if case let .edition(edition) = self { return edition.isUnavailable }
+        return false
     }
 }
 
 extension AwaitedEdition {
-    /// What an edition not yet announced waits for: the app's language —
-    /// "En FR" —, heard for a recording — "Audio FR".
-    var awaitedLabel: String {
-        let code = (BookLanguage.app ?? .fr).code
-        return format == .audiobook ? String(localized: "Audio \(code)") : String(localized: "En \(code)")
+    /// Where it was awaited from: a friend's shelf, a scan never added, else
+    /// the reader's own shelf.
+    var source: WishlistSource {
+        if recommendedBy != nil { return .friend }
+        return bookId == nil ? .scan : .library
+    }
+
+    /// Not out and not dated: nothing to get, no day to wait for.
+    var isUnavailable: Bool { state != .available && announcedDate == nil }
+
+    /// Under its cover on the wishlist: out, the day it comes, or that it
+    /// cannot be had — never the language it is awaited in.
+    var wishlistCaption: String {
+        if state == .available {
+            return date.map { String(localized: "Sorti \(ReleaseDateText.short($0))") } ?? String(localized: "Sorti")
+        }
+        return announcedDate.map(ReleaseDateText.short) ?? String(localized: "Indisponible")
     }
 }
 
@@ -145,8 +161,8 @@ extension Wishlist {
     func narrowed(source: WishlistSource?) -> Wishlist {
         guard let source else { return self }
         return Wishlist(
-            wishes: source == .awaited ? [] : wishes.filter { $0.origin.source == source },
-            awaited: source == .awaited ? awaited : []
+            wishes: wishes.filter { $0.origin.source == source },
+            awaited: awaited.filter { $0.source == source }
         )
     }
 

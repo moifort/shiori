@@ -41,6 +41,10 @@ struct AwaitedEdition: Identifiable, Hashable, Codable, Sendable {
     /// The first name of the friend it was awaited at: who recommended it.
     /// Nil for one awaited from the reader's own shelf or a scan.
     var recommendedBy: String? = nil
+    /// The last time something new was seen of it: found announced or dated,
+    /// or out on its day. What "Récemment ajoutés" files it at when later than
+    /// `awaitedAt`.
+    var seenAt: Date? = nil
 
     var state: AwaitedState { release.state }
     /// Its title in the language awaited once found, else the original's.
@@ -426,7 +430,8 @@ extension AwaitedEdition {
             awaitedAt: GraphQLHelpers.parseISO8601(fields.awaitedAt),
             bookId: fields.sourceBookId,
             ownerId: fields.ownerId,
-            recommendedBy: fields.recommendedBy
+            recommendedBy: fields.recommendedBy,
+            seenAt: fields.seenAt.flatMap(GraphQLHelpers.parseISO8601)
         )
     }
 }

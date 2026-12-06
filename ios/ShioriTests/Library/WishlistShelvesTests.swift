@@ -1,0 +1,67 @@
+import Foundation
+import Testing
+@testable import Shiori
+
+/// How the wishlist files and labels an edition awaited: by the page it was
+/// awaited from, under its day, greyed when it cannot be had yet.
+struct WishlistShelvesTests {
+    private func edition(
+        _ id: String,
+        state: AwaitedState,
+        date: String? = nil,
+        bookId: String? = "book",
+        awaitedAt: Date? = Date(timeIntervalSince1970: 1_000),
+        recommendedBy: String? = nil,
+        seenAt: Date? = nil
+    ) -> AwaitedEdition {
+        var edition = AwaitedEdition(
+            id: id, format: .audiobook, state: state, title: id, originalTitle: id,
+            originalLanguage: .en, authors: ["Author"], date: date, coverURL: nil,
+            storeURL: nil, awaitedAt: awaitedAt, bookId: bookId, ownerId: "me"
+        )
+        edition.recommendedBy = recommendedBy
+        edition.seenAt = seenAt
+        return edition
+    }
+
+    @Test func anEditionIsFiledUnderThePageItWasAwaitedFrom() {
+        #expect(edition("own", state: .unannounced).source == .library)
+        #expect(edition("friend", state: .unannounced, recommendedBy: "Sophie").source == .friend)
+        #expect(edition("scan", state: .unannounced, bookId: nil).source == .scan)
+    }
+
+    @Test func aDatedEditionStaysBrightUnderItsDay() {
+        let dated = edition("dated", state: .announced, date: "2099-02-12")
+        #expect(!dated.isUnavailable)
+        #expect(dated.wishlistCaption == ReleaseDateText.short("2099-02-12"))
+    }
+
+    @Test func anEditionWithNoDayIsUnavailable() {
+        let unannounced = edition("none", state: .unannounced)
+        #expect(unannounced.isUnavailable)
+        #expect(unannounced.wishlistCaption == String(localized: "Indisponible"))
+        #expect(edition("undated", state: .announced).isUnavailable)
+    }
+
+    @Test func anEditionOutSaysSo() {
+        let out = edition("out", state: .available, date: "2026-12-04")
+        #expect(!out.isUnavailable)
+        #expect(out.wishlistCaption == String(localized: "Sorti \(ReleaseDateText.short("2026-12-04"))"))
+    }
+
+    @Test func anEditionComesBackUpWhenTheWatchSeesItAgain() {
+        let seen = Date(timeIntervalSince1970: 5_000)
+        #expect(edition("seen", state: .available, seenAt: seen).addedAt == seen)
+        #expect(edition("older", state: .available, seenAt: Date(timeIntervalSince1970: 10)).addedAt == Date(timeIntervalSince1970: 1_000))
+        #expect(edition("never", state: .unannounced).addedAt == Date(timeIntervalSince1970: 1_000))
+    }
+
+    @Test func aWayInNarrowsTheEditionsToo() {
+        let list = Wishlist(awaited: [
+            edition("own", state: .unannounced),
+            edition("friend", state: .unannounced, recommendedBy: "Sophie"),
+        ])
+        #expect(list.narrowed(source: .friend).awaited.map(\.id) == ["friend"])
+        #expect(list.sources == [.library, .friend])
+    }
+}

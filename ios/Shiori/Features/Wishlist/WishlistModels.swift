@@ -162,12 +162,21 @@ enum WishlistEntry: Identifiable, Hashable {
     var addedAt: Date? {
         switch self {
         case let .wish(wish): wish.wishedAt
-        case let .edition(edition): edition.awaitedAt
+        case let .edition(edition): edition.addedAt
         }
     }
 }
 
 extension AwaitedEdition {
+    /// When it came onto the list, as "Récemment ajoutés" files it: the day
+    /// it was awaited, or later, the last time the watch saw something new of
+    /// it — announced, dated, out.
+    var addedAt: Date? {
+        guard let seenAt else { return awaitedAt }
+        guard let awaitedAt else { return seenAt }
+        return max(seenAt, awaitedAt)
+    }
+
     /// Its genre, the source book's or its description's: what the pills
     /// narrow the list by.
     var genre: BookGenre? { release.genre }
