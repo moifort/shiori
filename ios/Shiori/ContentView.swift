@@ -22,7 +22,9 @@ enum TabSelection: Int, CaseIterable, Identifiable {
         case .library: "book"
         case .news: "newspaper"
         case .friends: "person.2"
-        case .scan: "camera.viewfinder"
+        // A plain plus: the sheet it opens adds a book many ways, not only
+        // by photo, so a camera would promise too little.
+        case .scan: "plus"
         }
     }
 }
