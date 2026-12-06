@@ -36,8 +36,8 @@ struct ScannedBook {
     /// book join the very catalogue the scan built — and the review screen shows
     /// it read-only for the same reason.
     ///
-    /// The edition is presumed in the app's language rather than taken from
-    /// the cover, which the review then lets the reader switch.
+    /// The edition is presumed in the language the cover said, checked
+    /// against its ISBN, which the review then lets the reader switch.
     var asDraft: BookDraft {
         BookDraft(
             title: title ?? "",
@@ -51,7 +51,7 @@ struct ScannedBook {
             subgenres: subgenres,
             pageCount: pageCount,
             isbn13: isbn13,
-            language: BookLanguage.presumed(scanned: language),
+            language: BookLanguage.presumed(scanned: language, isbn13: isbn13),
             coverURL: coverURL,
             series: series
         )

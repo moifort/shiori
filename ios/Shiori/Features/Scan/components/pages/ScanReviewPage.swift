@@ -477,7 +477,7 @@ struct ScanReviewPage: View {
         }
         // The edition decides which volumes of its saga are out: a French
         // copy taken for the English one drew volumes not translated yet.
-        // Presumed in the app's language, switched here.
+        // Presumed from the cover and its ISBN, switched here.
         tiles.append(FactTile(
             id: "language",
             title: "Langue",

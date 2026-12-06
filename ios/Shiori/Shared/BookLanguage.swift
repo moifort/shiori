@@ -54,7 +54,9 @@ enum BookLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     /// English. A reader's shelf holds the first, and the confusion a cover
     /// makes is with English, whose titles a translation often keeps —
     /// « Powerful » is printed on the French edition too.
-    static var reviewChoices: [BookLanguage] {
+    static var reviewChoices: [BookLanguage] { reviewChoices(app: app) }
+
+    static func reviewChoices(app: BookLanguage?) -> [BookLanguage] {
         var choices = app.map { [$0] } ?? []
         for language in [BookLanguage.fr, .en] where !choices.contains(language) {
             choices.append(language)
@@ -62,15 +64,33 @@ enum BookLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
         return choices
     }
 
-    /// The edition a scanned book is presumed in: the app's language, unless the
-    /// cover plainly said another that the review does not offer — a Japanese
-    /// manga reads as Japanese. A cover read as English is not trusted over the
-    /// app, since a French edition keeping its English title reads the same,
-    /// and an edition taken for the wrong language drew the other one's
-    /// volumes on the saga screen. The review lets the reader switch.
-    static func presumed(scanned: BookLanguage?) -> BookLanguage? {
-        guard let scanned, !reviewChoices.contains(scanned) else { return app ?? scanned }
-        return scanned
+    /// The edition a scanned book is presumed in: the language read off its
+    /// cover, unless its ISBN was registered in another — « Powerful » keeps
+    /// its English title on the French edition, whose ISBN starts 978-2. A
+    /// cover that said nothing is presumed in the app's language. The review
+    /// lets the reader switch.
+    ///
+    /// The cover was once never trusted over the app for French or English,
+    /// and an English book scanned in a shop then went to the wishlist as a
+    /// French one, untagged, its translation never looked for (2026-12-06).
+    static func presumed(
+        scanned: BookLanguage?,
+        isbn13: String? = nil,
+        app: BookLanguage? = BookLanguage.app
+    ) -> BookLanguage? {
+        guard let scanned else { return app }
+        guard reviewChoices(app: app).contains(scanned) else { return scanned }
+        return registered(isbn13: isbn13) ?? scanned
+    }
+
+    /// The language an ISBN's registration group publishes in, for the two a
+    /// cover is confused between: 978-2 and 979-10 French, 978-0, 978-1 and
+    /// 979-8 English. The server's `ISBN_GROUPS` holds the same prefixes.
+    static func registered(isbn13: String?) -> BookLanguage? {
+        guard let isbn = isbn13?.filter(\.isNumber), isbn.count == 13 else { return nil }
+        if ["9782", "97910"].contains(where: isbn.hasPrefix) { return .fr }
+        if ["9780", "9781", "9798"].contains(where: isbn.hasPrefix) { return .en }
+        return nil
     }
 
     /// Whether a language tag is worth drawing. A reader whose phone is in French

@@ -552,6 +552,28 @@ describe('the editions awaited', () => {
     expect(fake.snapshot('awaited-editions').size).toBe(1)
   })
 
+  test('awaited from an English scan, keep the language of the copy scanned', async () => {
+    // 2026-12-06: books scanned in English were stored in French, untagged
+    // on the wishlist, their translation never looked for.
+    answers = { 'Children of Strife': recorded }
+    await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      {
+        title: BookTitle('Children of Strife'),
+        authors: [AuthorName('Adrian Tchaikovsky')],
+        language: 'en',
+        format: 'book',
+      },
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    const [stored] = [...fake.snapshot('awaited-editions').values()]
+    expect(stored?.source).toMatchObject({ language: 'en' })
+    expect(stored?.language).toBe('fr')
+  })
+
   test('awaited from Découvrir without a cover, keep the catalogue’s, drawn last', async () => {
     // 2026-12-06: a suggestion drawn with Open Library's cover arrived bare in
     // the wishlist, the app sending back only its title and author.
