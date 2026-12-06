@@ -129,7 +129,7 @@ struct FriendsPage: View {
                         book: entry.book.book,
                         label: context.map { PosterLabel.of(entry.book.book, in: $0) } ?? .bare,
                         friendName: isOne ? nil : (entry.friendName ?? String(localized: "Un lecteur")),
-                        friendAvatar: entry.book.ownerAvatar
+                        friendAvatar: entry.avatar(among: friends)
                     )
                 }
             ) { item in

@@ -16,6 +16,20 @@ struct FriendsTabViewModelTests {
         #expect(viewModel.loaded)
     }
 
+    @Test func aCoverWearsTheAvatarOfTheFriendsRow() {
+        var colas = Friend.previews[0]
+        colas.avatarHero = nil
+        colas.avatarColor = "GREEN"
+        // What the shelf query answers: the book carries no avatar of its own.
+        var book = FriendsShelf.preview.reading[0].book
+        book.ownerAvatarHero = nil
+        book.ownerAvatarColor = nil
+        let entry = FriendsShelfEntry(friendId: colas.userId, friendName: "Colas", book: book)
+
+        #expect(entry.avatar(among: [colas]) == .tinted(.green))
+        #expect(entry.avatar(among: []) == .initials)
+    }
+
     @Test func pickingAFriendAsksForTheirRailsAlone() async {
         let calls = Calls()
         var client = FriendsClient.preview

@@ -86,6 +86,13 @@ struct FriendsShelfEntry: Identifiable, Codable, Equatable, Sendable {
     let friendId: String
     let friendName: String?
     let book: FriendBook
+
+    /// The face its friend wears on the cover: the one the friends row draws,
+    /// so a friend wears one avatar across the tab. The shelf query leaves the
+    /// book's own field empty; it stands in only for a friend the row lacks.
+    func avatar(among friends: [Friend]) -> AccountAvatar {
+        friends.first { $0.userId == friendId }?.avatar ?? book.ownerAvatar
+    }
 }
 
 /// A book on a friend's shelf, and whether the reader already owns the story —

@@ -158,8 +158,9 @@ extension Showcase {
             book.favorite = hearted
             book.shelvedAt = daysAgo(days)
             if status == .read { book.finishedAt = daysAgo(days) }
-            var friendBook = friendBook(book, favoritedAt: hearted ? daysAgo(days) : nil, activity: days)
-            friendBook.ownerAvatarHero = friendHeroes[friendId]
+            // No avatar on the book, as the server's shelf rows carry none:
+            // the page draws the friends row's.
+            let friendBook = friendBook(book, favoritedAt: hearted ? daysAgo(days) : nil, activity: days)
             let name = friends.first { $0.userId == friendId }?.firstName
             return FriendsShelfEntry(friendId: friendId, friendName: name, book: friendBook)
         }
