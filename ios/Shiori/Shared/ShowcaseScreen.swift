@@ -268,7 +268,9 @@ struct ShowcaseScreen: View {
         return rows.enumerated().map { index, row in
             DetectedBook(
                 id: index, title: row.0, authors: row.1, publisher: nil, language: nil,
-                format: nil, seriesName: row.2, volume: row.3, box: shelfBox(index), owned: row.4
+                format: nil, seriesName: row.2, volume: row.3, box: shelfBox(index), owned: row.4,
+                // The checklist draws each named book by its cover, as the server finds it.
+                coverURL: row.0 == nil ? nil : Showcase.cover(shelfSlugs[index])
             )
         }
     }()
