@@ -30,21 +30,21 @@ export const SUBSCRIPTION_TEXT: Record<
   'com.polyforms.shiori.app.premium.yearly': {
     'fr-FR': {
       name: 'Premium annuel',
-      description: 'Kindle, Audible, alertes, 30 scans par mois, pour un an',
+      description: 'Kindle, Audible, alertes, import IA illimité, un an',
     },
     'en-US': {
       name: 'Premium Yearly',
-      description: 'Kindle, Audible, alerts, 30 scans a month, for a year',
+      description: 'Kindle, Audible, alerts, unlimited AI import, a year',
     },
   },
   'com.polyforms.shiori.app.premium.monthly': {
     'fr-FR': {
       name: 'Premium mensuel',
-      description: 'Kindle, Audible, alertes, 30 scans par mois, un mois',
+      description: 'Kindle, Audible, alertes, import IA illimité, un mois',
     },
     'en-US': {
       name: 'Premium Monthly',
-      description: 'Kindle, Audible, alerts, 30 scans a month, for a month',
+      description: 'Kindle, Audible, alerts, unlimited AI import, a month',
     },
   },
 }

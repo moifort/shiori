@@ -10,7 +10,7 @@ enum PremiumTrigger {
 
     var title: String {
         switch self {
-        case .scanAllowanceSpent: return String(localized: "Scans épuisés")
+        case .scanAllowanceSpent: return String(localized: "Import IA illimité")
         case .discover: return String(localized: "Shiori Premium")
         case .shelfImport: return String(localized: "Plusieurs livres d'un coup")
         }
@@ -28,11 +28,10 @@ enum PremiumTrigger {
     var message: String {
         switch self {
         case .scanAllowanceSpent:
-            // Not "this month": the granted scans run out on their own schedule,
-            // and this is shown once nothing is left anywhere.
-            return String(localized: "Tous vos scans ont été utilisés. Premium vous en donne 30 par mois, et tient votre bibliothèque à jour.")
+            // Reached without Premium: a subscriber is never refused a book.
+            return String(localized: "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium.")
         case .discover:
-            return String(localized: "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Premium vous donne 30 scans par mois.")
+            return String(localized: "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Import IA illimité avec Premium.")
         case .shelfImport:
             return String(localized: "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Shiori Premium.")
         }

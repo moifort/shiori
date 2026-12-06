@@ -19,6 +19,8 @@ struct DetectedBook: Identifiable, Hashable {
     let box: CGRect
     /// The reader already has this story: it comes unticked.
     let owned: Bool
+    /// A published cover found by its title, nothing billed; nil draws the stand-in.
+    var coverURL: URL?
 
     var byline: String? {
         authors.isEmpty ? nil : authors.joined(separator: ", ")
@@ -26,6 +28,20 @@ struct DetectedBook: Identifiable, Hashable {
 
     var seriesLabel: String? {
         seriesName.map { name in volume.map { "\(name) · Tome \($0)" } ?? name }
+    }
+
+    /// What a cover on the checklist draws: the image, else the stand-in
+    /// lettered from its title and author.
+    var asCoverBook: Book {
+        Book(
+            id: "detected-\(id)",
+            title: title ?? "",
+            authors: authors,
+            format: format ?? .book,
+            language: language,
+            coverURL: coverURL,
+            status: .toRead
+        )
     }
 
     /// Whether the checklist can tick it: an unreadable spine needs a title first.
@@ -39,8 +55,7 @@ enum ShelfAPI {
     /// photo still takes a while: the same ceiling as a scan.
     private static let requestTimeout: TimeInterval = 190
 
-    /// Throws `APIError.domain(code: "PREMIUM_REQUIRED")` for a free account
-    /// and `"QUOTA_EXHAUSTED"` once nothing is left.
+    /// Throws `APIError.domain(code: "PREMIUM_REQUIRED")` for a free account.
     static func detect(jpeg: Data) async throws -> [DetectedBook] {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
@@ -61,14 +76,15 @@ enum ShelfAPI {
                 seriesName: book.seriesName,
                 volume: book.volume,
                 box: CGRect(x: book.box.x, y: book.box.y, width: book.box.width, height: book.box.height),
-                owned: book.owned
+                owned: book.owned,
+                coverURL: book.coverUrl.flatMap(URL.init(string:))
             )
         }
     }
 
     /// Saves a ticked book from what its spine printed, with a cover found by
-    /// title; its page is described the first time it opens. Spends one scan;
-    /// throws `APIError.domain(code: "QUOTA_EXHAUSTED")` once nothing is left.
+    /// title; the AI import describes it next. Spends nothing; throws
+    /// `APIError.domain(code: "QUOTA_EXHAUSTED")` without Premium.
     static func add(_ book: DetectedBook) async throws -> Book {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,

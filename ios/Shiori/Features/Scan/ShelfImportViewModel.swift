@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// Drives one shelf photo: capture, detection, the checklist, then adding the
-/// ticked books three at a time.
-///
-/// Adding is owned here rather than by a view, so closing the sheet does not
-/// cancel it: the books keep landing in the library while the app lives. A
-/// book not yet saved when the app is killed is simply not there; importing
-/// the photo again shows the saved ones as already owned.
+/// Drives one shelf photo: capture, detection, then the checklist, whose ticked
+/// books go to the AI import (`AIImport`), which adds and prepares them after
+/// the sheet has closed. A book not yet saved when the app is killed is simply
+/// not there; importing the photo again shows the saved ones as already owned.
 @MainActor
 @Observable
 final class ShelfImportViewModel {
@@ -16,15 +13,11 @@ final class ShelfImportViewModel {
         case checklist
         case noResult
         case failed
-        case adding
     }
-
-    typealias Progress = ShelfAddProgress
 
     /// The photo is sent at this size: a spine's title is a few pixels tall,
     /// where a cover's reads fine at 1000.
     nonisolated static let photoDimension: CGFloat = 2000
-    private static let parallelAdds = 3
 
     private(set) var step: Step = .camera
     /// The very image the server saw, so the boxes crop what it read.
@@ -32,10 +25,6 @@ final class ShelfImportViewModel {
     private(set) var jpeg: Data?
     private(set) var books: [DetectedBook] = []
     private(set) var ticked: Set<Int> = []
-    private(set) var progress: [Int: Progress] = [:]
-    /// What is left of the allowance, month and granted scans together. Nil
-    /// until read, or when it could not be.
-    private(set) var remainingScans: Int?
     private(set) var failure: String?
     var paywallShown = false
     @ObservationIgnored private var crops: [Int: UIImage] = [:]
@@ -47,17 +36,6 @@ final class ShelfImportViewModel {
 
     var tickedCount: Int { ticked.count }
 
-    /// Every chosen book is in the library.
-    var isDone: Bool {
-        !progress.isEmpty && progress.values.allSatisfy { $0 == .added }
-    }
-
-    /// More books ticked than scans left: the checklist says how many remain
-    /// rather than starting a run that would stop halfway.
-    var exceedsAllowance: Bool {
-        remainingScans.map { tickedCount > $0 } ?? false
-    }
-
     func detect(_ jpeg: Data) async {
         self.jpeg = jpeg
         photo = UIImage(data: jpeg)
@@ -65,10 +43,7 @@ final class ShelfImportViewModel {
         failure = nil
         step = .detecting
         do {
-            async let found = client.detectShelf(jpeg)
-            async let remaining = client.remainingScans()
-            books = try await found
-            remainingScans = await remaining
+            books = try await client.detectShelf(jpeg)
             track(.shelfDetected(books: books.count))
             ticked = Set(books.filter { !$0.owned && $0.isNamed }.map(\.id))
             crops = await Self.cut(books, from: photo)
@@ -94,7 +69,6 @@ final class ShelfImportViewModel {
         photo = nil
         books = []
         ticked = []
-        progress = [:]
         crops = [:]
         failure = nil
         step = .camera
@@ -133,44 +107,10 @@ final class ShelfImportViewModel {
         }.value
     }
 
+    /// The ticked books, handed to the AI import: they land in the library
+    /// while the sheet closes.
     func addTicked() {
         let chosen = books.filter { ticked.contains($0.id) }
-        progress = Dictionary(uniqueKeysWithValues: chosen.map { ($0.id, Progress.waiting) })
-        step = .adding
-        Task { await add(chosen) }
-    }
-
-    func retryAdding(_ id: Int) {
-        guard let book = books.first(where: { $0.id == id }) else { return }
-        progress[id] = .waiting
-        Task { await add([book]) }
-    }
-
-    /// Three at a time: each book waits on a cover search of a second or so,
-    /// and a shelf one after the other would take minutes.
-    private func add(_ chosen: [DetectedBook]) async {
-        await withTaskGroup(of: Void.self) { group in
-            var pending = chosen[...]
-            for _ in 0 ..< min(Self.parallelAdds, pending.count) {
-                let book = pending.removeFirst()
-                group.addTask { await self.addOne(book) }
-            }
-            while await group.next() != nil, let book = pending.popFirst() {
-                group.addTask { await self.addOne(book) }
-            }
-        }
-    }
-
-    private func addOne(_ book: DetectedBook) async {
-        progress[book.id] = .adding
-        do {
-            _ = try await client.addDetected(book)
-            track(.bookAdded(source: .shelf))
-            progress[book.id] = .added
-        } catch let error as APIError where error.opensSubscription {
-            progress[book.id] = .failed(String(localized: "Scans épuisés"))
-        } catch {
-            progress[book.id] = .failed(reportError(error))
-        }
+        AIImport.shared.start(chosen, add: client.addDetected)
     }
 }

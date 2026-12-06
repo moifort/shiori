@@ -407,6 +407,9 @@ struct BookPage: View {
                 value: book.genre?.label,
                 chips: book.subgenres,
                 isWide: true,
+                // A shelf book the AI has not described yet: its page comes.
+                placeholder: book.awaitingDescription
+                    ? String(localized: "Fiche IA à venir") : String(localized: "Non renseigné"),
                 showsChevron: true,
                 action: onEditGenre
             ),

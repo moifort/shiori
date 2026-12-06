@@ -62,18 +62,19 @@ struct ShelfImportScreen: View {
                 photo: viewModel.photo,
                 books: viewModel.books,
                 ticked: viewModel.ticked,
-                remainingScans: viewModel.remainingScans,
                 crop: viewModel.crop(of:)
             ) { action in
                 switch action {
                 case let .toggle(id): viewModel.toggle(id)
                 case let .correct(id, title, authors): viewModel.correct(id, title: title, authors: authors)
-                case .addTicked: viewModel.addTicked()
+                case .addTicked:
+                    viewModel.addTicked()
+                    onDismiss()
                 }
             }
         case .noResult:
             ScanNoResultPage(
-                hint: "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent. Rien n'a été décompté.",
+                hint: "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent.",
                 onRetake: viewModel.retake,
                 onDismiss: onDismiss
             )
@@ -82,14 +83,6 @@ struct ShelfImportScreen: View {
                 reason: viewModel.failure,
                 onRetry: { Task { await viewModel.retry() } },
                 onRetake: viewModel.retake
-            )
-        case .adding:
-            ShelfAddingPage(
-                books: viewModel.books,
-                progress: viewModel.progress,
-                isDone: viewModel.isDone,
-                onRetry: viewModel.retryAdding,
-                onDone: onDismiss
             )
         }
     }

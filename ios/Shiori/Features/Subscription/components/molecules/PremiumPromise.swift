@@ -30,10 +30,8 @@ struct PremiumPromise: View {
             Divider().padding(.leading, 44)
             row(
                 icon: "camera.viewfinder",
-                title: "Une couverture ou une étagère en photo",
-                detail: forSubscriber
-                    ? "Chaque livre reconnu, avec son résumé et sa série."
-                    : "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement."
+                title: "Import IA illimité",
+                detail: "Une couverture ou une étagère en photo, autant que vous voulez : résumé, série et couverture."
             )
         }
     }

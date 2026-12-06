@@ -105,7 +105,8 @@ Shiori is used with a subscription, and the first month is free. **Premium** inc
 
 - Kindle and Audible kept up to date every night,
 - release alerts for your series,
-- 30 scans a month, a cover or a whole shelf, and 200 more with the first payment.
+- Unlimited AI import, a cover or a whole shelf; the paid web searches behind it are capped
+  per reader without the reader ever seeing a count.
 
 34.99 € a year, the first month free, or 4.99 € a month with no trial.
 

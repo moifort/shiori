@@ -15,7 +15,7 @@ export const PlanEnum = builder.enumType('Plan', {
     },
     PREMIUM: {
       value: 'premium',
-      description: 'A running subscription, the free trial included: 30 scans a month.',
+      description: 'A running subscription, the free trial included: unlimited AI import.',
     },
   } as const,
 })

@@ -17,7 +17,7 @@ struct ShowcaseScreen: View {
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "settings-free", "premium-spent",
         "premium-member", "premium-member-store",
-        "book", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
+        "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "pile",
@@ -630,8 +630,18 @@ struct ShowcaseScreen: View {
             NavigationStack {
                 ShelfChecklistPage(
                     photo: ShelfImportFixtures.photo, books: ShelfImportFixtures.books,
-                    ticked: ShelfImportFixtures.ticked, remainingScans: 94, crop: { _ in nil }
+                    ticked: ShelfImportFixtures.ticked, crop: { _ in nil }
                 ) { _ in }
+            }
+            .preferredColorScheme(.dark)
+        // A shelf book the AI import has not described yet.
+        case "book-awaiting":
+            NavigationStack {
+                BookPage(previewing: Book(
+                    id: "showcase-awaiting", title: "Morning Star", authors: ["Pierce Brown"],
+                    series: SeriesMembership(id: "", name: "Red Rising", volume: 3, kind: .main),
+                    status: .toRead, awaitingDescription: true
+                ))
             }
         case "site-book":
             inTab(.library) { NavigationStack { BookPage(previewing: Showcase.featured) } }
@@ -658,7 +668,7 @@ struct ShowcaseScreen: View {
             NavigationStack {
                 ShelfChecklistPage(
                     photo: Self.shelfPhoto, books: Self.shelfBooks,
-                    ticked: [0, 1, 4], remainingScans: 24, crop: { _ in nil }
+                    ticked: [0, 1, 4], crop: { _ in nil }
                 ) { _ in }
             }
         case "scan-review":

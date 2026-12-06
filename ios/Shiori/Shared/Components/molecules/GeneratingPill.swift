@@ -18,6 +18,8 @@ struct GeneratingPill: View {
     }
 
     let stage: Stage
+    /// What the AI is doing, in a few words.
+    var label: String = String(localized: "L'IA prépare la fiche")
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -30,7 +32,8 @@ struct GeneratingPill: View {
             )
             let breath = reduceMotion ? 0.5 : (sin(time / 2 * 2 * .pi) + 1) / 2
 
-            Text("L'IA prépare la fiche")
+            Text(label)
+                .contentTransition(.numericText())
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -62,7 +65,7 @@ struct GeneratingPill: View {
         .blur(radius: stage == .open ? 0 : 6)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("L'IA prépare la fiche"))
+        .accessibilityLabel(Text(label))
         .accessibilityIdentifier("generating")
         .accessibilityHidden(stage != .open)
     }
@@ -124,12 +127,20 @@ extension View {
     func generatingPill(_ isGenerating: Bool) -> some View {
         modifier(GeneratingPillHost(isGenerating: isGenerating))
     }
+
+    /// The same pill with words of its own, raised by `bottomPadding` — over
+    /// the tab bar for the AI import, which the whole app shows.
+    func generatingPill(_ isGenerating: Bool, label: String, bottomPadding: CGFloat = 12) -> some View {
+        modifier(GeneratingPillHost(isGenerating: isGenerating, label: label, bottomPadding: bottomPadding))
+    }
 }
 
 /// `generatingPill`, as a modifier so the pill can dissolve before it is
 /// reset for its next arrival.
 private struct GeneratingPillHost: ViewModifier {
     let isGenerating: Bool
+    var label: String = String(localized: "L'IA prépare la fiche")
+    var bottomPadding: CGFloat = 12
 
     @State private var stage: GeneratingPill.Stage = .gone
     @State private var sequence: Task<Void, Never>?
@@ -138,8 +149,8 @@ private struct GeneratingPillHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .bottom) {
-                GeneratingPill(stage: stage)
-                    .padding(.bottom, 12)
+                GeneratingPill(stage: stage, label: label)
+                    .padding(.bottom, bottomPadding)
                     .allowsHitTesting(false)
             }
             .onChange(of: isGenerating, initial: true) { _, isOn in

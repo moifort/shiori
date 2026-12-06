@@ -472,6 +472,13 @@ struct ContentView: View {
                 .environment(player)
             }
         }
+        // The shelf books the AI is bringing in, counted over the tab bar
+        // whatever tab is open; raised further when a title plays in its pill.
+        .generatingPill(
+            AIImport.shared.isRunning,
+            label: AIImport.shared.label,
+            bottomPadding: player.title == nil ? 64 : 120
+        )
         .environment(\.playerBookRoute, playerBookRoute)
         // A book page starts a title from here.
         .environment(player)

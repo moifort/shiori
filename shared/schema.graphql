@@ -4266,7 +4266,7 @@ enum Plan {
   """
   FREE
 
-  """A running subscription, the free trial included: 30 scans a month."""
+  """A running subscription, the free trial included: unlimited AI import."""
   PREMIUM
 }
 

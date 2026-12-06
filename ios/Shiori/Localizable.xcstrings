@@ -1949,22 +1949,6 @@
         }
       }
     },
-    "30 scans par mois" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 scans a month"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "30 scans par mois"
-          }
-        }
-      }
-    },
     "978…" : {
       "localizations" : {
         "en" : {
@@ -2285,34 +2269,6 @@
         }
       }
     },
-    "Ajout de %lld livres" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Adding %lld book"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Adding %lld books"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajout de %lld livres"
-          }
-        }
-      }
-    },
     "Ajout impossible" : {
       "localizations" : {
         "en" : {
@@ -2345,18 +2301,18 @@
         }
       }
     },
-    "Ajouter %lld livres · %lld scans" : {
+    "Ajouter %lld livres" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add %1$lld books · %2$lld scans"
+            "value" : "Add %lld books"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Ajouter %1$lld livres · %2$lld scans"
+            "state" : "translated",
+            "value" : "Ajouter %lld livres"
           }
         }
       }
@@ -4969,38 +4925,6 @@
         }
       }
     },
-    "Chaque livre reconnu, avec son résumé et sa série." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every book recognised, with its summary and its series."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque livre reconnu, avec son résumé et sa série."
-          }
-        }
-      }
-    },
-    "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every book recognized, with its summary and its series. 30 scans a month, and 200 with the first payment."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement."
-          }
-        }
-      }
-    },
     "Chaque livre terminé y pose sa couverture." : {
       "localizations" : {
         "en" : {
@@ -5317,6 +5241,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cocher"
+          }
+        }
+      }
+    },
+    "Coché" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coché"
           }
         }
       }
@@ -6905,6 +6845,22 @@
         }
       }
     },
+    "Décoché" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not selected"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décoché"
+          }
+        }
+      }
+    },
     "Déconnecter Audible" : {
       "localizations" : {
         "en" : {
@@ -7717,6 +7673,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer"
+          }
+        }
+      }
+    },
+    "Fiche IA à venir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI page coming"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiche IA à venir"
           }
         }
       }
@@ -8641,34 +8613,6 @@
         }
       }
     },
-    "Il vous reste %lld scans ce mois-ci. Décochez des livres pour continuer." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You have %lld scan left this month. Untick some books to continue."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "You have %lld scans left this month. Untick some books to continue."
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il vous reste %lld scans ce mois-ci. Décochez des livres pour continuer."
-          }
-        }
-      }
-    },
     "Il y a %lld ans" : {
       "localizations" : {
         "en" : {
@@ -8841,6 +8785,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import Goodreads lancé"
+          }
+        }
+      }
+    },
+    "Import IA illimité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited AI import"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import IA illimité"
+          }
+        }
+      }
+    },
+    "Import IA · %lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI import · %1$lld/%2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import IA · %1$lld/%2$lld"
           }
         }
       }
@@ -13205,22 +13181,6 @@
         }
       }
     },
-    "Pas assez de scans" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not enough scans"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas assez de scans"
-          }
-        }
-      }
-    },
     "Pas de connexion internet. Réessayez une fois en ligne." : {
       "localizations" : {
         "en" : {
@@ -13461,34 +13421,66 @@
         }
       }
     },
-    "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent. Rien n'a été décompté." : {
+    "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photograph the spines head-on, well lit, or lay the covers flat without overlapping. Nothing was counted."
+            "value" : "Photograph the spines straight on, in good light, or lay the covers flat without overlapping."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent. Rien n'a été décompté."
+            "value" : "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent."
           }
         }
       }
     },
-    "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Premium vous donne 30 scans par mois." : {
+    "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Take a photo of a cover: the book joins your library with its summary and its series. Premium gives you 30 scans a month."
+            "value" : "Photograph its cover instead: the book comes in at once, and title search is back on %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Premium vous donne 30 scans par mois."
+            "value" : "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le %@."
+          }
+        }
+      }
+    },
+    "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le mois prochain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photograph its cover instead: the book comes in at once, and title search is back next month."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le mois prochain."
+          }
+        }
+      }
+    },
+    "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Import IA illimité avec Premium." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photograph a cover: the book joins your library with its summary and series. Unlimited AI import with Premium."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Import IA illimité avec Premium."
           }
         }
       }
@@ -13505,6 +13497,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Shiori Premium."
+          }
+        }
+      }
+    },
+    "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photograph your covers and shelves as much as you like: the AI prepares every page. Shiori Premium only."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium."
           }
         }
       }
@@ -14529,6 +14537,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche indisponible"
+          }
+        }
+      }
+    },
+    "Recherche web indisponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web search unavailable"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche web indisponible"
           }
         }
       }
@@ -15813,22 +15837,6 @@
         }
       }
     },
-    "Scans du mois utilisés" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This month's scans used"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scans du mois utilisés"
-          }
-        }
-      }
-    },
     "Scans restants ce mois-ci" : {
       "localizations" : {
         "en" : {
@@ -15841,22 +15849,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scans restants ce mois-ci"
-          }
-        }
-      }
-    },
-    "Scans épuisés" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Out of scans"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scans épuisés"
           }
         }
       }
@@ -17573,6 +17565,22 @@
         }
       }
     },
+    "Touchez une couverture pour la retirer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a cover to remove it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez une couverture pour la retirer."
+          }
+        }
+      }
+    },
     "Touchez « Export Library »" : {
       "localizations" : {
         "en" : {
@@ -17697,22 +17705,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous vos livres,\nau même endroit"
-          }
-        }
-      }
-    },
-    "Tous vos scans ont été utilisés. Premium vous en donne 30 par mois, et tient votre bibliothèque à jour." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All your scans have been used. Premium gives you 30 a month, and keeps your library up to date."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous vos scans ont été utilisés. Premium vous en donne 30 par mois, et tient votre bibliothèque à jour."
           }
         }
       }
@@ -18149,18 +18141,18 @@
         }
       }
     },
-    "Une couverture ou une étagère en photo" : {
+    "Une couverture ou une étagère en photo, autant que vous voulez : résumé, série et couverture." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A cover or a shelf in a photo"
+            "value" : "A cover or a shelf in a photo, as much as you like: summary, series and cover."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une couverture ou une étagère en photo"
+            "value" : "Une couverture ou une étagère en photo, autant que vous voulez : résumé, série et couverture."
           }
         }
       }
@@ -18449,38 +18441,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voir sur Amazon"
-          }
-        }
-      }
-    },
-    "Vos 30 scans du mois sont utilisés. Le compteur repart le %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your 30 scans for the month are used. The count starts again on %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos 30 scans du mois sont utilisés. Le compteur repart le %@."
-          }
-        }
-      }
-    },
-    "Vos 30 scans du mois sont utilisés. Le compteur repart le mois prochain." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your 30 scans for the month are used. The count starts again next month."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos 30 scans du mois sont utilisés. Le compteur repart le mois prochain."
           }
         }
       }
@@ -19233,22 +19193,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous pourrez réessayer depuis les réglages"
-          }
-        }
-      }
-    },
-    "Vous pouvez fermer : l'ajout continue et les livres apparaissent dans la bibliothèque." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can close this: adding continues and the books show up in your library."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pouvez fermer : l'ajout continue et les livres apparaissent dans la bibliothèque."
           }
         }
       }

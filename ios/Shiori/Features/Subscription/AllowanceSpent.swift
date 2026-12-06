@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// What a scan refused for want of scans brings up. There is no free plan, so a subscriber
-/// is the one who meets it: the month's 30 scans spent, told when the counter starts again,
-/// never sold the plan they already hold. An account without Premium, which only a build
-/// from before the wall could leave in the app, still gets the offer.
+/// What a lookup refused brings up. A subscriber is never refused a cover or a shelf book —
+/// past the month's paid web searches they are described from the free catalogues — so only
+/// a typed title can meet it: told to photograph the cover instead, and when the search by
+/// title comes back, never sold the plan they already hold. An account without Premium gets
+/// the offer.
 private struct AllowanceSpent: ViewModifier {
     @Binding var isPresented: Bool
     let trigger: PremiumTrigger
@@ -21,7 +22,7 @@ private struct AllowanceSpent: ViewModifier {
                 PremiumSheet(trigger: trigger)
             }
             .alert(
-                "Scans du mois utilisés",
+                "Recherche web indisponible",
                 isPresented: Binding(get: { isPresented && isSubscriber }, set: { isPresented = $0 })
             ) {
                 Button("OK", role: .cancel) { onDismiss() }
@@ -32,10 +33,10 @@ private struct AllowanceSpent: ViewModifier {
 
     private var message: String {
         guard let renewsOn = store.quota?.renewsOn else {
-            return String(localized: "Vos 30 scans du mois sont utilisés. Le compteur repart le mois prochain.")
+            return String(localized: "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le mois prochain.")
         }
         let day = renewsOn.formatted(.dateTime.day().month(.wide))
-        return String(localized: "Vos 30 scans du mois sont utilisés. Le compteur repart le \(day).")
+        return String(localized: "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le \(day).")
     }
 }
 

@@ -1,5 +1,5 @@
-# Every book in one shelf photo, with where it sits. Premium only; spends
-# nothing — each book kept is its own AddDetectedBook.
+# Every book in one shelf photo, with where it sits and a free cover found by
+# its title. Premium only; spends nothing, and neither does AddDetectedBook.
 mutation DetectBooks($imageBase64: String!) {
   detectBooks(imageBase64: $imageBase64) {
     title
@@ -11,6 +11,7 @@ mutation DetectBooks($imageBase64: String!) {
     seriesName
     volume
     owned
+    coverUrl
     box {
       x
       y
@@ -21,7 +22,8 @@ mutation DetectBooks($imageBase64: String!) {
 }
 
 # One ticked book, saved from what its spine printed, its page described on
-# its first opening. Spends one scan, and no model call.
+# its first opening or while the import prepares it. Spends nothing, and no
+# model call.
 mutation AddDetectedBook($book: DetectedBookInput!) {
   addDetectedBook(book: $book) {
     ...BookDetail
