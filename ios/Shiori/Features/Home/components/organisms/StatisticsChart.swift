@@ -36,9 +36,9 @@ struct StatisticsChart: View {
     /// A library of recordings only has no pages to chart, likewise.
     var hasPrintedBooks = true
 
-    /// Pages first, as the home's line of figures; the choice survives a
+    /// Books first, the one measure every library has; the choice survives a
     /// relaunch, so a reader who listens finds the hours every time.
-    @AppStorage("home.chart.metric") private var storedMetric: String = Metric.pages.rawValue
+    @AppStorage("home.chart.metric") private var storedMetric: String = Metric.books.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Whether the bars have risen: they grow from nothing, one after the
     /// other, the first time the chart comes into view.
@@ -62,9 +62,8 @@ struct StatisticsChart: View {
         #if DEBUG
         if let demoMetric, metrics.contains(demoMetric) { return demoMetric }
         #endif
-        let fallback: Metric = hasPrintedBooks ? .pages : (hasAudiobooks ? .hours : .books)
-        let stored = Metric(rawValue: storedMetric) ?? fallback
-        return metrics.contains(stored) ? stored : fallback
+        let stored = Metric(rawValue: storedMetric) ?? .books
+        return metrics.contains(stored) ? stored : .books
     }
 
     /// The bars of the measure shown: a label under each, the value it stands for.
