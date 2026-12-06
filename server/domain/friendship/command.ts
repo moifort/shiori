@@ -42,9 +42,14 @@ export namespace FriendshipCommand {
    *  and leaving it live would let whoever else the link reached in too. An
    *  expired one is cleaned up on the way past rather than left to rot.
    *
-   *  Accepting twice is not an error — two readers tapping the same link at
-   *  once, a retry after a dropped connection — it answers the friendship that
-   *  already exists. */
+   *  Read, checked, written and spent in one transaction: two readers tapping
+   *  the same forwarded link at once get one friendship between them, the
+   *  other finds the code gone.
+   *
+   *  A reader taking up a fresh link from someone already their friend is not
+   *  an error: it answers the friendship that already exists. A code already
+   *  spent, even by the same reader a moment before, is gone and answers
+   *  not-found. */
   export const accept = async (
     userId: UserId,
     code: string,
@@ -54,29 +59,16 @@ export namespace FriendshipCommand {
     // in lower case or pasted with a stray space around it.
     const parsed = invitationCodeIn(code)
     if (!parsed) return 'not-found'
-    const invitation = await repository.findInvitation(parsed)
-    if (!invitation) return 'not-found'
-    if (invitation.expiresAt <= now) {
-      await repository.removeInvitation(parsed)
-      return 'expired'
-    }
-    if (invitation.userId === userId) return 'own-invitation'
-
-    const friendship: Friendship = {
-      id: friendshipIdOf(invitation.userId, userId),
-      userIds: [invitation.userId, userId].sort() as UserId[],
-      since: now,
-    }
-    const existing = (await repository.findAllByUser(userId)).find(
-      (entry) => entry.id === friendship.id,
+    return repository.takeUpInvitation(
+      parsed,
+      userId,
+      (invitation) => ({
+        id: friendshipIdOf(invitation.userId, userId),
+        userIds: [invitation.userId, userId].sort() as UserId[],
+        since: now,
+      }),
+      now,
     )
-    if (existing) {
-      await repository.removeInvitation(parsed)
-      return existing
-    }
-    await repository.saveFriendship(friendship)
-    await repository.removeInvitation(parsed)
-    return friendship
   }
 
   /** Either of the two can end it, and it ends for both: one document, one
