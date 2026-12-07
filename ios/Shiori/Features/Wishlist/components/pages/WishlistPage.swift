@@ -66,7 +66,7 @@ struct WishlistPage: View {
                 // Each header opens "Livres", the latest added first: the
                 // whole list from the newest rail, else its own way in.
                 rail("Récemment ajoutés", wishlist.recentlyAdded(now: now).map(recentItem), id: "recent", opens: .openBooks(nil))
-                rail("Autres éditions de vos livres", items(of: .library), id: "library", opens: .openBooks(.library))
+                rail("De votre bibliothèque", items(of: .library), id: "library", opens: .openBooks(.library))
                 rail("Conseillés par vos amis", items(of: .friend), id: "friends", opens: .openBooks(.friend))
                 rail("Découvertes", items(of: .discovery), id: "discovered", opens: .openBooks(.discovery))
                 rail("Primés", items(of: .award), id: "awarded", opens: .openBooks(.award))

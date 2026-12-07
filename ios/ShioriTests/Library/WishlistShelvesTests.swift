@@ -54,11 +54,11 @@ struct WishlistShelvesTests {
     }
 
     @Test func theMosaicSaysWhereAnEditionNotToBeHadCameFrom() {
-        #expect(edition("mine", state: .unannounced).mosaicCaption == String(localized: "Autre édition"))
+        #expect(edition("mine", state: .unannounced).mosaicCaption == String(localized: "Bibliothèque"))
         #expect(edition("scan", state: .unannounced, bookId: nil).mosaicCaption == String(localized: "Scanné"))
         #expect(edition("friend", state: .unannounced, recommendedBy: "Léa Martin").mosaicCaption == String(localized: "Par \("Léa")"))
         #expect(edition("dated", state: .announced, date: "2099-02-12").mosaicCaption == ReleaseDateText.short("2099-02-12"))
-        #expect(edition("out", state: .available, date: "2026-12-04").mosaicCaption == String(localized: "Autre édition"))
+        #expect(edition("out", state: .available, date: "2026-12-04").mosaicCaption == String(localized: "Bibliothèque"))
     }
 
     @Test func everyCoverOfTheMosaicSaysWhereItCameFrom() {
@@ -84,7 +84,7 @@ struct WishlistShelvesTests {
 
     @Test func everySourceIsWordedForOneBook() {
         let words: [WishlistSource: String] = [
-            .library: String(localized: "Autre édition"),
+            .library: String(localized: "Bibliothèque"),
             .friend: String(localized: "Un ami"),
             .discovery: String(localized: "Découverte"),
             .award: String(localized: "Primé"),

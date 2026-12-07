@@ -11,7 +11,7 @@ enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .library: String(localized: "Autres éditions")
+        case .library: String(localized: "Bibliothèque")
         case .friend: String(localized: "Amis")
         case .discovery: String(localized: "Découvertes")
         case .award: String(localized: "Primés")
@@ -26,7 +26,7 @@ enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
     /// a way in is worded for a single book, wishes and editions alike.
     func caption(friend: String? = nil, award: String? = nil, authors: [String] = []) -> String {
         switch self {
-        case .library: String(localized: "Autre édition")
+        case .library: String(localized: "Bibliothèque")
         case .friend: friend.map { String(localized: "Par \(PileSection.firstName($0))") } ?? String(localized: "Un ami")
         case .discovery: String(localized: "Découverte")
         case .award: award ?? String(localized: "Primé")
