@@ -17,7 +17,8 @@ name: Abonnement Premium
 - extendedWaitUntil:
     visible: "Shiori Premium"
     timeout: 15000
-- assertVisible: "30 scans par mois"
+# The row's subtitle for a Premium reader (2e272662).
+- assertVisible: "Import IA illimité"
 # The profile row's gold badge beside the first name (iOS 8dde55e9, ported by efe855d3).
 - assertVisible:
     text: "Premium"
@@ -33,7 +34,7 @@ name: Abonnement Premium
 - assertNotVisible: "Restaurer mes achats"
 - takeScreenshot: screens/premium-feuille
 - scrollUntilVisible:
-    element: "Une couverture ou une étagère en photo"
+    element: "Une couverture ou une étagère en photo.*"
 - takeScreenshot: screens/premium-avantages
 
 # The wall, on the debug previews.
