@@ -21,6 +21,7 @@ import com.android.billingclient.api.queryPurchasesAsync
 import com.polyforms.shiori.shared.AnalyticsEvent
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.Showcase
+import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.reportError
 import com.polyforms.shiori.shared.track
 import kotlinx.coroutines.CompletableDeferred
@@ -245,6 +246,8 @@ class SubscriptionStore(context: Context) : com.polyforms.shiori.features.onboar
             fail(L("Aucun abonnement Shiori n’a été acheté avec ce compte Google Play."), title)
             return false
         } catch (error: Exception) {
+            // Called off rather than refused — the reader left while it ran: nothing to tell them.
+            if (isCancellation(error)) return false
             fail(reportError(error), title)
             return false
         } finally {
