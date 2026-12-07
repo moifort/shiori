@@ -83,6 +83,9 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   comments on your theme and no other: the rest goes to the parent. Keep no auto-replying board
   watch: turn it off after each publish (`ArtifactComments`, `watch`, `on: false`).
 - **A bug is looked for elsewhere** before its fix is done (rule 11).
+- **Name your artboards.** A report that closes a UI ticket names the artboards it brought up
+  to date: the parent checks them against your commits before recycling you, and a screen
+  changed in the app with no artboard changed comes back ([board.md](board.md)).
 - **Never**: edit `android/`, touch the changelogs, push without the user's "push", launch a
   subagent, use Chrome. Commit without asking, with an explicit pathspec.
 - **When the user gives the final validation**, send the parent "Réserve libérée : <title>" with
