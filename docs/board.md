@@ -220,6 +220,27 @@ must exist. A ticket with no trace goes back to its child, and the user hears of
 A child that sends "Réserve libérée" with a ticket untouched is not cleared until that ticket is
 handled.
 
+**The parent answers for the board matching production** (CLAUDE.md, Workflow rule 6; user's
+word, 2026-12-07).
+
+- **What « up to date » means.** Every screen shipped on `main` has a production artboard on
+  the page "App", drawn from its SwiftUI source and a real capture (iPhone first, simulator or
+  preview otherwise), showing what the app shows today: same elements, same copy, same order. The
+  prototyping zone and the archived variants are exempt; a component sheet's production states
+  are not.
+- **The check on each ticket.** A UI ticket is not closed until the board shows what was merged.
+  The child's report names the artboards it brought up to date. Before recycling the child, the
+  parent compares them with the merged commits by reading the board's files (`Artifact` `read`
+  with `paths`): no render, no capture, those stay in the children. A screen changed in the app
+  with no artboard changed goes back to the child.
+- **The audit.** At every lull before a push, and at least once a day, the parent hands a
+  standby the audit: go through the production artboards page by page, row by row, against the
+  SwiftUI on `main` and, where it is cheap, a fresh capture or preview, today's merges first.
+  The standby redraws what lags when the fix is only redrawing shipped code; anything that needs
+  a design choice (which variant, what to drop) is listed for the user instead. It publishes,
+  sends one overview capture, and reports one table, « artboard · what lags · fixed / left and
+  why ». The parent tells the user in one line what lagged.
+
 ## Logos
 
 The services' logos are files, never redrawn: `project/logos/audible.svg` and
