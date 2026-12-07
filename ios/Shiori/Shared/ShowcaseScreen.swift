@@ -760,7 +760,8 @@ struct ShowcaseScreen: View {
                     wishlist: Self.wishlist, genres: Self.wishlist.genres, isLoading: false,
                     errorMessage: nil
                 ) { _ in }
-                .toolbarTitleDisplayMode(.inlineLarge)
+                // The bar `WishlistScreen` draws, not the system's.
+                .scrollAwayBar(String(localized: "Liste d'envies"))
             } }
         case "statistics":
             inTab(.home) { NavigationStack {
@@ -825,6 +826,8 @@ struct ShowcaseScreen: View {
                         .items.filter { !$0.isSetAside }.upNext,
                     genres: pile.genres, isLoading: false, errorMessage: nil
                 ) { _ in }
+                // The bar `PileScreen` draws.
+                .scrollAwayBar(BookShelf.toRead.title)
             } }
         case "awaited-series":
             // An edition awaited from a scan, with no copy on the shelf: the
