@@ -8,8 +8,8 @@ enum PileAction {
     case openVolume(DiscoveryVolume)
     case selectGenre(BookGenre?)
     case menu(Book, BookQuickAction)
-    /// The chevron of "Récemment ajoutés": the Library's "Récemment" with its
-    /// "Ajoutés" pill chosen.
+    /// The chevron of "Récemment ajoutés": "Livres" narrowed to the pile,
+    /// the latest added first.
     case openRecentlyAdded
     case refresh
 }

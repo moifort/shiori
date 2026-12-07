@@ -29,22 +29,15 @@ struct PosterLabel: Hashable, Sendable {
 
     /// Where the poster is shown, which decides what its line says.
     enum Context: Sendable {
-        /// What moved last, under rails and in "Récemment": "Ajouté",
-        /// "Ajouté hier", "Il y a 3j", "depuis 6j", the stars.
+        /// What moved last, under rails: "Ajouté", "Ajouté hier", "Il y a 3j",
+        /// "depuis 6j", the stars.
         case recent
-        /// "Récemment" cut into days: the day is the heading, so a book added
-        /// is just "Ajouté", one started "Commencé".
-        case journal
         /// The pile: how long the book has waited, "Aujourd'hui", "10 jours".
         case pile
         /// The books read: the stars, or "Lu le 3 oct.".
         case read
         /// The favourites on the entry screen: the year they were read.
         case lovedByYear
-        /// The favourites on their own page, filed by year: the author.
-        case lovedByAuthor
-        /// The books given up on: how long ago, the cover dimmed and in black and white.
-        case dropped
         /// A rail whose title already says the heart, as a friend's
         /// "Derniers coups de cœur": the book's genre, short enough for the
         /// foot; a book without one keeps a bare foot.
@@ -62,37 +55,27 @@ struct PosterLabel: Hashable, Sendable {
                 return PosterLabel(caption: String(localized: "Lu en \(String(calendar.component(.year, from: date)))"))
             }
             return PosterLabel(caption: book.authorLine)
-        case .lovedByAuthor:
-            return PosterLabel(caption: book.authors.joined(separator: " · "))
-        case .dropped:
-            let date = book.statusChangedAt ?? book.shelvedAt
-            return PosterLabel(
-                caption: date.map { waited($0, now: now, calendar: calendar) } ?? "",
-                progress: book.listeningProgress,
-                dimming: setAsideDimming,
-                isGreyed: true
-            )
         case .read:
             return readLabel(book, now: now, calendar: calendar)
         case .genre:
             return PosterLabel(caption: book.genre?.shortLabel ?? "")
-        case .recent, .journal:
-            return movedLabel(book, journal: context == .journal, since: since, now: now, calendar: calendar)
+        case .recent:
+            return movedLabel(book, since: since, now: now, calendar: calendar)
         }
     }
 
     private static func movedLabel(
-        _ book: Book, journal: Bool, since: Date?, now: Date, calendar: Calendar
+        _ book: Book, since: Date?, now: Date, calendar: Calendar
     ) -> PosterLabel {
         switch book.status {
         case .toRead:
-            guard !journal, let since else { return PosterLabel(caption: String(localized: "Ajouté")) }
+            guard let since else { return PosterLabel(caption: String(localized: "Ajouté")) }
             return PosterLabel(caption: added(since, now: now, calendar: calendar))
         case .reading:
             if let progress = book.listeningProgress {
                 return PosterLabel(caption: "\(progress)%", marksReading: true, progress: progress)
             }
-            guard !journal, let since else { return PosterLabel(caption: String(localized: "Commencé"), marksReading: true) }
+            guard let since else { return PosterLabel(caption: String(localized: "Commencé"), marksReading: true) }
             return PosterLabel(caption: open(since, now: now, calendar: calendar), marksReading: true)
         case .read:
             return readLabel(book, now: now, calendar: calendar)

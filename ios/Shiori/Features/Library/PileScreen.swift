@@ -49,7 +49,7 @@ struct PileScreen: View {
         case let .selectGenre(genre): Task { await viewModel.select(genre: genre) }
         case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
         case .openRecentlyAdded:
-            destination = .shelf(.recent, viewModel.view, status: .toRead)
+            destination = .shelf(.all, viewModel.view, status: .toRead)
         case .refresh:
             Task { await viewModel.load() }
             Task { await series.load() }

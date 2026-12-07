@@ -95,7 +95,7 @@ enum LibraryAPI {
             GraphQLClient.shared.apollo,
             query: ShioriGraphQL.LibraryPageQuery(
                 favorite: query.favorite ? .some(true) : .none,
-                status: GraphQLHelpers.graphQLNullable(query.serverStatus.map(graphQLStatus)),
+                status: GraphQLHelpers.graphQLNullable(query.status.map(graphQLStatus)),
                 format: GraphQLHelpers.graphQLNullable(view.format.map(graphQLFormat)),
                 genre: GraphQLHelpers.graphQLNullable(view.genre.map(graphQLGenre)),
                 subgenre: GraphQLHelpers.graphQLNullable(view.subgenre),

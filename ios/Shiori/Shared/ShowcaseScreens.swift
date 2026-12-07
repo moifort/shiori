@@ -135,7 +135,7 @@ extension Showcase {
             (view.format == nil || book.format == view.format)
                 && (view.genre == nil || book.genre == view.genre)
                 // A book given up on is listed in "Abandonnés" alone.
-                && (query.serverStatus.map { book.status == $0 } ?? (book.status != .dropped))
+                && (query.status.map { book.status == $0 } ?? (book.status != .dropped))
                 && (!query.favorite || isLoved(book))
         }
         let start = after.flatMap { id in matching.firstIndex { $0.id == id }.map { $0 + 1 } } ?? 0

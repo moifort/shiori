@@ -3165,6 +3165,22 @@
         }
       }
     },
+    "Aucun coup de cœur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No favourites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun coup de cœur"
+          }
+        }
+      }
+    },
     "Aucun de vos livres audio n'est lu par %@." : {
       "localizations" : {
         "en" : {
@@ -10685,22 +10701,6 @@
         }
       }
     },
-    "Les livres de ce rayon s'afficheront ici." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The books of this shelf will show here."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les livres de ce rayon s'afficheront ici."
-          }
-        }
-      }
-    },
     "Les livres de « %@ » rejoindront la série choisie, à leur numéro de tome." : {
       "localizations" : {
         "en" : {
@@ -10729,6 +10729,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les livres en double avec Audible ou Kindle restent une seule fiche."
+          }
+        }
+      }
+    },
+    "Les livres que vous aimez s'afficheront ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The books you love will show here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les livres que vous aimez s'afficheront ici."
           }
         }
       }
@@ -11865,22 +11881,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moins"
-          }
-        }
-      }
-    },
-    "Mosaïque" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mosaic"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mosaïque"
           }
         }
       }
@@ -13293,6 +13293,22 @@
         }
       }
     },
+    "Partager vos coups de cœur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your favourites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager vos coups de cœur"
+          }
+        }
+      }
+    },
     "Parution" : {
       "localizations" : {
         "en" : {
@@ -14589,22 +14605,6 @@
         }
       }
     },
-    "Rayon indisponible" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shelf unavailable"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rayon indisponible"
-          }
-        }
-      }
-    },
     "Recherche" : {
       "localizations" : {
         "en" : {
@@ -15385,22 +15385,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de terminé parmi ses livres partagés."
-          }
-        }
-      }
-    },
-    "Rien ici pour l'instant" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing here yet"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ici pour l'instant"
           }
         }
       }
@@ -17337,22 +17321,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terminées"
-          }
-        }
-      }
-    },
-    "Terminés" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finished"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminés"
           }
         }
       }

@@ -42,31 +42,6 @@ enum JournalPeriod: Hashable {
 }
 
 extension ListSection {
-    /// The rows cut into journal periods, in the order given: newest first.
-    static func byPeriod(
-        _ rows: [Row],
-        on date: (Row) -> Date?,
-        now: Date = .now,
-        calendar: Calendar = .current
-    ) -> [ListSection<Row>] {
-        var sections: [ListSection<Row>] = []
-        var current: JournalPeriod?
-        var runs: [String: Int] = [:]
-        for row in rows {
-            let period = date(row).map { JournalPeriod($0, now: now, calendar: calendar) }
-            if let last = sections.indices.last, period == current {
-                sections[last].rows.append(row)
-                continue
-            }
-            current = period
-            let title = period?.title(now: now, calendar: calendar) ?? String(localized: "Sans date")
-            let run = runs[title, default: 0]
-            runs[title] = run + 1
-            sections.append(ListSection(id: "\(title)#\(run)", title: title, rows: [row]))
-        }
-        return sections
-    }
-
     /// The rows cut wherever the year changes: "2026", "2025".
     static func byYear(_ rows: [Row], on date: (Row) -> Date?, calendar: Calendar = .current) -> [ListSection<Row>] {
         var sections: [ListSection<Row>] = []

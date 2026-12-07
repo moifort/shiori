@@ -1,14 +1,31 @@
 import SwiftUI
 
+/// Everything "Livres" can ask for.
+enum BookShelfAction {
+    case openBook(Book)
+    case selectStatus(ReadingStatus?)
+    case selectFavorite(Bool)
+    case selectFormat(BookFormat?)
+    case menu(Book, BookQuickAction)
+    case reached(String)
+    case loadMore
+    case refresh
+    case share
+}
+
 /// "Livres", as Photos lays out a library: the covers alone, five by
 /// row, edge to edge, under the month each was shelved in — the whole library
 /// at a glance. No title: each cover's foot carries its stars, a white heart
 /// for a favourite, and a tap opens the book. A menu in the toolbar narrows
-/// the mosaic to one reading status, as the library's list once did.
+/// the mosaic to one reading status and to the favourites — then titled
+/// "Coups de cœur", under their year, with the share at the menu's foot.
+/// Every shelf of the reader's books opens here: the rails' headers, the
+/// pile's, the statistics.
 ///
 /// A friend's "Livres" is this same page over their books, with the friend's
 /// long press, which leaves their record alone.
 struct BookMosaicPage: View {
+    var title = BookShelf.all.title
     let sections: [ListSection<Book>]
     /// On a friend's shelf, whether the reader holds a book already: the long
     /// press is then the friend's. Nil on the reader's own.
@@ -16,6 +33,11 @@ struct BookMosaicPage: View {
     var formats: [BookFormat] = []
     var selectedFormat: BookFormat?
     var selectedStatus: ReadingStatus?
+    /// Whether the favourites alone are kept; nil where the menu offers no
+    /// such choice, on a friend's shelf.
+    var favorite: Bool?
+    /// The share is gathering every page of the favourites.
+    var isPreparingShare = false
     let isLoading: Bool
     let errorMessage: String?
     let hasMore: Bool
@@ -38,11 +60,26 @@ struct BookMosaicPage: View {
                     ) { onAction(.selectFormat($0.flatMap(BookFormat.init(rawValue:)))) }
                     .padding(.bottom, 8)
                 }
+                if isShowingDropped {
+                    Text("Les livres arrêtés en cours de route. Ils ne comptent pas comme lus et n'apparaissent nulle part ailleurs dans la bibliothèque.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
+                        .transition(.opacity)
+                }
                 if sections.isEmpty, isLoading {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
                 } else if sections.isEmpty, let errorMessage {
                     EmptyState.failure("Bibliothèque indisponible", message: errorMessage) { onAction(.refresh) }
                         .padding(.top, 60)
+                } else if sections.isEmpty, favorite == true {
+                    EmptyState(
+                        systemImage: "heart",
+                        title: "Aucun coup de cœur",
+                        message: "Les livres que vous aimez s'afficheront ici."
+                    )
+                    .padding(.top, 60)
                 } else if sections.isEmpty, let selectedStatus {
                     EmptyState(
                         systemImage: selectedStatus.symbol,
@@ -97,7 +134,7 @@ struct BookMosaicPage: View {
             .padding(.bottom, 32)
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle(BookShelf.all.title)
+        .navigationTitle(title)
         .refreshable { onAction(.refresh) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -113,9 +150,25 @@ struct BookMosaicPage: View {
                                 .tag(ReadingStatus?.some(status))
                         }
                     }
+                    if let favorite {
+                        Divider()
+                        Toggle(isOn: Binding(get: { favorite }, set: { onAction(.selectFavorite($0)) })) {
+                            Label("Coups de cœur", systemImage: "heart.fill")
+                        }
+                        if favorite {
+                            Divider()
+                            Button { onAction(.share) } label: {
+                                Label("Partager vos coups de cœur", systemImage: "square.and.arrow.up")
+                            }
+                            .disabled(isPreparingShare || sections.isEmpty)
+                        }
+                    }
                 } label: {
+                    // The favourites wear the heart beside the status: the
+                    // title already says "Coups de cœur", and a longer label
+                    // pushed the menu into the bar's overflow.
                     ShelfFilterLabel(
-                        symbol: selectedStatus?.symbol ?? "tray.full",
+                        symbol: favorite == true ? "heart.fill" : selectedStatus?.symbol ?? "tray.full",
                         title: selectedStatus?.shelfTitle ?? String(localized: "Tous")
                     )
                 }
@@ -178,6 +231,20 @@ private struct MosaicRating: View {
         BookMosaicPage(
             sections: ListSection.byMonth(Showcase.shelved, on: \.shelvedAt),
             formats: [.book, .manga],
+            isLoading: false,
+            errorMessage: nil,
+            hasMore: false,
+            loadMoreFailed: false
+        ) { _ in }
+    }
+}
+
+#Preview("Loved") {
+    NavigationStack {
+        BookMosaicPage(
+            title: BookShelf.loved.title,
+            sections: ListSection.byYear(Showcase.shelved.filter(Showcase.isLoved), on: \.shelvedAt),
+            favorite: true,
             isLoading: false,
             errorMessage: nil,
             hasMore: false,

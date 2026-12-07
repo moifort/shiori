@@ -47,7 +47,7 @@ enum LibraryDestination: Identifiable, Hashable {
         switch request.filter {
         case .status(.toRead): self = .shelf(.toRead)
         case .status(.read): self = .shelf(.read)
-        case .status(.reading): self = .shelf(.recent, status: .reading)
+        case .status(.reading): self = .shelf(.all, status: .reading)
         case .status(.dropped): self = .shelf(.dropped)
         case .favorites: self = .shelf(.loved)
         case nil: return nil
@@ -64,9 +64,7 @@ struct LibraryDestinationScreen: View {
         switch destination {
         case let .book(book):
             BookScreen(bookId: book.id)
-        case let .shelf(.all, view, _, formats):
-            BookMosaicScreen(view: view, formats: formats, client: client)
-        case let .shelf(.toRead, view, _, _):
+        case let .shelf(.toRead, view, nil, _):
             PileScreen(view: view, client: client)
         case let .shelf(shelf, view, status, formats):
             BookShelfScreen(shelf: shelf, view: view, status: status, formats: formats, client: client)

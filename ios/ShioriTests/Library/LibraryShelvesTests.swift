@@ -100,26 +100,6 @@ struct PosterLabelTests {
 }
 
 struct JournalSectionTests {
-    @Test func aShelfIsCutAsAJournalReadsBack() {
-        let rows = [
-            book("today", .toRead, shelved: 0),
-            book("yesterday", .toRead, shelved: 1),
-            book("lastWeek", .toRead, shelved: 4),
-            book("earlier", .toRead, shelved: 15),
-            book("september", .toRead, shelved: 40),
-            book("lastYear", .toRead, shelved: 300),
-        ]
-
-        let titles = ListSection.byPeriod(rows, on: \.shelvedAt, now: now, calendar: calendar).map(\.title)
-
-        #expect(titles.count == 6)
-        #expect(titles[0] == String(localized: "Aujourd'hui"))
-        #expect(titles[1] == String(localized: "Hier"))
-        #expect(titles[2] == String(localized: "La semaine dernière"))
-        #expect(titles[3] == String(localized: "Plus tôt en \(now.formatted(.dateTime.month(.wide)))"))
-        #expect(titles[5].contains("2025"))
-    }
-
     @Test func theFavouritesAreCutByYear() {
         let rows = [book("a", .read, shelved: 2), book("b", .read, shelved: 400)]
 
@@ -225,10 +205,11 @@ struct BookShelfViewModelTests {
     private func serving(_ books: [Book], asked: Calls? = nil) -> LibraryClient {
         var client = LibraryClient()
         client.shelf = { query, limit, after in
-            asked?.record(query.serverStatus?.rawValue ?? "all")
+            asked?.record("\(query.status?.rawValue ?? "all")\(query.favorite ? "-loved" : "")")
             let kept = books.filter {
-                (query.serverStatus == nil || $0.status == query.serverStatus)
-                    && (query.view.genre == nil || $0.genre == query.view.genre)
+                (query.status == nil || $0.status == query.status)
+                    && (!query.favorite || $0.favorite)
+                    && (query.view.format == nil || $0.format == query.view.format)
             }
             let start = after.flatMap { id in kept.firstIndex { $0.id == id }.map { $0 + 1 } } ?? 0
             let page = Array(kept.dropFirst(start).prefix(limit))
@@ -237,41 +218,60 @@ struct BookShelfViewModelTests {
         return client
     }
 
-    @Test func recentlyStopsSixMonthsBack() async {
-        let recent = (1...20).map { book("new\($0)", .toRead, shelved: $0) }
-        let viewModel = BookShelfViewModel(client: serving(recent + [book("old", .read, shelved: 250)]), shelf: .recent, caching: false, now: { now })
+    @Test func everyBookIsListedWhateverItsAge() async {
+        let books = (1...20).map { book("new\($0)", .toRead, shelved: $0) } + [book("old", .read, shelved: 250)]
+        let viewModel = BookShelfViewModel(client: serving(books), caching: false)
 
         await viewModel.load()
 
-        #expect(viewModel.books.map(\.id) == recent.map(\.id))
+        #expect(viewModel.books.map(\.id) == books.map(\.id))
+        #expect(viewModel.title == BookShelf.all.title)
         #expect(viewModel.hasMore == false)
     }
 
-    @Test func recentlyKeepsTheRailsBooksPastSixMonths() async {
-        var old = book("old", .read, shelved: 250)
-        old.format = .manga
-        let viewModel = BookShelfViewModel(
-            client: serving([old]), shelf: .recent, view: ShelvesView(format: .manga), caching: false, now: { now }
-        )
-
-        await viewModel.load()
-
-        #expect(viewModel.books.map(\.id) == ["old"])
-    }
-
-    @Test func aStatusPillNarrowsRecently() async {
+    @Test func aShelfOpensOnItsStatus() async {
         let asked = Calls()
-        let books = [book("a", .toRead, shelved: 1), book("b", .reading, shelved: 2)]
-        let viewModel = BookShelfViewModel(client: serving(books, asked: asked), shelf: .recent, status: .reading, caching: false, now: { now })
+        let books = [book("a", .toRead, shelved: 1), book("b", .read, shelved: 2)]
+        let viewModel = BookShelfViewModel(client: serving(books, asked: asked), status: .read, caching: false)
 
         await viewModel.load()
 
         #expect(viewModel.books.map(\.id) == ["b"])
-        #expect(asked.all == ["reading"])
+        #expect(asked.all == ["read"])
+    }
+
+    @Test func theFavouritesAreTitledAndCutByYear() async {
+        var loved = book("loved", .read, shelved: 1)
+        loved.favorite = true
+        let asked = Calls()
+        let viewModel = BookShelfViewModel(
+            client: serving([loved, book("plain", .read, shelved: 2)], asked: asked), favorite: true, caching: false
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.books.map(\.id) == ["loved"])
+        #expect(viewModel.title == BookShelf.loved.title)
+        #expect(viewModel.sections.map(\.title) == ["2026"])
+        #expect(asked.all == ["all-loved"])
+    }
+
+    @Test func theMenuTurnsTheFavouritesOff() async {
+        var loved = book("loved", .read, shelved: 1)
+        loved.favorite = true
+        let viewModel = BookShelfViewModel(client: serving([loved, book("plain", .read, shelved: 2)]), favorite: true, caching: false)
+        await viewModel.load()
+
+        viewModel.select(favorite: false)
+        // The reload the menu starts runs on its own task.
+        for _ in 0..<1000 where viewModel.books.count != 2 { await Task.yield() }
+
+        #expect(viewModel.books.count == 2)
+        #expect(viewModel.title == BookShelf.all.title)
     }
 
     @Test func aBookFinishedLeavesThePile() async {
-        let viewModel = BookShelfViewModel(client: serving([book("a", .toRead, shelved: 1)]), shelf: .toRead, caching: false, now: { now })
+        let viewModel = BookShelfViewModel(client: serving([book("a", .toRead, shelved: 1)]), status: .toRead, caching: false)
         await viewModel.load()
 
         viewModel.apply(book("a", .reading, shelved: 0))
@@ -279,45 +279,10 @@ struct BookShelfViewModelTests {
         #expect(viewModel.books.isEmpty)
     }
 
-    @Test func theFavouritesAreNarrowedByTheirGenresWithoutFormatPills() async {
-        var dune = book("dune", .read, shelved: 0)
-        dune.genre = .scienceFiction
-        dune.format = .manga
-        var hobbit = book("hobbit", .read, shelved: 1)
-        hobbit.genre = .fantasy
-        let untagged = book("untagged", .read, shelved: 2)
-        let viewModel = BookShelfViewModel(client: serving([dune, hobbit, untagged]), shelf: .loved, caching: false, now: { now })
-        await viewModel.load()
-
-        #expect(viewModel.shownFormats.isEmpty)
-        #expect(viewModel.genrePills == BookGenre.alphabetical.filter { [.scienceFiction, .fantasy].contains($0) })
-
-        viewModel.select(genre: .fantasy)
-        // The books shown stay until the new ones land, to animate between.
-        #expect(viewModel.books.count == 3)
-        // The reload the pill starts runs on its own task.
-        for _ in 0..<1000 where viewModel.books.count != 1 { await Task.yield() }
-
-        #expect(viewModel.books.map(\.id) == ["hobbit"])
-        #expect(viewModel.genrePills.count == 2)
-    }
-
-    @Test func theBooksReadHaveNoPills() async {
-        var manga = book("m", .read, shelved: 1)
-        manga.format = .manga
-        let viewModel = BookShelfViewModel(client: serving([book("a", .read, shelved: 0), manga]), shelf: .read, caching: false, now: { now })
-
-        await viewModel.load()
-
-        #expect(viewModel.genrePills.isEmpty)
-        #expect(viewModel.shownFormats.isEmpty)
-        #expect(viewModel.statusPills.isEmpty)
-    }
-
     @Test func formatPillsShowOnlyWithTwoFormats() async {
         var manga = book("m", .toRead, shelved: 1)
         manga.format = .manga
-        let viewModel = BookShelfViewModel(client: serving([book("a", .toRead, shelved: 0), manga]), shelf: .toRead, caching: false, now: { now })
+        let viewModel = BookShelfViewModel(client: serving([book("a", .toRead, shelved: 0), manga]), status: .toRead, caching: false)
 
         await viewModel.load()
 
@@ -329,11 +294,10 @@ struct BookShelfViewModelTests {
         manga.format = .manga
         let viewModel = BookShelfViewModel(
             client: serving([manga]),
-            shelf: .toRead,
             view: ShelvesView(format: .manga),
+            status: .toRead,
             formats: [.book, .manga],
-            caching: false,
-            now: { now }
+            caching: false
         )
 
         await viewModel.load()

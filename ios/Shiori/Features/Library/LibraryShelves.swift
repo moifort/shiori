@@ -75,27 +75,14 @@ enum BookShelf: String, Hashable, Codable, Sendable, Identifiable {
         }
     }
 
-    /// The line each poster of the shelf's page carries.
-    var context: PosterLabel.Context {
-        switch self {
-        case .recent: .journal
-        case .toRead: .pile
-        case .read: .read
-        case .loved: .lovedByAuthor
-        case .dropped: .dropped
-        case .all: .recent
-        }
-    }
+    /// "Coups de cœur": the books hearted or rated that high.
+    var favorite: Bool { self == .loved }
 }
 
-/// What a page of one shelf asks the server for: the shelf, the view it was
-/// opened in, and the status pill of "Récemment".
+/// What a page of "Livres" asks the server for: the view it was opened in,
+/// and what its menu narrows it to — one status, the favourites.
 struct ShelfQuery: Hashable, Sendable {
-    var shelf: BookShelf
     var view = ShelvesView()
-    /// "Ajoutés", "En cours", "Terminés" over "Récemment": one status.
     var status: ReadingStatus?
-
-    var serverStatus: ReadingStatus? { status ?? shelf.status }
-    var favorite: Bool { shelf == .loved }
+    var favorite = false
 }

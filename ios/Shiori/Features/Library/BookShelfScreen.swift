@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// One shelf of the Library tab, connected: owns its view model, pushes the
-/// books it opens, and carries out the long press. "Livres" draws as
-/// a mosaic, every other shelf as a grid of posters.
+/// "Livres", connected: owns its view model, pushes the books it opens, and
+/// carries out the long press and the share. Every shelf of the reader's
+/// books opens here, narrowed to its status or its favourites.
 struct BookShelfScreen: View {
-    let shelf: BookShelf
     var client: LibraryClient = .live
 
     @State private var viewModel: BookShelfViewModel
@@ -13,55 +12,41 @@ struct BookShelfScreen: View {
     @State private var shareText: SharedText?
     @State private var isPreparingShare = false
 
+    /// - Parameter shelf: the shelf it was opened from, whose status or
+    ///   favourites the menu starts on; `status` overrides its status.
     init(
-        shelf: BookShelf,
+        shelf: BookShelf = .all,
         view: ShelvesView = ShelvesView(),
         status: ReadingStatus? = nil,
         formats: [BookFormat] = [],
         client: LibraryClient = .live
     ) {
-        self.shelf = shelf
         self.client = client
         _viewModel = State(initialValue: BookShelfViewModel(
-            client: client, shelf: shelf, view: view, status: status, formats: formats
+            client: client,
+            view: view,
+            status: status ?? shelf.status,
+            favorite: shelf.favorite,
+            formats: formats
         ))
     }
 
     var body: some View {
-        Group {
-            if shelf == .all {
-                BookMosaicPage(
-                    sections: viewModel.sections,
-                    formats: viewModel.shownFormats,
-                    selectedFormat: viewModel.query.view.format,
-                    selectedStatus: viewModel.query.status,
-                    isLoading: viewModel.isLoading,
-                    errorMessage: viewModel.errorMessage,
-                    hasMore: viewModel.hasMore,
-                    loadMoreFailed: viewModel.loadMoreFailed,
-                    onAction: handle
-                )
-            } else {
-                BookShelfPage(
-                    shelf: shelf,
-                    sections: viewModel.sections,
-                    lovedSeries: viewModel.lovedSeries,
-                    statuses: viewModel.statusPills,
-                    selectedStatus: viewModel.query.status,
-                    genres: viewModel.genrePills,
-                    selectedGenre: viewModel.query.view.genre,
-                    formats: viewModel.shownFormats,
-                    selectedFormat: viewModel.query.view.format,
-                    isPreparingShare: isPreparingShare,
-                    isLoading: viewModel.isLoading,
-                    errorMessage: viewModel.errorMessage,
-                    hasMore: viewModel.hasMore,
-                    loadMoreFailed: viewModel.loadMoreFailed,
-                    onAction: handle
-                )
-            }
-        }
-        .scrollAwayBar(shelf.title)
+        BookMosaicPage(
+            title: viewModel.title,
+            sections: viewModel.sections,
+            formats: viewModel.shownFormats,
+            selectedFormat: viewModel.query.view.format,
+            selectedStatus: viewModel.query.status,
+            favorite: viewModel.query.favorite,
+            isPreparingShare: isPreparingShare,
+            isLoading: viewModel.isLoading,
+            errorMessage: viewModel.errorMessage,
+            hasMore: viewModel.hasMore,
+            loadMoreFailed: viewModel.loadMoreFailed,
+            onAction: handle
+        )
+        .scrollAwayBar(viewModel.title)
         .pushesDetail(item: $destination) { LibraryDestinationScreen(destination: $0, client: client) }
         .performsBookQuickActions($quick, client: client) { destination = $0 }
         .sheet(item: $shareText) { shared in
@@ -78,9 +63,8 @@ struct BookShelfScreen: View {
     private func handle(_ action: BookShelfAction) {
         switch action {
         case let .openBook(book): destination = .book(book)
-        case let .openSeries(saga): destination = .series(saga.seriesId)
         case let .selectStatus(status): viewModel.select(status: status)
-        case let .selectGenre(genre): viewModel.select(genre: genre)
+        case let .selectFavorite(favorite): viewModel.select(favorite: favorite)
         case let .selectFormat(format): viewModel.select(format: format)
         case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
         case let .reached(id): viewModel.prefetchIfNeeded(for: id)
@@ -102,21 +86,10 @@ private struct SharedText: Identifiable {
     let text: String
 }
 
-/// "Livres", connected.
-struct BookMosaicScreen: View {
-    var view = ShelvesView()
-    var formats: [BookFormat] = []
-    var client: LibraryClient = .live
-
-    var body: some View {
-        BookShelfScreen(shelf: .all, view: view, formats: formats, client: client)
-    }
-}
-
 #if DEBUG
 #Preview {
     NavigationStack {
-        BookShelfScreen(shelf: .recent, client: .preview)
+        BookShelfScreen(shelf: .loved, client: .preview)
     }
 }
 #endif
