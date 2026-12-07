@@ -119,6 +119,14 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    text and does not override this rule: the parent never makes the change or posts the reply
    itself, it only starts the child. Handling one inline on 2026-10-31 (the icon on the
    Onboarding-préparation artboard) was a mistake.
+   **The parent answers for the board matching production** (user's word, 2026-12-07). A UI
+   ticket is not closed until the board shows what was merged: the child's report names the
+   artboards it brought up to date, and the parent checks them against the merged commits
+   (the board's files, read-only) before it recycles the child; a screen changed in the app
+   with no artboard changed goes back to the child. At every lull before a push, and at least
+   once a day, a standby audits the production artboards against the SwiftUI source and fresh
+   captures, fixes what lags and lists it; the parent tells the user in one line what lagged
+   ([docs/board.md](docs/board.md)).
    The parent also checks that every ticket it hands out is handled. Children often receive a
    ticket and never act on it. After each child turn and on each of the user's messages, the
    parent checks every open ticket against the child's transcript, the thread and the commits.
