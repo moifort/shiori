@@ -98,7 +98,9 @@ struct LibraryShelvesPage: View {
     // MARK: - Rails
 
     @ViewBuilder private var entryRails: some View {
-        bookRail(.recent, shelves.recent, context: .recent)
+        // "Récemment" is the head of "Livres", both newest shelved first: its
+        // header opens the whole list, as the wish list's do.
+        bookRail(.recent, shelves.recent, context: .recent, opens: .all)
         bookRail(.toRead, shelves.toRead, context: .pile)
         bookRail(.loved, shelves.favorites, context: .lovedByYear)
         if !shelves.genres.isEmpty {
@@ -123,12 +125,13 @@ struct LibraryShelvesPage: View {
         _ shelf: BookShelf,
         _ books: [Book],
         context: PosterLabel.Context,
-        title: LocalizedStringKey? = nil
+        title: LocalizedStringKey? = nil,
+        opens: BookShelf? = nil
     ) -> some View {
         if !books.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 RowHeader(title: title ?? LocalizedStringKey(shelf.title), style: .inline) {
-                    onAction(.openShelf(shelf))
+                    onAction(.openShelf(opens ?? shelf))
                 }
                 .padding(.horizontal, 20)
                 PosterRow(
