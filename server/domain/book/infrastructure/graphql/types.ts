@@ -335,6 +335,15 @@ export const BookType = builder.objectRef<BookView>('Book').implement({
       nullable: true,
       resolve: (book) => book.note ?? null,
     }),
+    notedAt: t.field({
+      type: 'DateTime',
+      nullable: true,
+      description:
+        'When the note was written, else the day the book was finished or shelved for a ' +
+        'note older than its date, so the page can set it among the friends’ words. Null ' +
+        'without a note.',
+      resolve: (book) => (book.note ? (book.notedAt ?? book.finishedAt ?? book.addedAt) : null),
+    }),
     recommendation: t.field({
       type: RecommendationType,
       nullable: true,

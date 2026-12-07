@@ -1236,3 +1236,49 @@ describe('the vocabulary of the edit form', () => {
     expect(await holdsWholeLibrary(fake, reader)).toBe(false)
   })
 })
+
+describe('dating the reader’s verdict and note, for their friends’ pages', () => {
+  const LATER = new Date('2026-10-01T10:00:00.000Z')
+
+  test('stamps the stars when they change, not when the same are given again', async () => {
+    const book = await add('Le Nom du vent')
+    await BookCommand.rate(reader, book.id, StarRating(4), NOW)
+
+    const again = await BookCommand.rate(reader, book.id, StarRating(4), LATER)
+    if (again === 'not-found') throw new Error('unreachable')
+    expect(again.ratedAt).toEqual(NOW)
+
+    const changed = await BookCommand.rate(reader, book.id, StarRating(5), LATER)
+    if (changed === 'not-found') throw new Error('unreachable')
+    expect(changed.ratedAt).toEqual(LATER)
+
+    const unrated = await BookCommand.unrate(reader, book.id, LATER)
+    if (unrated === 'not-found') throw new Error('unreachable')
+    expect(unrated.ratedAt).toBeUndefined()
+  })
+
+  test('stamps the note when its words change, and forgets the day with the note', async () => {
+    const book = await add('Le Nom du vent')
+    await BookCommand.annotate(reader, book.id, ReadingNote('Superbe prose.'), NOW)
+
+    const same = await BookCommand.annotate(reader, book.id, ReadingNote('Superbe prose.'), LATER)
+    if (same === 'not-found') throw new Error('unreachable')
+    expect(same.notedAt).toEqual(NOW)
+
+    const rewritten = await BookCommand.annotate(reader, book.id, ReadingNote('Relu.'), LATER)
+    if (rewritten === 'not-found') throw new Error('unreachable')
+    expect(rewritten.notedAt).toEqual(LATER)
+
+    const cleared = await BookCommand.annotate(reader, book.id, undefined, LATER)
+    if (cleared === 'not-found') throw new Error('unreachable')
+    expect(cleared.notedAt).toBeUndefined()
+  })
+
+  test('a heart that rates the book five dates the stars', async () => {
+    const book = await add('Le Nom du vent')
+
+    const hearted = await BookCommand.setFavorite(reader, book.id, true, LATER)
+    if (hearted === 'not-found') throw new Error('unreachable')
+    expect(hearted.ratedAt).toEqual(LATER)
+  })
+})

@@ -44,12 +44,13 @@ import {
   mergedRail,
   mostRecentOf,
   newestFavoritesFirst,
+  opinionsOf,
   railDates,
   recentHeartsOf,
   subgenreOf,
 } from '~/domain/friendship/business-rules'
 import { FriendshipQuery } from '~/domain/friendship/query'
-import type { Friend } from '~/domain/friendship/types'
+import type { Friend, FriendOpinion } from '~/domain/friendship/types'
 import { type FollowedSaga, followedSagasOf, genreOf } from '~/domain/series/business-rules'
 import type { SagaKey, SeriesId, SeriesName, SeriesState } from '~/domain/series/types'
 import { SeriesOpinionQuery } from '~/domain/series-opinion/query'
@@ -323,6 +324,41 @@ export namespace FriendshipUseCase {
    *  it is the reader's to read through and to send on in full. */
   export const ownShelf = async (userId: UserId): Promise<FriendProfile> =>
     marked(await sharedShelfOf(userId), () => true)
+
+  /** What each friend who keeps the same story said of it, for the foot of
+   *  the reader's own page: their stars, heart and note, the oldest first, as
+   *  a conversation reads. A friend who said nothing of it — no stars, no
+   *  heart, no note — is not among them, nor a copy marked "do not share".
+   *
+   *  Read cost: the reader's book (one document), their friendships (one
+   *  query), the friends' copies of that exact title (one query per thirty
+   *  friends, reading only the copies found), and the profiles of the friends
+   *  who said something (one batched read) — never a friend's whole library. */
+  export const opinionsOn = async (userId: UserId, bookId: BookId): Promise<FriendOpinion[]> => {
+    const [story, friendships] = await Promise.all([
+      BookQuery.storyOf(userId, bookId),
+      FriendshipQuery.all(userId),
+    ])
+    if (!story) return []
+    const friendIds = friendships.flatMap((friendship) =>
+      friendship.userIds.filter((member) => member !== userId),
+    )
+    const copies = (await BookQuery.sharedCopiesOf(friendIds, story)).filter(
+      (copy) => copy.rating !== undefined || copy.favorite === true || copy.note !== undefined,
+    )
+    if (copies.length === 0) return []
+    const profiles = await UserQuery.profilesOf([...new Set(copies.map((copy) => copy.userId))])
+    return opinionsOf(copies)
+      .map((opinion) => {
+        const profile = profiles.get(opinion.userId)
+        return {
+          ...opinion,
+          firstName: profile?.firstName,
+          ...(profile?.avatar?.kind === 'photo' ? {} : { avatar: profile?.avatar }),
+        }
+      })
+      .sort((left, right) => left.saidAt.getTime() - right.saidAt.getTime())
+  }
 
   /** One book of a friend's shelf, for the read-only page a row opens. Null
    *  for a stranger's book, a book that does not exist and a book marked "do

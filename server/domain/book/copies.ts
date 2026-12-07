@@ -255,9 +255,11 @@ export const mergedCopies = (kept: Book, other: Book, now: Date): Book => {
     narrators: kept.narrators.length > 0 ? kept.narrators : other.narrators,
     status,
     rating: ratings.toSorted((a, b) => b - a)[0],
+    ratedAt: latest(kept.ratedAt, other.ratedAt),
     favorite: hearted.length > 0 ? true : undefined,
     favoritedAt: earliest(...hearted.map((copy) => copy.favoritedAt)),
     note: notes.length > 0 ? ReadingNote(notes.join('\n\n').slice(0, MAX_NOTE_LENGTH)) : undefined,
+    notedAt: latest(kept.notedAt, other.notedAt),
     hidden: kept.hidden || other.hidden,
     // The record was added first: how it reached the library stays its story,
     // unknown included.

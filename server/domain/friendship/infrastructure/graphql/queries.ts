@@ -10,6 +10,7 @@ import {
   FriendBookType,
   FriendFavoriteType,
   FriendLibraryPageType,
+  FriendOpinionType,
   FriendProfileType,
   FriendRecommendationsType,
   FriendSagaPageType,
@@ -27,6 +28,22 @@ import { pageSizeOf } from '~/domain/shared/graphql/pagination'
 import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.queryFields((t) => ({
+  friendOpinions: t.field({
+    type: [FriendOpinionType],
+    description:
+      'What each friend who keeps the same story as one of the reader’s books said of ' +
+      'it — their stars, heart and note — the oldest first, as a conversation reads. ' +
+      'Friends only, never other readers; a copy marked "do not share" is never read, ' +
+      'and a friend who said nothing of it is not among them.\n\n' +
+      'The same story is the same title by the same first author, whatever the format: ' +
+      'a friend’s recording of a novel the reader holds on paper counts. Empty for a ' +
+      'book that is not the reader’s.\n\n' +
+      'Read apart from the book, so the page draws first: the friends’ copies are found ' +
+      'by title, never by reading their libraries.',
+    args: { bookId: t.arg({ type: 'BookId', required: true }) },
+    resolve: (_root, args, context) => FriendshipUseCase.opinionsOn(context.userId, args.bookId),
+  }),
+
   friends: t.field({
     type: [FriendType],
     description:

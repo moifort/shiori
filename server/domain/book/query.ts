@@ -14,6 +14,7 @@ import {
   SHELF_STATUSES,
   sagaJudgementsOf,
   seriesRatingsOf,
+  shelfKeyOf,
   shelfKeysOf,
   shelfOrder,
   shelfPageOf,
@@ -327,6 +328,31 @@ export namespace BookQuery {
   ): Promise<BookView | undefined> => {
     const book = await repository.findById(userId, bookId)
     return book && !book.hidden ? await withCover(book) : undefined
+  }
+
+  /** The title and first author of one of the reader's books: the story it
+   *  tells, for finding other copies of it. No cover signed. */
+  export const storyOf = async (
+    userId: UserId,
+    bookId: BookId,
+  ): Promise<{ title: string; author?: string } | undefined> => {
+    const book = await repository.findById(userId, bookId)
+    return book && { title: book.title, author: book.authors[0] }
+  }
+
+  /** The copies other readers keep of one story, as somebody else may see
+   *  them: the ones marked "do not share" left out. Found on the exact title,
+   *  then held to the same story on the shelf key, so a namesake by another
+   *  author is not one. Covers unsigned. */
+  export const sharedCopiesOf = async (
+    userIds: readonly UserId[],
+    story: { title: string; author?: string },
+  ): Promise<ShelfBook[]> => {
+    if (userIds.length === 0) return []
+    const key = shelfKeyOf(story.title, story.author)
+    return (await repository.findCopiesByTitle(userIds, story.title)).filter(
+      (book) => !book.hidden && shelfKeyOf(book.title, book.authors[0]) === key,
+    )
   }
 
   /** The stories the reader already owns, as shelf keys: whether a book seen

@@ -103,7 +103,9 @@ const SHELF_FIELDS = [
   'rating',
   'favorite',
   'favoritedAt',
+  'ratedAt',
   'note',
+  'notedAt',
   'recommendation',
   'origin',
   'hidden',
@@ -212,6 +214,32 @@ export const findNamesByUser = async (
     },
     { shareInFlight: true },
   )
+}
+
+/** How many readers one `in` filter may name: Firestore's own limit. */
+const IN_FILTER_LIMIT = 30
+
+/** Every copy, among the given readers, of a book under exactly this title,
+ *  without its synopsis: one query per thirty readers, which reads only the
+ *  copies found — never the readers' whole libraries. */
+export const findCopiesByTitle = async (
+  userIds: readonly UserId[],
+  title: string,
+): Promise<ShelfBook[]> => {
+  const chunks: UserId[][] = []
+  for (let start = 0; start < userIds.length; start += IN_FILTER_LIMIT)
+    chunks.push(userIds.slice(start, start + IN_FILTER_LIMIT))
+  const snapshots = await Promise.all(
+    chunks.map((chunk) =>
+      books()
+        .where('userId', 'in', chunk)
+        .where('title', '==', title)
+        .select(...SHELF_FIELDS)
+        .withConverter(genericDataConverter<StoredBook>())
+        .get(),
+    ),
+  )
+  return snapshots.flatMap((snapshot) => snapshot.docs.map((doc) => asBook(doc.data())))
 }
 
 /** One page of the Library tab, newest on the shelf first, read with a cursor:

@@ -342,7 +342,13 @@ export type Book = {
    *  favourites. Present only beside `favorite`, and absent on hearts given
    *  before the field existed. */
   favoritedAt?: Date
+  /** When the stars were last changed, for a friend's page to date the reader's
+   *  verdict. Absent on books rated before the field existed. */
+  ratedAt?: Date
   note?: ReadingNote
+  /** When the note was last written, for a friend's page to date it. Absent on
+   *  books annotated before the field existed. */
+  notedAt?: Date
   /** Who recommended the book, when the reader recorded it. Private, unlike
    *  the note: a friend browsing the library never sees it. */
   recommendation?: Recommendation

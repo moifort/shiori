@@ -233,7 +233,10 @@ const recordOf = (userId: UserId, input: NewBook, now: Date): Book => {
     status: input.status ?? 'to-read',
     hidden: input.hidden ?? false,
     rating,
+    // Brought in with the book, an import's verdict dates from the reading.
+    ratedAt: rating === undefined ? undefined : (input.finishedAt ?? addedAt),
     note: input.note,
+    notedAt: input.note === undefined ? undefined : (input.finishedAt ?? addedAt),
     recommendation: storedRecommendation(input.recommendation),
     origin: input.origin && {
       kind: input.origin.kind,
@@ -594,6 +597,8 @@ export namespace BookCommand {
       const favorite = favoriteAfterRating(book.favorite, rating)
       return {
         rating,
+        // Rating it again the same is not news: the date stays that of the verdict.
+        ratedAt: rating === book.rating ? (book.ratedAt ?? now) : now,
         favorite,
         favoritedAt: favorite ? book.favoritedAt : undefined,
         ...statusMoveOf(book, statusAfterRating(book.status), now),
@@ -611,6 +616,7 @@ export namespace BookCommand {
   ): Promise<Book | 'not-found'> =>
     rewrite(userId, bookId, now, batch, () => ({
       rating: undefined,
+      ratedAt: undefined,
       favorite: undefined,
       favoritedAt: undefined,
     }))
@@ -623,7 +629,12 @@ export namespace BookCommand {
     note: ReadingNote | undefined,
     now = new Date(),
     batch?: WriteBatch,
-  ): Promise<Book | 'not-found'> => rewrite(userId, bookId, now, batch, () => ({ note }))
+  ): Promise<Book | 'not-found'> =>
+    rewrite(userId, bookId, now, batch, (book) => ({
+      note,
+      // The same words saved again keep the day they were written.
+      notedAt: note === undefined ? undefined : note === book.note ? (book.notedAt ?? now) : now,
+    }))
 
   /** Record who recommended the book, or forget it: passing none — or one that
    *  names nobody and says nothing — clears it. */
@@ -658,6 +669,7 @@ export namespace BookCommand {
             // Hearting it again is not news: the date stays that of the first heart.
             favoritedAt: book.favorite === true ? book.favoritedAt : now,
             rating: ratingUnderHeart(book.rating),
+            ratedAt: ratingUnderHeart(book.rating) === book.rating ? (book.ratedAt ?? now) : now,
             ...statusMoveOf(book, statusAfterRating(book.status), now),
           }
         : { favorite: undefined, favoritedAt: undefined },

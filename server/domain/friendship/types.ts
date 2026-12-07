@@ -1,6 +1,7 @@
 import type { Brand } from 'ts-brand'
 import type { SharedShelfToday } from '~/domain/analytics/types'
-import type { UserId } from '~/domain/shared/types'
+import type { BookId, ReadingNote } from '~/domain/book/types'
+import type { StarRating, UserId } from '~/domain/shared/types'
 import type { Avatar } from '~/domain/user/types'
 
 /** The code that turns an invitation into a friendship. Short enough to read
@@ -43,4 +44,22 @@ export type Friend = {
   /** Their shelf in figures, without the books they keep to themselves. Read
    *  from their dashboard view, one document per friend, never their books. */
   shelf?: SharedShelfToday
+}
+
+/** What a friend said of a story the reader also keeps: their stars, their
+ *  heart, their note, as their own copy holds them — one per friend, however
+ *  many copies of it they keep. */
+export type FriendOpinion = {
+  userId: UserId
+  firstName?: string
+  /** The hero or colour they wear. A photo is never carried: it is theirs. */
+  avatar?: Avatar
+  /** The copy it was read from, for the page that opens their book. */
+  bookId: BookId
+  rating?: StarRating
+  favorite: boolean
+  note?: ReadingNote
+  /** When they said it: the note's day, else the verdict's, else the day the
+   *  book was finished or shelved, for an opinion older than its dates. */
+  saidAt: Date
 }

@@ -17,7 +17,7 @@ import {
 import { SeriesMembershipType } from '~/domain/book/infrastructure/graphql/types'
 import { BookQuery } from '~/domain/book/query'
 import { FriendActivityKindEnum } from '~/domain/friendship/infrastructure/graphql/enums'
-import type { Friend } from '~/domain/friendship/types'
+import type { Friend, FriendOpinion } from '~/domain/friendship/types'
 import type {
   FriendBook,
   FriendFavorite,
@@ -750,3 +750,59 @@ export const FriendStatisticsType = builder
       }),
     }),
   })
+
+export const FriendOpinionType = builder.objectRef<FriendOpinion>('FriendOpinion').implement({
+  description:
+    'What a friend said of a story the reader also keeps — their stars, their heart, ' +
+    'their note — one per friend, however many copies of it they keep. A copy marked ' +
+    '"do not share" is never read.',
+  fields: (t) => ({
+    userId: t.field({ type: 'UserId', resolve: (opinion) => opinion.userId }),
+    firstName: t.string({
+      nullable: true,
+      description: 'Null for an account that never finished its onboarding.',
+      resolve: (opinion) => opinion.firstName ?? null,
+    }),
+    avatarHero: t.field({
+      type: AvatarHeroEnum,
+      nullable: true,
+      description: 'The hero they wear as an avatar. Null with a colour, a photo or no avatar.',
+      resolve: (opinion) => (opinion.avatar?.kind === 'hero' ? opinion.avatar.hero : null),
+    }),
+    avatarColor: t.field({
+      type: AvatarColorEnum,
+      nullable: true,
+      description:
+        'The colour their initials are drawn on. Null with a hero, a photo or no avatar.',
+      resolve: (opinion) => (opinion.avatar?.kind === 'initials' ? opinion.avatar.color : null),
+    }),
+    bookId: t.field({
+      type: 'BookId',
+      description: 'Their copy the opinion was read from, for the page that opens it.',
+      resolve: (opinion) => opinion.bookId,
+    }),
+    rating: t.field({
+      type: 'StarRating',
+      nullable: true,
+      description: 'Their stars, the higher of their copies. Null when they gave none.',
+      resolve: (opinion) => opinion.rating ?? null,
+    }),
+    favorite: t.boolean({
+      description: 'Whether they hearted it, on any of their copies.',
+      resolve: (opinion) => opinion.favorite,
+    }),
+    note: t.field({
+      type: 'ReadingNote',
+      nullable: true,
+      description: 'What they wrote of it. Null when they wrote nothing.',
+      resolve: (opinion) => opinion.note ?? null,
+    }),
+    saidAt: t.field({
+      type: 'DateTime',
+      description:
+        'When they said it: the note’s day, else the verdict’s, else — for an opinion ' +
+        'older than its dates — the day they finished or shelved the book.',
+      resolve: (opinion) => opinion.saidAt,
+    }),
+  }),
+})

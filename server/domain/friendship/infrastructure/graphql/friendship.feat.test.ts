@@ -1439,3 +1439,48 @@ describe("a friend's statistics page", () => {
     })
   })
 })
+
+describe('what friends said of a book the reader keeps', () => {
+  const add = async (owner: UserId, fields: string) => {
+    const added = await as(owner)(`mutation { addBook(input: { ${fields} }) { id } }`)
+    expect(added.errors).toBeUndefined()
+    return (added.data as { addBook: { id: string } }).addBook.id
+  }
+  const opinions = (owner: UserId, bookId: string) =>
+    as(owner)(
+      `query Opinions($id: BookId!) {
+        friendOpinions(bookId: $id) { firstName rating favorite note saidAt }
+      }`,
+      { id: bookId },
+    )
+
+  test('each friend sees the other’s stars and note on their own copy', async () => {
+    await befriend()
+    const aliceBook = await add(alice, 'title: "Endymion", authors: ["Dan Simmons"], status: READ')
+    const bobBook = await add(bob, 'title: "Endymion", authors: ["Dan Simmons"], status: READ')
+    await as(bob)(`mutation { rateBook(id: "${bobBook}", rating: 4) { id } }`)
+    await as(bob)(`mutation { setBookNote(id: "${bobBook}", note: "Le meilleur.") { id } }`)
+    await as(alice)(`mutation { setBookNote(id: "${aliceBook}", note: "Plus lent.") { id } }`)
+
+    const hers = await opinions(alice, aliceBook)
+    const his = await opinions(bob, bobBook)
+
+    expect(hers.errors).toBeUndefined()
+    expect(hers.data?.friendOpinions).toMatchObject([
+      { rating: 4, favorite: false, note: 'Le meilleur.' },
+    ])
+    expect(his.data?.friendOpinions).toMatchObject([
+      { rating: null, favorite: false, note: 'Plus lent.' },
+    ])
+  })
+
+  test('shows nothing of a stranger’s copy', async () => {
+    const aliceBook = await add(alice, 'title: "Endymion", authors: ["Dan Simmons"], status: READ')
+    const carolBook = await add(carol, 'title: "Endymion", authors: ["Dan Simmons"], status: READ')
+    await as(carol)(`mutation { rateBook(id: "${carolBook}", rating: 5) { id } }`)
+
+    const hers = await opinions(alice, aliceBook)
+
+    expect(hers.data?.friendOpinions).toEqual([])
+  })
+})

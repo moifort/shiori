@@ -331,3 +331,55 @@ export const railDates = {
   finished: (book: DatedBook) => book.finishedAt,
   pile: (book: DatedBook) => book.addedAt,
 }
+
+type OpinionCopy = Pick<
+  Book,
+  | 'id'
+  | 'userId'
+  | 'rating'
+  | 'ratedAt'
+  | 'favorite'
+  | 'favoritedAt'
+  | 'note'
+  | 'notedAt'
+  | 'finishedAt'
+  | 'addedAt'
+>
+
+/** When a copy's opinion was given: the note's day, else the verdict's — the
+ *  stars or the heart — else, for an opinion older than its dates, the day the
+ *  book was finished or shelved. */
+export const saidAtOf = (copy: OpinionCopy): Date =>
+  copy.notedAt ?? copy.ratedAt ?? copy.favoritedAt ?? copy.finishedAt ?? copy.addedAt
+
+/** One opinion per friend, out of the copies they keep of one story — a
+ *  paperback and its recording are two records but one reader's word: the
+ *  higher stars, a heart on either, and the note written last, dated by the
+ *  copy that carries it. */
+export const opinionsOf = (
+  copies: readonly OpinionCopy[],
+): {
+  userId: UserId
+  bookId: Book['id']
+  rating?: Book['rating']
+  favorite: boolean
+  note?: Book['note']
+  saidAt: Date
+}[] => {
+  const byFriend = Map.groupBy(copies, (copy) => copy.userId)
+  return [...byFriend.entries()].map(([userId, held]) => {
+    const latestFirst = held.toSorted((a, b) => saidAtOf(b).getTime() - saidAtOf(a).getTime())
+    const noted = latestFirst.find((copy) => copy.note !== undefined)
+    const lead = noted ?? latestFirst[0]
+    if (!lead) throw new Error('a friend with no copy')
+    const ratings = held.flatMap((copy) => (copy.rating === undefined ? [] : [copy.rating]))
+    return {
+      userId,
+      bookId: lead.id,
+      rating: ratings.toSorted((a, b) => b - a)[0],
+      favorite: held.some((copy) => copy.favorite === true),
+      note: noted?.note,
+      saidAt: saidAtOf(lead),
+    }
+  })
+}

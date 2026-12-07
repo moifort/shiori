@@ -1034,6 +1034,11 @@ type Book {
   note: ReadingNote
 
   """
+  When the note was written, else the day the book was finished or shelved for a note older than its date, so the page can set it among the friends’ words. Null without a note.
+  """
+  notedAt: DateTime
+
+  """
   How the book reached the library. Null on books added before origins were recorded.
   """
   origin: BookOrigin
@@ -2321,6 +2326,42 @@ type FriendLovedSaga {
 type FriendLover {
   """Null for an account that never finished its onboarding."""
   firstName: String
+  userId: UserId!
+}
+
+"""
+What a friend said of a story the reader also keeps — their stars, their heart, their note — one per friend, however many copies of it they keep. A copy marked "do not share" is never read.
+"""
+type FriendOpinion {
+  """
+  The colour their initials are drawn on. Null with a hero, a photo or no avatar.
+  """
+  avatarColor: AvatarColor
+
+  """
+  The hero they wear as an avatar. Null with a colour, a photo or no avatar.
+  """
+  avatarHero: AvatarHero
+
+  """Their copy the opinion was read from, for the page that opens it."""
+  bookId: BookId!
+
+  """Whether they hearted it, on any of their copies."""
+  favorite: Boolean!
+
+  """Null for an account that never finished its onboarding."""
+  firstName: String
+
+  """What they wrote of it. Null when they wrote nothing."""
+  note: ReadingNote
+
+  """Their stars, the higher of their copies. Null when they gave none."""
+  rating: StarRating
+
+  """
+  When they said it: the note’s day, else the verdict’s, else — for an opinion older than its dates — the day they finished or shelved the book.
+  """
+  saidAt: DateTime!
   userId: UserId!
 }
 
@@ -4549,6 +4590,15 @@ type Query {
     """The friend"""
     userId: UserId!
   ): FriendLibraryPage
+
+  """
+  What each friend who keeps the same story as one of the reader’s books said of it — their stars, heart and note — the oldest first, as a conversation reads. Friends only, never other readers; a copy marked "do not share" is never read, and a friend who said nothing of it is not among them.
+  
+  The same story is the same title by the same first author, whatever the format: a friend’s recording of a novel the reader holds on paper counts. Empty for a book that is not the reader’s.
+  
+  Read apart from the book, so the page draws first: the friends’ copies are found by title, never by reading their libraries.
+  """
+  friendOpinions(bookId: BookId!): [FriendOpinion!]!
 
   """
   One friend's shelf: what they are reading, their pile, their favourites and the sagas they are working through.
