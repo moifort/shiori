@@ -9,6 +9,11 @@ import com.polyforms.shiori.graphql.FriendBookQuery
 import com.polyforms.shiori.graphql.FriendLibraryPageQuery
 import com.polyforms.shiori.graphql.FriendRecommendationsQuery
 import com.polyforms.shiori.graphql.FriendSagaPageQuery
+import com.polyforms.shiori.graphql.FriendStatisticsQuery
+import com.polyforms.shiori.features.home.HomeFixtures
+import com.polyforms.shiori.features.home.ReadingYear
+import com.polyforms.shiori.features.home.asBook
+import com.polyforms.shiori.features.home.asDashboard
 import com.polyforms.shiori.graphql.FriendSeriesScreenQuery
 import com.polyforms.shiori.graphql.FriendsQuery
 import com.polyforms.shiori.graphql.FriendsShelfQuery
@@ -35,12 +40,33 @@ import com.polyforms.shiori.shared.asDomain
 import com.polyforms.shiori.shared.graphQL
 import com.polyforms.shiori.shared.parseISO8601
 import java.time.Instant
+import java.time.ZoneId
 import com.polyforms.shiori.graphql.type.SeriesState as GSeriesState
 
 object FriendsApi {
     suspend fun friends(): List<Friend> {
         if (Showcase.isOn) return emptyList()
         return GraphQLClient.fetch(FriendsQuery()).friends.map { it.friendRow.asDomain }
+    }
+
+    /**
+     * A friend's statistics, from the books they share: their figures and the years they read, a
+     * cover per book, counted in the device time zone as the reader's own. Null for somebody who
+     * is no longer a friend.
+     */
+    suspend fun statistics(friendId: String): FriendStatistics? {
+        if (Showcase.isOn) return FriendStatistics(com.polyforms.shiori.DebugFixtures.dashboard, HomeFixtures.readingYears)
+        val statistics = GraphQLClient.fetch(FriendStatisticsQuery(friendId, ZoneId.systemDefault().id)).friendStatistics ?: return null
+        return FriendStatistics(
+            dashboard = statistics.dashboard.dashboardFields.asDashboard,
+            years = statistics.years.map { year ->
+                ReadingYear(
+                    year = year.year,
+                    count = year.count,
+                    books = year.books.map { book -> book.dashboardBookCard.asBook(ReadingStatus.READ).copy(genre = book.genre?.asDomain) },
+                )
+            },
+        )
     }
 
     /** The Amis tab's rails for the friends chosen; none means every friend. */

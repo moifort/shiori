@@ -213,7 +213,7 @@ fun DebugPreviews(name: String) {
                 ) {}
                 ScrollAwayBar(com.polyforms.shiori.shared.L("Amis"), com.polyforms.shiori.shared.platform.rememberScrollAwayState())
             }
-            "friend-books" -> com.polyforms.shiori.features.friends.FriendLibraryScreen("sophie", "Sophie", com.polyforms.shiori.features.friends.FriendsFixtures.client)
+            "friend-books" -> com.polyforms.shiori.features.friends.FriendLibraryScreen("sophie", "Sophie", client = com.polyforms.shiori.features.friends.FriendsFixtures.client)
             "friend-series" -> NavigationStack { com.polyforms.shiori.features.friends.FriendSeriesListScreen("sophie", "Sophie", com.polyforms.shiori.features.friends.FriendsFixtures.client) }
             "friends-welcome" -> FriendsPreview(null, welcomed = "camille")
             "pasted-invitation" -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {

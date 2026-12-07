@@ -46,6 +46,7 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
     var errorMessage by mutableStateOf<String?>(null)
         private set
     var actionError by mutableStateOf<String?>(null)
+    /** The format pill picked; null is "Tout". */
     var format by mutableStateOf<BookFormat?>(null)
     private var loaded = false
 
@@ -55,11 +56,8 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
             return BookFormat.entries.filter { it in held }
         }
 
-    val shown: Wishlist
-        get() {
-            val format = format ?: return wishlist
-            return Wishlist(wishlist.wishes.filter { it.format == format }, wishlist.awaited.filter { it.cover.format == format })
-        }
+    /** The list narrowed to the format picked. */
+    val shown: Wishlist get() = wishlist.narrowed(format, null)
 
     suspend fun loadOnAppear() {
         if (loaded || isLoading) return

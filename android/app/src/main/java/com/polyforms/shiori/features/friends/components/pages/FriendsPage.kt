@@ -72,6 +72,7 @@ sealed interface FriendsAction {
     data class OpenMyBook(val book: FriendBook) : FriendsAction
     data class OpenLibrary(val friend: Friend) : FriendsAction
     data class OpenSeries(val friend: Friend) : FriendsAction
+    data class OpenStatistics(val friend: Friend) : FriendsAction
     data object Invite : FriendsAction
 
     /** A friend's avatar held, "Retirer" chosen and confirmed. */
@@ -171,27 +172,28 @@ private fun Content(friends: List<Friend>, selected: String?, shelf: FriendsShel
                         Column(Modifier.padding(horizontal = 20.dp)) {
                             LinkRow("book.pages", L("Livres")) { soleFriend?.let { send(FriendsAction.OpenLibrary(it)) } }
                             LinkRow("square.stack", L("Séries")) { soleFriend?.let { send(FriendsAction.OpenSeries(it)) } }
+                            LinkRow("chart.bar", L("Statistiques")) { soleFriend?.let { send(FriendsAction.OpenStatistics(it)) } }
                         }
                     }
                 }
             }
-            Rails(shelf, isOne = soleFriend != null, send)
+            Rails(shelf, friends, isOne = soleFriend != null, send)
         }
     }
 }
 
 /** One friend shown speaks of them in the singular, several in the plural. */
 @Composable
-private fun Rails(shelf: FriendsShelf, isOne: Boolean, send: (FriendsAction) -> Unit) {
-    Rail(L("Lecture en cours"), shelf.reading, PosterLabel.Context.RECENT, isOne, send)
+private fun Rails(shelf: FriendsShelf, friends: List<Friend>, isOne: Boolean, send: (FriendsAction) -> Unit) {
+    Rail(L("Lecture en cours"), shelf.reading, PosterLabel.Context.RECENT, friends, isOne, send)
     // The title says they are hearted: no heart, no line on the covers.
-    Rail(L("Coups de cœur récents"), shelf.favorites, null, isOne, send)
-    Rail(L("Terminés récemment"), shelf.finished, PosterLabel.Context.READ, isOne, send)
-    Rail(if (isOne) L("Sur sa pile") else L("Sur leur pile"), shelf.pile, PosterLabel.Context.PILE, isOne, send)
+    Rail(L("Coups de cœur récents"), shelf.favorites, null, friends, isOne, send)
+    Rail(L("Terminés récemment"), shelf.finished, PosterLabel.Context.READ, friends, isOne, send)
+    Rail(if (isOne) L("Sur sa pile") else L("Sur leur pile"), shelf.pile, PosterLabel.Context.PILE, friends, isOne, send)
 }
 
 @Composable
-private fun Rail(title: String, entries: List<FriendsShelfEntry>, context: PosterLabel.Context?, isOne: Boolean, send: (FriendsAction) -> Unit) {
+private fun Rail(title: String, entries: List<FriendsShelfEntry>, context: PosterLabel.Context?, friends: List<Friend>, isOne: Boolean, send: (FriendsAction) -> Unit) {
     if (entries.isEmpty()) return
     FriendsRail(
         title,
@@ -201,7 +203,7 @@ private fun Rail(title: String, entries: List<FriendsShelfEntry>, context: Poste
                 entry.book.book,
                 context?.let { PosterLabel.of(entry.book.book, it) } ?: PosterLabel(caption = ""),
                 if (isOne) null else entry.friendName ?: L("Un lecteur"),
-                entry.book.ownerAvatar,
+                entry.avatar(friends),
             )
         },
     ) { item -> entries.firstOrNull { it.id == item.id }?.let { send(FriendsAction.OpenBook(it)) } }

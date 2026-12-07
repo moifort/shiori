@@ -340,7 +340,14 @@ class SeriesViewModel(
         if (volume.kind != VolumeKind.MAIN) return null
         val number = volume.number ?: return null
         val release = language?.let { volume.release(it) }
-        return DiscoveredVolume(number, release?.title ?: volume.title, release?.date ?: volume.publishedIn?.toString(), null, release?.coverURL)
+        val edition = language?.let { volume.edition(it) }
+        return DiscoveredVolume(
+            number,
+            release?.title ?: edition?.title ?: volume.title,
+            release?.date ?: volume.publishedIn?.toString(),
+            null,
+            release?.coverURL ?: edition?.coverURL,
+        )
     }
 
     val announcedSaga: SagaDiscovery?

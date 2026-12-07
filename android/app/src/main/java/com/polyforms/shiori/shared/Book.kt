@@ -411,13 +411,15 @@ sealed interface SeriesStripItem {
                     placed += books.map { it.id }
                 } else {
                     val release = language?.let { volume.release(it) }
+                    // Announced with no date yet, it still has its title and cover there.
+                    val edition = language?.let { volume.edition(it) }
                     items += Missing(
                         key = volume.id,
                         number = volume.number,
-                        title = release?.title ?: volume.title,
+                        title = release?.title ?: edition?.title ?: volume.title,
                         forthcoming = volume.isForthcoming(currentYear, language, datedUpTo),
                         date = release?.date,
-                        coverURL = release?.coverURL,
+                        coverURL = release?.coverURL ?: edition?.coverURL,
                     )
                 }
             }
@@ -447,10 +449,19 @@ data class Volume(
     val publishedIn: Int?,
     val kind: VolumeKind,
     val releases: List<VolumeRelease> = emptyList(),
+    /**
+     * The volume in every language the release watch found it in, dated or not: a volume announced
+     * with no date yet has its title and cover here alone, never in `releases`, which counts every
+     * entry as dated. Defaulted so the snapshots written before it still decode.
+     */
+    val editions: List<VolumeEdition> = emptyList(),
 ) {
     val id: String get() = "${kind.name.lowercase()}-${number?.toString() ?: title}"
 
     fun release(language: BookLanguage): VolumeRelease? = releases.firstOrNull { it.language == language }
+
+    /** The volume in one edition's language, dated or not. */
+    fun edition(language: BookLanguage): VolumeEdition? = editions.firstOrNull { it.language == language }
 
     private fun releaseDate(language: BookLanguage?): String? {
         if (language != null) return release(language)?.date
@@ -481,7 +492,7 @@ data class Volume(
         if (number != null && held != null) return held == number
         val saga = book.series?.name
         if (number != null && saga != null && words(title) == words(saga)) return false
-        return (listOf(title) + releases.map { it.title }).any { sameTitle(book.title, it) }
+        return (listOf(title) + releases.map { it.title } + editions.map { it.title }).any { sameTitle(book.title, it) }
     }
 
     companion object {
@@ -517,6 +528,16 @@ data class VolumeRelease(
     val language: BookLanguage,
     /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. */
     val date: String,
+    val title: String,
+    val coverURL: String?,
+)
+
+/** A volume in one language as the release watch found it, dated or not. */
+@Serializable
+data class VolumeEdition(
+    val language: BookLanguage,
+    /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null while no date is announced. */
+    val date: String?,
     val title: String,
     val coverURL: String?,
 )

@@ -209,12 +209,15 @@ private fun Catalogue(
     Column(Modifier.fillMaxSize().background(colors.groupedBackground).verticalScroll(rememberScrollState())) {
         val authorDestination = owned.flatMap { it.authorDestinations }.firstOrNull { it.name == series.author } ?: owned.firstOrNull()?.authorDestinations?.firstOrNull()
         val fanVolumes = series.spine.map { volume ->
+            // Dated or not: a volume announced with no date has its cover too.
+            val edition = language?.let { volume.edition(it) }
+            val release = language?.let { volume.release(it) }
             owned.firstOrNull(volume::matches) ?: Book(
                 id = volume.id,
-                title = language?.let { volume.release(it) }?.title ?: volume.title,
+                title = release?.title ?: edition?.title ?: volume.title,
                 authors = listOf(series.author),
                 format = if (series.isAudio) BookFormat.AUDIOBOOK else BookFormat.BOOK,
-                coverURL = language?.let { volume.release(it) }?.coverURL,
+                coverURL = release?.coverURL ?: edition?.coverURL,
                 status = ReadingStatus.TO_READ,
             )
         }
@@ -334,7 +337,9 @@ private fun PosterView(
         return
     }
     val release = language?.let { volume.release(it) }
-    val title = release?.title ?: volume.title
+    // Announced with no date yet, it still has its title and cover there.
+    val edition = language?.let { volume.edition(it) }
+    val title = release?.title ?: edition?.title ?: volume.title
     val forthcoming = volume.isForthcoming(currentYear, language, datedUpTo)
     // Its day as the edition, the release watch or the card above dates it, else "Annoncé": an
     // announced volume never shows a bare number.
@@ -343,6 +348,7 @@ private fun PosterView(
         ?: releases?.next?.takeIf { it.number == volume.number && volume.kind == VolumeKind.MAIN }?.date
     val day = if (forthcoming) date?.let { ReleaseDateText.short(it) } ?: L("Annoncé") else null
     val coverURL = release?.coverURL
+        ?: edition?.coverURL
         ?: (if (forthcoming) announcedVolume(volume)?.coverURL else null)
         ?: releases?.next?.takeIf { it.number == volume.number && volume.kind == VolumeKind.MAIN }?.coverURL
     var menu by remember { mutableStateOf(false) }

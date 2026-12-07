@@ -13,6 +13,9 @@ import com.polyforms.shiori.graphql.fragment.EditionOfferFields
 import com.polyforms.shiori.graphql.type.AwaitedState as GAwaitedState
 import com.polyforms.shiori.graphql.type.ReleaseFormat as GReleaseFormat
 import com.polyforms.shiori.graphql.type.ScannedBookInput
+import com.polyforms.shiori.graphql.type.WishOrigin
+import com.apollographql.apollo.api.Optional
+import com.polyforms.shiori.features.wishlist.Wish
 import com.polyforms.shiori.graphql.type.SeriesPlacementInput
 import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.shared.Book
@@ -80,6 +83,17 @@ data class AwaitedEdition(
     val ownerId: String,
     /** The first name of the friend it was awaited at: who recommended it. */
     val recommendedBy: String? = null,
+    /**
+     * The last time something new was seen of it: found announced or dated, or out on its day.
+     * What "Récemment ajoutés" files it at when later than `awaitedAt`.
+     */
+    @Serializable(InstantSerializer::class) val seenAt: Instant? = null,
+    /**
+     * Where it was awaited from, as a wish names it: a friend's shelf, Découvrir, an award, an
+     * author, a scan. Null for one awaited from the reader's own shelf, or from no shelf before the
+     * server kept it.
+     */
+    val origin: Wish.Origin? = null,
 ) {
     /** An edition known only by what a page or a fixture says of it: nothing described yet. */
     constructor(
@@ -207,6 +221,8 @@ val AwaitedEditionFields.asDomain: AwaitedEdition
         bookId = sourceBookId,
         ownerId = ownerId,
         recommendedBy = recommendedBy,
+        seenAt = seenAt?.let(::parseISO8601),
+        origin = origin?.let { kept -> Wish.Origin.entries.firstOrNull { it.name == kept.rawValue } },
     )
 
 private val EditionOfferFields.asDomain: EditionOffer
@@ -247,16 +263,17 @@ object AwaitedApi {
         return data.awaitFriendBookEdition.awaitedEditionFields.asDomain
     }
 
-    suspend fun awaitScanned(draft: BookDraft, format: ReleaseFormat): AwaitedEdition {
+    suspend fun awaitScanned(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin): AwaitedEdition {
         val book = ScannedBookInput(
             authors = draft.authors.ifEmpty { null }.present(),
             coverUrl = draft.coverURL.asOptional(),
             format = draft.format.graphQL,
+            genre = draft.genre?.graphQL.present(),
             language = draft.language?.graphQL.present(),
             series = draft.series?.let { SeriesPlacementInput(name = it.name, volume = it.volume.present()) }.present(),
             title = draft.title,
         )
-        val data = GraphQLClient.perform(AwaitScannedEditionMutation(book, format.graphQL), changesLibrary = false)
+        val data = GraphQLClient.perform(AwaitScannedEditionMutation(book, format.graphQL, Optional.present(WishOrigin.safeValueOf(origin.name))), changesLibrary = false)
         changes.tryEmit(Unit)
         return data.awaitScannedEdition.awaitedEditionFields.asDomain
     }

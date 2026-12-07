@@ -11,6 +11,8 @@ import com.polyforms.shiori.shared.SeriesStripItem
 import com.polyforms.shiori.shared.InstantSerializer
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.SeriesState
+import com.polyforms.shiori.features.home.Dashboard
+import com.polyforms.shiori.features.home.ReadingYear
 import com.polyforms.shiori.shared.account.AccountAvatar
 import com.polyforms.shiori.shared.account.AvatarColor
 import com.polyforms.shiori.shared.account.AvatarHero
@@ -57,6 +59,9 @@ data class Friend(
     }
 }
 
+/** A friend's statistics page: their figures and their years read, counted on the books they share only. */
+data class FriendStatistics(val dashboard: Dashboard, val years: List<ReadingYear>)
+
 /** A friend's book, as their shared shelf shows it. */
 @Serializable
 data class FriendBook(
@@ -102,6 +107,13 @@ data class FriendsShelf(
 data class FriendsShelfEntry(val friendId: String, val friendName: String?, val book: FriendBook) {
     /** One book can sit on two friends' shelves: the pair is the row. */
     val id: String get() = "$friendId-${book.id}"
+
+    /**
+     * The face its friend wears on the cover: the one the friends row draws, so a friend wears one
+     * avatar across the tab. The shelf query leaves the book's own field empty; it stands in only
+     * for a friend the row lacks.
+     */
+    fun avatar(among: List<Friend>): AccountAvatar = among.firstOrNull { it.userId == friendId }?.avatar ?: book.ownerAvatar
 }
 
 enum class AudioAvailability { AVAILABLE, UNAVAILABLE, UNKNOWN }

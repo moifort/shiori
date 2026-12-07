@@ -7,6 +7,7 @@ import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.AwaitedState
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
+import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.BookOrigin
 import com.polyforms.shiori.shared.InstantSerializer
@@ -33,6 +34,8 @@ data class Wish(
     val originLabel: String?,
     val friendId: String?,
     val wishedAt: Instant,
+    /** Its genre, kept from the page it was wished from: what the pills narrow the list by. */
+    val genre: BookGenre? = null,
 ) {
     enum class Origin { FRIEND, DISCOVERY, AWARD, AUTHOR, SCAN, GOODREADS }
 
@@ -71,15 +74,45 @@ data class Wish(
         }
 }
 
+/**
+ * Everything the reader would like and does not hold: the books wished for and the editions
+ * awaited, cut into the sections the list draws — one per way a book came onto it.
+ */
 @Serializable
 data class Wishlist(val wishes: List<Wish> = emptyList(), val awaited: List<AwaitedEdition> = emptyList()) {
     val isEmpty: Boolean get() = wishes.isEmpty() && awaited.isEmpty()
-    val upcoming: List<AwaitedEdition> get() = awaited.filter { it.announcedDate != null }.sortedBy { it.date ?: "" }
+
+    /** What came onto the list in the last month, wished for or awaited, the latest first. */
+    fun recentlyAdded(now: Instant = Instant.now()): List<WishlistEntry> {
+        val since = now.minusSeconds(RECENT_DAYS * 86_400L)
+        val entries = wishes.map { WishlistEntry.OfWish(it) } + awaited.map { WishlistEntry.OfEdition(it) }
+        return entries.filter { (it.addedAt ?: Instant.MIN) >= since }.sortedByDescending { it.addedAt ?: Instant.MIN }
+    }
+
+    /** The editions awaited that are out. */
     val released: List<AwaitedEdition> get() = awaited.filter { it.state == AwaitedState.AVAILABLE }
-    val unannounced: List<AwaitedEdition> get() = awaited.filter { it.state != AwaitedState.AVAILABLE && it.announcedDate == null }
-    val fromFriends: List<Wish> get() = wishes.filter { it.origin == Wish.Origin.FRIEND }
-    val discovered: List<Wish> get() = wishes.filter { it.origin in setOf(Wish.Origin.DISCOVERY, Wish.Origin.AWARD, Wish.Origin.AUTHOR) }
-    val scanned: List<Wish> get() = wishes.filter { it.origin == Wish.Origin.SCAN }
+
+    /** The editions awaited still to come: the ones announced for a day, the soonest first, then the others as the server ordered them. */
+    val pending: List<AwaitedEdition>
+        get() {
+            val waiting = awaited.filter { it.state != AwaitedState.AVAILABLE }
+            return waiting.filter { it.announcedDate != null }.sortedBy { it.date ?: "" } + waiting.filter { it.announcedDate == null }
+        }
+
+    /** The books wished for from one origin, the latest first as the server sends them. */
+    fun wishes(from: Wish.Origin): List<Wish> = wishes.filter { it.origin == from }
+
+    /** The genres on the list, as the pills offer them: alphabetical. */
+    val genres: List<BookGenre>
+        get() = (wishes.mapNotNull { it.genre } + awaited.mapNotNull { it.genre }).toSet().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+
+    /** The list narrowed to a format and a genre; null keeps every one. */
+    fun narrowed(format: BookFormat?, genre: BookGenre?): Wishlist = Wishlist(
+        wishes.filter { (format == null || it.format == format) && (genre == null || it.genre == genre) },
+        awaited.filter { (format == null || it.cover.format == format) && (genre == null || it.genre == genre) },
+    )
+
+    /** What can be had now, for the pile's rail: the editions out, then every book wished for. */
     val availableNow: List<Book> get() = released.map { it.cover } + wishes.map { it.cover }
 
     fun caption(book: Book): String = wishes.firstOrNull { it.cover.id == book.id }?.originCaption ?: L("Guetté")
@@ -87,6 +120,42 @@ data class Wishlist(val wishes: List<Wish> = emptyList(), val awaited: List<Awai
     fun edition(book: Book): AwaitedEdition? = awaited.firstOrNull { it.cover.id == book.id }
 
     companion object {
-        val cache get() = SnapshotCache("wishlist", 1, serializer())
+        /** How far back "Récemment ajoutés" reaches. */
+        const val RECENT_DAYS = 30
+
+        /** Bump the version whenever `Wishlist` changes shape. */
+        val cache get() = SnapshotCache("wishlist", 2, serializer())
     }
 }
+
+/** One cover of the wishlist, whichever way it came: a book wished for or an edition awaited. */
+sealed interface WishlistEntry {
+    data class OfWish(val wish: Wish) : WishlistEntry
+    data class OfEdition(val edition: AwaitedEdition) : WishlistEntry
+
+    val id: String
+        get() = when (this) {
+            is OfWish -> "wish-${wish.id}"
+            is OfEdition -> "edition-${edition.id}"
+        }
+
+    val addedAt: Instant?
+        get() = when (this) {
+            is OfWish -> wish.wishedAt
+            is OfEdition -> edition.addedAt
+        }
+}
+
+/**
+ * When it came onto the list, as "Récemment ajoutés" files it: the day it was awaited, or later,
+ * the last time the watch saw something new of it — announced, dated, out.
+ */
+val AwaitedEdition.addedAt: Instant?
+    get() {
+        val seen = seenAt ?: return awaitedAt
+        val awaited = awaitedAt ?: return seen
+        return maxOf(seen, awaited)
+    }
+
+/** Its genre, the source book's or its description's: what the pills narrow the list by. */
+val AwaitedEdition.genre: BookGenre? get() = release.genre

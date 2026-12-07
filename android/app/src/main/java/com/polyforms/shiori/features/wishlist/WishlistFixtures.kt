@@ -4,6 +4,7 @@ import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.AwaitedState
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.shared.BookFormat
+import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.BookLanguage
 import java.time.Instant
 
@@ -13,11 +14,13 @@ object WishlistFixtures {
     private fun daysAgo(days: Long): Instant = Instant.now().minusSeconds(days * 86_400)
 
     val wishes: List<Wish> = listOf(
-        Wish("hyperion", "Hypérion", listOf("Dan Simmons"), BookFormat.BOOK, BookLanguage.FR, "Les Cantos d'Hypérion", 1, cover("9782266111560"), "9782266111560", Wish.Origin.FRIEND, "Camille", "camille", daysAgo(1)),
-        Wish("nom-du-vent", "Le Nom du vent", listOf("Patrick Rothfuss"), BookFormat.BOOK, BookLanguage.FR, null, null, cover("9780756404741"), "9782352943259", Wish.Origin.FRIEND, "Guillaume", "guillaume", daysAgo(2)),
-        Wish("piranesi", "Piranesi", listOf("Susanna Clarke"), BookFormat.BOOK, BookLanguage.EN, null, null, cover("9781526622426"), "9781526622426", Wish.Origin.DISCOVERY, null, null, daysAgo(3)),
-        Wish("buffalo", "The Buffalo Hunter Hunter", listOf("Stephen Graham Jones"), BookFormat.BOOK, BookLanguage.EN, null, null, cover("9781668057834"), null, Wish.Origin.AWARD, "Nebula", null, daysAgo(4)),
-        Wish("dune", "Dune", listOf("Frank Herbert"), BookFormat.BOOK, BookLanguage.FR, "Dune", 1, cover("9782266320481"), null, Wish.Origin.SCAN, null, null, daysAgo(5)),
+        Wish("hyperion", "Hypérion", listOf("Dan Simmons"), BookFormat.BOOK, BookLanguage.FR, "Les Cantos d'Hypérion", 1, cover("9782266111560"), "9782266111560", Wish.Origin.FRIEND, "Camille", "camille", daysAgo(1), BookGenre.SCIENCE_FICTION),
+        Wish("nom-du-vent", "Le Nom du vent", listOf("Patrick Rothfuss"), BookFormat.BOOK, BookLanguage.FR, null, null, cover("9780756404741"), "9782352943259", Wish.Origin.FRIEND, "Guillaume", "guillaume", daysAgo(2), BookGenre.FANTASY),
+        Wish("piranesi", "Piranesi", listOf("Susanna Clarke"), BookFormat.BOOK, BookLanguage.EN, null, null, cover("9781526622426"), "9781526622426", Wish.Origin.DISCOVERY, null, null, daysAgo(3), BookGenre.FANTASY),
+        Wish("station-eleven", "Station Eleven", listOf("Emily St. John Mandel"), BookFormat.BOOK, BookLanguage.EN, null, null, cover("9780804172448"), null, Wish.Origin.AWARD, "Clarke 2015", null, daysAgo(4), BookGenre.SCIENCE_FICTION),
+        Wish("dune", "Dune", listOf("Frank Herbert"), BookFormat.BOOK, BookLanguage.FR, "Dune", 1, cover("9782266320481"), null, Wish.Origin.SCAN, null, null, daysAgo(5), BookGenre.SCIENCE_FICTION),
+        Wish("project-hail-mary", "Projet Dernière Chance", listOf("Andy Weir"), BookFormat.BOOK, BookLanguage.FR, null, null, cover("9780593135204"), null, Wish.Origin.AUTHOR, null, null, daysAgo(40), BookGenre.SCIENCE_FICTION),
+        Wish("circe", "Circe", listOf("Madeline Miller"), BookFormat.BOOK, BookLanguage.EN, null, null, cover("9780316556347"), null, Wish.Origin.GOODREADS, null, null, daysAgo(60), BookGenre.FANTASY),
     )
 
     val wishlist = Wishlist(

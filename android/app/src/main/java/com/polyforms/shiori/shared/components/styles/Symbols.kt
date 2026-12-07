@@ -102,6 +102,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Edit
@@ -298,7 +299,7 @@ fun Symbol(name: String): ImageVector = when (name) {
     "map" -> Icons.Outlined.Map
     "map.fill" -> Icons.Filled.Map
     "lizard.fill" -> Icons.Filled.PestControl
-    "line.3.horizontal.decrease.circle" -> Icons.Outlined.FilterList
+    "line.3.horizontal.decrease.circle", "line.3.horizontal.decrease" -> Icons.Outlined.FilterList
     "leaf.fill" -> Icons.Filled.Forest
     "laurel.leading" -> SymbolDrawings.laurelLeading
     "laurel.trailing" -> SymbolDrawings.laurelTrailing
@@ -329,6 +330,7 @@ fun Symbol(name: String): ImageVector = when (name) {
     "arrow.outward" -> Icons.Outlined.ArrowOutward
     "download", "arrow.down.to.line" -> Icons.Outlined.Download
     "chart.pie" -> Icons.Outlined.PieChart
+    "chart.bar" -> Icons.Outlined.BarChart
     "doc" -> Icons.Outlined.Description
     "tray.2" -> Icons.Outlined.Inventory2
     "star.outline" -> Icons.Outlined.Star

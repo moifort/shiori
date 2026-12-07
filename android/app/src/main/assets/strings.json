@@ -180,6 +180,9 @@
  "%lld critiques, dans la note du livre": {
   "en": "%lld reviews, in the book's note"
  },
+ "%lld envies": {
+  "en": "%lld wishes"
+ },
  "%lld favoris": {
   "en": "%lld favorites"
  },
@@ -300,6 +303,9 @@
  "%lld sur la pile": {
   "en": "%lld on the pile"
  },
+ "%lld sur sa pile": {
+  "en": "%lld on their pile"
+ },
  "%lld tomes": {
   "fr": {
    "one": "%lld tome",
@@ -364,6 +370,9 @@
  "1 an offert": {
   "en": "1 year free"
  },
+ "1 envie": {
+  "en": "1 wish"
+ },
  "1 jour offert": {
   "en": "1 day free"
  },
@@ -393,9 +402,6 @@
  },
  "14h32": {
   "en": "14h32"
- },
- "30 scans par mois": {
-  "en": "30 scans a month"
  },
  "978…": {
   "en": "978…"
@@ -457,21 +463,14 @@
  "Afficher l'identifiant": {
   "en": "Show account ID"
  },
- "Ajout de %lld livres": {
-  "en": {
-   "one": "Adding %lld book",
-   "other": "Adding %lld books"
-  }
- },
  "Ajout impossible": {
   "en": "Couldn’t add"
  },
  "Ajouter": {
   "en": "Add"
  },
- "Ajouter %lld livres · %lld scans": {
-  "fr": "Ajouter %1$lld livres · %2$lld scans",
-  "en": "Add %1$lld books · %2$lld scans"
+ "Ajouter %lld livres": {
+  "en": "Add %lld books"
  },
  "Ajouter aux favoris": {
   "en": "Add to favorites"
@@ -671,6 +670,9 @@
  "Aucun livre ne correspond": {
   "en": "No book matches"
  },
+ "Aucun livre ne correspond à ces filtres.": {
+  "en": "No book matches these filters."
+ },
  "Aucun livre reconnu": {
   "en": "No book recognized"
  },
@@ -727,6 +729,9 @@
  },
  "Aucune série n'a été ajoutée à cette bibliothèque.": {
   "en": "No series have been added to this library."
+ },
+ "Aucune série ne correspond à ces filtres.": {
+  "en": "No series matches these filters."
  },
  "Audible": {
   "en": "Audible"
@@ -787,6 +792,12 @@
  },
  "Autres lauréats": {
   "en": "Other winners"
+ },
+ "Autres éditions": {
+  "en": "Other editions"
+ },
+ "Autres éditions de vos livres": {
+  "en": "Other editions of your books"
  },
  "Avancer de 30 secondes": {
   "en": "Forward 30 seconds"
@@ -872,6 +883,9 @@
  "Ce fichier ne vient pas de Goodreads": {
   "en": "This file is not from Goodreads"
  },
+ "Ce lecteur ne partage plus sa bibliothèque avec vous.": {
+  "en": "This reader no longer shares their library with you."
+ },
  "Ce lien n'est pas une invitation Shiori.": {
   "en": "This link is not a Shiori invitation."
  },
@@ -953,12 +967,6 @@
  "Chapitre suivant": {
   "en": "Next chapter"
  },
- "Chaque livre reconnu, avec son résumé et sa série.": {
-  "en": "Every book recognised, with its summary and its series."
- },
- "Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement.": {
-  "en": "Every book recognized, with its summary and its series. 30 scans a month, and 200 with the first payment."
- },
  "Chaque livre terminé y pose sa couverture.": {
   "en": "Every book you finish lays its cover here."
  },
@@ -1018,6 +1026,9 @@
  },
  "Cocher": {
   "en": "Tick"
+ },
+ "Coché": {
+  "en": "Selected"
  },
  "Coller l'adresse d'une image": {
   "en": "Paste the address of an image"
@@ -1261,6 +1272,9 @@
  "Dates de lecture": {
   "en": "Reading dates"
  },
+ "De vos auteurs": {
+  "en": "From your authors"
+ },
  "Depuis %@": {
   "en": "Since %@"
  },
@@ -1286,9 +1300,6 @@
   "en": "Two different books"
  },
  "Disponible": {
-  "en": "Available"
- },
- "Disponibles": {
   "en": "Available"
  },
  "Dites-nous ce qui manque ou ce qui gagnerait à changer.": {
@@ -1317,6 +1328,9 @@
  },
  "Décocher": {
   "en": "Untick"
+ },
+ "Décoché": {
+  "en": "Not selected"
  },
  "Déconnecter Audible": {
   "en": "Disconnect Audible"
@@ -1467,6 +1481,9 @@
  },
  "Fermer": {
   "en": "Close"
+ },
+ "Fiche IA à venir": {
+  "en": "AI page coming"
  },
  "Fiche du livre": {
   "en": "Book page"
@@ -1634,12 +1651,6 @@
  "Il rejoindra votre fiche, désormais en %@. Un seul livre, quel que soit le support.": {
   "en": "It will join your record, now in %@. One book, whatever the medium."
  },
- "Il vous reste %lld scans ce mois-ci. Décochez des livres pour continuer.": {
-  "en": {
-   "one": "You have %lld scan left this month. Untick some books to continue.",
-   "other": "You have %lld scans left this month. Untick some books to continue."
-  }
- },
  "Il y a %lld ans": {
   "en": "%lld years ago"
  },
@@ -1672,6 +1683,13 @@
  },
  "Import Goodreads lancé": {
   "en": "Goodreads import started"
+ },
+ "Import IA illimité": {
+  "en": "Unlimited AI import"
+ },
+ "Import IA · %lld/%lld": {
+  "fr": "Import IA · %1$lld/%2$lld",
+  "en": "AI import · %1$lld/%2$lld"
  },
  "Import Kindle interrompu": {
   "en": "Kindle import interrupted"
@@ -1718,11 +1736,17 @@
  "Importé le": {
   "en": "Imported on"
  },
+ "Importés de Goodreads": {
+  "en": "Imported from Goodreads"
+ },
  "Impossible d'ajouter ce livre": {
   "en": "Couldn’t add this book"
  },
  "Impossible d'enregistrer": {
   "en": "Couldn’t save"
+ },
+ "Impossible de charger ses statistiques": {
+  "en": "Couldn't load their statistics"
  },
  "Impossible de charger vos amis": {
   "en": "Couldn't load your friends"
@@ -2491,9 +2515,6 @@
  "Pas annoncé": {
   "en": "Not announced"
  },
- "Pas assez de scans": {
-  "en": "Not enough scans"
- },
  "Pas de connexion internet. Réessayez une fois en ligne.": {
   "en": "No internet connection. Try again once you're online."
  },
@@ -2501,9 +2522,6 @@
   "en": "Not yet"
  },
  "Pas encore annoncé": {
-  "en": "Not announced yet"
- },
- "Pas encore annoncés": {
   "en": "Not announced yet"
  },
  "Pas encore en audio": {
@@ -2542,14 +2560,23 @@
  "Photographier les livres": {
   "en": "Photograph the books"
  },
- "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent. Rien n'a été décompté.": {
-  "en": "Photograph the spines head-on, well lit, or lay the covers flat without overlapping. Nothing was counted."
+ "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent.": {
+  "en": "Photograph the spines straight on, in good light, or lay the covers flat without overlapping."
  },
- "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Premium vous donne 30 scans par mois.": {
-  "en": "Take a photo of a cover: the book joins your library with its summary and its series. Premium gives you 30 scans a month."
+ "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le %@.": {
+  "en": "Photograph its cover instead: the book comes in at once, and title search is back on %@."
+ },
+ "Photographiez plutôt sa couverture : le livre entre aussitôt, et la recherche par titre revient le mois prochain.": {
+  "en": "Photograph its cover instead: the book comes in at once, and title search is back next month."
+ },
+ "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Import IA illimité avec Premium.": {
+  "en": "Photograph a cover: the book joins your library with its summary and series. Unlimited AI import with Premium."
  },
  "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Shiori Premium.": {
   "en": "Photograph a whole shelf: each book is recognized, and you tick the ones to add. Shiori Premium only."
+ },
+ "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium.": {
+  "en": "Photograph your covers and shelves as much as you like: the AI prepares every page. Shiori Premium only."
  },
  "Pile indisponible": {
   "en": "To-read pile unavailable"
@@ -2562,6 +2589,9 @@
  },
  "Plus": {
   "en": "More"
+ },
+ "Plus ancien": {
+  "en": "Older"
  },
  "Plus d'actions": {
   "en": "More actions"
@@ -2671,6 +2701,9 @@
  "Progression": {
   "en": "Progress"
  },
+ "Provenance": {
+  "en": "Source"
+ },
  "Précommander": {
   "en": "Pre-order"
  },
@@ -2736,6 +2769,9 @@
  },
  "Recherche indisponible": {
   "en": "Search unavailable"
+ },
+ "Recherche web indisponible": {
+  "en": "Web search unavailable"
  },
  "Rechercher": {
   "en": "Search"
@@ -2857,6 +2893,9 @@
  "Rien de nouveau depuis la dernière fois.": {
   "en": "Nothing new since last time."
  },
+ "Rien de terminé parmi ses livres partagés.": {
+  "en": "Nothing finished among their shared books."
+ },
  "Rien ici pour l'instant": {
   "en": "Nothing here yet"
  },
@@ -2968,20 +3007,17 @@
  "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort.": {
   "en": "Scan a book: Shiori follows its series and tells you as soon as the next one is out."
  },
+ "Scanné": {
+  "en": "Scanned"
+ },
  "Scannés": {
   "en": "Scanned"
  },
  "Scans": {
   "en": "Scans"
  },
- "Scans du mois utilisés": {
-  "en": "This month's scans used"
- },
  "Scans restants ce mois-ci": {
   "en": "Scans left this month"
- },
- "Scans épuisés": {
-  "en": "Out of scans"
  },
  "Science-fiction": {
   "en": "Science fiction"
@@ -3093,6 +3129,9 @@
  },
  "Statistiques": {
   "en": "Statistics"
+ },
+ "Statistiques de %@": {
+  "en": "%@'s statistics"
  },
  "Statut": {
   "en": "Status"
@@ -3302,6 +3341,9 @@
  "Touchez pour saisir le titre": {
   "en": "Tap to enter the title"
  },
+ "Touchez une couverture pour la retirer.": {
+  "en": "Tap a cover to remove it."
+ },
  "Touchez « Export Library »": {
   "en": "Tap “Export Library”"
  },
@@ -3325,9 +3367,6 @@
  },
  "Tous vos livres,\nau même endroit": {
   "en": "All your books,\nin one place"
- },
- "Tous vos scans ont été utilisés. Premium vous en donne 30 par mois, et tient votre bibliothèque à jour.": {
-  "en": "All your scans have been used. Premium gives you 30 a month, and keeps your library up to date."
  },
  "Tout": {
   "en": "All"
@@ -3410,8 +3449,8 @@
  "Un titre, l'IA cherche le reste": {
   "en": "A title, AI finds the rest"
  },
- "Une couverture ou une étagère en photo": {
-  "en": "A cover or a shelf in a photo"
+ "Une couverture ou une étagère en photo, autant que vous voulez : résumé, série et couverture.": {
+  "en": "A cover or a shelf in a photo, as much as you like: summary, series and cover."
  },
  "Une erreur est survenue": {
   "en": "Something went wrong"
@@ -3466,12 +3505,6 @@
  },
  "Voir sur Amazon": {
   "en": "View on Amazon"
- },
- "Vos 30 scans du mois sont utilisés. Le compteur repart le %@.": {
-  "en": "Your 30 scans for the month are used. The count starts again on %@."
- },
- "Vos 30 scans du mois sont utilisés. Le compteur repart le mois prochain.": {
-  "en": "Your 30 scans for the month are used. The count starts again next month."
  },
  "Vos achats et vos lectures arrivent chaque nuit, sans rien faire.": {
   "en": "Your purchases and your reading arrive every night, with nothing to do."
@@ -3613,9 +3646,6 @@
  },
  "Vous pourrez réessayer depuis les réglages": {
   "en": "You can try again from the settings"
- },
- "Vous pouvez fermer : l'ajout continue et les livres apparaissent dans la bibliothèque.": {
-  "en": "You can close this: adding continues and the books show up in your library."
  },
  "Vous pouvez l'ajouter une seconde fois, pour une autre édition par exemple.": {
   "en": "You can add it a second time, for another edition for example."

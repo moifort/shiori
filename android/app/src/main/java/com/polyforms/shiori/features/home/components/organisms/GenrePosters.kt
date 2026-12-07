@@ -52,7 +52,8 @@ fun GenrePosters(
     /** The books read, the last finished first: where each genre finds its cover. */
     books: List<Book>,
     modifier: Modifier = Modifier,
-    onOpen: () -> Unit,
+    /** Null on a friend's page: the genres page is the reader's own, so the posters are shown, not tapped. */
+    onOpen: (() -> Unit)?,
 ) {
     val palette = DashboardPalette.genres
     val others = DashboardPalette.others
@@ -60,7 +61,7 @@ fun GenrePosters(
         itemsIndexed(genres, key = { _, slice -> slice.genre?.name ?: "others" }) { index, slice ->
             // The colour the genres chart gave it: the shipped palette, by rank.
             val color = if (slice.genre == null) others else palette[index % palette.size]
-            Box(Modifier.plainClickable(onClick = onOpen).semantics(mergeDescendants = true) {}) {
+            Box(Modifier.then(if (onOpen != null) Modifier.plainClickable(onClick = onOpen) else Modifier).semantics(mergeDescendants = true) {}) {
                 PosterCover(cover(slice, genres, books), "", width = POSTER_WIDTH, showsEditionTags = false, meltsFoot = true)
                 Column(Modifier.align(Alignment.BottomStart).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     val shadow = Shadow(Color.Black.copy(alpha = 0.4f), Offset.Zero, 8f)

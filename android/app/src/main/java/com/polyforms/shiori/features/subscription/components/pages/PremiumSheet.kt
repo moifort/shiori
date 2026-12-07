@@ -64,15 +64,16 @@ enum class PremiumTrigger(val analyticsName: String) {
 
     val title: String
         get() = when (this) {
-            SCAN_ALLOWANCE_SPENT -> L("Scans épuisés")
+            SCAN_ALLOWANCE_SPENT -> L("Import IA illimité")
             DISCOVER -> L("Shiori Premium")
             SHELF_IMPORT -> L("Plusieurs livres d'un coup")
         }
 
     val message: String
         get() = when (this) {
-            SCAN_ALLOWANCE_SPENT -> L("Tous vos scans ont été utilisés. Premium vous en donne 30 par mois, et tient votre bibliothèque à jour.")
-            DISCOVER -> L("Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Premium vous donne 30 scans par mois.")
+            // Reached without Premium: a subscriber is never refused a book.
+            SCAN_ALLOWANCE_SPENT -> L("Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium.")
+            DISCOVER -> L("Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Import IA illimité avec Premium.")
             SHELF_IMPORT -> L("Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Shiori Premium.")
         }
 }

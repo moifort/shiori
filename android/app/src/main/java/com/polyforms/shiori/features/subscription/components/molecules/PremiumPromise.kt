@@ -33,13 +33,10 @@ fun PremiumPromise(modifier: Modifier = Modifier, forSubscriber: Boolean = false
         ShioriDivider(Modifier.padding(start = 44.dp))
         PromiseRow("sparkles", L("Des découvertes sur mesure"), L("Chaque mois, des livres choisis pour vous d'après vos lectures et vos envies."))
         ShioriDivider(Modifier.padding(start = 44.dp))
-        PromiseRow("camera.viewfinder", L("Une couverture ou une étagère en photo"),
-            // A reader already Premium is not sold the scan counts: their sheet shows what is left.
-            if (forSubscriber) {
-                L("Chaque livre reconnu, avec son résumé et sa série.")
-            } else {
-                L("Chaque livre reconnu, avec son résumé et sa série. 30 scans par mois, et 200 au premier paiement.")
-            },
+        PromiseRow(
+            "camera.viewfinder",
+            L("Import IA illimité"),
+            L("Une couverture ou une étagère en photo, autant que vous voulez : résumé, série et couverture."),
         )
     }
 }

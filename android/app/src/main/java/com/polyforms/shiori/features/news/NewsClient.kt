@@ -44,7 +44,7 @@ interface NewsClient {
     suspend fun awaitFriendBook(friendId: String, bookId: String, format: ReleaseFormat): String
     suspend fun addReleased(draft: BookDraft): String
     suspend fun wishReleased(draft: BookDraft): String
-    suspend fun awaitReleased(draft: BookDraft, format: ReleaseFormat): String
+    suspend fun awaitReleased(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin): String
 
     /** Whether nothing can reach the reader: the bell is struck through. */
     suspend fun alertsSilenced(): Boolean
@@ -99,7 +99,7 @@ interface NewsClient {
                 AwaitedApi.awaitEdition(friendId, bookId, format).id
             override suspend fun addReleased(draft: BookDraft) = BookAddition.add(draft, source = AnalyticsEvent.BookSource.DISCOVER).id
             override suspend fun wishReleased(draft: BookDraft) = WishlistApi.wish(draft, Wish.Origin.DISCOVERY).id
-            override suspend fun awaitReleased(draft: BookDraft, format: ReleaseFormat) = AwaitedApi.awaitScanned(draft, format).id
+            override suspend fun awaitReleased(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin) = AwaitedApi.awaitScanned(draft, format, origin).id
             override suspend fun alertsSilenced(): Boolean {
                 val denied = PushRegistrar.authorization() == NotificationAuthorization.DENIED
                 val settings = runCatching { NotificationsApi.settings() }.getOrNull()
@@ -129,7 +129,7 @@ interface NewsClient {
             override suspend fun awaitFriendBook(friendId: String, bookId: String, format: ReleaseFormat) = "preview-edition"
             override suspend fun addReleased(draft: BookDraft) = "preview-book"
             override suspend fun wishReleased(draft: BookDraft) = "preview-wish"
-            override suspend fun awaitReleased(draft: BookDraft, format: ReleaseFormat) = "preview-edition"
+            override suspend fun awaitReleased(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin) = "preview-edition"
             override suspend fun alertsSilenced() = false
             override suspend fun awards() = NewsFixtures.awards
             override suspend fun discoveries() = NewsFixtures.suggestions

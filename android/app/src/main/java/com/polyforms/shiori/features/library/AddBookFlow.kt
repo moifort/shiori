@@ -96,7 +96,7 @@ fun AddBookFlow(router: AppRouter) {
                         router.openLibrary(LibraryRequest(opensWishlist = true))
                         scope.launch {
                             try {
-                                AwaitedApi.awaitScanned(draft, format)
+                                AwaitedApi.awaitScanned(draft, format, com.polyforms.shiori.features.wishlist.Wish.Origin.SCAN)
                             } catch (error: Exception) {
                                 if (!isCancellation(error)) reportError(error)
                             }

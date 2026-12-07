@@ -34,6 +34,9 @@ interface FriendsClient {
     /** The Amis tab's rails for the friends chosen; none means every friend. */
     suspend fun friendsShelf(friendIds: List<String>): FriendsShelf
 
+    /** One friend's statistics page; null for somebody no longer a friend. */
+    suspend fun statistics(friendId: String): FriendStatistics? = null
+
     companion object {
         val live: FriendsClient = object : FriendsClient {
             override suspend fun friends() = FriendsApi.friends()
@@ -60,6 +63,7 @@ interface FriendsClient {
                 WishlistApi.remove(wishId)
             }
             override suspend fun friendsShelf(friendIds: List<String>) = FriendsApi.friendsShelf(friendIds)
+            override suspend fun statistics(friendId: String) = FriendsApi.statistics(friendId)
         }
     }
 }
