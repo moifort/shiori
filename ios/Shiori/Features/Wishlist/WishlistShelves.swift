@@ -20,6 +20,32 @@ enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
         case .goodreads: "Goodreads"
         }
     }
+
+    /// Where one book came onto the list, in a word or two: what a cover's
+    /// foot in the "Livres" mosaic and its line in a rail say. The one place
+    /// a way in is worded for a single book, wishes and editions alike.
+    func caption(friend: String? = nil, award: String? = nil, authors: [String] = []) -> String {
+        switch self {
+        case .library: String(localized: "Autre édition")
+        case .friend: friend.map { String(localized: "Par \(PileSection.firstName($0))") } ?? String(localized: "Un ami")
+        case .discovery: String(localized: "Découverte")
+        case .award: award ?? String(localized: "Primé")
+        case .author: authors.first.map(PileSection.surname) ?? String(localized: "Auteur")
+        case .scan: String(localized: "Scanné")
+        case .goodreads: "Goodreads"
+        }
+    }
+}
+
+extension Wish {
+    /// Where it came onto the list, as its source words it for one book.
+    var sourceCaption: String {
+        origin.source.caption(
+            friend: origin == .friend ? originLabel : nil,
+            award: origin == .award ? originLabel : nil,
+            authors: authors
+        )
+    }
 }
 
 extension Wish.Origin {
@@ -72,12 +98,7 @@ extension WishlistEntry {
     /// friend it came from, else the day it was awaited.
     var originCaption: String {
         switch self {
-        case let .wish(wish):
-            switch wish.origin {
-            case .friend: wish.originLabel.map { String(localized: "Par \(PileSection.firstName($0))") } ?? wish.originCaption
-            case .author: wish.authors.first.map(PileSection.surname) ?? wish.originCaption
-            default: wish.originCaption
-            }
+        case let .wish(wish): wish.sourceCaption
         case let .edition(edition): edition.wishlistCaption ?? edition.originCaption
         }
     }
@@ -115,20 +136,19 @@ extension AwaitedEdition {
     /// Under an edition out, as under a wish of its rail: the friend it came
     /// from, else the day it was awaited.
     var originCaption: String {
-        if let recommendedBy { return String(localized: "Par \(PileSection.firstName(recommendedBy))") }
+        if source == .friend { return sourceCaption }
         return awaitedAt?.formatted(.dateTime.day().month(.abbreviated)) ?? ""
     }
+
+    /// Where it was awaited from, as its source words it for one book.
+    var sourceCaption: String { source.caption(friend: recommendedBy, authors: authors) }
 
     /// At its foot in the "Livres" mosaic, where no rail says where it came
     /// from: the day it comes, nothing once out, and for one not to be had —
     /// the grey says so — the way it came onto the list.
     var mosaicCaption: String? {
         guard isUnavailable else { return wishlistCaption }
-        switch source {
-        case .friend: return recommendedBy.map { String(localized: "Par \(PileSection.firstName($0))") }
-        case .scan: return String(localized: "Scanné")
-        default: return String(localized: "Autre édition")
-        }
+        return sourceCaption
     }
 }
 

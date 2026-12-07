@@ -28,16 +28,14 @@ struct Wish: Identifiable, Hashable, Codable, Sendable {
     let friendId: String?
     let wishedAt: Date
 
-    /// Under its cover: where it came from — the friend, "Découverte", the
-    /// award, "Auteur", "Scan".
+    /// Under its cover in the pile and beside "Liste d'envies" on its page:
+    /// where it came from — the friend's whole name, "Auteur", else the word
+    /// its source has for one book ("Découverte", the award, "Scanné").
     var originCaption: String {
         switch origin {
-        case .friend: originLabel ?? String(localized: "Un ami")
-        case .discovery: String(localized: "Découverte")
-        case .award: originLabel ?? String(localized: "Prix")
+        case .friend: originLabel ?? sourceCaption
         case .author: String(localized: "Auteur")
-        case .scan: String(localized: "Scan")
-        case .goodreads: "Goodreads"
+        case .discovery, .award, .scan, .goodreads: sourceCaption
         }
     }
 

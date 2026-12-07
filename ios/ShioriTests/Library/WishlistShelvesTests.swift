@@ -61,6 +61,34 @@ struct WishlistShelvesTests {
         #expect(edition("out", state: .available, date: "2026-12-04").mosaicCaption == nil)
     }
 
+    @Test func everySourceIsWordedForOneBook() {
+        let words: [WishlistSource: String] = [
+            .library: String(localized: "Autre édition"),
+            .friend: String(localized: "Un ami"),
+            .discovery: String(localized: "Découverte"),
+            .award: String(localized: "Primé"),
+            .author: String(localized: "Auteur"),
+            .scan: String(localized: "Scanné"),
+            .goodreads: "Goodreads",
+        ]
+        for source in WishlistSource.allCases { #expect(source.caption() == words[source]) }
+        #expect(WishlistSource.friend.caption(friend: "Léa Martin") == String(localized: "Par \("Léa")"))
+        #expect(WishlistSource.award.caption(award: "Prix Hugo") == "Prix Hugo")
+        #expect(WishlistSource.author.caption(authors: ["Brandon Sanderson"]) == "Sanderson")
+    }
+
+    @Test func anEditionAwaitedFromDiscoverSaysSoAtItsFoot() {
+        var discovered = edition("discovered", state: .unannounced)
+        discovered.origin = .discovery
+        #expect(discovered.mosaicCaption == String(localized: "Découverte"))
+        var awarded = edition("awarded", state: .unannounced)
+        awarded.origin = .award
+        #expect(awarded.mosaicCaption == String(localized: "Primé"))
+        var byAuthor = edition("author", state: .unannounced)
+        byAuthor.origin = .author
+        #expect(byAuthor.mosaicCaption == "Author")
+    }
+
     @Test func anEditionComesBackUpWhenTheWatchSeesItAgain() {
         let seen = Date(timeIntervalSince1970: 5_000)
         #expect(edition("seen", state: .available, seenAt: seen).addedAt == seen)

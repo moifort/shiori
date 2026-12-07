@@ -14093,6 +14093,22 @@
         }
       }
     },
+    "Primé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Award winner"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primé"
+          }
+        }
+      }
+    },
     "Primés" : {
       "localizations" : {
         "en" : {
