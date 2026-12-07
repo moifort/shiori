@@ -38,7 +38,7 @@ fun WishlistBooksScreen(viewModel: WishlistViewModel, series: String? = null) {
     var format by remember { mutableStateOf<BookFormat?>(null) }
     var source by remember { mutableStateOf<WishlistSource?>(null) }
     val base = series?.let { viewModel.wishlist.narrowed(series = it) } ?: viewModel.wishlist
-    // The pills: the genres left once the format and the way in are picked.
+    // The menu's genres: those left once the format and the way in are picked.
     fun genres(): List<BookGenre> {
         if (series != null) return emptyList()
         val genres = base.narrowed(format, null).narrowed(source).genres
@@ -70,7 +70,7 @@ fun WishlistBooksScreen(viewModel: WishlistViewModel, series: String? = null) {
         }
     }
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
-        WishlistBooksPage(base.narrowed(format, genre).narrowed(source).months(), genres(), genre, onAction)
+        WishlistBooksPage(base.narrowed(format, genre).narrowed(source).months(), if (series == null) base.formats else emptyList(), format, onAction)
         ScrollAwayBar(
             series ?: L("Livres"),
             bar,
@@ -78,12 +78,9 @@ fun WishlistBooksScreen(viewModel: WishlistViewModel, series: String? = null) {
             onBack = { navigator.pop() },
             pinned = {
                 if (series == null) {
-                    WishlistBooksFilterMenu(base.formats, format, base.sources, source) { action ->
+                    WishlistBooksFilterMenu(genres(), genre, base.sources, source) { action ->
                         when (action) {
-                            is WishlistBooksAction.SelectFormat -> {
-                                format = action.format
-                                dropGenreLeftOut()
-                            }
+                            is WishlistBooksAction.SelectGenre -> genre = action.genre
                             is WishlistBooksAction.SelectSource -> {
                                 source = action.source
                                 dropGenreLeftOut()

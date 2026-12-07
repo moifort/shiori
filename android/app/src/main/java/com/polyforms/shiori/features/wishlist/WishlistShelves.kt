@@ -2,32 +2,34 @@ package com.polyforms.shiori.features.wishlist
 
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.AwaitedState
-import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.home.Dashboard
 import com.polyforms.shiori.features.library.PileSection
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookGenre
-import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ReleaseDateText
 import java.time.Instant
 import java.util.Locale
 
-/** Where a book of the wishlist came from, as the "Livres" page's menu narrows it: the wish's origin, or an edition awaited. */
+/**
+ * Where a book of the wishlist came from, as the list files it in a rail and the "Livres" page's
+ * menu narrows it: the wish's origin, or for an edition awaited, the page it was awaited from — the
+ * reader's own shelf, a friend's, a scan.
+ */
 enum class WishlistSource {
-    FRIEND, DISCOVERY, AWARD, AUTHOR, SCAN, GOODREADS, AWAITED;
+    LIBRARY, FRIEND, DISCOVERY, AWARD, AUTHOR, SCAN, GOODREADS;
 
     val label: String
         get() = when (this) {
+            LIBRARY -> L("Bibliothèque")
             FRIEND -> L("Amis")
             DISCOVERY -> L("Découvertes")
             AWARD -> L("Primés")
             AUTHOR -> L("Auteurs")
             SCAN -> L("Scans")
             GOODREADS -> "Goodreads"
-            AWAITED -> L("Guettés")
         }
 }
 
@@ -44,7 +46,7 @@ val Wish.Origin.source: WishlistSource
 val WishlistEntry.source: WishlistSource
     get() = when (this) {
         is WishlistEntry.OfWish -> wish.origin.source
-        is WishlistEntry.OfEdition -> WishlistSource.AWAITED
+        is WishlistEntry.OfEdition -> edition.source
     }
 
 /** Drawn as the shelves draw a book. */
@@ -68,8 +70,8 @@ val WishlistEntry.seriesName: String?
     }
 
 /**
- * Under its cover on the "Livres" page: where it came from — the friend, "Découverte", the award,
- * the author — or, for an edition awaited, where it stands.
+ * Under its cover in a rail: where it came from — the friend, "Découverte", the award, the author —
+ * or, for an edition awaited, where it stands.
  */
 val WishlistEntry.originCaption: String
     get() = when (this) {
@@ -78,18 +80,29 @@ val WishlistEntry.originCaption: String
             Wish.Origin.AUTHOR -> wish.authors.firstOrNull()?.let(PileSection::surname) ?: wish.originCaption
             else -> wish.originCaption
         }
-        is WishlistEntry.OfEdition -> when (edition.state) {
-            AwaitedState.AVAILABLE -> L("Sorti")
-            AwaitedState.ANNOUNCED -> edition.date?.let(ReleaseDateText::short) ?: L("Annoncé")
-            AwaitedState.UNANNOUNCED -> edition.awaitedLabel
-        }
+        is WishlistEntry.OfEdition -> edition.wishlistCaption
     }
 
-/** What an edition not yet announced waits for: the app's language — "En FR" —, heard for a recording — "Audio FR". */
-val AwaitedEdition.awaitedLabel: String
+/** An edition awaited with no day to come out on: drawn greyed, as a volume a series still lacks. One dated stays bright under its day. */
+val WishlistEntry.isUnavailable: Boolean
+    get() = (this as? WishlistEntry.OfEdition)?.edition?.isUnavailable ?: false
+
+/** Where it was awaited from: a friend's shelf, a scan never added, else the reader's own shelf. */
+val AwaitedEdition.source: WishlistSource
+    get() = when {
+        recommendedBy != null -> WishlistSource.FRIEND
+        bookId == null -> WishlistSource.SCAN
+        else -> WishlistSource.LIBRARY
+    }
+
+/** Not out and not dated: nothing to get, no day to wait for. */
+val AwaitedEdition.isUnavailable: Boolean get() = state != AwaitedState.AVAILABLE && announcedDate == null
+
+/** Under its cover on the wishlist: out, the day it comes, or that it cannot be had — never the language it is awaited in. */
+val AwaitedEdition.wishlistCaption: String
     get() {
-        val code = (BookLanguage.app ?: BookLanguage.FR).code
-        return if (format == ReleaseFormat.AUDIOBOOK) L("Audio %@", code) else L("En %@", code)
+        if (state == AwaitedState.AVAILABLE) return date?.let { L("Sorti %@", ReleaseDateText.short(it)) } ?: L("Sorti")
+        return announcedDate?.let(ReleaseDateText::short) ?: L("Indisponible")
     }
 
 /** A saga of the wishlist: the books wished for or awaited in it. */
@@ -143,10 +156,7 @@ val Wishlist.formats: List<BookFormat>
 /** The list narrowed to one way in; null keeps every one. */
 fun Wishlist.narrowed(source: WishlistSource?): Wishlist {
     source ?: return this
-    return Wishlist(
-        wishes = if (source == WishlistSource.AWAITED) emptyList() else wishes.filter { it.origin.source == source },
-        awaited = if (source == WishlistSource.AWAITED) awaited else emptyList(),
-    )
+    return Wishlist(wishes.filter { it.origin.source == source }, awaited.filter { it.source == source })
 }
 
 /** The list narrowed to one saga. */

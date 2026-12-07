@@ -80,6 +80,11 @@ data class AwaitedEdition(
     val ownerId: String,
     /** The first name of the friend it was awaited at: who recommended it. */
     val recommendedBy: String? = null,
+    /**
+     * The last time something new was seen of it: found announced or dated, or out on its day.
+     * What "Récemment ajoutés" files it at when later than `awaitedAt`.
+     */
+    @Serializable(InstantSerializer::class) val seenAt: Instant? = null,
 ) {
     /** An edition known only by what a page or a fixture says of it: nothing described yet. */
     constructor(
@@ -207,6 +212,7 @@ val AwaitedEditionFields.asDomain: AwaitedEdition
         bookId = sourceBookId,
         ownerId = ownerId,
         recommendedBy = recommendedBy,
+        seenAt = seenAt?.let(::parseISO8601),
     )
 
 private val EditionOfferFields.asDomain: EditionOffer

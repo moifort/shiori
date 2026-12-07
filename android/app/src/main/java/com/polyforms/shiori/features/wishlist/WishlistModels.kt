@@ -142,9 +142,20 @@ sealed interface WishlistEntry {
     val addedAt: Instant?
         get() = when (this) {
             is OfWish -> wish.wishedAt
-            is OfEdition -> edition.awaitedAt
+            is OfEdition -> edition.addedAt
         }
 }
+
+/**
+ * When it came onto the list, as "Récemment ajoutés" files it: the day it was awaited, or later,
+ * the last time the watch saw something new of it — announced, dated, out.
+ */
+val AwaitedEdition.addedAt: Instant?
+    get() {
+        val seen = seenAt ?: return awaitedAt
+        val awaited = awaitedAt ?: return seen
+        return maxOf(seen, awaited)
+    }
 
 /** Its genre, the source book's or its description's: what the pills narrow the list by. */
 val AwaitedEdition.genre: BookGenre? get() = release.genre

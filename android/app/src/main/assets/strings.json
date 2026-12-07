@@ -748,9 +748,6 @@
  "Audio": {
   "en": "Audio"
  },
- "Audio %@": {
-  "en": "Audio %@"
- },
  "Audio guetté": {
   "en": "Audio awaited"
  },
@@ -1272,6 +1269,9 @@
  "De vos auteurs": {
   "en": "From your authors"
  },
+ "De votre bibliothèque": {
+  "en": "From your library"
+ },
  "Depuis %@": {
   "en": "Since %@"
  },
@@ -1400,9 +1400,6 @@
  },
  "Effacer": {
   "en": "Clear"
- },
- "En %@": {
-  "en": "In %@"
  },
  "En anglais": {
   "en": "In English"
@@ -1571,15 +1568,6 @@
  },
  "Guetté": {
   "en": "Watched"
- },
- "Guettés": {
-  "en": "Watched"
- },
- "Guettés · disponibles": {
-  "en": "Watched · out now"
- },
- "Guettés · en cours": {
-  "en": "Watched · on the way"
  },
  "Guettés, pas encore annoncés": {
   "en": "Watched, not announced yet"

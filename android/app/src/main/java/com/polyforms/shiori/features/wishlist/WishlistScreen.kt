@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.AwaitedEditionScreen
 import com.polyforms.shiori.features.wishlist.components.pages.WishlistAction
-import com.polyforms.shiori.features.wishlist.components.pages.WishlistFormatMenu
 import com.polyforms.shiori.features.wishlist.components.pages.WishlistPage
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.components.atoms.ToolbarIconButton
@@ -54,12 +53,11 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
         WishlistPage(
             viewModel.shown,
-            viewModel.genres,
-            viewModel.genre,
+            viewModel.formats,
+            viewModel.format,
             viewModel.isLoading,
             viewModel.errorMessage,
             hasSeries = viewModel.wishlist.series.isNotEmpty(),
-            isNarrowed = viewModel.genre != null || viewModel.format != null,
         ) { action ->
             when (action) {
                 is WishlistAction.OpenEdition -> navigator.push { AwaitedEditionScreen(action.edition) }
@@ -68,15 +66,12 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
                 is WishlistAction.DropWish -> scope.launch { viewModel.remove(action.wish) }
                 is WishlistAction.DropEdition -> scope.launch { viewModel.stopAwaiting(action.edition) }
                 is WishlistAction.SelectFormat -> viewModel.format = action.format
-                is WishlistAction.SelectGenre -> viewModel.genre = action.genre
                 WishlistAction.OpenBooks -> navigator.push { WishlistBooksScreen(viewModel) }
                 WishlistAction.OpenSeries -> navigator.push { WishlistSeriesScreen(viewModel) }
                 WishlistAction.Refresh -> viewModel.load()
             }
         }
-        PushedScrollAwayBar(L("Liste d'envies"), bar, onBack = { navigator.pop() }) {
-            WishlistFormatMenu(viewModel.formats, viewModel.format) { viewModel.format = it }
-        }
+        PushedScrollAwayBar(L("Liste d'envies"), bar, onBack = { navigator.pop() })
     }
     viewModel.actionError?.let { ShioriAlert(L("Action impossible"), it, onDismiss = { viewModel.actionError = null }) }
 }

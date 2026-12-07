@@ -25,19 +25,22 @@ import com.polyforms.shiori.PreviewSurface
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.home.components.organisms.PosterRow
 import com.polyforms.shiori.features.home.components.organisms.PosterRowItem
-import com.polyforms.shiori.features.library.PileSection
 import com.polyforms.shiori.features.library.components.organisms.LibraryLinkRow
 import com.polyforms.shiori.features.library.shelfLabel
 import com.polyforms.shiori.features.wishlist.Wish
 import com.polyforms.shiori.features.wishlist.Wishlist
 import com.polyforms.shiori.features.wishlist.WishlistEntry
 import com.polyforms.shiori.features.wishlist.WishlistFixtures
-import com.polyforms.shiori.features.wishlist.awaitedLabel
+import com.polyforms.shiori.features.wishlist.WishlistSource
+import com.polyforms.shiori.features.wishlist.entries
+import com.polyforms.shiori.features.wishlist.isUnavailable
+import com.polyforms.shiori.features.wishlist.narrowed
+import com.polyforms.shiori.features.wishlist.originCaption
+import com.polyforms.shiori.features.wishlist.wishlistCaption
 import com.polyforms.shiori.shared.BookFormat
-import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
-import com.polyforms.shiori.shared.ReleaseDateText
+import com.polyforms.shiori.shared.book.PosterLabel
 import com.polyforms.shiori.shared.components.molecules.EmptyState
 import com.polyforms.shiori.shared.components.molecules.FailureState
 import com.polyforms.shiori.shared.components.molecules.FilterPill
@@ -59,33 +62,30 @@ sealed interface WishlistAction {
     data class DropWish(val wish: Wish) : WishlistAction
     data class DropEdition(val edition: AwaitedEdition) : WishlistAction
     data class SelectFormat(val format: BookFormat?) : WishlistAction
-    data class SelectGenre(val genre: BookGenre?) : WishlistAction
     data object OpenBooks : WishlistAction
     data object OpenSeries : WishlistAction
     data object Refresh : WishlistAction
 }
 
 /**
- * "Liste d'envies", cut as the pile is: what came on last, then a rail per way a book came onto
- * the list — the editions awaited that are out, a friend's, the discoveries, the award winners, a
- * followed author's, the scans, the Goodreads import — and last the editions awaited still to
- * come, on two rows once there are many. The pills narrow every rail to a genre, the bar's menu
- * ([WishlistFormatMenu]) to a format. A section with nothing in it is not drawn. The screen's bar
- * draws the title.
+ * "Liste d'envies", cut as the pile is: what came on last — an edition awaited coming back up the
+ * day the watch sees it announced, dated or out — then a rail per way a book came onto the list:
+ * the reader's own shelf, a friend's, the discoveries, the award winners, a followed author's, the
+ * scans, the Goodreads import. An edition awaited sits in the rail of the page it was awaited from,
+ * under its day; one not to be had yet comes last, greyed. The pills narrow every rail to a format,
+ * as the library's do. A section with nothing in it is not drawn. The screen's bar draws the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WishlistPage(
     wishlist: Wishlist,
-    genres: List<BookGenre>,
-    selectedGenre: BookGenre?,
+    formats: List<BookFormat>,
+    selectedFormat: BookFormat?,
     isLoading: Boolean,
     errorMessage: String?,
     now: Instant = Instant.now(),
     /** Whether the list holds a saga: the "Séries" row only then. */
     hasSeries: Boolean = true,
-    /** Whether a filter narrows the list: the rows stay over an empty result. */
-    isNarrowed: Boolean = selectedGenre != null,
     onAction: suspend (WishlistAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -96,25 +96,40 @@ fun WishlistPage(
 
     fun wish(wish: Wish, caption: String) =
         PosterRowItem(wish.cover, caption, dropWished = { send(WishlistAction.DropWish(wish)) }, open = { send(WishlistAction.OpenWish(wish)) })
-    fun edition(edition: AwaitedEdition, caption: String) =
-        PosterRowItem(edition.cover, caption, dropWished = { send(WishlistAction.DropEdition(edition)) }, open = { send(WishlistAction.OpenEdition(edition)) })
+    // An edition not to be had yet is drawn in black and white and dimmed, as a volume a series still lacks.
+    fun edition(edition: AwaitedEdition, caption: String) = PosterRowItem(
+        edition.cover,
+        if (edition.isUnavailable) PosterLabel(caption, dimming = PosterLabel.SET_ASIDE_DIMMING, isGreyed = true) else PosterLabel(caption),
+        dropWished = { send(WishlistAction.DropEdition(edition)) },
+        open = { send(WishlistAction.OpenEdition(edition)) },
+    )
     fun dated(instant: Instant) = DateText.dayMonthShort(DateText.local(instant))
-    fun recentItem(entry: WishlistEntry): PosterRowItem {
-        val caption = entry.addedAt?.let(::dated) ?: ""
-        return when (entry) {
-            is WishlistEntry.OfWish -> wish(entry.wish, caption)
-            is WishlistEntry.OfEdition -> edition(entry.edition, caption)
-        }
+    fun recentItem(entry: WishlistEntry): PosterRowItem = when (entry) {
+        is WishlistEntry.OfWish -> wish(entry.wish, entry.addedAt?.let(::dated) ?: "")
+        // An edition says where it stands rather than the day it came up: that day is the news, "Sorti 4 déc." or the day it comes.
+        is WishlistEntry.OfEdition -> edition(entry.edition, entry.edition.wishlistCaption)
     }
-    // An edition still to come: the day it is announced for, else what is awaited of it — "En FR", "Audio FR".
-    fun pendingCaption(edition: AwaitedEdition): String = edition.announcedDate?.let { ReleaseDateText.short(it) } ?: edition.awaitedLabel
+    // Under a cover in a way in's rail: where it came from for a book wished for — the friend, the award, the author, the day it
+    // was scanned —, where it stands for an edition awaited.
+    fun sourceItem(entry: WishlistEntry): PosterRowItem = when (entry) {
+        is WishlistEntry.OfWish -> wish(
+            entry.wish,
+            if (entry.wish.origin == Wish.Origin.SCAN || entry.wish.origin == Wish.Origin.GOODREADS) dated(entry.wish.wishedAt) else entry.originCaption,
+        )
+        is WishlistEntry.OfEdition -> edition(entry.edition, entry.edition.wishlistCaption)
+    }
+    // One way in's rail: its books and editions as they came, the latest first; the editions not to be had yet after them.
+    fun items(source: WishlistSource): List<PosterRowItem> {
+        val entries = wishlist.narrowed(source).entries
+        return (entries.filter { !it.isUnavailable } + entries.filter { it.isUnavailable }).map(::sourceItem)
+    }
 
     @Composable
-    fun Rail(title: String, items: List<PosterRowItem>, rows: Int = 1) {
+    fun Rail(title: String, items: List<PosterRowItem>) {
         if (items.isEmpty()) return
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             RowHeader(title, Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE)
-            PosterRow(items, rows = rows) {}
+            PosterRow(items) {}
         }
     }
 
@@ -129,25 +144,24 @@ fun WishlistPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(top = 60.dp, bottom = pageEndRoom()),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            if (!wishlist.isEmpty || isNarrowed) {
+            if (!wishlist.isEmpty || selectedFormat != null) {
                 // As the library and a friend's page open their lists.
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 0.dp)) {
                     LibraryLinkRow("book.pages", L("Livres")) { send(WishlistAction.OpenBooks) }
                     if (hasSeries) LibraryLinkRow("square.stack", L("Séries")) { send(WishlistAction.OpenSeries) }
                 }
             }
-            if (genres.isNotEmpty()) {
-                FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id -> send(WishlistAction.SelectGenre(id?.let { BookGenre.valueOf(it) })) })
+            if (formats.size > 1) {
+                FilterPills(formats.map { FilterPill(it.name, it.shelfLabel) }, selectedFormat?.name, { id -> send(WishlistAction.SelectFormat(id?.let { BookFormat.valueOf(it) })) })
             }
             Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map(::recentItem))
-            Rail(L("Guettés · disponibles"), wishlist.released.map { edition(it, it.date?.let { date -> L("Sorti %@", ReleaseDateText.short(date)) } ?: L("Sorti")) })
-            Rail(L("Conseillés par vos amis"), wishlist.wishes(Wish.Origin.FRIEND).map { wish(it, it.originLabel?.let { name -> L("Par %@", PileSection.firstName(name)) } ?: L("Un ami")) })
-            Rail(L("Découvertes"), wishlist.wishes(Wish.Origin.DISCOVERY).map { wish(it, it.originCaption) })
-            Rail(L("Primés"), wishlist.wishes(Wish.Origin.AWARD).map { wish(it, it.originCaption) })
-            Rail(L("De vos auteurs"), wishlist.wishes(Wish.Origin.AUTHOR).map { wish(it, it.authors.firstOrNull()?.let(PileSection::surname) ?: it.originCaption) })
-            Rail(L("Scannés"), wishlist.wishes(Wish.Origin.SCAN).map { wish(it, dated(it.wishedAt)) })
-            Rail(L("Importés de Goodreads"), wishlist.wishes(Wish.Origin.GOODREADS).map { wish(it, dated(it.wishedAt)) })
-            Rail(L("Guettés · en cours"), wishlist.pending.map { edition(it, pendingCaption(it)) }, rows = if (wishlist.pending.size > 6) 2 else 1)
+            Rail(L("De votre bibliothèque"), items(WishlistSource.LIBRARY))
+            Rail(L("Conseillés par vos amis"), items(WishlistSource.FRIEND))
+            Rail(L("Découvertes"), items(WishlistSource.DISCOVERY))
+            Rail(L("Primés"), items(WishlistSource.AWARD))
+            Rail(L("De vos auteurs"), items(WishlistSource.AUTHOR))
+            Rail(L("Scannés"), items(WishlistSource.SCAN))
+            Rail(L("Importés de Goodreads"), items(WishlistSource.GOODREADS))
         }
         if (wishlist.isEmpty) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -161,7 +175,7 @@ fun WishlistPage(
     }
 }
 
-/** The format, in the bar rather than a second row of pills: the genres hold the row. Only when the list holds more than one. */
+/** The format, in the bar: the genres hold the pills, as on the wishlist's "Séries". Only when the list holds more than one. */
 @Composable
 fun WishlistFormatMenu(formats: List<BookFormat>, selected: BookFormat?, onSelect: (BookFormat?) -> Unit) {
     if (formats.size <= 1) return
@@ -178,8 +192,8 @@ fun WishlistFormatMenu(formats: List<BookFormat>, selected: BookFormat?, onSelec
 private fun WishlistPagePreview() = PreviewSurface {
     WishlistPage(
         wishlist = WishlistFixtures.wishlist,
-        genres = WishlistFixtures.wishlist.genres,
-        selectedGenre = null,
+        formats = listOf(BookFormat.BOOK, BookFormat.AUDIOBOOK),
+        selectedFormat = null,
         isLoading = false,
         errorMessage = null,
     ) {}

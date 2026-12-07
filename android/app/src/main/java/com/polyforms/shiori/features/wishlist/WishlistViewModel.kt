@@ -9,7 +9,6 @@ import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.shared.AnalyticsEvent
 import com.polyforms.shiori.shared.BookFormat
-import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.reportError
@@ -47,17 +46,8 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
     var errorMessage by mutableStateOf<String?>(null)
         private set
     var actionError by mutableStateOf<String?>(null)
-    /** The format picked in the bar's menu; null is every one. A genre it no longer holds is let go. */
-    private var pickedFormat by mutableStateOf<BookFormat?>(null)
-    var format: BookFormat?
-        get() = pickedFormat
-        set(value) {
-            pickedFormat = value
-            genre?.let { if (it !in genres) genre = null }
-        }
-
-    /** The genre pill picked; null is "Tout". */
-    var genre by mutableStateOf<BookGenre?>(null)
+    /** The format pill picked; null is "Tout". */
+    var format by mutableStateOf<BookFormat?>(null)
     private var loaded = false
 
     val formats: List<BookFormat>
@@ -66,15 +56,8 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
             return BookFormat.entries.filter { it in held }
         }
 
-    /** The genre pills: the genres of the list in the format picked. One alone offers none. */
-    val genres: List<BookGenre>
-        get() {
-            val genres = wishlist.narrowed(format, null).genres
-            return if (genres.size > 1) genres else emptyList()
-        }
-
-    /** The list narrowed to the format and the genre picked. */
-    val shown: Wishlist get() = wishlist.narrowed(format, genre)
+    /** The list narrowed to the format picked. */
+    val shown: Wishlist get() = wishlist.narrowed(format, null)
 
     suspend fun loadOnAppear() {
         if (loaded || isLoading) return
@@ -89,7 +72,6 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
             wishlist = fetched
             loaded = true
             if (format != null && format !in formats) format = null
-            genre?.let { if (it !in genres) genre = null }
             cache?.let { cache -> scope.launch(Dispatchers.IO) { cache.write(fetched) } }
         } catch (error: Exception) {
             if (!isCancellation(error)) errorMessage = reportError(error)
