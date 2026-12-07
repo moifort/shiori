@@ -128,6 +128,10 @@ val VolumeEntry.asVolume: Volume
             val language = release.language.asDomain ?: return@mapNotNull null
             VolumeRelease(language, release.date, release.title, release.coverUrl)
         },
+        editions = editions.mapNotNull { edition ->
+            val language = edition.language.asDomain ?: return@mapNotNull null
+            VolumeEdition(language, edition.date, edition.title, edition.coverUrl)
+        },
     )
 
 val SeriesOpinionFields.asOpinion: SeriesOpinion
