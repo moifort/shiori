@@ -1261,6 +1261,9 @@
  "Dates de lecture": {
   "en": "Reading dates"
  },
+ "De vos auteurs": {
+  "en": "From your authors"
+ },
  "Depuis %@": {
   "en": "Since %@"
  },
@@ -1286,9 +1289,6 @@
   "en": "Two different books"
  },
  "Disponible": {
-  "en": "Available"
- },
- "Disponibles": {
   "en": "Available"
  },
  "Dites-nous ce qui manque ou ce qui gagnerait à changer.": {
@@ -1555,6 +1555,12 @@
  "Guetté": {
   "en": "Watched"
  },
+ "Guettés · disponibles": {
+  "en": "Watched · out now"
+ },
+ "Guettés · en cours": {
+  "en": "Watched · on the way"
+ },
  "Guettés, pas encore annoncés": {
   "en": "Watched, not announced yet"
  },
@@ -1717,6 +1723,9 @@
  },
  "Importé le": {
   "en": "Imported on"
+ },
+ "Importés de Goodreads": {
+  "en": "Imported from Goodreads"
  },
  "Impossible d'ajouter ce livre": {
   "en": "Couldn’t add this book"
@@ -2501,9 +2510,6 @@
   "en": "Not yet"
  },
  "Pas encore annoncé": {
-  "en": "Not announced yet"
- },
- "Pas encore annoncés": {
   "en": "Not announced yet"
  },
  "Pas encore en audio": {

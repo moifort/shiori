@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.AwaitedEditionScreen
 import com.polyforms.shiori.features.wishlist.components.pages.WishlistAction
+import com.polyforms.shiori.features.wishlist.components.pages.WishlistFormatMenu
 import com.polyforms.shiori.features.wishlist.components.pages.WishlistPage
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.components.atoms.ToolbarIconButton
@@ -51,7 +52,7 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
     LaunchedEffect(Unit) { WishlistApi.didChange.collect { viewModel.load() } }
     LaunchedEffect(Unit) { AwaitedApi.didChange.collect { viewModel.load() } }
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
-        WishlistPage(viewModel.shown, viewModel.formats, viewModel.format, viewModel.isLoading, viewModel.errorMessage) { action ->
+        WishlistPage(viewModel.shown, viewModel.genres, viewModel.genre, viewModel.isLoading, viewModel.errorMessage) { action ->
             when (action) {
                 is WishlistAction.OpenEdition -> navigator.push { AwaitedEditionScreen(action.edition) }
                 // A book wished for opens its own page, as from the pile.
@@ -59,10 +60,13 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
                 is WishlistAction.DropWish -> scope.launch { viewModel.remove(action.wish) }
                 is WishlistAction.DropEdition -> scope.launch { viewModel.stopAwaiting(action.edition) }
                 is WishlistAction.SelectFormat -> viewModel.format = action.format
+                is WishlistAction.SelectGenre -> viewModel.genre = action.genre
                 WishlistAction.Refresh -> viewModel.load()
             }
         }
-        PushedScrollAwayBar(L("Liste d'envies"), bar) { navigator.pop() }
+        PushedScrollAwayBar(L("Liste d'envies"), bar, onBack = { navigator.pop() }) {
+            WishlistFormatMenu(viewModel.formats, viewModel.format) { viewModel.format = it }
+        }
     }
     viewModel.actionError?.let { ShioriAlert(L("Action impossible"), it, onDismiss = { viewModel.actionError = null }) }
 }
@@ -72,7 +76,7 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
  * on the left, both sent away while the reader scrolls down and called back by scrolling up.
  */
 @Composable
-private fun BoxScope.PushedScrollAwayBar(title: String, state: ScrollAwayState, onBack: () -> Unit) {
+private fun BoxScope.PushedScrollAwayBar(title: String, state: ScrollAwayState, onBack: () -> Unit, trailing: @Composable () -> Unit = {}) {
     val alpha by animateFloatAsState(if (state.isCalled) 1f else 0f, tween(250), label = "scrollAway")
     Row(
         Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 16.dp)
@@ -81,6 +85,7 @@ private fun BoxScope.PushedScrollAwayBar(title: String, state: ScrollAwayState, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (state.isCalled) ToolbarIconButton(L("Retour"), "chevron.left", onClick = onBack)
-        Text(title, style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold), color = Shiori.colors.label, maxLines = 1)
+        Text(title, style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold), color = Shiori.colors.label, maxLines = 1, modifier = Modifier.weight(1f))
+        trailing()
     }
 }

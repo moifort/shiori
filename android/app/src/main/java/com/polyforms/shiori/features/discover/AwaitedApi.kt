@@ -252,6 +252,7 @@ object AwaitedApi {
             authors = draft.authors.ifEmpty { null }.present(),
             coverUrl = draft.coverURL.asOptional(),
             format = draft.format.graphQL,
+            genre = draft.genre?.graphQL.present(),
             language = draft.language?.graphQL.present(),
             series = draft.series?.let { SeriesPlacementInput(name = it.name, volume = it.volume.present()) }.present(),
             title = draft.title,

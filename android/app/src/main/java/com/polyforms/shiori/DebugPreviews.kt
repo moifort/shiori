@@ -407,7 +407,7 @@ fun DebugPreviews(name: String) {
             "wishlist" -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.polyforms.shiori.shared.components.styles.Shiori.colors.groupedBackground)) {
                 com.polyforms.shiori.features.wishlist.components.pages.WishlistPage(
                     com.polyforms.shiori.features.wishlist.WishlistFixtures.wishlist,
-                    listOf(BookFormat.BOOK, BookFormat.AUDIOBOOK),
+                    com.polyforms.shiori.features.wishlist.WishlistFixtures.wishlist.genres,
                     null,
                     isLoading = false,
                     errorMessage = null,

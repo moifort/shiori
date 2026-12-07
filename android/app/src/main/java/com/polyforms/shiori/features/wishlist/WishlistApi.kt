@@ -37,6 +37,7 @@ object WishlistApi {
             authors = draft.authors.ifEmpty { null }.present(),
             coverUrl = draft.coverURL.asOptional(),
             format = draft.format.graphQL,
+            genre = draft.genre?.graphQL.present(),
             isbn13 = draft.isbn13.asOptional(),
             language = draft.language?.graphQL.present(),
             series = draft.series?.let { SeriesPlacementInput(name = it.name, volume = it.volume.present()) }.present(),
@@ -74,4 +75,5 @@ val WishFields.asDomain: Wish
         originLabel = originLabel,
         friendId = friendId,
         wishedAt = parseISO8601(wishedAt) ?: Instant.now(),
+        genre = genre?.asDomain,
     )
