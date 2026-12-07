@@ -64,8 +64,11 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    every green dependency pull request, majors included, and repairs the red ones, and goes over
    every remote branch, pull request or not: a routine's pull request left on a cancelled or
    missing check is rerun, a routine branch left without a pull request gets one, a merged
-   routine branch is deleted. A person's branch (`Bob/*` and the like) is never touched, only
-   listed in its report, merged or ahead with its age: delete or open it yourself.
+   routine branch is deleted. **Any branch with no open pull request and no commit for 7 days is
+   deleted**, a person's included (`Bob/*` and the like), merged or not; an unmerged one is first
+   archived under a tag `archive/<branch>` (`git push origin archive/<b>:refs/heads/<b>` brings it
+   back). A branch to keep gets a pull request, even a draft. A person's branch is never pushed
+   to, rerun or merged by the routine.
 2. Run `bunx nitro prepare` before `tsc` if routes changed.
 3. Commit freely, grouping changes as you see fit. Never touch `CHANGELOG.md` /
    `CHANGELOG.fr.md` in a feature or fix commit: they are written when an App Store release is
