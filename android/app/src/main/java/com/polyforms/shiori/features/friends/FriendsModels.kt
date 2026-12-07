@@ -102,6 +102,13 @@ data class FriendsShelf(
 data class FriendsShelfEntry(val friendId: String, val friendName: String?, val book: FriendBook) {
     /** One book can sit on two friends' shelves: the pair is the row. */
     val id: String get() = "$friendId-${book.id}"
+
+    /**
+     * The face its friend wears on the cover: the one the friends row draws, so a friend wears one
+     * avatar across the tab. The shelf query leaves the book's own field empty; it stands in only
+     * for a friend the row lacks.
+     */
+    fun avatar(among: List<Friend>): AccountAvatar = among.firstOrNull { it.userId == friendId }?.avatar ?: book.ownerAvatar
 }
 
 enum class AudioAvailability { AVAILABLE, UNAVAILABLE, UNKNOWN }
