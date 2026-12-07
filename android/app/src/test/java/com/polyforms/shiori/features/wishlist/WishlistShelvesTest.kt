@@ -61,6 +61,15 @@ class WishlistShelvesTest {
     }
 
     @Test
+    fun `the mosaic says where an edition not to be had came from`() {
+        assertEquals(L("Autre édition"), edition("mine", AwaitedState.UNANNOUNCED).mosaicCaption)
+        assertEquals(L("Scanné"), edition("scan", AwaitedState.UNANNOUNCED, bookId = null).mosaicCaption)
+        assertEquals(L("Par %@", "Léa"), edition("friend", AwaitedState.UNANNOUNCED, recommendedBy = "Léa Martin").mosaicCaption)
+        assertEquals(ReleaseDateText.short("2099-02-12"), edition("dated", AwaitedState.ANNOUNCED, date = "2099-02-12").mosaicCaption)
+        assertNull(edition("out", AwaitedState.AVAILABLE, date = "2026-12-04").mosaicCaption)
+    }
+
+    @Test
     fun `an edition comes back up when the watch sees it again`() {
         val seen = Instant.ofEpochSecond(5_000)
         assertEquals(seen, edition("seen", AwaitedState.AVAILABLE, seenAt = seen).addedAt)

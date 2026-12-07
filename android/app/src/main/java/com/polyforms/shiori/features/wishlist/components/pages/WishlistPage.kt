@@ -62,7 +62,8 @@ sealed interface WishlistAction {
     data class DropWish(val wish: Wish) : WishlistAction
     data class DropEdition(val edition: AwaitedEdition) : WishlistAction
     data class SelectFormat(val format: BookFormat?) : WishlistAction
-    data object OpenBooks : WishlistAction
+    /** "Livres", narrowed to one way in when a rail's header asked. */
+    data class OpenBooks(val source: WishlistSource?) : WishlistAction
     data object OpenSeries : WishlistAction
     data object Refresh : WishlistAction
 }
@@ -125,10 +126,10 @@ fun WishlistPage(
     }
 
     @Composable
-    fun Rail(title: String, items: List<PosterRowItem>) {
+    fun Rail(title: String, items: List<PosterRowItem>, opens: WishlistSource?) {
         if (items.isEmpty()) return
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            RowHeader(title, Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE)
+            RowHeader(title, Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE) { send(WishlistAction.OpenBooks(opens)) }
             PosterRow(items) {}
         }
     }
@@ -147,21 +148,22 @@ fun WishlistPage(
             if (!wishlist.isEmpty || selectedFormat != null) {
                 // As the library and a friend's page open their lists.
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 0.dp)) {
-                    LibraryLinkRow("book.pages", L("Livres")) { send(WishlistAction.OpenBooks) }
+                    LibraryLinkRow("book.pages", L("Livres")) { send(WishlistAction.OpenBooks(null)) }
                     if (hasSeries) LibraryLinkRow("square.stack", L("Séries")) { send(WishlistAction.OpenSeries) }
                 }
             }
             if (formats.size > 1) {
                 FilterPills(formats.map { FilterPill(it.name, it.shelfLabel) }, selectedFormat?.name, { id -> send(WishlistAction.SelectFormat(id?.let { BookFormat.valueOf(it) })) })
             }
-            Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map(::recentItem))
-            Rail(L("De votre bibliothèque"), items(WishlistSource.LIBRARY))
-            Rail(L("Conseillés par vos amis"), items(WishlistSource.FRIEND))
-            Rail(L("Découvertes"), items(WishlistSource.DISCOVERY))
-            Rail(L("Primés"), items(WishlistSource.AWARD))
-            Rail(L("De vos auteurs"), items(WishlistSource.AUTHOR))
-            Rail(L("Scannés"), items(WishlistSource.SCAN))
-            Rail(L("Importés de Goodreads"), items(WishlistSource.GOODREADS))
+            // Each header opens "Livres", the latest added first: the whole list from the newest rail, else its own way in.
+            Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map(::recentItem), opens = null)
+            Rail(L("Autres éditions de vos livres"), items(WishlistSource.LIBRARY), opens = WishlistSource.LIBRARY)
+            Rail(L("Conseillés par vos amis"), items(WishlistSource.FRIEND), opens = WishlistSource.FRIEND)
+            Rail(L("Découvertes"), items(WishlistSource.DISCOVERY), opens = WishlistSource.DISCOVERY)
+            Rail(L("Primés"), items(WishlistSource.AWARD), opens = WishlistSource.AWARD)
+            Rail(L("De vos auteurs"), items(WishlistSource.AUTHOR), opens = WishlistSource.AUTHOR)
+            Rail(L("Scannés"), items(WishlistSource.SCAN), opens = WishlistSource.SCAN)
+            Rail(L("Importés de Goodreads"), items(WishlistSource.GOODREADS), opens = WishlistSource.GOODREADS)
         }
         if (wishlist.isEmpty) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

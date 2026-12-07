@@ -793,6 +793,12 @@
  "Autres lauréats": {
   "en": "Other winners"
  },
+ "Autres éditions": {
+  "en": "Other editions"
+ },
+ "Autres éditions de vos livres": {
+  "en": "Other editions of your books"
+ },
  "Avancer de 30 secondes": {
   "en": "Forward 30 seconds"
  },
@@ -1268,9 +1274,6 @@
  },
  "De vos auteurs": {
   "en": "From your authors"
- },
- "De votre bibliothèque": {
-  "en": "From your library"
  },
  "Depuis %@": {
   "en": "Since %@"
@@ -3003,6 +3006,9 @@
  },
  "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort.": {
   "en": "Scan a book: Shiori follows its series and tells you as soon as the next one is out."
+ },
+ "Scanné": {
+  "en": "Scanned"
  },
  "Scannés": {
   "en": "Scanned"

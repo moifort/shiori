@@ -66,7 +66,7 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
                 is WishlistAction.DropWish -> scope.launch { viewModel.remove(action.wish) }
                 is WishlistAction.DropEdition -> scope.launch { viewModel.stopAwaiting(action.edition) }
                 is WishlistAction.SelectFormat -> viewModel.format = action.format
-                WishlistAction.OpenBooks -> navigator.push { WishlistBooksScreen(viewModel) }
+                is WishlistAction.OpenBooks -> navigator.push { WishlistBooksScreen(viewModel, initialSource = action.source) }
                 WishlistAction.OpenSeries -> navigator.push { WishlistSeriesScreen(viewModel) }
                 WishlistAction.Refresh -> viewModel.load()
             }

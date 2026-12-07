@@ -23,7 +23,7 @@ enum class WishlistSource {
 
     val label: String
         get() = when (this) {
-            LIBRARY -> L("Bibliothèque")
+            LIBRARY -> L("Autres éditions")
             FRIEND -> L("Amis")
             DISCOVERY -> L("Découvertes")
             AWARD -> L("Primés")
@@ -114,6 +114,20 @@ val AwaitedEdition.originCaption: String
     get() {
         recommendedBy?.let { return L("Par %@", PileSection.firstName(it)) }
         return awaitedAt?.let { DateText.dayMonthShort(DateText.local(it)) } ?: ""
+    }
+
+/**
+ * At its foot in the "Livres" mosaic, where no rail says where it came from: the day it comes,
+ * nothing once out, and for one not to be had — the grey says so — the way it came onto the list.
+ */
+val AwaitedEdition.mosaicCaption: String?
+    get() {
+        if (!isUnavailable) return wishlistCaption
+        return when (source) {
+            WishlistSource.FRIEND -> recommendedBy?.let { L("Par %@", PileSection.firstName(it)) }
+            WishlistSource.SCAN -> L("Scanné")
+            else -> L("Autre édition")
+        }
     }
 
 /** A saga of the wishlist: the books wished for or awaited in it. */

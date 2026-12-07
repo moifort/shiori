@@ -46,6 +46,7 @@ import com.polyforms.shiori.features.wishlist.WishlistMonth
 import com.polyforms.shiori.features.wishlist.WishlistSource
 import com.polyforms.shiori.features.wishlist.cover
 import com.polyforms.shiori.features.wishlist.isUnavailable
+import com.polyforms.shiori.features.wishlist.mosaicCaption
 import com.polyforms.shiori.features.wishlist.months
 import com.polyforms.shiori.features.wishlist.sources
 import com.polyforms.shiori.features.wishlist.wishlistCaption
@@ -79,7 +80,7 @@ sealed interface WishlistBooksAction {
 /**
  * The wishlist's "Livres", as the library's: the covers alone, five by row, edge to edge, under
  * the month each came onto the list. An edition awaited says its day at its foot; one not to be had
- * yet is greyed and says so. The pills narrow it to a format; the bar's menu
+ * yet is greyed and says where it came from. The pills narrow it to a format; the bar's menu
  * ([WishlistBooksFilterMenu]) to a genre and a way in. A saga's own page draws it bare, without
  * either. The screen's bar draws the title.
  */
@@ -121,15 +122,16 @@ fun WishlistBooksPage(
                     )
                 }
                 items(month.entries, key = { "${month.id}-${it.id}" }) { entry ->
-                    // An edition not out says its day, or that it cannot be had; one out says nothing, as a wish.
-                    val caption = (entry as? WishlistEntry.OfEdition)?.edition?.wishlistCaption
+                    val edition = (entry as? WishlistEntry.OfEdition)?.edition
                     WishContextMenuBox(
                         onOpen = { send(WishlistBooksAction.Open(entry)) },
                         onDrop = { send(WishlistBooksAction.Drop(entry)) },
                         modifier = Modifier.semantics(mergeDescendants = true) {
-                            contentDescription = listOfNotNull(entry.cover.title, caption).joinToString(", ")
+                            // The grey is read out too: "Indisponible", then where it came from.
+                            val captions = listOf(edition?.wishlistCaption, edition?.takeIf { it.isUnavailable }?.mosaicCaption)
+                            contentDescription = (listOf(entry.cover.title) + captions.filterNotNull()).joinToString(", ")
                         },
-                    ) { MosaicCell(entry, caption) }
+                    ) { MosaicCell(entry, edition?.mosaicCaption) }
                 }
             }
         }

@@ -31,12 +31,17 @@ import com.polyforms.shiori.shared.platform.rememberScrollAwayState
  * without filters.
  */
 @Composable
-fun WishlistBooksScreen(viewModel: WishlistViewModel, series: String? = null) {
+fun WishlistBooksScreen(
+    viewModel: WishlistViewModel,
+    series: String? = null,
+    /** A rail's header opens it narrowed to that rail's way in. */
+    initialSource: WishlistSource? = null,
+) {
     val navigator = currentNavigator
     val bar = rememberScrollAwayState()
     var genre by remember { mutableStateOf<BookGenre?>(null) }
     var format by remember { mutableStateOf<BookFormat?>(null) }
-    var source by remember { mutableStateOf<WishlistSource?>(null) }
+    var source by remember { mutableStateOf(initialSource) }
     val base = series?.let { viewModel.wishlist.narrowed(series = it) } ?: viewModel.wishlist
     // The menu's genres: those left once the format and the way in are picked.
     fun genres(): List<BookGenre> {
