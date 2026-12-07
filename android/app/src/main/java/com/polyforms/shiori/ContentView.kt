@@ -71,7 +71,8 @@ enum class TabSelection {
             LIBRARY -> "book"
             NEWS -> "newspaper"
             FRIENDS -> "person.2"
-            SCAN -> "camera.viewfinder"
+            // A plain plus: the sheet it opens adds a book many ways, not only by photo, so a camera would promise too little.
+            SCAN -> "plus"
         }
 }
 
