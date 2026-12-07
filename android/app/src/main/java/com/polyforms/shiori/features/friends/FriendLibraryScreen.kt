@@ -36,12 +36,18 @@ import kotlinx.coroutines.launch
  * page; the long press puts the book on the reader's pile, or leads to its series or its author.
  */
 @Composable
-fun FriendLibraryScreen(friendId: String, friendName: String, client: FriendsClient = FriendsClient.live) {
-    // The view opens on every status and format: that query's last first page is read now, so the first frame carries it.
+fun FriendLibraryScreen(
+    friendId: String,
+    friendName: String,
+    /** The status the view opens on, as the friend's statistics ask for their books read or their pile; null for every one. */
+    initialStatus: ReadingStatus? = null,
+    client: FriendsClient = FriendsClient.live,
+) {
+    // The view opens on its status and every format: that query's last first page is read now, so the first frame carries it.
     val model = remember(friendId) {
-        FriendShelfListModel<FriendBook>({ it.id }, { it.copy(inLibrary = true) }, "friend-books-$friendId", FriendBook.serializer(), query = "all-all")
+        FriendShelfListModel<FriendBook>({ it.id }, { it.copy(inLibrary = true) }, "friend-books-$friendId", FriendBook.serializer(), query = "${initialStatus ?: "all"}-all")
     }
-    var status by remember { mutableStateOf<ReadingStatus?>(null) }
+    var status by remember { mutableStateOf(initialStatus) }
     var format by remember { mutableStateOf<BookFormat?>(null) }
 
     /** The formats the friend holds, kept from the pages shown without a format chosen: the pills. */

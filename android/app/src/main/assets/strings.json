@@ -303,6 +303,9 @@
  "%lld sur la pile": {
   "en": "%lld on the pile"
  },
+ "%lld sur sa pile": {
+  "en": "%lld on their pile"
+ },
  "%lld tomes": {
   "fr": {
    "one": "%lld tome",
@@ -886,6 +889,9 @@
  },
  "Ce fichier ne vient pas de Goodreads": {
   "en": "This file is not from Goodreads"
+ },
+ "Ce lecteur ne partage plus sa bibliothèque avec vous.": {
+  "en": "This reader no longer shares their library with you."
  },
  "Ce lien n'est pas une invitation Shiori.": {
   "en": "This link is not a Shiori invitation."
@@ -1753,6 +1759,9 @@
  },
  "Impossible d'enregistrer": {
   "en": "Couldn’t save"
+ },
+ "Impossible de charger ses statistiques": {
+  "en": "Couldn't load their statistics"
  },
  "Impossible de charger vos amis": {
   "en": "Couldn't load your friends"
@@ -2890,6 +2899,9 @@
  "Rien de nouveau depuis la dernière fois.": {
   "en": "Nothing new since last time."
  },
+ "Rien de terminé parmi ses livres partagés.": {
+  "en": "Nothing finished among their shared books."
+ },
  "Rien ici pour l'instant": {
   "en": "Nothing here yet"
  },
@@ -3126,6 +3138,9 @@
  },
  "Statistiques": {
   "en": "Statistics"
+ },
+ "Statistiques de %@": {
+  "en": "%@'s statistics"
  },
  "Statut": {
   "en": "Status"

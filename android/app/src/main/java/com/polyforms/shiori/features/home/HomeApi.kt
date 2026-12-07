@@ -84,7 +84,7 @@ object HomeApi {
     }
 }
 
-private val DashboardFields.asDashboard: Dashboard
+internal val DashboardFields.asDashboard: Dashboard
     get() = Dashboard(
         currentYear = currentYear,
         booksPerYear = booksPerYear.map { Dashboard.YearCount(it.year, it.count) },
@@ -131,7 +131,7 @@ private val MonthlyDiscoveriesFields.asDiscoveries: MonthlyDiscoveries
 
 private val TastePlace.asTaste: GenreInsights.Taste get() = GenreInsights.Taste(genre.asDomain, subgenre, readCount, averageRating)
 
-private fun DashboardBookCard.asBook(status: ReadingStatus) = Book(
+internal fun DashboardBookCard.asBook(status: ReadingStatus) = Book(
     id = id,
     title = title,
     authors = authors,

@@ -70,6 +70,8 @@ import com.polyforms.shiori.shared.CoverEffect
 import com.polyforms.shiori.shared.CoverEffectImage
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ReadingStatus
+import com.polyforms.shiori.shared.account.AccountAvatar
+import com.polyforms.shiori.shared.account.AvatarColor
 import com.polyforms.shiori.shared.components.styles.ActionButton
 import com.polyforms.shiori.shared.components.styles.ActionFill
 import com.polyforms.shiori.shared.components.styles.Shiori
@@ -88,6 +90,9 @@ sealed interface StatisticsAction {
     data class OpenBook(val book: Book) : StatisticsAction
 }
 
+/** The friend a statistics page belongs to, as their tag draws them. */
+data class StatisticsOwner(val name: String, val avatar: AccountAvatar)
+
 /**
  * The library's figures in full, behind the line of figures under the home screen's hero, drawn as
  * the home and the book pages are now: the covers read laid as a wall, the books read and the two
@@ -100,6 +105,12 @@ fun StatisticsPage(
     dashboard: Dashboard,
     /** The years read, a cover per book. Null while they are fetched: the wall stands as its shapes, the years' place is left empty. */
     years: List<ReadingYear>?,
+    /**
+     * Whose statistics these are: null for the reader's own, a friend for theirs, worked out from
+     * the books they share. A friend's page opens neither their favourites nor the genres, which
+     * are the reader's own screens; its screen wears their tag in the bar.
+     */
+    friend: StatisticsOwner? = null,
     onAction: (StatisticsAction) -> Unit,
 ) {
     val hasRead = dashboard.readCount > 0
@@ -110,7 +121,7 @@ fun StatisticsPage(
             Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(bottom = pageEndRoom() + 32.dp),
         ) {
             // The wall runs up under the status bar and the back button's glass.
-            StatisticsWall(booksRead.mapNotNull { it.coverURL }) { Hero(dashboard, hasRead, onAction) }
+            StatisticsWall(booksRead.mapNotNull { it.coverURL }) { Hero(dashboard, hasRead, friend, onAction) }
             Box(Modifier.padding(top = 24.dp)) {
                 booksRead.firstNotNullOfOrNull { it.coverURL }?.let { Tint(it) }
                 StatisticsChart(
@@ -139,11 +150,12 @@ fun StatisticsPage(
                 }
             }
             Column(Modifier.padding(top = 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Header(L("Genres lus")) { onAction(StatisticsAction.OpenGenres) }
+                val openGenres = if (friend == null) ({ onAction(StatisticsAction.OpenGenres) }) else null
+                Header(L("Genres lus"), openGenres)
                 if (dashboard.genres.isEmpty()) {
                     GenrePostersPlaceholder()
                 } else {
-                    GenrePosters(dashboard.genres, booksRead) { onAction(StatisticsAction.OpenGenres) }
+                    GenrePosters(dashboard.genres, booksRead, onOpen = openGenres)
                 }
             }
         }
@@ -151,7 +163,7 @@ fun StatisticsPage(
 }
 
 @Composable
-private fun Hero(dashboard: Dashboard, hasRead: Boolean, onAction: (StatisticsAction) -> Unit) {
+private fun Hero(dashboard: Dashboard, hasRead: Boolean, friend: StatisticsOwner?, onAction: (StatisticsAction) -> Unit) {
     Column {
         Text(
             L("Statistiques").uppercase(),
@@ -184,7 +196,7 @@ private fun Hero(dashboard: Dashboard, hasRead: Boolean, onAction: (StatisticsAc
         } else {
             Text(L("Aucun livre lu"), style = Shiori.type.largeTitle.copy(fontWeight = FontWeight.Black), color = Color.White, modifier = Modifier.padding(top = 4.dp))
             Text(
-                L("Terminez un livre : sa couverture prendra place ici."),
+                if (friend == null) L("Terminez un livre : sa couverture prendra place ici.") else L("Rien de terminé parmi ses livres partagés."),
                 style = Shiori.type.subheadline,
                 color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.padding(top = 2.dp),
@@ -192,12 +204,18 @@ private fun Hero(dashboard: Dashboard, hasRead: Boolean, onAction: (StatisticsAc
         }
         Row(Modifier.padding(top = if (hasRead) 10.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val favorites = dashboard.favoriteCount
+            // A friend's favourites are a figure, not a list: shown at full strength, as the pile beside it, but not tapped.
             Pill(
                 if (favorites > 0) L("%lld favoris", favorites) else L("– favoris"),
                 "heart.fill",
-                enabled = favorites > 0,
+                enabled = friend != null || favorites > 0,
+                inert = friend != null,
             ) { onAction(StatisticsAction.ShowLibrary(LibraryRequest(filter = LibraryFilter.Favorites))) }
-            Pill(L("%lld sur la pile", dashboard.toReadCount), "bookmark.fill", enabled = dashboard.toReadCount > 0) {
+            Pill(
+                if (friend == null) L("%lld sur la pile", dashboard.toReadCount) else L("%lld sur sa pile", dashboard.toReadCount),
+                "bookmark.fill",
+                enabled = dashboard.toReadCount > 0,
+            ) {
                 onAction(StatisticsAction.ShowLibrary(LibraryRequest(filter = LibraryFilter.Status(ReadingStatus.TO_READ))))
             }
         }
@@ -233,11 +251,11 @@ private fun CountUp(value: Int, style: TextStyle, color: Color) {
 
 /** A shelf the hero opens: its count, and the chevron of a list behind it. */
 @Composable
-private fun Pill(title: String, symbol: String, enabled: Boolean, onClick: () -> Unit) {
-    ActionButton(onClick, fill = ActionFill.GLASS, height = 40.dp, enabled = enabled) {
+private fun Pill(title: String, symbol: String, enabled: Boolean, inert: Boolean = false, onClick: () -> Unit) {
+    ActionButton(onClick, fill = ActionFill.GLASS, height = 40.dp, enabled = enabled, inert = inert) {
         Icon(Symbol(symbol), null, Modifier.size(15.dp), tint = LocalContentColor.current)
         Text(title, style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = LocalContentColor.current, maxLines = 1)
-        if (enabled) Icon(Symbol("chevron.right"), null, Modifier.size(11.dp).graphicsLayer { alpha = 0.7f }, tint = LocalContentColor.current)
+        if (enabled && !inert) Icon(Symbol("chevron.right"), null, Modifier.size(11.dp).graphicsLayer { alpha = 0.7f }, tint = LocalContentColor.current)
     }
 }
 
@@ -288,6 +306,12 @@ private fun Header(title: String, onOpen: (() -> Unit)? = null) {
 @Composable
 private fun StatisticsPagePreview() = PreviewSurface(dark = true) {
     StatisticsPage(DebugFixtures.dashboard, HomeFixtures.readingYears) {}
+}
+
+@Preview(showBackground = true, heightDp = 1600)
+@Composable
+private fun StatisticsPageFriendPreview() = PreviewSurface(dark = true) {
+    StatisticsPage(DebugFixtures.dashboard, HomeFixtures.readingYears, StatisticsOwner("Camille", AccountAvatar.Tinted(AvatarColor.GREEN))) {}
 }
 
 @Preview(showBackground = true, heightDp = 1200)

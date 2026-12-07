@@ -11,6 +11,8 @@ import com.polyforms.shiori.shared.SeriesStripItem
 import com.polyforms.shiori.shared.InstantSerializer
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.SeriesState
+import com.polyforms.shiori.features.home.Dashboard
+import com.polyforms.shiori.features.home.ReadingYear
 import com.polyforms.shiori.shared.account.AccountAvatar
 import com.polyforms.shiori.shared.account.AvatarColor
 import com.polyforms.shiori.shared.account.AvatarHero
@@ -56,6 +58,9 @@ data class Friend(
         )
     }
 }
+
+/** A friend's statistics page: their figures and their years read, counted on the books they share only. */
+data class FriendStatistics(val dashboard: Dashboard, val years: List<ReadingYear>)
 
 /** A friend's book, as their shared shelf shows it. */
 @Serializable

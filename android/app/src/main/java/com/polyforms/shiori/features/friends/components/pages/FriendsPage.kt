@@ -72,6 +72,7 @@ sealed interface FriendsAction {
     data class OpenMyBook(val book: FriendBook) : FriendsAction
     data class OpenLibrary(val friend: Friend) : FriendsAction
     data class OpenSeries(val friend: Friend) : FriendsAction
+    data class OpenStatistics(val friend: Friend) : FriendsAction
     data object Invite : FriendsAction
 
     /** A friend's avatar held, "Retirer" chosen and confirmed. */
@@ -171,6 +172,7 @@ private fun Content(friends: List<Friend>, selected: String?, shelf: FriendsShel
                         Column(Modifier.padding(horizontal = 20.dp)) {
                             LinkRow("book.pages", L("Livres")) { soleFriend?.let { send(FriendsAction.OpenLibrary(it)) } }
                             LinkRow("square.stack", L("Séries")) { soleFriend?.let { send(FriendsAction.OpenSeries(it)) } }
+                            LinkRow("chart.bar", L("Statistiques")) { soleFriend?.let { send(FriendsAction.OpenStatistics(it)) } }
                         }
                     }
                 }

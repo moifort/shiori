@@ -87,6 +87,7 @@ fun FriendsScreen(friendRequest: String?, welcomedFriend: String?, client: Frien
                 is FriendsAction.OpenMyBook -> navigator.push { BookScreen(action.book.id) }
                 is FriendsAction.OpenLibrary -> navigator.push { FriendLibraryScreen(action.friend.userId, action.friend.displayName) }
                 is FriendsAction.OpenSeries -> navigator.push { FriendSeriesListScreen(action.friend.userId, action.friend.displayName) }
+                is FriendsAction.OpenStatistics -> navigator.push { FriendStatisticsScreen(action.friend) }
                 FriendsAction.Invite -> viewModel.invite()
                 is FriendsAction.Remove -> viewModel.remove(action.friendId)
                 FriendsAction.Refresh -> viewModel.load()

@@ -80,5 +80,7 @@ object FriendsFixtures {
         override suspend fun wish(friendId: String, bookId: String) = "wish"
         override suspend fun removeWish(wishId: String) = Unit
         override suspend fun friendsShelf(friendIds: List<String>) = shelf.narrowed(friendIds)
+        override suspend fun statistics(friendId: String) =
+            FriendStatistics(com.polyforms.shiori.DebugFixtures.dashboard, com.polyforms.shiori.features.home.HomeFixtures.readingYears)
     }
 }
