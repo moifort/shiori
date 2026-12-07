@@ -50,10 +50,10 @@ struct AudibleConnectPage: View {
                     HStack {
                         Text("Connecter mon compte Amazon")
                         Spacer()
-                        if isWorking { ProgressView() }
+                        WorkingAccessory()
                     }
                 }
-                .disabled(isWorking)
+                .actionWorking(isWorking)
                 .accessibilityIdentifier("audible-connect")
             } footer: {
                 Text(

@@ -22,7 +22,7 @@ struct ShowcaseScreen: View {
         "friend-book-recommended", "book-friend-comments", "friend-book-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
         "books", "books-pile", "share-lists", "share-lists-empty",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
+        "agenda", "news-full", "suggestion", "suggestion-working", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -888,12 +888,14 @@ struct ShowcaseScreen: View {
                     sagaCurrentId: row.currentId
                 ) { _ in }
             } }
-        case "suggestion":
+        case "suggestion", "suggestion-working":
             if let suggestion = Showcase.monthlyDiscoveries.suggestions.first {
                 inTab(.home) { NavigationStack {
                     SuggestionPage(
                         suggestion: suggestion, shown: suggestion.cover, isDescribing: false,
-                        choices: DiscoveryChoices(), onChoice: { _, _ in true }
+                        // "-working": "+ Ajouter" waiting on the server.
+                        choices: name == "suggestion" ? DiscoveryChoices() : .waiting(on: .add, for: suggestion.id),
+                        onChoice: { _, _ in true }
                     ) { _ in }
                 } }
             }

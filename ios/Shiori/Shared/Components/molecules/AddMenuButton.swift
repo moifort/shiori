@@ -114,7 +114,8 @@ struct AddMenuButton<MenuItems: View>: View {
     /// Turned down from the eye: greyed, and a tap calls `onReconsider`.
     var isTurnedDown = false
     var onReconsider: () -> Void = {}
-    /// The server is answering: a spinner in the label's place.
+    /// The server is answering: the button contracts round around a ring
+    /// (`actionWorking`).
     var isWorking = false
     /// Bumped by the caller when the server refused a choice: it shakes.
     var refusals = 0
@@ -137,7 +138,7 @@ struct AddMenuButton<MenuItems: View>: View {
                 Button(action: onReconsider) { addLabel }
                     .buttonStyle(addStyle)
                     .opacity(0.45)
-                    .disabled(isWorking)
+                    .actionWorking(isWorking)
                     .accessibilityLabel("Ajouter")
                     .accessibilityHint("Le livre vous intéresse finalement")
                     .accessibilityIdentifier("add-menu")
@@ -146,7 +147,8 @@ struct AddMenuButton<MenuItems: View>: View {
                     .menuStyle(.button)
                     .buttonStyle(addStyle)
                     .opacity(isDisabled ? 0.45 : 1)
-                    .disabled(isDisabled || isWorking)
+                    .disabled(isDisabled)
+                    .actionWorking(isWorking)
                     .accessibilityLabel("Ajouter")
                     .accessibilityIdentifier("add-menu")
             }
@@ -168,7 +170,7 @@ struct AddMenuButton<MenuItems: View>: View {
     }
 
     private var addLabel: some View {
-        ZStack {
+        WorkingLabel {
             Group {
                 if isRound {
                     Image(systemName: "plus")
@@ -183,8 +185,6 @@ struct AddMenuButton<MenuItems: View>: View {
                     .fixedSize()
                 }
             }
-            .opacity(isWorking ? 0 : 1)
-            if isWorking { ProgressView() }
         }
     }
 
@@ -192,7 +192,7 @@ struct AddMenuButton<MenuItems: View>: View {
     /// before undoing it.
     private func capsule(_ done: TakenState) -> some View {
         Button { confirmsUndo = true } label: {
-            ZStack {
+            WorkingLabel {
                 HStack(spacing: size == .card ? 5 : 8) {
                     Image(systemName: done.symbol)
                         .iconGesture(done.gesture, trigger: capsuleShown)
@@ -200,13 +200,11 @@ struct AddMenuButton<MenuItems: View>: View {
                 }
                 .lineLimit(1)
                 .fixedSize()
-                .opacity(isWorking ? 0 : 1)
-                if isWorking { ProgressView() }
             }
             .font(font)
         }
         .buttonStyle(ActionButtonStyle(fill: .glass, shape: .capsule, height: height))
-        .disabled(isWorking)
+        .actionWorking(isWorking)
         .allowsHitTesting(onUndo != nil)
         .onAppear { capsuleShown += 1 }
         .accessibilityLabel(Text(done.accessibilityTitle))

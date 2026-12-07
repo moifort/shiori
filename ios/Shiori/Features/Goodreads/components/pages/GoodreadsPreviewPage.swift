@@ -226,16 +226,15 @@ struct GoodreadsPreviewPage: View {
     private var importBar: some View {
         let count = choices.importedCount(in: preview)
         return Button { onAction(.importBooks) } label: {
-            ZStack {
+            WorkingLabel {
                 Text(count == 0 ? String(localized: "Compléter vos livres") : String(localized: "Importer \(count) livres"))
-                    .opacity(isImporting ? 0 : 1)
-                if isImporting { ProgressView() }
             }
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.actionWide)
         .controlSize(.large)
-        .disabled(isImporting || choices.keys.isEmpty)
+        .disabled(choices.keys.isEmpty)
+        .actionWorking(isImporting)
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .accessibilityIdentifier("goodreads-import")

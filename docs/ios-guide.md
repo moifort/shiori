@@ -526,11 +526,22 @@ Previews check how a view looks; unit tests check what the app decides. They do 
   under "Reduce Motion"). `.actionShape(.circle)` turns a group round. Top bars, the tab bar
   and menu rows keep the system's. Monochrome: white, glass and black, never a colour for
   "done" or "refused".
-- **A button says what its tap did.** A call it waits on goes through `AsyncButton`: a spinner
-  in place of the label; with `outcome:`, a success tap once done, a shake and an error tap
+- **A button says what its tap did.** A call it waits on goes through `AsyncButton`: the
+  working state below; with `outcome:`, a success tap once done, a shake and an error tap
   once refused. A two-state button is an `ActionToggle`: it shows the state, not the action —
   on, its symbol on white; off, the same symbol slashed, on glass — turns over at once, and
   shakes back if the server refuses. VoiceOver says the action.
+- **One working state for every button** (board « Bouton en cours », validated 2026-12-07),
+  as the App Store's « Obtenir »: `.actionWorking(isWorking)` on the button and its label in
+  `WorkingLabel`. Never greyed and never `.disabled` while it works: taps are ignored, the look
+  stays. Nothing shows for a call shorter than 300 ms; once shown, the ring stays 0.5 s at
+  least. Then a capsule in the action style contracts into a circle of its own height holding
+  `WorkingRing` (a thin ring turning, the label's colour), **anchored on its leading edge**: the
+  neighbours on its right (the eye, the store) follow it in the same spring, and come back with
+  it as it grows into its done state (« Envie », « À lire », « Lu »). A button alone on its line
+  (`actionWide`, a centred one) contracts towards its centre. A round button, a bar button or a
+  list row keeps its size and only swaps its icon (or trailing accessory, `WorkingAccessory`)
+  for the ring. Never the system `ProgressView` in a button; page loaders keep theirs.
 - **Every change of state is animated, Apple-like.** Nothing jumps: a control that turns into
   another (the sleep timer into its countdown pill), a row or pill that appears or leaves, a
   figure that changes. Use a spring (`.smooth`, `.snappy`), `matchedGeometryEffect` for a shape

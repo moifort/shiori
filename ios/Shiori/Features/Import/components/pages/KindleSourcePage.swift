@@ -78,10 +78,10 @@ struct KindleSourcePage: View {
                 HStack {
                     Text("Synchroniser maintenant")
                     Spacer()
-                    if isSyncing { ProgressView() }
+                    WorkingAccessory()
                 }
             }
-            .disabled(isSyncing)
+            .actionWorking(isSyncing)
             .accessibilityIdentifier("kindle-sync-now")
 
             if let lastSyncOutcome {

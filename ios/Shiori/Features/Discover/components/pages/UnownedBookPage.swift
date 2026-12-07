@@ -306,28 +306,20 @@ struct UnownedBookPage: View {
             additionButtons(withWish: true)
             awaitButtons
         } label: {
-            if lead == .add {
-                HStack(spacing: 8) {
-                    if adding {
-                        ProgressView()
-                    } else {
+            WorkingLabel {
+                if lead == .add {
+                    HStack(spacing: 8) {
                         Image(systemName: isAdded ? "checkmark" : "plus")
                             .contentTransition(.symbolEffect(.replace))
+                        Text(isAdded ? "Ajouté" : "Ajouter")
                     }
-                    Text(isAdded ? "Ajouté" : "Ajouter")
-                }
-                .font(.headline)
-                .lineLimit(1)
-                .fixedSize()
-            } else {
-                Group {
-                    if adding {
-                        ProgressView()
-                    } else {
-                        Image(systemName: isAdded ? "checkmark" : "plus")
-                            .font(.title3.weight(.medium))
-                            .contentTransition(.symbolEffect(.replace))
-                    }
+                    .font(.headline)
+                    .lineLimit(1)
+                    .fixedSize()
+                } else {
+                    Image(systemName: isAdded ? "checkmark" : "plus")
+                        .font(.title3.weight(.medium))
+                        .contentTransition(.symbolEffect(.replace))
                 }
             }
         }
@@ -335,7 +327,8 @@ struct UnownedBookPage: View {
         .buttonStyle(lead == .add
             ? ActionButtonStyle(fill: .white, height: Self.buttonHeight, isRaised: true)
             : ActionButtonStyle(fill: .glass, shape: .circle, height: Self.buttonHeight))
-        .disabled(isAdded || adding)
+        .disabled(isAdded)
+        .actionWorking(adding)
         .accessibilityLabel(Text(isAdded ? "Ajouté" : "Ajouter"))
         .accessibilityIdentifier("unowned-add")
     }
@@ -469,8 +462,8 @@ struct UnownedBookPage: View {
     }
 }
 
-/// A round glass button that waits for its action, a spinner in its place
-/// meanwhile, as the bar's own does.
+/// A round glass button that waits for its action, in the shared working
+/// state meanwhile (`actionWorking`), as the bar's own does.
 private struct AsyncRoundButton: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -486,34 +479,27 @@ private struct AsyncRoundButton: View {
             guard !isInProgress else { return }
             run()
         } label: {
-            if isPrimary {
-                HStack(spacing: 8) {
-                    if isInProgress {
-                        ProgressView()
-                    } else {
+            WorkingLabel {
+                if isPrimary {
+                    HStack(spacing: 8) {
                         Image(systemName: systemImage)
                             .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
+                        Text(title)
                     }
-                    Text(title)
-                }
-                .font(.headline)
-                .lineLimit(1)
-                .fixedSize()
-            } else {
-                Group {
-                    if isInProgress {
-                        ProgressView()
-                    } else {
-                        Image(systemName: systemImage)
-                            .font(.title3.weight(.medium))
-                            .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
-                    }
+                    .font(.headline)
+                    .lineLimit(1)
+                    .fixedSize()
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.title3.weight(.medium))
+                        .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
                 }
             }
         }
         .buttonStyle(isPrimary
             ? ActionButtonStyle(fill: .white, height: side, isRaised: true)
             : ActionButtonStyle(fill: .glass, shape: .circle, height: side))
+        .actionWorking(isInProgress)
         .accessibilityLabel(Text(title))
     }
 

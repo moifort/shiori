@@ -59,13 +59,19 @@ private struct ActionButtonBody<Label: View>: View {
     @Environment(\.controlSize) private var controlSize
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.actionShape) private var shapeOverride
+    @Environment(\.isActionWorking) private var isWorking
+
+    /// Working (`actionWorking`), a capsule contracts into a circle of its
+    /// own height: its fill morphs, the ring takes the label's place.
+    private var contracts: Bool { isWorking && !style.isBare }
 
     var body: some View {
         Group {
             switch shapeOverride ?? style.shape {
             case .capsule:
                 label
-                    .padding(.horizontal, style.isBare ? 0 : horizontalPadding)
+                    .padding(.horizontal, style.isBare || contracts ? 0 : horizontalPadding)
+                    .frame(width: contracts ? side : nil)
                     .frame(minHeight: style.isBare ? nil : side)
                     .contentShape(.capsule)
                     .modifier(ActionFill(fill: style.fill, isRaised: style.isRaised, shape: Capsule()))
@@ -79,6 +85,7 @@ private struct ActionButtonBody<Label: View>: View {
         .foregroundStyle(style.fill == .white ? Color.black : Color.white)
         // A spinner in the button (AsyncButton) in the label's own colour.
         .tint(style.fill == .white ? Color.black : Color.white)
+        .environment(\.workingRingSize, (side * 0.44).rounded())
         .opacity(isEnabled ? 1 : 0.45)
         .pressEffect(isPressed: isPressed && isEnabled, depth: style.spansWidth ? 0.96 : 0.92)
     }

@@ -214,13 +214,11 @@ struct SubscriptionWallPage: View {
             guard let offer else { return }
             Task { await onBuy(offer) }
         } label: {
-            ZStack {
-                Text(title).opacity(isPurchasing ? 0 : 1)
-                if isPurchasing { ProgressView() }
-            }
-            .frame(maxWidth: .infinity)
+            WorkingLabel { Text(title) }
+                .frame(maxWidth: .infinity)
         }
-        .disabled(isPurchasing || offer == nil)
+        .disabled(offer == nil)
+        .actionWorking(isPurchasing)
         .buttonStyle(.actionWide)
         .controlSize(.large)
         .tint(.white)

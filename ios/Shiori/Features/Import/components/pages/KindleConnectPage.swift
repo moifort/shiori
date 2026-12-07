@@ -47,10 +47,10 @@ struct KindleConnectPage: View {
                     HStack {
                         Text("Connecter mon compte Amazon")
                         Spacer()
-                        if isWorking { ProgressView() }
+                        WorkingAccessory()
                     }
                 }
-                .disabled(isWorking)
+                .actionWorking(isWorking)
                 .accessibilityIdentifier("kindle-connect")
             }
         }

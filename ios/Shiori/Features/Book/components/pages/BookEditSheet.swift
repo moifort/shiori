@@ -280,12 +280,14 @@ struct BookEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmingAction) {
                     ToolbarIconButton(title: "Enregistrer", systemImage: "checkmark") { Task { await save() } }
-                        .disabled(!isValid || isSaving)
+                        .disabled(!isValid)
+                        .actionWorking(isSaving)
                         .accessibilityIdentifier("edit-save")
                 }
             }
-            .disabled(isSaving)
-            .overlay { if isSaving { ProgressView() } }
+            // Nothing greys while it saves: the confirm button works, the
+            // fields wait.
+            .allowsHitTesting(!isSaving)
             // Both proposal lists in one request. Empty when the read failed,
             // since the proposals are a convenience.
             .task {

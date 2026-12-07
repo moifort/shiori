@@ -81,7 +81,7 @@ struct LoginPage<SignInButton: View>: View {
                         if isSigningIn {
                             ZStack {
                                 Color.white
-                                ProgressView().tint(.black)
+                                WorkingRing().foregroundStyle(.black).environment(\.workingRingSize, 22)
                             }
                         }
                     }

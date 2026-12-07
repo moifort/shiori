@@ -128,10 +128,20 @@ final class DiscoveryChoices {
     /// The choices made here; a nil value is one taken back, over what the
     /// server listed.
     private var marks: [String: DiscoveryMark?] = [:]
-    /// The button whose choice the server is answering, with its spinner.
+    /// The button whose choice the server is answering, in its working state.
     private(set) var working: [String: DiscoveryButton] = [:]
     /// Bumped each time the server refused a choice: the buttons shake.
     private(set) var refusals: [String: Int] = [:]
+
+    #if DEBUG
+    /// A choice still on its way, for the showcase's capture of the working
+    /// state.
+    static func waiting(on button: DiscoveryButton, for id: String) -> DiscoveryChoices {
+        let choices = DiscoveryChoices()
+        choices.working[id] = button
+        return choices
+    }
+    #endif
 
     /// What the reader made of the discovery: here, else as the server listed it.
     func mark<Item: Discovery>(of item: Item) -> DiscoveryMark? {
@@ -214,7 +224,9 @@ struct DiscoveryButtons<Item: Discovery>: View {
         NotInterestedToggle(isOn: isTurnedDown, size: .page) { turnDown in
             choose(turnDown ? .notInterested : .reconsider, from: .eye, leaving: turnDown ? .notInterested : nil)
         }
-        .disabled(working != nil || (mark != nil && !isTurnedDown))
+        .disabled(mark != nil && !isTurnedDown)
+        // Waits while "+" works, without greying: nothing jumps or fades.
+        .allowsHitTesting(working == nil)
         .opacity(mark != nil && !isTurnedDown ? 0.45 : 1)
     }
 

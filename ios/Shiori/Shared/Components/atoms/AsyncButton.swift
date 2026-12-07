@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// A button whose action takes time on the network: it shows a spinner in place
-/// of its label from the tap until the call settles, and refuses a second tap
-/// meanwhile. Every call to action that waits on a server goes through this or
+/// A button whose action takes time on the network: from the tap until the
+/// call settles it refuses a second tap and, past 300 ms, shows the shared
+/// working state (`actionWorking`): a capsule contracts round around a thin
+/// ring, any other button swaps its label for the ring. Every call to action that waits on a server goes through this or
 /// its toolbar sibling, so no tap is ever answered by nothing.
-///
-/// The label keeps its width while the spinner shows, so a row of buttons does
-/// not shuffle when one of them is working.
 ///
 /// An action that says how it went (`ActionOutcome`) is answered too: a
 /// success tap once done, the button's own state taking over from there (its
@@ -59,14 +57,9 @@ struct AsyncButton<Label: View>: View {
                 }
             }
         } label: {
-            ZStack {
-                label().opacity(isInProgress ? 0 : 1)
-                if isInProgress {
-                    ProgressView()
-                }
-            }
+            WorkingLabel(label: label)
         }
-        .disabled(isInProgress)
+        .actionWorking(isInProgress)
         .refusalShake(trigger: refusals)
         .sensoryFeedback(.success, trigger: successes)
     }

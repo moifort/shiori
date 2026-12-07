@@ -211,7 +211,7 @@ struct AddBookSheet: View {
                     if loadingPhotoId == photo.id {
                         ZStack {
                             Color.black.opacity(0.35)
-                            ProgressView().tint(.white)
+                            WorkingRing().foregroundStyle(.white)
                         }
                         .clipShape(.rect(cornerRadius: tileRadius))
                     }

@@ -66,7 +66,7 @@ struct PlayerAccessory: View {
             Button(action: onTogglePlay) {
                 Group {
                     if item.isLoading {
-                        ProgressView()
+                        WorkingRing()
                     } else {
                         Image(systemName: item.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: isInline ? 18 : 20))

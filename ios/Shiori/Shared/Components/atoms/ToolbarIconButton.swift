@@ -10,7 +10,9 @@ struct ToolbarIconButton: View {
 
     var body: some View {
         Button(role: role, action: action) {
-            Label(title, systemImage: systemImage)
+            // The ring in the icon's place while the caller's
+            // `actionWorking` says the action waits on the server.
+            WorkingLabel { Label(title, systemImage: systemImage) }
         }
         .labelStyle(.iconOnly)
     }

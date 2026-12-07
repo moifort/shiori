@@ -63,12 +63,14 @@ struct ManualAddSheet: View {
                 }
                 ToolbarItem(placement: .confirmingAction) {
                     ToolbarIconButton(title: "Ajouter", systemImage: "checkmark") { Task { await add() } }
-                        .disabled(trimmedTitle.isEmpty || isSaving)
+                        .disabled(trimmedTitle.isEmpty)
+                        .actionWorking(isSaving)
                         .accessibilityIdentifier("manual-save")
                 }
             }
-            .disabled(isSaving)
-            .overlay { if isSaving { ProgressView() } }
+            // Nothing greys while it saves: the confirm button works, the
+            // fields wait.
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Impossible d'ajouter ce livre",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

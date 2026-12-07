@@ -64,13 +64,10 @@ struct LibraryStepPage: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
                 Button(action: onPrimary) {
-                    ZStack {
-                        Text(primaryLabel).opacity(isWorking ? 0 : 1)
-                        if isWorking { ProgressView() }
-                    }
-                    .frame(maxWidth: .infinity)
+                    WorkingLabel { Text(primaryLabel) }
+                        .frame(maxWidth: .infinity)
                 }
-                .disabled(isWorking)
+                .actionWorking(isWorking)
                 .buttonStyle(.actionWide)
                 .controlSize(.large)
                 .tint(.white)
@@ -81,7 +78,7 @@ struct LibraryStepPage: View {
                     Button(action: onSecondary) {
                         Text(secondaryLabel).frame(maxWidth: .infinity)
                     }
-                    .disabled(isWorking)
+                    .allowsHitTesting(!isWorking)
                     .buttonStyle(.actionGlass)
                     .controlSize(.large)
                     .accessibilityIdentifier("onboarding-library-secondary")

@@ -6,18 +6,18 @@ struct DeleteAccountButton: View {
 
     var body: some View {
         Button(role: .destructive, action: action) {
-            if isDeleting {
-                ProgressView()
-            } else {
+            HStack {
                 Label {
                     Text("Supprimer mon compte")
                 } icon: {
                     Image(systemName: "trash")
                         .foregroundStyle(.red)
                 }
+                Spacer()
+                WorkingAccessory()
             }
         }
-        .disabled(isDeleting)
+        .actionWorking(isDeleting)
         .accessibilityIdentifier("delete-account")
     }
 }

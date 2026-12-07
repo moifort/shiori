@@ -427,7 +427,7 @@ struct SeriesPage: View {
             }
         }
         .overlay {
-            if addingTitle == volume.title { ProgressView() }
+            if addingTitle == volume.title { WorkingRing().foregroundStyle(.white) }
         }
         .contentShape(.rect)
         let label = Text(forthcoming ? "\(title), \(caption(volume)), à paraître" : "\(title), \(caption(volume)), à ajouter")
@@ -454,7 +454,7 @@ struct SeriesPage: View {
             if let page = unownedVolume(volume) {
                 Button { Task { await onAction(.openAnnounced(page)) } } label: { cover }
                     .buttonStyle(.plain)
-                    .disabled(addingTitle != nil)
+                    .allowsHitTesting(addingTitle == nil)
                     .contextMenu { addActions(volume, author: author) }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label)
@@ -465,7 +465,7 @@ struct SeriesPage: View {
                 Menu { addActions(volume, author: author) } label: { cover }
                     .menuStyle(.button)
                     .buttonStyle(.plain)
-                    .disabled(addingTitle != nil)
+                    .allowsHitTesting(addingTitle == nil)
                     .accessibilityLabel(Text("Ajouter « \(title) » à ma bibliothèque"))
                     .accessibilityIdentifier("series-volume-add")
             }

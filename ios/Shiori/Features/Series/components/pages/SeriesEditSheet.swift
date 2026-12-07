@@ -89,12 +89,14 @@ struct SeriesEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmingAction) {
                     ToolbarIconButton(title: "Enregistrer", systemImage: "checkmark") { Task { await save() } }
-                        .disabled(trimmed(editedName).isEmpty || correction.isEmpty || isSaving)
+                        .disabled(trimmed(editedName).isEmpty || correction.isEmpty)
+                        .actionWorking(isSaving)
                         .accessibilityIdentifier("series-edit-save")
                 }
             }
-            .disabled(isSaving)
-            .overlay { if isSaving { ProgressView() } }
+            // Nothing greys while it saves: the confirm button works, the
+            // fields wait.
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Impossible d'enregistrer",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

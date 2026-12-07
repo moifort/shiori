@@ -19,17 +19,18 @@ struct AsyncToolbarButton: View {
                 isInProgress = false
             }
         } label: {
-            if isInProgress {
-                ProgressView()
-            } else if let gesture {
-                Label(title, systemImage: systemImage)
-                    .iconGesture(gesture, trigger: systemImage)
-            } else {
-                Label(title, systemImage: systemImage)
+            // The bar's round keeps its size: only the icon turns into the ring.
+            WorkingLabel {
+                if let gesture {
+                    Label(title, systemImage: systemImage)
+                        .iconGesture(gesture, trigger: systemImage)
+                } else {
+                    Label(title, systemImage: systemImage)
+                }
             }
         }
         .labelStyle(.iconOnly)
-        .disabled(isInProgress)
+        .actionWorking(isInProgress)
     }
 }
 

@@ -285,7 +285,7 @@ struct ScanReviewPage: View {
             Label("Ajouter", systemImage: "plus")
                 .labelStyle(.iconOnly)
         }
-        .disabled(isSaving || working != nil)
+        .allowsHitTesting(!isSaving && working == nil)
         .accessibilityIdentifier("review-add")
     }
 
@@ -516,8 +516,7 @@ private struct ReviewButtonLabel: View {
         HStack(spacing: 6) {
             Group {
                 if isWorking {
-                    ProgressView()
-                        .controlSize(.small)
+                    WorkingRing()
                 } else {
                     Image(systemName: systemImage)
                         .imageScale(.medium)

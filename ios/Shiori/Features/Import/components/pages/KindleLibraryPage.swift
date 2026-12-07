@@ -110,19 +110,13 @@ struct KindleLibraryPage: View {
     private var importBar: some View {
         VStack(spacing: 8) {
             Button(action: onImport) {
-                HStack {
-                    Spacer()
-                    if isImporting {
-                        ProgressView().tint(Color(.systemBackground))
-                    } else {
-                        Text(importLabel)
-                    }
-                    Spacer()
-                }
-                .padding(.vertical, 6)
+                WorkingLabel { Text(importLabel) }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
             }
             .buttonStyle(.actionPrimary)
-            .disabled(!canImport)
+            .disabled(!canImport && !isImporting)
+            .actionWorking(isImporting)
             .accessibilityIdentifier("kindle-import")
 
             if isImporting {

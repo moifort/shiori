@@ -69,12 +69,14 @@ struct PersonEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmingAction) {
                     ToolbarIconButton(title: "Enregistrer", systemImage: "checkmark") { Task { await save() } }
-                        .disabled(yearProblem != nil || correction.isEmpty || isSaving)
+                        .disabled(yearProblem != nil || correction.isEmpty)
+                        .actionWorking(isSaving)
                         .accessibilityIdentifier("author-edit-save")
                 }
             }
-            .disabled(isSaving)
-            .overlay { if isSaving { ProgressView() } }
+            // Nothing greys while it saves: the confirm button works, the
+            // fields wait.
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Impossible d'enregistrer",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

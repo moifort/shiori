@@ -74,7 +74,7 @@ struct LibrariesOfferPage: View {
             }
             .padding(.horizontal, 12)
             .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
-            .disabled(isWorking)
+            .allowsHitTesting(!isWorking)
             .opacity(appeared ? 1 : 0)
             .animation(.easeOut(duration: 0.4).delay(0.12), value: appeared)
 
@@ -87,7 +87,7 @@ struct LibrariesOfferPage: View {
             )
             .padding(.horizontal, 12)
             .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 12))
-            .disabled(isWorking)
+            .allowsHitTesting(!isWorking)
             .padding(.top, -12)
             .opacity(appeared ? 1 : 0)
             .animation(.easeOut(duration: 0.4).delay(0.14), value: appeared)
@@ -96,14 +96,11 @@ struct LibrariesOfferPage: View {
 
             VStack(spacing: 12) {
                 Button(action: onConnect) {
-                    ZStack {
-                        Text("Continuer")
-                            .opacity(isWorking ? 0 : 1)
-                        if isWorking { ProgressView() }
-                    }
-                    .frame(maxWidth: .infinity)
+                    WorkingLabel { Text("Continuer") }
+                        .frame(maxWidth: .infinity)
                 }
-                .disabled(isWorking || !hasChoice)
+                .disabled(!hasChoice)
+                .actionWorking(isWorking)
                 .buttonStyle(.actionWide)
                 .controlSize(.large)
                 .tint(.white)
@@ -114,7 +111,7 @@ struct LibrariesOfferPage: View {
                     Text("Plus tard")
                         .frame(maxWidth: .infinity)
                 }
-                .disabled(isWorking)
+                .allowsHitTesting(!isWorking)
                 .buttonStyle(.actionGlass)
                 .controlSize(.large)
                 .accessibilityIdentifier("onboarding-libraries-skip")

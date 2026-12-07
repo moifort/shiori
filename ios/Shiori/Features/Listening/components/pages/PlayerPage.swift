@@ -462,7 +462,7 @@ struct PlayerPage: View {
             Button { onAction(.togglePlay) } label: {
                 Group {
                     if item.isLoading {
-                        ProgressView().controlSize(.large).tint(.white)
+                        WorkingRing().foregroundStyle(.white).environment(\.workingRingSize, 44)
                             .transition(.opacity)
                     } else {
                         Image(systemName: item.isPlaying ? "pause.fill" : "play.fill")

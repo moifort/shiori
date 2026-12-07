@@ -40,7 +40,7 @@ struct ProfileSettingsPage: View {
                     VStack(spacing: 10) {
                         AccountAvatarView(avatar: avatar, firstName: firstName, size: 96)
                             .opacity(isSavingAvatar ? 0.5 : 1)
-                            .overlay { if isSavingAvatar { ProgressView() } }
+                            .overlay { if isSavingAvatar { WorkingRing().environment(\.workingRingSize, 28) } }
                         Text("Modifier")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.tint)

@@ -339,7 +339,7 @@ private struct OfferButton: View {
                 }
                 Spacer()
                 if isBuying {
-                    ProgressView()
+                    WorkingRing()
                 } else {
                     Text(offer.billedPrice)
                         .font(.headline)

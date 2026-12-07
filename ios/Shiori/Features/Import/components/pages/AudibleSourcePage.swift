@@ -61,10 +61,10 @@ struct AudibleSourcePage: View {
                 HStack {
                     Text("Synchroniser maintenant")
                     Spacer()
-                    if isSyncing { ProgressView() }
+                    WorkingAccessory()
                 }
             }
-            .disabled(isSyncing)
+            .actionWorking(isSyncing)
             .accessibilityIdentifier("audible-sync-now")
 
             if let lastSyncOutcome {

@@ -283,7 +283,7 @@ struct SeriesScreen: View {
                 AsyncToolbarButton(title: "Ajouter à mes séries", systemImage: "plus") {
                     await viewModel.add(first, author: series.author)
                 }
-                .disabled(viewModel.addingTitle != nil)
+                .allowsHitTesting(viewModel.addingTitle == nil)
                 .accessibilityIdentifier("series-add")
             }
         }
