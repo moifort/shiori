@@ -96,8 +96,7 @@ fun StatisticsChart(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    // Pages first, as the home's line of figures; the choice survives a relaunch, so a reader who
-    // listens finds the hours every time.
+    // The measure picked last, kept on the phone: a reader who listens finds the hours every time.
     val preferences = remember { context.getSharedPreferences("shiori", Context.MODE_PRIVATE) }
     var stored by remember { mutableStateOf(preferences.getString("home.chart.metric", null)) }
     val metrics = StatisticsMetric.entries.filter {
@@ -107,9 +106,9 @@ fun StatisticsChart(
             StatisticsMetric.HOURS -> hasAudiobooks
         }
     }
-    val fallback = if (hasPrintedBooks) StatisticsMetric.PAGES else if (hasAudiobooks) StatisticsMetric.HOURS else StatisticsMetric.BOOKS
-    val wanted = StatisticsMetric.entries.firstOrNull { it.key == stored } ?: fallback
-    val metric = if (wanted in metrics) wanted else fallback
+    // Books first, the one measure every library has, until the reader picks another; the choice survives a relaunch.
+    val wanted = StatisticsMetric.entries.firstOrNull { it.key == stored } ?: StatisticsMetric.BOOKS
+    val metric = if (wanted in metrics) wanted else StatisticsMetric.BOOKS
 
     // The bars of the measure shown: a label under each, the value it stands for.
     val bars: List<Pair<String, Int>> = when (metric) {
