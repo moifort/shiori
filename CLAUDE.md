@@ -70,7 +70,17 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
 3. Commit freely, grouping changes as you see fit. Never touch `CHANGELOG.md` /
    `CHANGELOG.fr.md` in a feature or fix commit: they are written when an App Store release is
    cut, and only then.
-4. **Never push until the user explicitly says "push".** Only the user's own development
+4. **Only the parent pushes, by itself, at every lull; nobody else pushes without the user's
+   "push".** Since 2026-12-07 the user no longer has to remember it (« histoire que je n'oublie
+   pas »): the parent pushes `main` when commits wait on it, no standby is working, the tree is
+   clean and every commit on it was validated (a merge into `main` is that validation), and at
+   the latest at the end of a day of work. Before the push a standby reruns the checks of rule 1
+   on `main`; after it, a standby follows CI to the end by `headSha`, checks the migrations in
+   the Deploy log, installs the build on the user's iPhone and the parent reports in one line.
+   A red check, a dirty tree or work still awaiting validation holds the push, and the parent
+   says why. This standing word covers `git push origin main` only: never a tag or a release,
+   never a force push, never the lib (`polyforms-stack` still waits for « push lib »). A child
+   session never pushes. Only the user's own development
    sessions, on their Mac, push to `main` directly. Every scheduled task (pi6, cloud, desktop)
    reaches `main` through a pull request that runs every check, iOS Release compile included,
    and merges it once all are green; an empty check list is not green. The later aim is pull
