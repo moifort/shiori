@@ -35,20 +35,60 @@ enum BookAPI {
         )
         return FriendOpinions(
             opinions: data.friendOpinions.compactMap { row in
-                guard let saidAt = GraphQLHelpers.parseISO8601(row.saidAt) else { return nil }
-                return FriendOpinion(
-                    friendId: row.userId,
-                    friendName: row.firstName ?? String(localized: "Un ami"),
-                    avatarHero: row.avatarHero.flatMap { AvatarHero(graphQLName: $0.rawValue) },
-                    avatarColor: row.avatarColor.flatMap { AvatarColor(rawValue: $0.rawValue.lowercased()) },
-                    bookId: row.bookId,
-                    rating: row.rating,
-                    favorite: row.favorite,
-                    note: row.note.flatMap { $0.isEmpty ? nil : $0 },
-                    saidAt: saidAt
+                opinion(
+                    userId: row.userId, firstName: row.firstName, hero: row.avatarHero?.rawValue,
+                    color: row.avatarColor?.rawValue, bookId: row.bookId, rating: row.rating,
+                    favorite: row.favorite, note: row.note, saidAt: row.saidAt
                 )
             },
             noteDate: data.book?.notedAt.flatMap(GraphQLHelpers.parseISO8601)
+        )
+    }
+
+    /// The same conversation under a friend's book: every friend who keeps
+    /// the story, that friend among them, and the reader's own note on it when
+    /// they keep it too.
+    static func friendBookOpinions(friendId: String, bookId: String) async throws -> FriendOpinions {
+        #if DEBUG
+        if Showcase.isOn {
+            return .friendBookPreview
+        }
+        #endif
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: ShioriGraphQL.FriendBookOpinionsQuery(friendId: friendId, id: bookId)
+        )
+        let result = data.friendBookOpinions
+        return FriendOpinions(
+            opinions: result.opinions.compactMap { row in
+                opinion(
+                    userId: row.userId, firstName: row.firstName, hero: row.avatarHero?.rawValue,
+                    color: row.avatarColor?.rawValue, bookId: row.bookId, rating: row.rating,
+                    favorite: row.favorite, note: row.note, saidAt: row.saidAt
+                )
+            },
+            noteDate: result.notedAt.flatMap(GraphQLHelpers.parseISO8601),
+            note: result.note.flatMap { $0.isEmpty ? nil : $0 }
+        )
+    }
+
+    /// One friend's opinion as both conversations read it. Nil without a
+    /// day it was said on.
+    private static func opinion(
+        userId: String, firstName: String?, hero: String?, color: String?, bookId: String,
+        rating: Double?, favorite: Bool, note: String?, saidAt: String
+    ) -> FriendOpinion? {
+        guard let saidAt = GraphQLHelpers.parseISO8601(saidAt) else { return nil }
+        return FriendOpinion(
+            friendId: userId,
+            friendName: firstName ?? String(localized: "Un ami"),
+            avatarHero: hero.flatMap { AvatarHero(graphQLName: $0) },
+            avatarColor: color.flatMap { AvatarColor(rawValue: $0.lowercased()) },
+            bookId: bookId,
+            rating: rating,
+            favorite: favorite,
+            note: note.flatMap { $0.isEmpty ? nil : $0 },
+            saidAt: saidAt
         )
     }
 

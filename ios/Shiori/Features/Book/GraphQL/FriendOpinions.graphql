@@ -15,3 +15,21 @@ query BookFriendOpinions($id: BookId!) {
     notedAt
   }
 }
+
+query FriendBookOpinions($friendId: UserId!, $id: BookId!) {
+  friendBookOpinions(friendId: $friendId, bookId: $id) {
+    opinions {
+      userId
+      firstName
+      avatarHero
+      avatarColor
+      bookId
+      rating
+      favorite
+      note
+      saidAt
+    }
+    note
+    notedAt
+  }
+}

@@ -57,7 +57,8 @@ struct FriendBookScreen: View {
                     awaitable: viewModel.offer.awaitable,
                     awaitFormats: viewModel.offer.formats,
                     wished: viewModel.wished,
-                    isRecommended: isRecommended
+                    isRecommended: isRecommended,
+                    opinions: viewModel.opinions
                 ) { action in
                     switch action {
                     case .openSeries: showsSaga = true
@@ -85,6 +86,7 @@ struct FriendBookScreen: View {
         .task { await viewModel.load() }
         .task { await viewModel.loadAudio() }
         .task { await viewModel.loadOffer() }
+        .task { await viewModel.loadOpinions() }
         .reloadsOnWideChange {
             await viewModel.load()
             await viewModel.loadAudio()

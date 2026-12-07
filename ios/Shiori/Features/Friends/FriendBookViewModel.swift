@@ -24,6 +24,9 @@ final class FriendBookViewModel {
     /// What the page offers to await in the app's language, and what the
     /// reader awaits already.
     private(set) var offer = EditionOffer()
+    /// What the friends said of the story, the reader's own note among
+    /// them, for the conversation at the foot of the page.
+    private(set) var opinions = FriendOpinions()
     /// A write that failed, said in an alert.
     var addFailed: String?
 
@@ -68,6 +71,13 @@ final class FriendBookViewModel {
         } catch {
             _ = reportError(error)
         }
+    }
+
+    /// After the book: the page draws without them, and a failure leaves
+    /// the friend's own words, which the book carries.
+    func loadOpinions() async {
+        guard let fetched = try? await client.opinions(friendId, bookId) else { return }
+        withAnimation(.smooth) { opinions = fetched }
     }
 
     func loadOffer() async {

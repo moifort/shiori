@@ -47,6 +47,9 @@ struct FriendBookPage: View {
     /// comments, "Je te le conseille.", as a book's page draws who
     /// recommended it.
     var isRecommended = false
+    /// What the friends said of the story, this friend among them, and the
+    /// reader's own note when they keep it too.
+    var opinions = FriendOpinions()
     let onAction: (FriendBookAction) async -> Void
 
     private var book: Book { entry.book }
@@ -249,25 +252,56 @@ struct FriendBookPage: View {
         }
     }
 
-    /// The friend's words on the book, as the reader's own page draws a
-    /// recommender's: a grey bubble under their name, their initial beside
-    /// it, as Messages signs a group's lines. Nothing when they wrote nothing.
+    /// What was said of the story, as the reader's own page draws it: the
+    /// recommendation first, then a conversation in Messages — each friend
+    /// who keeps it, this one among them, their note and then their verdict
+    /// in words, and the reader's own note in blue, the oldest first under
+    /// the month. Nothing when nobody said anything.
     @ViewBuilder private var comments: some View {
-        let note = book.note.flatMap { $0.isEmpty ? nil : $0 }
-        if isRecommended || note != nil {
+        let lines = threadLines
+        if isRecommended || !lines.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 RowHeader(title: "Commentaires")
-                if isRecommended {
-                    MessageBubble(text: String(localized: "Je te le conseille."), sender: friendName)
-                        .accessibilityIdentifier("friend-book-recommendation")
+                VStack(spacing: 10) {
+                    if isRecommended {
+                        MessageBubble(text: String(localized: "Je te le conseille."), sender: friendName)
+                            .accessibilityIdentifier("friend-book-recommendation")
+                    }
+                    ForEach(lines) { line in
+                        CommentLine(line: line)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
                 }
-                if let note {
-                    MessageBubble(text: note, sender: friendName)
-                        .copyable(note)
-                        .accessibilityIdentifier("friend-book-note")
-                }
+                .animation(.smooth, value: lines)
             }
         }
+    }
+
+    /// The friends' opinions as the server sent them; until it answers, or
+    /// when it cannot, this friend's own words as their book carries them.
+    private var threadLines: [CommentThread.Line] {
+        var said = opinions.opinions
+        if !said.contains(where: { $0.friendId == friendId }), let own = ownOpinion { said.append(own) }
+        return CommentThread.lines(opinions: said, note: opinions.note, noteDate: opinions.noteDate)
+    }
+
+    /// This friend's stars, heart and note, off the book itself. Nil when
+    /// they said nothing of it.
+    private var ownOpinion: FriendOpinion? {
+        let note = book.note.flatMap { $0.isEmpty ? nil : $0 }
+        guard note != nil || book.rating != nil || book.favorite,
+              let saidAt = book.finishedAt ?? book.addedAt
+        else { return nil }
+        var opinion = FriendOpinion(
+            friendId: friendId, friendName: friendName, bookId: book.id,
+            rating: book.rating, favorite: book.favorite, note: note, saidAt: saidAt
+        )
+        switch entry.ownerAvatar {
+        case let .hero(hero): opinion.avatarHero = hero
+        case let .tinted(color): opinion.avatarColor = color
+        default: break
+        }
+        return opinion
     }
 
     /// The saga under its own name, this volume alone on the row: the
@@ -296,6 +330,15 @@ struct FriendBookPage: View {
     entry.book.note = "La scène de l'auberge, au début, vaut le livre entier. Lis-le, tu vas adorer Kvothe."
     return NavigationStack {
         FriendBookPage(entry: entry, friendId: "preview", friendName: "Camille", added: nil, awaited: []) { _ in }
+    }
+}
+
+#Preview("Friends' comments") {
+    NavigationStack {
+        FriendBookPage(
+            entry: .preview, friendId: "camille", friendName: "Camille", added: nil, awaited: [],
+            opinions: .friendBookPreview
+        ) { _ in }
     }
 }
 

@@ -29,6 +29,9 @@ struct FriendOpinion: Identifiable, Equatable, Sendable {
 struct FriendOpinions: Equatable, Sendable {
     var opinions: [FriendOpinion] = []
     var noteDate: Date?
+    /// The reader's own note, under a friend's book: their own page reads it
+    /// off the book itself.
+    var note: String?
 }
 
 /// The foot of a book's page as a conversation, as Messages draws one: each
@@ -153,5 +156,32 @@ extension FriendOpinions {
             ),
         ],
         noteDate: Date(timeIntervalSince1970: 1_796_630_400) // 2026-12-07
+    )
+}
+
+extension FriendOpinions {
+    /// Under Camille's Le Nom du vent: Guillaume in October, Camille's note
+    /// and heart and Sophie's stars in December, then the reader's own note.
+    static let friendBookPreview = FriendOpinions(
+        opinions: [
+            FriendOpinion(
+                friendId: "guillaume", friendName: "Guillaume", avatarHero: .kvothe, bookId: "g-2",
+                rating: 4, note: "Kvothe raconte sa vie et on ne lâche plus le livre.",
+                saidAt: Date(timeIntervalSince1970: 1_791_792_000) // 2026-10-12
+            ),
+            FriendOpinion(
+                friendId: "camille", friendName: "Camille", avatarHero: .alice, bookId: "c-2",
+                rating: 5, favorite: true,
+                note: "La scène de l'auberge, au début, vaut le livre entier.",
+                saidAt: Date(timeIntervalSince1970: 1_796_198_400) // 2026-12-02
+            ),
+            FriendOpinion(
+                friendId: "sophie", friendName: "Sophie", avatarHero: .katniss, bookId: "s-2",
+                rating: 3,
+                saidAt: Date(timeIntervalSince1970: 1_796_371_200) // 2026-12-04
+            ),
+        ],
+        noteDate: Date(timeIntervalSince1970: 1_796_630_400), // 2026-12-07
+        note: "Relu cet été, toujours aussi beau."
     )
 }

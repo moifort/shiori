@@ -548,32 +548,13 @@ struct BookPage: View {
     }
 
     @ViewBuilder private func commentLine(_ line: CommentThread.Line) -> some View {
-        switch line {
-        case let .month(date):
-            Text(CommentThread.monthTitle(date))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
-        case let .friend(opinion, text, showsName, showsAvatar, isVerdict):
-            MessageBubble(
-                text: text,
-                sender: opinion.friendName,
-                avatar: opinion.avatar,
-                showsSender: showsName,
-                showsAvatar: showsAvatar
-            )
-            .copyable(text)
-            // Two lines of one friend sit close, as Messages runs them.
-            .padding(.top, showsName ? 0 : -6)
-            .accessibilityIdentifier("book-friend-\(isVerdict ? "verdict" : "note")-\(opinion.friendId)")
-        case let .mine(note):
-            MessageBubble(text: note, isMine: true, action: onEditNote)
-                .copyable(note)
+        if case .mine = line {
+            CommentLine(line: line, onEditNote: onEditNote)
                 .opacity(isComposingNote ? 0.4 : 1)
                 .animation(.smooth, value: isComposingNote)
                 .id(Self.noteAnchor)
-                .accessibilityIdentifier("book-note")
+        } else {
+            CommentLine(line: line)
         }
     }
 

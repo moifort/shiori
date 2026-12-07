@@ -19,7 +19,7 @@ struct ShowcaseScreen: View {
         "premium-member", "premium-member-store",
         "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
-        "friend-book-recommended", "book-friend-comments",
+        "friend-book-recommended", "book-friend-comments", "friend-book-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
         "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
@@ -632,6 +632,18 @@ struct ShowcaseScreen: View {
                         entry: Self.friendBook(owned: false), friendId: "camille",
                         friendName: Showcase.local("Camille", "Chloe"), added: nil, awaited: [],
                         formats: [.book, .audiobook], isRecommended: true
+                    ) { _ in }
+                }
+            } }
+        case "friend-book-comments":
+            // A friend's book with the conversation at its foot: open it with
+            // -showcase-anchor bottom.
+            inTab(.friends) { NavigationStack(path: .constant([0])) {
+                Color.clear.navigationDestination(for: Int.self) { _ in
+                    FriendBookPage(
+                        entry: Self.friendBook(owned: true), friendId: "camille",
+                        friendName: Showcase.local("Camille", "Chloe"), added: nil, awaited: [],
+                        formats: [.book, .audiobook], opinions: .friendBookPreview
                     ) { _ in }
                 }
             } }
