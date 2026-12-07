@@ -88,9 +88,14 @@ val WishlistEntry.originCaption: String
 val WishlistEntry.isUnavailable: Boolean
     get() = (this as? WishlistEntry.OfEdition)?.edition?.isUnavailable ?: false
 
-/** Where it was awaited from: a friend's shelf, a scan never added, else the reader's own shelf. */
+/**
+ * Where it was awaited from: the origin the server kept, as a wish's files it — a friend's shelf,
+ * Découvrir, an award, an author, a scan —, else the reader's own shelf, or a scan for a book on
+ * none awaited before origins were kept.
+ */
 val AwaitedEdition.source: WishlistSource
     get() = when {
+        origin != null -> origin.source
         recommendedBy != null -> WishlistSource.FRIEND
         bookId == null -> WishlistSource.SCAN
         else -> WishlistSource.LIBRARY

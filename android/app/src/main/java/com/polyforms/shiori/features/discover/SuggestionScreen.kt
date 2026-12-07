@@ -60,7 +60,7 @@ class SuggestionViewModel(val suggestion: Suggestion, private val client: Discov
     suspend fun choose(suggestion: Suggestion, choice: DiscoveryChoice): Boolean = try {
         when (choice) {
             is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.TO_READ).taken(choice.format, ReadingStatus.TO_READ).filled(shown))
-            is DiscoveryChoice.Await -> awaitedIds[choice.format] = client.awaitEdition(suggestion.draft, choice.format).id
+            is DiscoveryChoice.Await -> awaitedIds[choice.format] = client.awaitEdition(suggestion.draft, choice.format, Wish.Origin.DISCOVERY).id
             is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.READ).taken(choice.format, ReadingStatus.READ).filled(shown))
             DiscoveryChoice.Wish -> wishId = client.wish(suggestion.shelfDraft(ReadingStatus.TO_READ).filled(shown), Wish.Origin.DISCOVERY, null)
             DiscoveryChoice.Unwish -> {

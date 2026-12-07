@@ -83,7 +83,8 @@ interface HomeClient {
             override suspend fun wish(draft: BookDraft) = WishlistApi.wish(draft, Wish.Origin.DISCOVERY).id
             override suspend fun removeWish(wishId: String) = WishlistApi.remove(wishId)
             override suspend fun deleteBook(id: String) = BookApi.delete(id)
-            override suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat) = AwaitedApi.awaitScanned(draft, format).id
+            // A discovery awaited from the home's strip.
+            override suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat) = AwaitedApi.awaitScanned(draft, format, com.polyforms.shiori.features.wishlist.Wish.Origin.DISCOVERY).id
             override suspend fun finish(bookId: String) {
                 BookApi.setStatus(bookId, ReadingStatus.READ)
             }

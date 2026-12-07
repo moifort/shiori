@@ -350,10 +350,11 @@ class NewsViewModel(private val client: NewsClient, private val scope: Coroutine
     suspend fun awaitEdition(card: NewsCard, format: ReleaseFormat) {
         val write: suspend () -> String = when (card) {
             is NewsCard.Friend -> ({ client.awaitFriendBook(card.move.lead.friendId, card.move.lead.bookId, format) })
-            is NewsCard.Released -> ({ client.awaitReleased(card.item.draft, format) })
-            is NewsCard.Upcoming -> ReleasedItem.Release(card.release, java.time.LocalDate.now()).draft.let { draft -> { client.awaitReleased(draft, format) } }
-            is NewsCard.Discovery -> ({ client.awaitReleased(card.suggestion.draft, format) })
-            is NewsCard.Award -> ({ client.awaitReleased(card.winner.draft, format) })
+            // Filed as a wish from the same card is: Actu's releases with the discoveries.
+            is NewsCard.Released -> ({ client.awaitReleased(card.item.draft, format, Wish.Origin.DISCOVERY) })
+            is NewsCard.Upcoming -> ReleasedItem.Release(card.release, java.time.LocalDate.now()).draft.let { draft -> { client.awaitReleased(draft, format, Wish.Origin.DISCOVERY) } }
+            is NewsCard.Discovery -> ({ client.awaitReleased(card.suggestion.draft, format, Wish.Origin.DISCOVERY) })
+            is NewsCard.Award -> ({ client.awaitReleased(card.winner.draft, format, Wish.Origin.AWARD) })
         }
         var editionId: String? = null
         if (perform { editionId = write() }) {

@@ -56,8 +56,8 @@ object DiscoverApi {
 interface DiscoverClient {
     suspend fun stopAwaiting(editionId: String)
 
-    /** Awaits a book not in the library, and answers with the edition the server now watches. */
-    suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat): AwaitedEdition
+    /** Awaits a book not in the library, saying where it was awaited from, and answers with the edition the server now watches. */
+    suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin): AwaitedEdition
     suspend fun dismissSuggestion(id: String, reason: DismissalReason)
 
     /** The release a list showed, described for its page by the server. */
@@ -98,7 +98,7 @@ interface DiscoverClient {
     companion object {
         val live: DiscoverClient = object : DiscoverClient {
             override suspend fun stopAwaiting(editionId: String) = AwaitedApi.stop(editionId)
-            override suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat) = AwaitedApi.awaitScanned(draft, format)
+            override suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin) = AwaitedApi.awaitScanned(draft, format, origin)
             override suspend fun dismissSuggestion(id: String, reason: DismissalReason) = SuggestionsApi.dismiss(id, reason)
             override suspend fun describe(item: ReleaseItem) = ReleaseApi.describe(item)
             override suspend fun addSuggestion(draft: BookDraft) = BookAddition.add(draft, source = AnalyticsEvent.BookSource.DISCOVER).id
