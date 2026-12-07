@@ -767,7 +767,7 @@ struct ShowcaseScreen: View {
             inTab(.library) { NavigationStack {
                 WishlistBooksPage(
                     title: String(localized: "Livres"), months: Self.wishlist.months(),
-                    genres: Self.wishlist.genres, formats: [.book, .audiobook], sources: Self.wishlist.sources
+                    genres: Self.wishlist.genres, sources: Self.wishlist.sources, unavailable: false
                 ) { _ in }
             } }
         case "wishlist":

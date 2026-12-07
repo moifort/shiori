@@ -58,7 +58,28 @@ struct WishlistShelvesTests {
         #expect(edition("scan", state: .unannounced, bookId: nil).mosaicCaption == String(localized: "Scanné"))
         #expect(edition("friend", state: .unannounced, recommendedBy: "Léa Martin").mosaicCaption == String(localized: "Par \("Léa")"))
         #expect(edition("dated", state: .announced, date: "2099-02-12").mosaicCaption == ReleaseDateText.short("2099-02-12"))
-        #expect(edition("out", state: .available, date: "2026-12-04").mosaicCaption == nil)
+        #expect(edition("out", state: .available, date: "2026-12-04").mosaicCaption == String(localized: "Autre édition"))
+    }
+
+    @Test func everyCoverOfTheMosaicSaysWhereItCameFrom() {
+        let wish = Wish(
+            id: "w", title: "Dune", authors: ["Frank Herbert"], format: .book, language: nil,
+            seriesName: nil, volume: nil, coverURL: nil, isbn13: nil, origin: .discovery,
+            originLabel: nil, friendId: nil, wishedAt: Date(timeIntervalSince1970: 1_000)
+        )
+        #expect(WishlistEntry.wish(wish).mosaicCaption == String(localized: "Découverte"))
+        let friendOut = edition("friend", state: .available, recommendedBy: "Léa Martin")
+        #expect(WishlistEntry.edition(friendOut).mosaicCaption == String(localized: "Par \("Léa")"))
+    }
+
+    @Test func theUnavailableFilterKeepsOnlyWhatCannotBeHad() {
+        let list = Wishlist(awaited: [
+            edition("none", state: .unannounced),
+            edition("dated", state: .announced, date: "2099-02-12"),
+            edition("out", state: .available),
+        ])
+        #expect(list.narrowed(unavailable: true).awaited.map(\.id) == ["none"])
+        #expect(list.narrowed(unavailable: false) == list)
     }
 
     @Test func everySourceIsWordedForOneBook() {

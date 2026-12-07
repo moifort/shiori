@@ -6,25 +6,27 @@ enum WishlistBooksAction {
     /// "Retirer", from a cover's long press.
     case drop(WishlistEntry)
     case selectGenre(BookGenre?)
-    case selectFormat(BookFormat?)
     case selectSource(WishlistSource?)
+    /// "Non disponible", the menu's switch: the editions not to be had yet alone.
+    case selectUnavailable(Bool)
 }
 
 /// The wishlist's "Livres", as the library's: the covers alone, five by row,
-/// edge to edge, under the month each came onto the list. An edition awaited
-/// says its day at its foot; one not to be had yet is greyed and says where
-/// it came from. The
-/// pills narrow it to a format; the toolbar's menu to a genre and a way in. A
-/// saga's own page draws it bare, without either.
+/// edge to edge, under the month each came onto the list. Every cover says
+/// where it came from at its foot, an edition announced its day instead; one
+/// not to be had yet is greyed. The pills narrow it to a genre; the toolbar's
+/// menu to a way in and to what is not to be had yet. A saga's own page draws
+/// it bare, without either.
 struct WishlistBooksPage: View {
     let title: String
     let months: [WishlistMonth]
     var genres: [BookGenre] = []
     var selectedGenre: BookGenre?
-    var formats: [BookFormat] = []
-    var selectedFormat: BookFormat?
     var sources: [WishlistSource] = []
     var selectedSource: WishlistSource?
+    /// The menu's "Non disponible" switch; nil offers none, as on a saga's
+    /// page or a list with nothing to wait for.
+    var unavailable: Bool?
     let onAction: (WishlistBooksAction) -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 5)
@@ -32,11 +34,11 @@ struct WishlistBooksPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if formats.count > 1 {
+                if genres.count > 1 {
                     FilterPills(
-                        pills: formats.map { FilterPills.Pill(id: $0.rawValue, label: $0.shelfLabel) },
-                        selected: selectedFormat?.rawValue
-                    ) { onAction(.selectFormat($0.flatMap(BookFormat.init(rawValue:)))) }
+                        pills: genres.map { FilterPills.Pill(id: $0.rawValue, label: $0.label) },
+                        selected: selectedGenre?.rawValue
+                    ) { onAction(.selectGenre($0.flatMap(BookGenre.init(rawValue:)))) }
                     .padding(.bottom, 8)
                 }
                 ForEach(months) { month in
@@ -63,6 +65,7 @@ struct WishlistBooksPage: View {
             }
             .padding(.bottom, 32)
             .animation(.smooth, value: months)
+            .animation(.smooth, value: selectedGenre)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(title)
@@ -74,8 +77,9 @@ struct WishlistBooksPage: View {
         }
     }
 
-    /// One cover, as the library's mosaic draws it; an edition not to be
-    /// had yet in black and white and dimmed, as a volume a series lacks.
+    /// One cover, as the library's mosaic draws it, where it came from at its
+    /// foot; an edition not to be had yet in black and white and dimmed, as a
+    /// volume a series lacks.
     private func cell(_ entry: WishlistEntry) -> some View {
         GeometryReader { proxy in
             BookCover(book: entry.cover, width: proxy.size.width, showsFormatBadge: false, cornerRadius: 0)
@@ -84,7 +88,7 @@ struct WishlistBooksPage: View {
         }
         .aspectRatio(2 / 3, contentMode: .fit)
         .overlay(alignment: .bottom) {
-            if case let .edition(edition) = entry, let caption = edition.mosaicCaption { MosaicFoot(text: caption) }
+            MosaicFoot(text: entry.mosaicCaption)
         }
         .clipped()
         .contentShape(.rect)
@@ -92,25 +96,19 @@ struct WishlistBooksPage: View {
 
     private func accessibilityLabel(of entry: WishlistEntry) -> String {
         // The grey is read out too: "Indisponible", then where it came from.
-        guard case let .edition(edition) = entry else { return entry.cover.title }
-        let captions = [edition.wishlistCaption, edition.isUnavailable ? edition.mosaicCaption : nil]
-        return ([entry.cover.title] + captions.compactMap { $0 }).joined(separator: ", ")
+        var parts = [entry.cover.title]
+        if case let .edition(edition) = entry, let state = edition.wishlistCaption { parts.append(state) }
+        if !parts.contains(entry.mosaicCaption) { parts.append(entry.mosaicCaption) }
+        return parts.joined(separator: ", ")
     }
 
-    /// The genre, then the way in: the formats hold the pills. Only what
-    /// the list holds is offered; nothing to choose offers no menu.
+    /// The way in, then what is not to be had yet, as the library's menu
+    /// puts "Coups de cœur" under the statuses: the genres hold the pills.
+    /// Only what the list holds is offered; nothing to choose offers no menu.
     @ToolbarContentBuilder private var filterMenu: some ToolbarContent {
-        if genres.count > 1 || sources.count > 1 {
+        if sources.count > 1 || unavailable != nil {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    if genres.count > 1 {
-                        Section("Genre") {
-                            choice(String(localized: "Tous"), isOn: selectedGenre == nil) { onAction(.selectGenre(nil)) }
-                            ForEach(genres, id: \.self) { genre in
-                                choice(genre.label, isOn: selectedGenre == genre) { onAction(.selectGenre(genre)) }
-                            }
-                        }
-                    }
                     if sources.count > 1 {
                         Section("Provenance") {
                             choice(String(localized: "Toutes"), isOn: selectedSource == nil) { onAction(.selectSource(nil)) }
@@ -119,8 +117,17 @@ struct WishlistBooksPage: View {
                             }
                         }
                     }
+                    if let unavailable {
+                        Divider()
+                        Toggle(isOn: Binding(get: { unavailable }, set: { onAction(.selectUnavailable($0)) })) {
+                            Label("Non disponible", systemImage: "hourglass")
+                        }
+                    }
                 } label: {
-                    ShelfFilterLabel(symbol: "line.3.horizontal.decrease", title: filterTitle)
+                    ShelfFilterLabel(
+                        symbol: unavailable == true ? "hourglass" : "line.3.horizontal.decrease",
+                        title: filterTitle
+                    )
                 }
                 .accessibilityIdentifier("wishlist-books-filter")
             }
@@ -136,13 +143,14 @@ struct WishlistBooksPage: View {
 
     /// What the menu's button says: what narrows the page, "Tout" when nothing does.
     private var filterTitle: String {
-        [selectedGenre?.label, selectedSource?.label].compactMap { $0 }.joined(separator: " · ")
+        [selectedSource?.label, unavailable == true ? String(localized: "Non disponible") : nil]
+            .compactMap { $0 }.joined(separator: " · ")
             .nilIfEmpty ?? String(localized: "Tout")
     }
 }
 
 /// A line at a cover's foot, in white on a blur of the cover, as the library's
-/// mosaic draws its stars: the day an edition comes, "Indisponible".
+/// mosaic draws its stars: where the book came from, the day an edition comes.
 private struct MosaicFoot: View {
     let text: String
 
@@ -176,8 +184,8 @@ private extension String {
             title: "Livres",
             months: Wishlist.preview.months(),
             genres: Wishlist.preview.genres,
-            formats: [.book, .audiobook],
-            sources: Wishlist.preview.sources
+            sources: Wishlist.preview.sources,
+            unavailable: false
         ) { _ in }
     }
     .environment(\.colorScheme, .dark)

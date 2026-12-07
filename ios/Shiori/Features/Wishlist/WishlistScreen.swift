@@ -13,10 +13,11 @@ struct WishlistScreen: View {
 
     /// The lists the rows at the top open.
     private enum Shelf: Identifiable, Hashable {
-        case books(WishlistSource?), series
+        case books(WishlistSource?), unavailable, series
         var id: String {
             switch self {
             case let .books(source): "books-\(source?.rawValue ?? "all")"
+            case .unavailable: "books-unavailable"
             case .series: "series"
             }
         }
@@ -43,6 +44,7 @@ struct WishlistScreen: View {
             case let .dropEdition(edition): Task { await viewModel.stopAwaiting(edition) }
             case let .selectGenre(genre): withAnimation(.smooth) { viewModel.genre = genre }
             case let .openBooks(source): shelf = .books(source)
+            case .openUnavailable: shelf = .unavailable
             case .openSeries: shelf = .series
             case .refresh: Task { await viewModel.load() }
             }
@@ -63,6 +65,7 @@ struct WishlistScreen: View {
             switch shelf {
             // The genre picked on the list follows into its pages.
             case let .books(source): WishlistBooksScreen(viewModel: viewModel, source: source, genre: viewModel.genre)
+            case .unavailable: WishlistBooksScreen(viewModel: viewModel, unavailable: true, genre: viewModel.genre)
             case .series: WishlistSeriesScreen(viewModel: viewModel, genre: viewModel.genre)
             }
         }

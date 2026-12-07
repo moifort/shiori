@@ -103,6 +103,15 @@ extension WishlistEntry {
         }
     }
 
+    /// At its foot in the "Livres" mosaic: where it came from, or the day
+    /// an edition announced comes.
+    var mosaicCaption: String {
+        switch self {
+        case let .wish(wish): wish.sourceCaption
+        case let .edition(edition): edition.mosaicCaption
+        }
+    }
+
     /// An edition awaited with no day to come out on: drawn greyed, as a
     /// volume a series still lacks. One dated stays bright under its day.
     var isUnavailable: Bool {
@@ -143,11 +152,11 @@ extension AwaitedEdition {
     /// Where it was awaited from, as its source words it for one book.
     var sourceCaption: String { source.caption(friend: recommendedBy, authors: authors) }
 
-    /// At its foot in the "Livres" mosaic, where no rail says where it came
-    /// from: the day it comes, nothing once out, and for one not to be had —
-    /// the grey says so — the way it came onto the list.
-    var mosaicCaption: String? {
-        guard isUnavailable else { return wishlistCaption }
+    /// At its foot in the "Livres" mosaic: the day it comes while it is
+    /// announced, else — out, or not to be had, the grey says so — the way it
+    /// came onto the list, as every other cover there.
+    var mosaicCaption: String {
+        if state != .available, let announcedDate { return ReleaseDateText.short(announcedDate) }
         return sourceCaption
     }
 }
@@ -206,6 +215,12 @@ extension Wishlist {
             wishes: wishes.filter { $0.origin.source == source },
             awaited: awaited.filter { $0.source == source }
         )
+    }
+
+    /// The list narrowed to the editions not to be had yet; false keeps it whole.
+    func narrowed(unavailable: Bool) -> Wishlist {
+        guard unavailable else { return self }
+        return Wishlist(wishes: [], awaited: awaited.filter(\.isUnavailable))
     }
 
     /// The list narrowed to one saga.
