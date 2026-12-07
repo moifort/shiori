@@ -44,12 +44,12 @@ name: Liste d'envies, ajout et guet d'une traduction
     stopApp: true
 - tapOn: "Bibliothèque"
 - tapOn: "Liste d'envies"
-# Its posters expose no title (reported to the app): the watched French edition is "Disponibles"
-# (out already, "Sorti"), the volume wished from its page is under "Découvertes".
+# Its posters expose no title (reported to the app): since the wishlist is sorted by where each
+# book came from (f32b579c, ported by 2e272662), the watched French edition of A's own volume is
+# under "Autres éditions de vos livres", the volume wished from its page under "Découvertes".
 - extendedWaitUntil:
-    visible: "Disponibles"
+    visible: "Autres éditions de vos livres"
     timeout: 20000
-- assertVisible: "Sorti"
 - assertVisible: "Découvertes"
 - takeScreenshot: screens/liste-envies-remplie
 # Undone: the watch from the book's menu.
@@ -72,6 +72,11 @@ name: Liste d'envies, ajout et guet d'une traduction
     stopApp: true
 - tapOn: "Bibliothèque"
 - tapOn: "Liste d'envies"
+# The wish's caption in the "Découvertes" rail, below the fold now that rails come first.
+- scrollUntilVisible:
+    element: "Découverte"
+    direction: DOWN
+    centerElement: true
 - tapOn: "Découverte"
 - extendedWaitUntil:
     visible: "Envie"
@@ -85,10 +90,9 @@ name: Liste d'envies, ajout et guet d'une traduction
     stopApp: true
 - tapOn: "Bibliothèque"
 - tapOn: "Liste d'envies"
-# Emptied, the list should say "Aucune envie"; it draws a blank page instead (reported), so
-# only the two sections' absence is checked.
+# The Goodreads import's wishes stay, so only the two rails' absence is checked.
 - extendedWaitUntil:
     visible: "Liste d'envies"
     timeout: 15000
-- assertNotVisible: "Disponibles"
+- assertNotVisible: "Autres éditions de vos livres"
 - assertNotVisible: "Découvertes"
