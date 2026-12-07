@@ -1268,7 +1268,7 @@ describe("the friends' page", () => {
     })
   })
 
-  // "Coups de cœur récents" full of one friend, "Terminés récemment" of
+  // "Derniers coups de cœur" full of one friend, "Terminés récemment" of
   // another: with every friend shown, each rail is one book per friend.
   test('gives every rail one book per friend, the most recent first', async () => {
     const railsOf = (ids?: string[]) =>

@@ -46,7 +46,7 @@ struct PosterLabel: Hashable, Sendable {
         /// The books given up on: how long ago, the cover dimmed and in black and white.
         case dropped
         /// A rail whose title already says the heart, as a friend's
-        /// "Coups de cœur récents": the book's genre, short enough for the
+        /// "Derniers coups de cœur": the book's genre, short enough for the
         /// foot; a book without one keeps a bare foot.
         case genre
     }

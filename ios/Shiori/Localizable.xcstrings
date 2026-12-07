@@ -6413,22 +6413,6 @@
         }
       }
     },
-    "Coups de cœur récents" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recent favorites"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coups de cœur récents"
-          }
-        }
-      }
-    },
     "Couverture" : {
       "localizations" : {
         "en" : {
@@ -6777,6 +6761,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dernier livre terminé"
+          }
+        }
+      }
+    },
+    "Derniers coups de cœur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latest favorites"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derniers coups de cœur"
           }
         }
       }

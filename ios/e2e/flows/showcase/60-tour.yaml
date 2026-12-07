@@ -61,7 +61,7 @@ name: Tour des écrans principaux (showcase)
     file: ../common/shot.yaml
     env:
       SCREEN: amis
-      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
+      LOADED: "Lecture en cours|Derniers coups de cœur|Terminés récemment|Lire, c.est mieux à plusieurs"
 - tapOn: "Accueil"
 - tapOn: "Réglages"
 - takeScreenshot: screens/reglages-complets

@@ -20,7 +20,7 @@ onFlowComplete:
     file: common/shot.yaml
     env:
       SCREEN: amis-b
-      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
+      LOADED: "Lecture en cours|Derniers coups de cœur|Terminés récemment|Lire, c.est mieux à plusieurs"
 - tapOn: "Inviter.*"
 # The share sheet is the system's, not Shiori's: never captured. It is a remote view whose
 # elements Maestro places relative to the sheet, not the screen: tapped by its text, "Copier"

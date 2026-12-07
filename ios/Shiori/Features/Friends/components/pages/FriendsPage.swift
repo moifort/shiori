@@ -153,7 +153,7 @@ struct FriendsPage: View {
     @ViewBuilder private var rails: some View {
         rail("Lecture en cours", shelf.reading, context: .recent)
         // The title says they are hearted: the foot names the genre instead.
-        rail("Coups de cœur récents", shelf.favorites, context: .genre)
+        rail("Derniers coups de cœur", shelf.favorites, context: .genre)
         rail("Terminés récemment", shelf.finished, context: .read)
         rail(isOne ? "Sur sa pile" : "Sur leur pile", shelf.pile, context: .pile)
     }
