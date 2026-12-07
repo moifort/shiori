@@ -1505,6 +1505,8 @@ describe('what friends said of a book the reader keeps', () => {
       opinions: [{ rating: 4, favorite: false, note: null }],
       note: 'Plus lent.',
     })
-    expect((result.data?.friendBookOpinions as { notedAt: unknown }).notedAt).not.toBeNull()
+    expect(
+      (result.data?.friendBookOpinions as { notedAt: unknown } | undefined)?.notedAt,
+    ).not.toBeNull()
   })
 })
