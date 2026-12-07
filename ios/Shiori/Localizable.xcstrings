@@ -12157,22 +12157,6 @@
         }
       }
     },
-    "Ne plus suivre ce livre ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop following this book?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ne plus suivre ce livre ?"
-          }
-        }
-      }
-    },
     "Ne plus suivre la série ?" : {
       "localizations" : {
         "en" : {
@@ -15097,6 +15081,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Retirer %@ de vos amis ?"
+          }
+        }
+      }
+    },
+    "Retirer de la liste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from list"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de la liste"
           }
         }
       }
@@ -19273,22 +19273,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous"
-          }
-        }
-      }
-    },
-    "Vous ne serez plus prévenu de sa sortie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You won’t be notified when it comes out anymore."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous ne serez plus prévenu de sa sortie."
           }
         }
       }

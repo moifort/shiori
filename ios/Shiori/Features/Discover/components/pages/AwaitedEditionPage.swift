@@ -7,8 +7,8 @@ enum AwaitedEditionAction {
     case add(UnownedBookAddition)
     /// The "+"'s capsule pressed again: off the shelf.
     case undoAdd
-    /// Given up, by the bell once confirmed or by "Retirer": the page
-    /// closes behind it.
+    /// Taken off the wish list from the "…", once confirmed: the page closes
+    /// behind it.
     case stopAwaiting
     /// The reader's copy, or another of their volumes, in the saga's row.
     case openVolume(Book)
@@ -24,12 +24,11 @@ enum AwaitedEditionAction {
 /// book to come is (`UnownedBookPage`): the reader's own book page, its day
 /// pinned in the hero's corner, the saga of their copy under it, their copy
 /// ringed — or, with no copy on their shelf, the saga named on the edition,
-/// the edition ringed in its place. Only what is known is drawn. The bell gives the wait up, asked for
-/// twice as a saga's deletion is, and "Retirer" once the edition is
-/// out and nothing is left to alert on; the Audible sync brings a recording bought
-/// into the library by itself, which ends the wait. No "Envies": an edition
-/// awaited is on the wish list already, and "Retirer" takes it off, ending the
-/// wait with it.
+/// the edition ringed in its place. Only what is known is drawn. No bell and
+/// no "Envies": an edition awaited is on the wish list already, and "Retirer
+/// de la liste", last in the "…" and asked first as a book's "Supprimer" is,
+/// takes it off, ending the wait with it. The Audible sync brings a recording
+/// bought into the library by itself, which ends the wait too.
 struct AwaitedEditionPage: View {
     let edition: AwaitedEdition
     /// The edition once described, as a book's page draws it.
@@ -53,11 +52,6 @@ struct AwaitedEditionPage: View {
             isDescribing: isDescribing,
             store: edition.storeURL.map { UnownedBookStore(url: $0, isAudible: edition.format == .audiobook) },
             isAlerted: true,
-            bellConfirmation: BellConfirmation(
-                title: "Ne plus suivre ce livre ?",
-                message: "Vous ne serez plus prévenu de sa sortie.",
-                action: "Ne plus suivre"
-            ),
             state: state,
             stateTag: edition.state == .unannounced && !added ? String(localized: "Pas annoncé") : nil,
             isOut: edition.state == .available,
@@ -73,12 +67,11 @@ struct AwaitedEditionPage: View {
             taken: taken,
             onUndo: { await onAction(.undoAdd) },
             refusals: refusals,
-            onToggleBell: { act(.stopAwaiting) },
+            onToggleBell: {},
             onOpenSaga: { act(.openSaga) },
             onOpenVolume: { act(.openVolume($0)) },
             onOpenLacking: { act(.openLacking($0)) },
-            // Once out, no bell is left to give the wait up: the button says it.
-            onNoLongerInterested: { await onAction(.stopAwaiting) },
+            onRemoveFromList: { await onAction(.stopAwaiting) },
             onChooseCover: { act(.chooseCover) },
             recommendedBy: edition.recommendedBy
         )

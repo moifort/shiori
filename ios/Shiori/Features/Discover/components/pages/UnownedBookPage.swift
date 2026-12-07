@@ -22,14 +22,6 @@ enum UnownedBookAddition: CaseIterable, Sendable {
     case pile, read, wishlist
 }
 
-/// What the bell asks before it falls silent, when giving up cannot be
-/// undone from the page: an edition awaited stops being watched for good.
-struct BellConfirmation {
-    let title: LocalizedStringKey
-    let message: LocalizedStringKey
-    let action: LocalizedStringKey
-}
-
 /// A book that is not in the reader's library — a volume announced or out,
 /// an edition awaited — opened from "Nouveautés", Découvrir or a saga, and
 /// drawn as the reader's own book page is, so nothing new is to be learnt:
@@ -52,8 +44,6 @@ struct UnownedBookPage: View {
     let store: UnownedBookStore?
     /// Whether the bell alerts on the day.
     let isAlerted: Bool
-    /// Asked before the bell falls silent; nil silences it at once.
-    var bellConfirmation: BellConfirmation? = nil
     /// Said on the detail line: once added, once out.
     var state: BookState? = nil
     /// Where the edition stands, as an outlined tag beside the format's:
@@ -99,10 +89,10 @@ struct UnownedBookPage: View {
     var onOpenVolume: (Book) -> Void = { _ in }
     /// The page of a volume of the saga the reader lacks. Nil opens the saga.
     var onOpenLacking: ((DiscoveredVolume) -> Void)? = nil
-    /// "Retirer", at the end of the hero's row, asked first: a book wished for
-    /// leaves the list, an edition awaited stops being watched. Nil draws no
-    /// button; none either beside the bell, which already says it.
-    var onNoLongerInterested: (() async -> Void)? = nil
+    /// "Retirer de la liste", last in the "…", in red and asked first, as a
+    /// book's "Supprimer" is: an edition awaited leaves the wish list. Given,
+    /// the hero draws no bell: the wish is taken off here, not silenced.
+    var onRemoveFromList: (() async -> Void)? = nil
     /// "Couverture" in the "…" of the bar: another cover picked for the book,
     /// for every reader. Nil draws no "…".
     var onChooseCover: (() -> Void)? = nil
@@ -113,7 +103,6 @@ struct UnownedBookPage: View {
 
     /// Bumped on each tap of the bell, which swings as a bell rings.
     @State private var rings = 0
-    @State private var confirmsSilence = false
     /// The choice of the "+" menu being sent, its button turning.
     @State private var adding = false
 
@@ -148,7 +137,7 @@ struct UnownedBookPage: View {
             }
             if let onChooseCover {
                 ToolbarItem(placement: .primaryAction) {
-                    UnownedBookActionsMenu(onChooseCover: onChooseCover)
+                    UnownedBookActionsMenu(onChooseCover: onChooseCover, onRemoveFromList: onRemoveFromList)
                 }
             }
         }
@@ -180,36 +169,34 @@ struct UnownedBookPage: View {
             releaseDate: isUpcoming ? releaseDate : nil,
             countdown: isUpcoming ? releaseDate.flatMap { ReleaseDateText.countdown($0) } : nil
         ) {
-            HStack(spacing: 10) {
-                GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        if let store { storeButton(store) }
-                        if let isAdded = offeredAddition, additions.count == 1, isWished == nil { addButton(isAdded) }
-                        // Nothing left to alert on once it is out.
-                        if isUpcoming { bell }
-                    }
-                }
-                // Outside the glass container: a menu inside one loses the
-                // taps that move over a neighbouring button.
-                if offeredAddition != nil, let isWished {
-                    wishAndAdd(isWished: isWished)
-                } else if let isAdded = offeredAddition, additions.count > 1 {
-                    addMenu(isAdded)
-                }
-                if let onNoLongerInterested, !isUpcoming, taken == nil {
-                    AsyncRoundButton(
-                        title: "Retirer",
-                        systemImage: "bookmark.slash",
-                        side: Self.buttonHeight,
-                        isPrimary: lead == .remove,
-                        confirmation: "Retirer de la liste d'envies ?",
-                        action: onNoLongerInterested
-                    )
-                    .accessibilityIdentifier("unowned-remove")
+            // No row at all when nothing is in it: an edition awaited and not
+            // announced, with no store yet, leaves the saga right under the hero.
+            if lead != nil {
+                heroButtons
+                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+            }
+        }
+        .animation(.smooth, value: lead)
+    }
+
+    private var heroButtons: some View {
+        HStack(spacing: 10) {
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    if let store { storeButton(store) }
+                    if let isAdded = offeredAddition, additions.count == 1, isWished == nil { addButton(isAdded) }
+                    if showsBell { bell }
                 }
             }
-            .refusalShake(trigger: refusals)
+            // Outside the glass container: a menu inside one loses the
+            // taps that move over a neighbouring button.
+            if offeredAddition != nil, let isWished {
+                wishAndAdd(isWished: isWished)
+            } else if let isAdded = offeredAddition, additions.count > 1 {
+                addMenu(isAdded)
+            }
         }
+        .refusalShake(trigger: refusals)
     }
 
     /// "+ Ajouter", as on a prize's page: its menu holds the pile, the books
@@ -284,16 +271,19 @@ struct UnownedBookPage: View {
     }
 
     /// The row's first button, white with its label and icon: the store,
-    /// else the "+", else the bell, else "Retirer".
-    private enum Lead { case store, add, bell, remove }
+    /// else the "+", else the bell. Nil when the row is empty.
+    private enum Lead { case store, add, bell }
 
     private var lead: Lead? {
         if store != nil { return .store }
         if offeredAddition != nil { return .add }
-        if isUpcoming { return .bell }
-        if onNoLongerInterested != nil { return .remove }
+        if showsBell { return .bell }
         return nil
     }
+
+    /// Nothing left to alert on once it is out, and no bell on a wish: it is
+    /// taken off the list from the "…".
+    private var showsBell: Bool { isUpcoming && onRemoveFromList == nil }
 
     /// On the pile, round on glass beside the store, or first in the row
     /// with no store; a tick once there.
@@ -378,17 +368,10 @@ struct UnownedBookPage: View {
     }
 
     /// Alerts on the day, or falls silent: a tap swings it as a bell rings,
-    /// then strikes it through or clears it — asking first where silencing
-    /// cannot be undone here. Alone in the row, with no store to buy from, it
+    /// then strikes it through or clears it. Alone in the row, with no store to buy from, it
     /// is the white button and says what it does: "Suivi", "Suivre".
     private var bell: some View {
-        Button {
-            if isAlerted, bellConfirmation != nil {
-                confirmsSilence = true
-            } else {
-                ring()
-            }
-        } label: {
+        Button(action: ring) {
             if bellIsAlone {
                 HStack(spacing: 8) {
                     bellSymbol
@@ -411,21 +394,6 @@ struct UnownedBookPage: View {
         .sensoryFeedback(trigger: isAlerted) { _, alerted in alerted ? .success : .impact(weight: .light) }
         .accessibilityLabel(Text(isAlerted ? "Ne plus être prévenu" : "Être prévenu de la sortie"))
         .accessibilityIdentifier(isAlerted ? "unowned-silence" : "unowned-alert")
-        // Attached to the bell, as a saga's deletion is: the dialog rises
-        // from the control that asked.
-        .confirmationDialog(
-            bellConfirmation?.title ?? "",
-            isPresented: $confirmsSilence,
-            titleVisibility: .visible
-        ) {
-            if let bellConfirmation {
-                Button(bellConfirmation.action, role: .destructive) { ring() }
-                    .accessibilityIdentifier("unowned-confirm-silence")
-                Button("Annuler", role: .cancel) {}
-            }
-        } message: {
-            if let bellConfirmation { Text(bellConfirmation.message) }
-        }
     }
 
     private var bellSymbol: some View {
@@ -509,32 +477,21 @@ private struct AsyncRoundButton: View {
     let side: CGFloat
     /// First in the row: white, its label beside its icon.
     var isPrimary = false
-    /// Asked before the action, which cannot be undone from the page; its
-    /// destructive answer is the button's title. Nil acts at once.
-    var confirmation: LocalizedStringKey? = nil
     let action: () async -> Void
 
     @State private var isInProgress = false
-    @State private var confirms = false
-    /// The slash taken off for a frame, so the tap draws it again.
-    @State private var redraws = false
-
-    /// The symbol drawn: a slashed one loses its slash for a frame on the tap.
-    private var shownSymbol: String {
-        redraws && systemImage.hasSuffix(".slash") ? String(systemImage.dropLast(6)) : systemImage
-    }
 
     var body: some View {
         Button {
             guard !isInProgress else { return }
-            if confirmation != nil { confirms = true } else { run() }
+            run()
         } label: {
             if isPrimary {
                 HStack(spacing: 8) {
                     if isInProgress {
                         ProgressView()
                     } else {
-                        Image(systemName: shownSymbol)
+                        Image(systemName: systemImage)
                             .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
                     }
                     Text(title)
@@ -547,7 +504,7 @@ private struct AsyncRoundButton: View {
                     if isInProgress {
                         ProgressView()
                     } else {
-                        Image(systemName: shownSymbol)
+                        Image(systemName: systemImage)
                             .font(.title3.weight(.medium))
                             .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
                     }
@@ -558,20 +515,9 @@ private struct AsyncRoundButton: View {
             ? ActionButtonStyle(fill: .white, height: side, isRaised: true)
             : ActionButtonStyle(fill: .glass, shape: .circle, height: side))
         .accessibilityLabel(Text(title))
-        // Attached to the button, as the bell's: the dialog rises from it.
-        .confirmationDialog(confirmation ?? "", isPresented: $confirms, titleVisibility: .visible) {
-            Button(title, role: .destructive) { run() }
-                .accessibilityIdentifier("unowned-confirm-remove")
-            Button("Annuler", role: .cancel) {}
-        }
     }
 
     private func run() {
-        redraws = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(40))
-            withAnimation(.snappy) { redraws = false }
-        }
         isInProgress = true
         Task {
             await action()
@@ -604,11 +550,9 @@ private struct AsyncRoundButton: View {
             isDescribing: true,
             store: UnownedBookStore(url: URL(string: "https://www.audible.fr")!, isAudible: true),
             isAlerted: true,
-            bellConfirmation: BellConfirmation(
-                title: "Ne plus suivre ce livre ?",
-                message: "Vous ne serez plus prévenu de sa sortie.",
-                action: "Ne plus suivre"
-            )
-        ) {}
+            onToggleBell: {},
+            onRemoveFromList: {},
+            onChooseCover: {}
+        )
     }
 }
