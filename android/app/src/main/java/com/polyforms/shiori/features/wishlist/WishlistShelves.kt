@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.wishlist
 
+import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.AwaitedState
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.home.Dashboard
@@ -7,6 +8,7 @@ import com.polyforms.shiori.features.library.PileSection
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookGenre
+import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ReleaseDateText
@@ -79,8 +81,15 @@ val WishlistEntry.originCaption: String
         is WishlistEntry.OfEdition -> when (edition.state) {
             AwaitedState.AVAILABLE -> L("Sorti")
             AwaitedState.ANNOUNCED -> edition.date?.let(ReleaseDateText::short) ?: L("Annoncé")
-            AwaitedState.UNANNOUNCED -> if (edition.format == ReleaseFormat.AUDIOBOOK) L("Audio") else L("Traduction")
+            AwaitedState.UNANNOUNCED -> edition.awaitedLabel
         }
+    }
+
+/** What an edition not yet announced waits for: the app's language — "En FR" —, heard for a recording — "Audio FR". */
+val AwaitedEdition.awaitedLabel: String
+    get() {
+        val code = (BookLanguage.app ?: BookLanguage.FR).code
+        return if (format == ReleaseFormat.AUDIOBOOK) L("Audio %@", code) else L("En %@", code)
     }
 
 /** A saga of the wishlist: the books wished for or awaited in it. */

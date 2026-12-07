@@ -755,6 +755,9 @@
  "Audio": {
   "en": "Audio"
  },
+ "Audio %@": {
+  "en": "Audio %@"
+ },
  "Audio guetté": {
   "en": "Audio awaited"
  },
@@ -1401,6 +1404,9 @@
  },
  "Effacer": {
   "en": "Clear"
+ },
+ "En %@": {
+  "en": "In %@"
  },
  "En anglais": {
   "en": "In English"

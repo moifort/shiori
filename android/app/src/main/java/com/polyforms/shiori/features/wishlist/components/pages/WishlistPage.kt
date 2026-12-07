@@ -23,7 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.PreviewSurface
 import com.polyforms.shiori.features.discover.AwaitedEdition
-import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.home.components.organisms.PosterRow
 import com.polyforms.shiori.features.home.components.organisms.PosterRowItem
 import com.polyforms.shiori.features.library.PileSection
@@ -33,6 +32,7 @@ import com.polyforms.shiori.features.wishlist.Wish
 import com.polyforms.shiori.features.wishlist.Wishlist
 import com.polyforms.shiori.features.wishlist.WishlistEntry
 import com.polyforms.shiori.features.wishlist.WishlistFixtures
+import com.polyforms.shiori.features.wishlist.awaitedLabel
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.DateText
@@ -106,9 +106,8 @@ fun WishlistPage(
             is WishlistEntry.OfEdition -> edition(entry.edition, caption)
         }
     }
-    // An edition still to come: the day it is announced for, else what is awaited of it — the recording, or the translation.
-    fun pendingCaption(edition: AwaitedEdition): String =
-        edition.announcedDate?.let { ReleaseDateText.short(it) } ?: if (edition.format == ReleaseFormat.AUDIOBOOK) L("Audio") else L("Traduction")
+    // An edition still to come: the day it is announced for, else what is awaited of it — "En FR", "Audio FR".
+    fun pendingCaption(edition: AwaitedEdition): String = edition.announcedDate?.let { ReleaseDateText.short(it) } ?: edition.awaitedLabel
 
     @Composable
     fun Rail(title: String, items: List<PosterRowItem>, rows: Int = 1) {
