@@ -59,6 +59,9 @@ struct BookPage: View {
     var onRecommendToFriend: (() -> Void)? = nil
     /// The book went to a friend from here: the plane fills, white.
     var hasRecommended = false
+    /// What the reader's friends said of the story, set among the reader's
+    /// own note at the foot of the page. Nobody until it arrives.
+    var friendOpinions = FriendOpinions()
 
     /// The comment the page holding it scrolls to: the reader's remarks on
     /// "Remarques" once written, rather than the form again, and a comment
@@ -506,12 +509,20 @@ struct BookPage: View {
 
     // MARK: - Reading
 
-    /// What was said of the book, as a conversation: the recommender's words
-    /// in a grey bubble under their name, the reader's own answer in a blue
-    /// one, as Messages draws a group. Nothing when nobody said anything: the
-    /// remarks are written from the hero.
+    /// What was said of the book, as a conversation in Messages: the
+    /// recommender's words first, then the friends who keep the same story —
+    /// each one's note, then their verdict in words — and the reader's own
+    /// note in its place, the oldest first, the month written over each
+    /// month's first line. Friends in grey on the leading edge, signed with
+    /// their face; the reader in blue, without. Nothing when nobody said
+    /// anything: the remarks are written from the hero.
     @ViewBuilder private var reading: some View {
-        if book.recommendation != nil || book.note != nil {
+        let lines = CommentThread.lines(
+            opinions: friendOpinions.opinions,
+            note: book.note,
+            noteDate: friendOpinions.noteDate
+        )
+        if book.recommendation != nil || !lines.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 RowHeader(title: "Commentaires")
                 VStack(spacing: 10) {
@@ -526,16 +537,43 @@ struct BookPage: View {
                         .id(Self.recommendationAnchor)
                         .accessibilityIdentifier("book-recommendation-comment")
                     }
-                    if let note = book.note {
-                        MessageBubble(text: note, isMine: true, action: onEditNote)
-                            .copyable(note)
-                            .opacity(isComposingNote ? 0.4 : 1)
-                            .animation(.smooth, value: isComposingNote)
-                            .id(Self.noteAnchor)
-                            .accessibilityIdentifier("book-note")
+                    ForEach(lines) { line in
+                        commentLine(line)
+                            .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
                 }
+                .animation(.smooth, value: lines)
             }
+        }
+    }
+
+    @ViewBuilder private func commentLine(_ line: CommentThread.Line) -> some View {
+        switch line {
+        case let .month(date):
+            Text(CommentThread.monthTitle(date))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+        case let .friend(opinion, text, showsName, showsAvatar, isVerdict):
+            MessageBubble(
+                text: text,
+                sender: opinion.friendName,
+                avatar: opinion.avatar,
+                showsSender: showsName,
+                showsAvatar: showsAvatar
+            )
+            .copyable(text)
+            // Two lines of one friend sit close, as Messages runs them.
+            .padding(.top, showsName ? 0 : -6)
+            .accessibilityIdentifier("book-friend-\(isVerdict ? "verdict" : "note")-\(opinion.friendId)")
+        case let .mine(note):
+            MessageBubble(text: note, isMine: true, action: onEditNote)
+                .copyable(note)
+                .opacity(isComposingNote ? 0.4 : 1)
+                .animation(.smooth, value: isComposingNote)
+                .id(Self.noteAnchor)
+                .accessibilityIdentifier("book-note")
         }
     }
 
@@ -667,7 +705,8 @@ extension BookPage {
     /// The page drawn from a fixture, for the previews and the showcase captures.
     init(
         previewing book: Book, volumes: [SeriesStripItem] = [], isComposingNote: Bool = false,
-        recommends: Bool = false, hasRecommended: Bool = false
+        recommends: Bool = false, hasRecommended: Bool = false,
+        friendOpinions: FriendOpinions = FriendOpinions()
     ) {
         self.init(
             book: book,
@@ -683,7 +722,8 @@ extension BookPage {
             seriesVolumes: volumes,
             isComposingNote: isComposingNote,
             onRecommendToFriend: recommends ? {} : nil,
-            hasRecommended: hasRecommended
+            hasRecommended: hasRecommended,
+            friendOpinions: friendOpinions
         )
     }
 }
@@ -691,6 +731,12 @@ extension BookPage {
 #Preview("Reading") {
     NavigationStack {
         BookPage(previewing: .preview)
+    }
+}
+
+#Preview("Friends' comments") {
+    NavigationStack {
+        BookPage(previewing: .preview, friendOpinions: .preview)
     }
 }
 

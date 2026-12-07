@@ -121,7 +121,8 @@ struct BookScreen: View {
                     },
                     isDownloaded: ListeningTitle(book: book).map { player?.downloads.isDownloaded($0.asin) == true } ?? false,
                     onRecommendToFriend: canRecommend(book) ? { openRecommendToFriend() } : nil,
-                    hasRecommended: hasRecommended
+                    hasRecommended: hasRecommended,
+                    friendOpinions: viewModel.friendOpinions
                 )
                 .safeAreaInset(edge: .bottom) {
                     if isComposingNote {
@@ -336,6 +337,7 @@ struct BookScreen: View {
             if await viewModel.describeIfAwaiting(), let book = viewModel.book { onChanged(book) }
         }
         .task { await viewModel.loadOffer() }
+        .task { await viewModel.loadFriendOpinions() }
         // Who a book read may go to: a convenience, so a failed read offers
         // no recommendation rather than an error.
         .task { friends = (try? await client.friends()) ?? [] }

@@ -435,16 +435,16 @@
     },
     "%@ ne partage encore aucun livre avec vous." : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ne partage encore aucun livre avec vous."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ isn't sharing any books with you yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne partage encore aucun livre avec vous."
           }
         }
       }
@@ -3375,16 +3375,16 @@
     },
     "Aucun livre n'a été ajouté à cette bibliothèque." : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun livre n'a été ajouté à cette bibliothèque."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No books have been added to this library."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun livre n'a été ajouté à cette bibliothèque."
           }
         }
       }
@@ -4345,6 +4345,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bleu"
+          }
+        }
+      }
+    },
+    "Bof, %@/5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meh, %@/5"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bof, %@/5"
           }
         }
       }
@@ -9441,6 +9457,54 @@
         }
       }
     },
+    "J'ai adoré ❤️" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loved it ❤️"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai adoré ❤️"
+          }
+        }
+      }
+    },
+    "J'ai adoré, %@/5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loved it, %@/5"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai adoré, %@/5"
+          }
+        }
+      }
+    },
+    "J'ai beaucoup aimé, %@/5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Really liked it, %@/5"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "J'ai beaucoup aimé, %@/5"
+          }
+        }
+      }
+    },
     "J'ai fini ce livre" : {
       "localizations" : {
         "en" : {
@@ -9485,6 +9549,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Japonais"
+          }
+        }
+      }
+    },
+    "Je n'ai pas aimé, %@/5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't like it, %@/5"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n'ai pas aimé, %@/5"
           }
         }
       }
@@ -13353,6 +13433,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas intéressé"
+          }
+        }
+      }
+    },
+    "Pas mal, %@/5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was okay, %@/5"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas mal, %@/5"
           }
         }
       }
@@ -18463,16 +18559,16 @@
     },
     "Vos amis ne partagent encore aucun livre avec vous." : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos amis ne partagent encore aucun livre avec vous."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your friends aren't sharing any books with you yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos amis ne partagent encore aucun livre avec vous."
           }
         }
       }

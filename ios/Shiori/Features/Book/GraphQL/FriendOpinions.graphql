@@ -1,0 +1,17 @@
+query BookFriendOpinions($id: BookId!) {
+  friendOpinions(bookId: $id) {
+    userId
+    firstName
+    avatarHero
+    avatarColor
+    bookId
+    rating
+    favorite
+    note
+    saidAt
+  }
+  book(id: $id) {
+    id
+    notedAt
+  }
+}

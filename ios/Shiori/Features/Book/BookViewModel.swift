@@ -34,6 +34,9 @@ final class BookViewModel {
     private(set) var sagaVolumes: [SeriesStripItem] = [] {
         didSet { keepSnapshot() }
     }
+    /// What the reader's friends said of the story, and the day of the
+    /// reader's own note, for the conversation at the foot of the page.
+    private(set) var friendOpinions = FriendOpinions()
     /// An await refused, said in its own alert.
     var awaitFailed: String?
 
@@ -118,6 +121,13 @@ final class BookViewModel {
               built.listsLackingVolume, book?.series?.id == series.id
         else { return }
         withAnimation(.snappy) { sagaVolumes = built }
+    }
+
+    /// The friends' words on the story, after the book: the page draws
+    /// without them, and a failure leaves the conversation as it was.
+    func loadFriendOpinions() async {
+        guard let fetched = try? await client.friendOpinions(bookId) else { return }
+        withAnimation(.smooth) { friendOpinions = fetched }
     }
 
     /// Describes a book added from a shelf photo, the first time its page
@@ -237,7 +247,10 @@ final class BookViewModel {
         isSaving = true
         defer { isSaving = false }
         do {
+            let before = book?.note
             book = try await client.setNote(bookId, note)
+            // New words are today's: the conversation moves them to its end.
+            if book?.note != before { friendOpinions.noteDate = book?.note == nil ? nil : .now }
             return true
         } catch {
             errorMessage = reportError(error)

@@ -20,6 +20,38 @@ enum BookAPI {
         return data.book?.fragments.bookDetail.asBook
     }
 
+    /// What the reader's friends said of the story this book tells, and the
+    /// day the reader's own note was written: read apart from the book, after
+    /// it, so the page draws first.
+    static func friendOpinions(bookId: String) async throws -> FriendOpinions {
+        #if DEBUG
+        if Showcase.isOn {
+            return .preview
+        }
+        #endif
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: ShioriGraphQL.BookFriendOpinionsQuery(id: bookId)
+        )
+        return FriendOpinions(
+            opinions: data.friendOpinions.compactMap { row in
+                guard let saidAt = GraphQLHelpers.parseISO8601(row.saidAt) else { return nil }
+                return FriendOpinion(
+                    friendId: row.userId,
+                    friendName: row.firstName ?? String(localized: "Un ami"),
+                    avatarHero: row.avatarHero.flatMap { AvatarHero(graphQLName: $0.rawValue) },
+                    avatarColor: row.avatarColor.flatMap { AvatarColor(rawValue: $0.rawValue.lowercased()) },
+                    bookId: row.bookId,
+                    rating: row.rating,
+                    favorite: row.favorite,
+                    note: row.note.flatMap { $0.isEmpty ? nil : $0 },
+                    saidAt: saidAt
+                )
+            },
+            noteDate: data.book?.notedAt.flatMap(GraphQLHelpers.parseISO8601)
+        )
+    }
+
     /// The volumes of a saga in the order it runs, for the row under a book's
     /// facts: the reader's own, and the ones they lack when the saga's
     /// catalogue already exists. Never builds one: that is a model call. The id

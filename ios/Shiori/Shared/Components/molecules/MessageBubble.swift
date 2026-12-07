@@ -11,17 +11,27 @@ struct MessageBubble: View {
     var isMine = false
     /// Who else speaks, over their bubble. Ignored for the reader's own.
     var sender: String?
+    /// What the sender wears beside their bubble; their initial on grey
+    /// without one.
+    var avatar: AccountAvatar?
+    /// Whether this line carries the sender's name and face: Messages names
+    /// a run of lines once, over its first, and signs it once, beside its
+    /// last, keeping the face's room on the lines between.
+    var showsSender = true
+    var showsAvatar = true
     var action: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
             if isMine {
                 Spacer(minLength: 48)
+            } else if showsAvatar {
+                face
             } else {
-                avatar
+                Color.clear.frame(width: 28, height: 1)
             }
             VStack(alignment: isMine ? .trailing : .leading, spacing: 3) {
-                if !isMine, let sender {
+                if !isMine, showsSender, let sender {
                     Text(sender)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -51,9 +61,17 @@ struct MessageBubble: View {
         }
     }
 
+    @ViewBuilder private var face: some View {
+        if let avatar {
+            AccountAvatarView(avatar: avatar, firstName: sender, size: 28)
+        } else {
+            initial
+        }
+    }
+
     /// The sender's initial on a grey disc, as Messages draws a contact
     /// without a photo.
-    private var avatar: some View {
+    private var initial: some View {
         Text(String(sender?.prefix(1) ?? "?").uppercased())
             .font(.subheadline.weight(.semibold))
             .textCase(.uppercase)

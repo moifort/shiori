@@ -26,6 +26,7 @@
 #              | friends-five | friends-nine | friends-ten
 #              recommending to a friend: recommend-book | recommend-book-sent | recommend-sheet
 #              | recommend-sent | recommend-finished | friend-book-recommended
+#              friends' comments on a book: book-friend-comments (with -- -showcase-anchor bottom)
 #   -- -showcase-anchor center|bottom  opens a long page scrolled, for a stitched capture
 #   [light|dark]  the appearance, whatever the phone is set to (default: the phone's)
 #   -- …       more launch arguments for the app, e.g. -- -showcase-prompts audible
@@ -76,7 +77,7 @@ case "$SCREEN" in
     | site-book | series | shelf | scan-review | player | wishlist | wishlist-books | pile | agenda | news-full | suggestion \
     | awaited-series | series-not-heard | series-undated | statistics | statistics-first | friend-statistics | friends-one | friends-empty | friends-many | friends-five | friends-nine | friends-ten \
     | recommend-book | recommend-book-sent | recommend-sheet | recommend-sent | recommend-finished \
-    | friend-book-recommended | demo-book | demo-series | demo-sync | demo-sync-done | demo-scan)
+    | friend-book-recommended | book-friend-comments | demo-book | demo-series | demo-sync | demo-sync-done | demo-scan)
     SCREEN_FLAG=-showcase-screen ;;
   *) echo "error: unknown screen '$SCREEN' (home, library, news, friends, goodreads…)" >&2; exit 2 ;;
 esac

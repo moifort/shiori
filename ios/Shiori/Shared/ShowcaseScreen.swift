@@ -19,7 +19,7 @@ struct ShowcaseScreen: View {
         "premium-member", "premium-member-store",
         "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
-        "friend-book-recommended",
+        "friend-book-recommended", "book-friend-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
         "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
@@ -601,6 +601,10 @@ struct ShowcaseScreen: View {
             inTab(.library) { NavigationStack {
                 BookPage(previewing: Showcase.featured, recommends: true, hasRecommended: name == "recommend-book-sent")
             } }
+        // What friends said of a book the reader keeps, at the foot of its
+        // page: open it with -showcase-anchor bottom.
+        case "book-friend-comments":
+            inTab(.library) { NavigationStack { BookPage(previewing: Showcase.featured, friendOpinions: .preview) } }
         case "recommend-sheet", "recommend-sent":
             inTab(.library) { NavigationStack { BookPage(previewing: Showcase.featured, recommends: true) } }
                 .sheet(isPresented: .constant(true)) {
