@@ -27,6 +27,7 @@ import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.home.components.organisms.PosterRow
 import com.polyforms.shiori.features.home.components.organisms.PosterRowItem
 import com.polyforms.shiori.features.library.PileSection
+import com.polyforms.shiori.features.library.components.organisms.LibraryLinkRow
 import com.polyforms.shiori.features.library.shelfLabel
 import com.polyforms.shiori.features.wishlist.Wish
 import com.polyforms.shiori.features.wishlist.Wishlist
@@ -59,6 +60,8 @@ sealed interface WishlistAction {
     data class DropEdition(val edition: AwaitedEdition) : WishlistAction
     data class SelectFormat(val format: BookFormat?) : WishlistAction
     data class SelectGenre(val genre: BookGenre?) : WishlistAction
+    data object OpenBooks : WishlistAction
+    data object OpenSeries : WishlistAction
     data object Refresh : WishlistAction
 }
 
@@ -79,6 +82,10 @@ fun WishlistPage(
     isLoading: Boolean,
     errorMessage: String?,
     now: Instant = Instant.now(),
+    /** Whether the list holds a saga: the "Séries" row only then. */
+    hasSeries: Boolean = true,
+    /** Whether a filter narrows the list: the rows stay over an empty result. */
+    isNarrowed: Boolean = selectedGenre != null,
     onAction: suspend (WishlistAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -123,6 +130,13 @@ fun WishlistPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(top = 60.dp, bottom = pageEndRoom()),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
+            if (!wishlist.isEmpty || isNarrowed) {
+                // As the library and a friend's page open their lists.
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 0.dp)) {
+                    LibraryLinkRow("book.pages", L("Livres")) { send(WishlistAction.OpenBooks) }
+                    if (hasSeries) LibraryLinkRow("square.stack", L("Séries")) { send(WishlistAction.OpenSeries) }
+                }
+            }
             if (genres.isNotEmpty()) {
                 FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id -> send(WishlistAction.SelectGenre(id?.let { BookGenre.valueOf(it) })) })
             }

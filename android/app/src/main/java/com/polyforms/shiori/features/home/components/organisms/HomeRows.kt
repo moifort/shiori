@@ -187,6 +187,8 @@ fun SeriesShowCard(
     modifier: Modifier = Modifier,
     tag: String? = null,
     isCompact: Boolean = false,
+    /** A line under the name where no progress is known: the wishlist's "2 envies". */
+    note: String? = null,
     isSetAside: Boolean = false,
     /**
      * The volume's day, `YYYY-MM-DD` or looser: a calendar leaf in the top corner, and over the
@@ -252,6 +254,9 @@ fun SeriesShowCard(
                 overflow = TextOverflow.Ellipsis,
             )
             // No count where it is not known: a followed series seen from Actualité.
+            if (series.totalCount <= 0 && note != null) {
+                Text(note, style = Shiori.type.caption.copy(fontWeight = FontWeight.Medium), color = Color.White.copy(alpha = 0.85f), maxLines = 1)
+            }
             if (series.totalCount > 0) Row(horizontalArrangement = Arrangement.spacedBy(if (isCompact) 6.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val fraction = if (series.totalCount > 0) minOf(series.readCount, series.totalCount).toDouble() / series.totalCount else 0.0
                 ProgressBar(fraction, if (isCompact) 24.dp else 40.dp)

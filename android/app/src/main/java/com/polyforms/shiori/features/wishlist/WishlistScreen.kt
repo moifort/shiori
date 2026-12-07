@@ -52,7 +52,15 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
     LaunchedEffect(Unit) { WishlistApi.didChange.collect { viewModel.load() } }
     LaunchedEffect(Unit) { AwaitedApi.didChange.collect { viewModel.load() } }
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
-        WishlistPage(viewModel.shown, viewModel.genres, viewModel.genre, viewModel.isLoading, viewModel.errorMessage) { action ->
+        WishlistPage(
+            viewModel.shown,
+            viewModel.genres,
+            viewModel.genre,
+            viewModel.isLoading,
+            viewModel.errorMessage,
+            hasSeries = viewModel.wishlist.series.isNotEmpty(),
+            isNarrowed = viewModel.genre != null || viewModel.format != null,
+        ) { action ->
             when (action) {
                 is WishlistAction.OpenEdition -> navigator.push { AwaitedEditionScreen(action.edition) }
                 // A book wished for opens its own page, as from the pile.
@@ -61,6 +69,8 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
                 is WishlistAction.DropEdition -> scope.launch { viewModel.stopAwaiting(action.edition) }
                 is WishlistAction.SelectFormat -> viewModel.format = action.format
                 is WishlistAction.SelectGenre -> viewModel.genre = action.genre
+                WishlistAction.OpenBooks -> navigator.push { WishlistBooksScreen(viewModel) }
+                WishlistAction.OpenSeries -> navigator.push { WishlistSeriesScreen(viewModel) }
                 WishlistAction.Refresh -> viewModel.load()
             }
         }

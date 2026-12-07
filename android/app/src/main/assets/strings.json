@@ -180,6 +180,9 @@
  "%lld critiques, dans la note du livre": {
   "en": "%lld reviews, in the book's note"
  },
+ "%lld envies": {
+  "en": "%lld wishes"
+ },
  "%lld favoris": {
   "en": "%lld favorites"
  },
@@ -363,6 +366,9 @@
  },
  "1 an offert": {
   "en": "1 year free"
+ },
+ "1 envie": {
+  "en": "1 wish"
  },
  "1 jour offert": {
   "en": "1 day free"
@@ -671,6 +677,9 @@
  "Aucun livre ne correspond": {
   "en": "No book matches"
  },
+ "Aucun livre ne correspond à ces filtres.": {
+  "en": "No book matches these filters."
+ },
  "Aucun livre reconnu": {
   "en": "No book recognized"
  },
@@ -727,6 +736,9 @@
  },
  "Aucune série n'a été ajoutée à cette bibliothèque.": {
   "en": "No series have been added to this library."
+ },
+ "Aucune série ne correspond à ces filtres.": {
+  "en": "No series matches these filters."
  },
  "Audible": {
   "en": "Audible"
@@ -1553,6 +1565,9 @@
   "en": "Watch for the series in English"
  },
  "Guetté": {
+  "en": "Watched"
+ },
+ "Guettés": {
   "en": "Watched"
  },
  "Guettés · disponibles": {
@@ -2569,6 +2584,9 @@
  "Plus": {
   "en": "More"
  },
+ "Plus ancien": {
+  "en": "Older"
+ },
  "Plus d'actions": {
   "en": "More actions"
  },
@@ -2676,6 +2694,9 @@
  },
  "Progression": {
   "en": "Progress"
+ },
+ "Provenance": {
+  "en": "Source"
  },
  "Précommander": {
   "en": "Pre-order"
