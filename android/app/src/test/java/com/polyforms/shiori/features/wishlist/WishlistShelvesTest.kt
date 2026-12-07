@@ -4,11 +4,13 @@ import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.AwaitedState
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.shared.BookLanguage
+import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ReleaseDateText
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -49,10 +51,13 @@ class WishlistShelvesTest {
     }
 
     @Test
-    fun `an edition out says so`() {
+    fun `an edition out is a wish like any other`() {
         val out = edition("out", AwaitedState.AVAILABLE, date = "2026-12-04")
         assertFalse(out.isUnavailable)
-        assertEquals(L("Sorti %@", ReleaseDateText.short("2026-12-04")), out.wishlistCaption)
+        assertNull(out.wishlistCaption)
+        val fromFriend = edition("friend", AwaitedState.AVAILABLE, date = "2026-12-04", recommendedBy = "Marie Curie")
+        assertEquals(L("Par %@", "Marie"), WishlistEntry.OfEdition(fromFriend).originCaption)
+        assertEquals(DateText.dayMonthShort(DateText.local(Instant.ofEpochSecond(1_000))), WishlistEntry.OfEdition(out).originCaption)
     }
 
     @Test

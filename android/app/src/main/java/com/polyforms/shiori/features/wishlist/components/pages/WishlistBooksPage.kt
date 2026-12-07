@@ -121,6 +121,7 @@ fun WishlistBooksPage(
                     )
                 }
                 items(month.entries, key = { "${month.id}-${it.id}" }) { entry ->
+                    // An edition not out says its day, or that it cannot be had; one out says nothing, as a wish.
                     val caption = (entry as? WishlistEntry.OfEdition)?.edition?.wishlistCaption
                     WishContextMenuBox(
                         onOpen = { send(WishlistBooksAction.Open(entry)) },

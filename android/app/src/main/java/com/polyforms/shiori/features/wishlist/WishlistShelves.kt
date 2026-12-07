@@ -71,7 +71,8 @@ val WishlistEntry.seriesName: String?
 
 /**
  * Under its cover in a rail: where it came from — the friend, "Découverte", the award, the author —
- * or, for an edition awaited, where it stands.
+ * or, for an edition awaited not out yet, where it stands. One out is a wish like its neighbours:
+ * the friend it came from, else the day it was awaited.
  */
 val WishlistEntry.originCaption: String
     get() = when (this) {
@@ -80,7 +81,7 @@ val WishlistEntry.originCaption: String
             Wish.Origin.AUTHOR -> wish.authors.firstOrNull()?.let(PileSection::surname) ?: wish.originCaption
             else -> wish.originCaption
         }
-        is WishlistEntry.OfEdition -> edition.wishlistCaption
+        is WishlistEntry.OfEdition -> edition.wishlistCaption ?: edition.originCaption
     }
 
 /** An edition awaited with no day to come out on: drawn greyed, as a volume a series still lacks. One dated stays bright under its day. */
@@ -98,11 +99,21 @@ val AwaitedEdition.source: WishlistSource
 /** Not out and not dated: nothing to get, no day to wait for. */
 val AwaitedEdition.isUnavailable: Boolean get() = state != AwaitedState.AVAILABLE && announcedDate == null
 
-/** Under its cover on the wishlist: out, the day it comes, or that it cannot be had — never the language it is awaited in. */
-val AwaitedEdition.wishlistCaption: String
+/**
+ * Under its cover on the wishlist, while it is not out: the day it comes, or that it cannot be had
+ * — never the language it is awaited in. Out, nothing: being out is what a wish normally is.
+ */
+val AwaitedEdition.wishlistCaption: String?
     get() {
-        if (state == AwaitedState.AVAILABLE) return date?.let { L("Sorti %@", ReleaseDateText.short(it)) } ?: L("Sorti")
+        if (state == AwaitedState.AVAILABLE) return null
         return announcedDate?.let(ReleaseDateText::short) ?: L("Indisponible")
+    }
+
+/** Under an edition out, as under a wish of its rail: the friend it came from, else the day it was awaited. */
+val AwaitedEdition.originCaption: String
+    get() {
+        recommendedBy?.let { return L("Par %@", PileSection.firstName(it)) }
+        return awaitedAt?.let { DateText.dayMonthShort(DateText.local(it)) } ?: ""
     }
 
 /** A saga of the wishlist: the books wished for or awaited in it. */

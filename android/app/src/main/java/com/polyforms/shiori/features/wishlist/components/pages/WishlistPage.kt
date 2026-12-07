@@ -106,17 +106,17 @@ fun WishlistPage(
     fun dated(instant: Instant) = DateText.dayMonthShort(DateText.local(instant))
     fun recentItem(entry: WishlistEntry): PosterRowItem = when (entry) {
         is WishlistEntry.OfWish -> wish(entry.wish, entry.addedAt?.let(::dated) ?: "")
-        // An edition says where it stands rather than the day it came up: that day is the news, "Sorti 4 déc." or the day it comes.
-        is WishlistEntry.OfEdition -> edition(entry.edition, entry.edition.wishlistCaption)
+        // An edition still to come says where it stands rather than the day it came up; one out is dated as a wish is.
+        is WishlistEntry.OfEdition -> edition(entry.edition, entry.edition.wishlistCaption ?: entry.addedAt?.let(::dated) ?: "")
     }
     // Under a cover in a way in's rail: where it came from for a book wished for — the friend, the award, the author, the day it
-    // was scanned —, where it stands for an edition awaited.
+    // was scanned —, where it stands for an edition awaited not out yet.
     fun sourceItem(entry: WishlistEntry): PosterRowItem = when (entry) {
         is WishlistEntry.OfWish -> wish(
             entry.wish,
             if (entry.wish.origin == Wish.Origin.SCAN || entry.wish.origin == Wish.Origin.GOODREADS) dated(entry.wish.wishedAt) else entry.originCaption,
         )
-        is WishlistEntry.OfEdition -> edition(entry.edition, entry.edition.wishlistCaption)
+        is WishlistEntry.OfEdition -> edition(entry.edition, entry.originCaption)
     }
     // One way in's rail: its books and editions as they came, the latest first; the editions not to be had yet after them.
     fun items(source: WishlistSource): List<PosterRowItem> {
