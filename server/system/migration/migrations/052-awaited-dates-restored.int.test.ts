@@ -35,8 +35,9 @@ describe('052 awaited dates restored', () => {
 
     expect(outcome).toEqual({ ok: true, transformed: 1 })
     const broken = fake.data('awaited-editions', 'broken') as Record<string, unknown>
-    expect(broken.awaitedAt).toEqual(new Timestamp(1_796_065_721, 5_000))
-    expect(broken.notifiedAt).toEqual(new Timestamp(1_796_100_000, 0))
+    // The fake holds a Timestamp written as the Date a converter reads back.
+    expect(broken.awaitedAt).toEqual(new Timestamp(1_796_065_721, 5_000).toDate())
+    expect(broken.notifiedAt).toEqual(new Timestamp(1_796_100_000, 0).toDate())
     expect(broken.source).toEqual({ title: 'broken', language: 'en' })
     const sound = fake.data('awaited-editions', 'sound') as Record<string, unknown>
     expect(sound.awaitedAt).toEqual(new Date('2026-12-06'))

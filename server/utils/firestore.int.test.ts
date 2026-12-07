@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-import { Timestamp } from 'firebase-admin/firestore'
+import { type QueryDocumentSnapshot, Timestamp } from 'firebase-admin/firestore'
 import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
@@ -9,6 +9,7 @@ const {
   deleteAllOwnedBy,
   findDocuments,
   findDocumentsPerRequest,
+  genericDataConverter,
   readDocuments,
   setInBatches,
   withoutAbsentFields,
@@ -108,6 +109,36 @@ describe('withoutAbsentFields', () => {
     expect(pruned.at).toBeInstanceOf(Timestamp)
     expect(pruned.nested.at).toBeInstanceOf(Timestamp)
     expect(pruned.list[0]?.at).toBeInstanceOf(Timestamp)
+  })
+})
+
+describe('genericDataConverter', () => {
+  const read = (data: Record<string, unknown>) =>
+    genericDataConverter<Record<string, unknown>>().fromFirestore({
+      data: () => data,
+    } as unknown as QueryDocumentSnapshot)
+
+  test('reads a Timestamp as a Date, at any depth', () => {
+    const at = new Date('2026-11-30T19:08:41.343Z')
+
+    expect(
+      read({ awaitedAt: Timestamp.fromDate(at), source: { at: Timestamp.fromDate(at) } }),
+    ).toEqual({ awaitedAt: at, source: { at } })
+  })
+
+  test('reads a Timestamp once stored as a map of seconds and nanoseconds as a Date too', () => {
+    const stored = { _seconds: 1796065721, _nanoseconds: 343000000 }
+
+    const document = read({ awaitedAt: { ...stored }, looks: [{ at: { ...stored } }] })
+
+    expect(document.awaitedAt).toEqual(new Date('2026-11-30T19:08:41.343Z'))
+    expect(document.looks).toEqual([{ at: new Date('2026-11-30T19:08:41.343Z') }])
+  })
+
+  test('leaves a map that only looks like one alone', () => {
+    expect(read({ span: { _seconds: 12, _nanoseconds: 0, label: 'lap' } })).toEqual({
+      span: { _seconds: 12, _nanoseconds: 0, label: 'lap' },
+    })
   })
 })
 

@@ -9,7 +9,7 @@
  *   mock.module('~/system/firebase', () => ({ db: fakeDb }))
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { FieldValue, type Firestore } from 'firebase-admin/firestore'
+import { FieldValue, type Firestore, Timestamp } from 'firebase-admin/firestore'
 
 type Doc = Record<string, unknown>
 
@@ -113,6 +113,10 @@ export const createFakeFirestore = () => {
       if (value instanceof FieldValue && 'operand' in value) {
         const operand = (value as unknown as { operand: number }).operand
         result[key] = (typeof current === 'number' ? current : 0) + operand
+      } else if (value instanceof Timestamp) {
+        // Firestore stores a Timestamp whole; the fake holds dates as Dates,
+        // which is what a converter reads one back as.
+        result[key] = value.toDate()
       } else if (
         value &&
         typeof value === 'object' &&

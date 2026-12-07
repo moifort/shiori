@@ -27,10 +27,21 @@ const toDate = (value: unknown): unknown => {
     if (v && typeof v === 'object' && typeof (v as { toDate?: unknown }).toDate === 'function') {
       obj[key] = (v as { toDate: () => Date }).toDate()
     } else if (v && typeof v === 'object') {
-      toDate(v)
+      obj[key] = flattenedTimestampOf(v) ?? toDate(v)
     }
   }
   return obj
+}
+
+// A Timestamp once copied key by key into a map of `_seconds` and
+// `_nanoseconds` (what `withoutAbsentFields` made of one until 2026-12-07) is
+// read as the date it was: a document so written no longer fails whoever asks
+// its date for `getTime`.
+const flattenedTimestampOf = (value: object): Date | undefined => {
+  const { _seconds, _nanoseconds } = value as { _seconds?: unknown; _nanoseconds?: unknown }
+  if (typeof _seconds !== 'number' || typeof _nanoseconds !== 'number') return undefined
+  if (Object.keys(value).length !== 2) return undefined
+  return new Date(_seconds * 1000 + Math.round(_nanoseconds / 1_000_000))
 }
 
 // Firestore rejects `undefined` field values outright. An absent domain field is

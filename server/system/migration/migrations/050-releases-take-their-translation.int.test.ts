@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { Timestamp } from 'firebase-admin/firestore'
 import { fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
@@ -117,5 +118,23 @@ describe('the books awaited and suggested', () => {
     expect(release('snow-crash--neal-stephenson--audiobook--fr')?.originalLanguage).toBe('en')
     const klara = fake.data('awaited-editions', 'klara') as { source: { language: string } }
     expect(klara.source.language).toBe('en')
+  })
+
+  test('keep their dates as dates when their language is corrected', async () => {
+    // 2026-12-07: read bare, the edition holds Timestamps; saved again, each
+    // became a map of `_seconds` and `_nanoseconds`, and the wishlist failed.
+    const awaitedAt = new Date('2026-11-30T19:08:41.343Z')
+    fake.seed('awaited-editions', 'snow-crash', {
+      ...(fake.data('awaited-editions', 'snow-crash') as object),
+      awaitedAt: Timestamp.fromDate(awaitedAt),
+      notifiedAt: Timestamp.fromDate(awaitedAt),
+    })
+
+    await releasesTakeTheirTranslation.migrate({ db: fakeDb() })
+
+    const snowCrash = fake.data('awaited-editions', 'snow-crash') as Record<string, unknown>
+    expect((snowCrash.source as { language: string }).language).toBe('en')
+    expect(snowCrash.awaitedAt).toEqual(awaitedAt)
+    expect(snowCrash.notifiedAt).toEqual(awaitedAt)
   })
 })
