@@ -47,13 +47,21 @@ export const withoutAbsentFields = <T extends DocumentData>(data: T): T => prune
 const pruneUndefined = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(pruneUndefined)
   // Dates and other class instances are values, not maps: recursing into them
-  // would flatten a Timestamp into a plain object.
-  if (value === null || typeof value !== 'object' || value instanceof Date) return value
+  // would flatten a Timestamp into a plain object. Only a plain object is a
+  // map: on 2026-12-07 migration 50 saved awaited editions read without the
+  // converter, their Timestamps went in as `{ _seconds, _nanoseconds }`, and
+  // every list of them failed on `awaitedAt.getTime`.
+  if (value === null || typeof value !== 'object' || !isPlainObject(value)) return value
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>)
       .filter(([, entry]) => entry !== undefined)
       .map(([key, entry]) => [key, pruneUndefined(entry)]),
   )
+}
+
+const isPlainObject = (value: object): boolean => {
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
 }
 
 // Firestore batches accept at most 500 operations.

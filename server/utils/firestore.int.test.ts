@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { Timestamp } from 'firebase-admin/firestore'
 import { fakeDb, resetFakeFirestore, startFakeRequest } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
@@ -10,9 +11,16 @@ const {
   findDocumentsPerRequest,
   readDocuments,
   setInBatches,
+  withoutAbsentFields,
 } = await import('~/utils/firestore')
 
 type Note = { userId: string; text?: string }
+type Dated = {
+  at: Timestamp
+  day: Date
+  nested: { text?: string; at: Timestamp }
+  list: { at: Timestamp }[]
+}
 
 let fake = resetFakeFirestore()
 
@@ -84,6 +92,22 @@ describe('setInBatches', () => {
     expect(fake.snapshot('notes').size).toBe(450)
     expect(fake.data('notes', 'n449')).toEqual({ userId: 'r' })
     expect(fake.batches.map((batch) => batch.ops.length)).toEqual([400, 50])
+  })
+})
+
+describe('withoutAbsentFields', () => {
+  test('drops absent fields at any depth and keeps class instances whole', () => {
+    const at = Timestamp.fromMillis(1_796_065_721_000)
+    const day = new Date('2026-12-07')
+
+    const row: Dated = { at, day, nested: { text: undefined, at }, list: [{ at }] }
+
+    const pruned = withoutAbsentFields(row)
+
+    expect(pruned).toEqual({ at, day, nested: { at }, list: [{ at }] })
+    expect(pruned.at).toBeInstanceOf(Timestamp)
+    expect(pruned.nested.at).toBeInstanceOf(Timestamp)
+    expect(pruned.list[0]?.at).toBeInstanceOf(Timestamp)
   })
 })
 
