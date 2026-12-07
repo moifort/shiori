@@ -81,7 +81,11 @@ describe('what the friends said of a book the reader keeps', () => {
     const opinions = await FriendshipUseCase.opinionsOn(reader, endymion)
 
     expect(opinions.map((opinion) => opinion.firstName)).toEqual(['Guillaume', 'Camille'])
-    expect(opinions[0]).toMatchObject({ rating: 4, favorite: false, note: 'Le meilleur des quatre.' })
+    expect(opinions[0]).toMatchObject({
+      rating: 4,
+      favorite: false,
+      note: 'Le meilleur des quatre.',
+    })
     expect(opinions[0]?.saidAt).toEqual(october)
     expect(opinions[1]).toMatchObject({ rating: 5, favorite: true })
     expect(opinions[1]?.note).toBeUndefined()
@@ -134,5 +138,61 @@ describe('what the friends said of a book the reader keeps', () => {
     expect(fake.docReads - docs).toBe(1 + 1)
     expect(fake.queryReads - queries).toBe(2)
     expect(fake.queriedDocs - queried).toBe(2 + 1)
+  })
+})
+
+describe('what the friends said under a friend’s book', () => {
+  test('the book’s owner among the friends, and the reader’s own note with its day', async () => {
+    const theirs = shelve(camille, 'Endymion', { rating: 5, favorite: true, ratedAt: december })
+    shelve(guillaume, 'Endymion', { rating: 4, ratedAt: october })
+
+    const result = await FriendshipUseCase.opinionsOnFriendBook(reader, camille, theirs)
+
+    expect(result.opinions.map((opinion) => opinion.firstName)).toEqual(['Guillaume', 'Camille'])
+    expect(result.note as string | undefined).toBe('Plus lent qu’Hypérion.')
+    // A note older than its dates is dated by the day the book was shelved.
+    expect(result.notedAt).toEqual(shelvedDay)
+  })
+
+  test('keeps the reader’s note on a copy they marked "do not share"', async () => {
+    const theirs = shelve(camille, 'Endymion', { rating: 5 })
+    shelve(reader, 'Endymion', {
+      format: 'audiobook',
+      hidden: true,
+      note: 'Réécouté.',
+      notedAt: december,
+    })
+
+    const result = await FriendshipUseCase.opinionsOnFriendBook(reader, camille, theirs)
+
+    expect(result.note as string | undefined).toBe('Réécouté.')
+    expect(result.notedAt).toEqual(december)
+  })
+
+  test('is empty for a stranger’s book and for a copy marked "do not share"', async () => {
+    const strangers = shelve(stranger, 'Endymion', { rating: 5 })
+    const hidden = shelve(camille, 'Endymion', { rating: 5, hidden: true })
+
+    expect(await FriendshipUseCase.opinionsOnFriendBook(reader, stranger, strangers)).toEqual({
+      opinions: [],
+    })
+    expect(await FriendshipUseCase.opinionsOnFriendBook(reader, camille, hidden)).toEqual({
+      opinions: [],
+    })
+  })
+
+  test('reads the copies of that title, never a library', async () => {
+    for (const title of ['Hypérion', 'Ilium', 'Olympos'])
+      for (const friend of [camille, guillaume]) shelve(friend, title, { rating: 4 })
+    const theirs = shelve(camille, 'Endymion', { rating: 5 })
+    const [docs, queries, queried] = [fake.docReads, fake.queryReads, fake.queriedDocs]
+
+    await FriendshipUseCase.opinionsOnFriendBook(reader, camille, theirs)
+
+    // Camille's book and her profile; the friendships (two) and the copies
+    // (hers and the reader's), one query each.
+    expect(fake.docReads - docs).toBe(1 + 1)
+    expect(fake.queryReads - queries).toBe(2)
+    expect(fake.queriedDocs - queried).toBe(2 + 2)
   })
 })

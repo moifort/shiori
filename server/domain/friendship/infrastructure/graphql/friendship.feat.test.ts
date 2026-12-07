@@ -1483,4 +1483,28 @@ describe('what friends said of a book the reader keeps', () => {
 
     expect(hers.data?.friendOpinions).toEqual([])
   })
+
+  test('under a friend’s book, the friend’s words and the reader’s own note', async () => {
+    await befriend()
+    const aliceBook = await add(alice, 'title: "Endymion", authors: ["Dan Simmons"], status: READ')
+    const bobBook = await add(bob, 'title: "Endymion", authors: ["Dan Simmons"], status: READ')
+    await as(bob)(`mutation { rateBook(id: "${bobBook}", rating: 4) { id } }`)
+    await as(alice)(`mutation { setBookNote(id: "${aliceBook}", note: "Plus lent.") { id } }`)
+
+    const result = await as(alice)(
+      `query Theirs($friend: UserId!, $id: BookId!) {
+        friendBookOpinions(friendId: $friend, bookId: $id) {
+          opinions { rating favorite note } note notedAt
+        }
+      }`,
+      { friend: bob, id: bobBook },
+    )
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.friendBookOpinions).toMatchObject({
+      opinions: [{ rating: 4, favorite: false, note: null }],
+      note: 'Plus lent.',
+    })
+    expect((result.data?.friendBookOpinions as { notedAt: unknown }).notedAt).not.toBeNull()
+  })
 })

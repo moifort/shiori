@@ -2216,6 +2216,22 @@ type FriendBook {
 }
 
 """
+The conversation under a friend’s book: what every friend who keeps the story said of it, and the reader’s own note when they keep it too.
+"""
+type FriendBookOpinions {
+  """The reader’s own note on the story. Null when they keep none."""
+  note: ReadingNote
+
+  """When the reader wrote it. Null with no note."""
+  notedAt: DateTime
+
+  """
+  One per friend who said something of the story, the book’s owner among them, the oldest first.
+  """
+  opinions: [FriendOpinion!]!
+}
+
+"""
 A heart one friend gave lately: to a saga, or to a book no hearted saga of theirs already stands for. Exactly one of `book` and `saga` is set.
 """
 type FriendFavorite {
@@ -4558,6 +4574,16 @@ type Query {
     """The friend"""
     userId: UserId!
   ): EditionOffer
+
+  """
+  The same conversation under a friend’s book: what every friend who keeps the story said of it, that friend among them, and the reader’s own note when they keep it too. Empty for a stranger’s book or a copy marked "do not share".
+  """
+  friendBookOpinions(
+    bookId: BookId!
+
+    """The friend"""
+    friendId: UserId!
+  ): FriendBookOpinions!
 
   """
   Each friend's last heart of the last thirty days, a saga or a book, the newest first, twelve at most: the news the dashboard shows from the people the reader shares with.

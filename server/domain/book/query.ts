@@ -343,16 +343,30 @@ export namespace BookQuery {
   /** The copies other readers keep of one story, as somebody else may see
    *  them: the ones marked "do not share" left out. Found on the exact title,
    *  then held to the same story on the shelf key, so a namesake by another
-   *  author is not one. Covers unsigned. */
+   *  author is not one. Covers unsigned. The `viewerId`'s own copies are
+   *  kept even when marked: what they hide, they hide from others. */
   export const sharedCopiesOf = async (
     userIds: readonly UserId[],
     story: { title: string; author?: string },
+    viewerId?: UserId,
   ): Promise<ShelfBook[]> => {
     if (userIds.length === 0) return []
     const key = shelfKeyOf(story.title, story.author)
     return (await repository.findCopiesByTitle(userIds, story.title)).filter(
-      (book) => !book.hidden && shelfKeyOf(book.title, book.authors[0]) === key,
+      (book) =>
+        (!book.hidden || book.userId === viewerId) &&
+        shelfKeyOf(book.title, book.authors[0]) === key,
     )
+  }
+
+  /** The story a friend's book tells, as the reader may see it: undefined
+   *  for a copy marked "do not share", as for a book that does not exist. */
+  export const sharedStoryOf = async (
+    userId: UserId,
+    bookId: BookId,
+  ): Promise<{ title: string; author?: string } | undefined> => {
+    const book = await repository.findById(userId, bookId)
+    return book && !book.hidden ? { title: book.title, author: book.authors[0] } : undefined
   }
 
   /** The stories the reader already owns, as shelf keys: whether a book seen

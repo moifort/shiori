@@ -7,6 +7,7 @@ import {
 } from '~/domain/book/infrastructure/graphql/enums'
 import { AudioAvailabilityEnum } from '~/domain/friendship/infrastructure/graphql/enums'
 import {
+  FriendBookOpinionsType,
   FriendBookType,
   FriendFavoriteType,
   FriendLibraryPageType,
@@ -42,6 +43,20 @@ builder.queryFields((t) => ({
       'by title, never by reading their libraries.',
     args: { bookId: t.arg({ type: 'BookId', required: true }) },
     resolve: (_root, args, context) => FriendshipUseCase.opinionsOn(context.userId, args.bookId),
+  }),
+
+  friendBookOpinions: t.field({
+    type: FriendBookOpinionsType,
+    description:
+      'The same conversation under a friend’s book: what every friend who keeps the story ' +
+      'said of it, that friend among them, and the reader’s own note when they keep it too. ' +
+      'Empty for a stranger’s book or a copy marked "do not share".',
+    args: {
+      friendId: t.arg({ type: 'UserId', required: true, description: 'The friend' }),
+      bookId: t.arg({ type: 'BookId', required: true }),
+    },
+    resolve: (_root, args, context) =>
+      FriendshipUseCase.opinionsOnFriendBook(context.userId, args.friendId, args.bookId),
   }),
 
   friends: t.field({

@@ -63,3 +63,11 @@ export type FriendOpinion = {
    *  book was finished or shelved, for an opinion older than its dates. */
   saidAt: Date
 }
+
+/** What the friends said of a friend's book, and the reader's own note on
+ *  the same story when they keep it, to set it among them. */
+export type FriendBookOpinions = {
+  opinions: FriendOpinion[]
+  note?: ReadingNote
+  notedAt?: Date
+}

@@ -17,7 +17,7 @@ import {
 import { SeriesMembershipType } from '~/domain/book/infrastructure/graphql/types'
 import { BookQuery } from '~/domain/book/query'
 import { FriendActivityKindEnum } from '~/domain/friendship/infrastructure/graphql/enums'
-import type { Friend, FriendOpinion } from '~/domain/friendship/types'
+import type { Friend, FriendBookOpinions, FriendOpinion } from '~/domain/friendship/types'
 import type {
   FriendBook,
   FriendFavorite,
@@ -806,3 +806,32 @@ export const FriendOpinionType = builder.objectRef<FriendOpinion>('FriendOpinion
     }),
   }),
 })
+
+export const FriendBookOpinionsType = builder
+  .objectRef<FriendBookOpinions>('FriendBookOpinions')
+  .implement({
+    description:
+      'The conversation under a friend’s book: what every friend who keeps the story said ' +
+      'of it, and the reader’s own note when they keep it too.',
+    fields: (t) => ({
+      opinions: t.field({
+        type: [FriendOpinionType],
+        description:
+          'One per friend who said something of the story, the book’s owner among them, ' +
+          'the oldest first.',
+        resolve: (result) => result.opinions,
+      }),
+      note: t.field({
+        type: 'ReadingNote',
+        nullable: true,
+        description: 'The reader’s own note on the story. Null when they keep none.',
+        resolve: (result) => result.note ?? null,
+      }),
+      notedAt: t.field({
+        type: 'DateTime',
+        nullable: true,
+        description: 'When the reader wrote it. Null with no note.',
+        resolve: (result) => result.notedAt ?? null,
+      }),
+    }),
+  })
