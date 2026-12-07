@@ -452,12 +452,14 @@ enum AwaitedAPI {
             mutation: ShioriGraphQL.StopAwaitingEditionMutation(id: id),
             changesLibrary: false
         )
-        await announce()
+        await announce(stopped: id)
     }
 
-    private static func announce() async {
+    /// `stopped` names the edition no longer awaited, sent as the notice's
+    /// object: a list holding it drops it at once, before its reload answers.
+    private static func announce(stopped: String? = nil) async {
         await MainActor.run {
-            NotificationCenter.default.post(name: .shioriAwaitedEditionsDidChange, object: nil)
+            NotificationCenter.default.post(name: .shioriAwaitedEditionsDidChange, object: stopped)
         }
     }
 }

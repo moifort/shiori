@@ -73,11 +73,17 @@ final class WishlistViewModel {
     func stopAwaiting(_ edition: AwaitedEdition) async {
         do {
             try await client.stopAwaiting(edition.id)
-            withAnimation(.smooth) { wishlist.awaited.removeAll { $0.id == edition.id } }
+            drop(editionId: edition.id)
         } catch {
             guard !isCancellation(error) else { return }
             actionError = reportError(error)
         }
+    }
+
+    /// An edition no longer awaited, wherever it was given up: off the list
+    /// at once, before the reload confirms it.
+    func drop(editionId: String) {
+        withAnimation(.smooth) { wishlist.awaited.removeAll { $0.id == editionId } }
     }
 
     private func act(dropping wish: Wish, _ work: @escaping () async throws -> Void) async {

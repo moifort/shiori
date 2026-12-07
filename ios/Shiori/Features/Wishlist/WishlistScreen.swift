@@ -70,7 +70,10 @@ struct WishlistScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .shioriWishlistDidChange)) { _ in
             Task { await viewModel.load() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .shioriAwaitedEditionsDidChange)) { _ in
+        // An edition given up on its own page leaves at once; the reload
+        // then confirms the list.
+        .onReceive(NotificationCenter.default.publisher(for: .shioriAwaitedEditionsDidChange)) { notice in
+            if let stopped = notice.object as? String { viewModel.drop(editionId: stopped) }
             Task { await viewModel.load() }
         }
     }
