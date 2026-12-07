@@ -18,7 +18,8 @@ enum BookShelfAction {
 /// at a glance. No title: each cover's foot carries its stars, a white heart
 /// for a favourite, and a tap opens the book. A menu in the toolbar narrows
 /// the mosaic to one reading status and to the favourites — then titled
-/// "Coups de cœur", under their year, with the share at the menu's foot.
+/// "Coups de cœur", under their year. Beside it, on the reader's own shelf,
+/// "Partager" opens the lists they send a friend.
 /// Every shelf of the reader's books opens here: the rails' headers, the
 /// pile's, the statistics.
 ///
@@ -34,10 +35,8 @@ struct BookMosaicPage: View {
     var selectedFormat: BookFormat?
     var selectedStatus: ReadingStatus?
     /// Whether the favourites alone are kept; nil where the menu offers no
-    /// such choice, on a friend's shelf.
+    /// such choice, on a friend's shelf, which offers no share either.
     var favorite: Bool?
-    /// The share is gathering every page of the favourites.
-    var isPreparingShare = false
     let isLoading: Bool
     let errorMessage: String?
     let hasMore: Bool
@@ -137,6 +136,16 @@ struct BookMosaicPage: View {
         .navigationTitle(title)
         .refreshable { onAction(.refresh) }
         .toolbar {
+            if favorite != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { onAction(.share) } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("Partager")
+                    .accessibilityIdentifier("all-books-share")
+                }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Picker("Statut", selection: Binding(
@@ -154,13 +163,6 @@ struct BookMosaicPage: View {
                         Divider()
                         Toggle(isOn: Binding(get: { favorite }, set: { onAction(.selectFavorite($0)) })) {
                             Label("Coups de cœur", systemImage: "heart.fill")
-                        }
-                        if favorite {
-                            Divider()
-                            Button { onAction(.share) } label: {
-                                Label("Partager vos coups de cœur", systemImage: "square.and.arrow.up")
-                            }
-                            .disabled(isPreparingShare || sections.isEmpty)
                         }
                     }
                 } label: {
