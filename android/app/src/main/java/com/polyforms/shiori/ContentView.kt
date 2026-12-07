@@ -44,6 +44,7 @@ import com.polyforms.shiori.shared.platform.LocalBarFold
 import com.polyforms.shiori.shared.platform.animatedBarFold
 import com.polyforms.shiori.shared.platform.BottomRoom
 import com.polyforms.shiori.shared.platform.LocalBottomCovered
+import com.polyforms.shiori.shared.components.molecules.GeneratingPillHost
 import com.polyforms.shiori.features.listening.components.organisms.PlayerAccessoryHeight
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -234,6 +235,10 @@ fun ContentView(router: AppRouter = remember { AppRouter() }) {
                 )
                 }
             }
+        }
+        // The shelf books the AI is bringing in, counted over the tab bar whatever tab is open.
+        Box(Modifier.matchParentSize().zIndex(3f)) {
+            GeneratingPillHost(com.polyforms.shiori.features.scan.AIImport.isRunning, com.polyforms.shiori.features.scan.AIImport.label)
         }
     }
     }

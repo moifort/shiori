@@ -98,10 +98,13 @@ private val glowRoom = 24.dp
  * the halo and the words' glow are left out.
  */
 @Composable
-fun GeneratingPill(modifier: Modifier = Modifier) {
+fun GeneratingPill(
+    modifier: Modifier = Modifier,
+    /** What the AI is doing, in a few words. */
+    label: String = L("L'IA prépare la fiche"),
+) {
     val clock = rememberEffectClock()
     val still = reduceMotion()
-    val label = L("L'IA prépare la fiche")
     val density = LocalDensity.current
     val words = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold)
     // iOS's breath: `(sin(t / 2 · 2π) + 1) / 2`, a two-second swell; half-way with motion off.
@@ -311,7 +314,11 @@ private fun Modifier.pillStage(open: () -> Float, leaving: () -> Boolean, densit
  * it swells in out of a blur on iOS's spring (0.5 s, bounce 0.3) and dissolves on a 0.45 s ease-in.
  */
 @Composable
-fun BoxScope.GeneratingPillHost(isGenerating: Boolean) {
+fun BoxScope.GeneratingPillHost(
+    isGenerating: Boolean,
+    /** Words of its own: the AI import's count, which the whole app shows over the tab bar. */
+    label: String = L("L'IA prépare la fiche"),
+) {
     val still = reduceMotion()
     val density = LocalDensity.current
     val open = remember { Animatable(0f) }
@@ -339,6 +346,7 @@ fun BoxScope.GeneratingPillHost(isGenerating: Boolean) {
                 .align(Alignment.BottomCenter)
                 .padding(bottom = bottomCovered() + 12.dp)
                 .pillStage({ open.value }, { leaving }, density),
+            label,
         )
     }
 }

@@ -138,7 +138,7 @@ fun SettingsHomePage(firstName: String?, avatar: AccountAvatar, profileSubtitle:
                 "sparkles",
                 if (isPremium == true) L("Shiori Premium") else L("Découvrir Premium"),
                 when (isPremium) {
-                    true -> L("30 scans par mois")
+                    true -> L("Import IA illimité")
                     false -> L("Un mois offert")
                     null -> null
                 },

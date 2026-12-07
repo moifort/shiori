@@ -15,6 +15,7 @@ import com.polyforms.shiori.graphql.type.DetectedBookInput
 import com.polyforms.shiori.graphql.type.SeriesVolumeInput
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
+import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.BookMedium
@@ -86,7 +87,21 @@ data class DetectedBook(
     val volume: Int?,
     val box: NormalizedBox,
     val owned: Boolean,
+    /** A published cover found by its title, nothing billed; null draws the stand-in. */
+    val coverURL: String? = null,
 ) {
+    /** What a cover on the checklist draws: the image, else the stand-in lettered from its title and author. */
+    val asCoverBook: Book
+        get() = Book(
+            id = "detected-$id",
+            title = title ?: "",
+            authors = authors,
+            format = format ?: BookFormat.BOOK,
+            language = language,
+            coverURL = coverURL,
+            status = ReadingStatus.TO_READ,
+        )
+
     val byline: String? get() = authors.ifEmpty { null }?.joinToString(", ")
     val seriesLabel: String? get() = seriesName?.let { name -> volume?.let { "$name · ${L("Tome %lld", it)}" } ?: name }
     val isNamed: Boolean get() = !title.isNullOrEmpty()
@@ -141,6 +156,7 @@ object ScanApi {
                 volume = book.volume,
                 box = NormalizedBox(book.box.x, book.box.y, book.box.width, book.box.height),
                 owned = book.owned,
+                coverURL = book.coverUrl,
             )
         }
 

@@ -350,7 +350,14 @@ private fun dayTiles(book: Book, onEditField: (BookField) -> Unit): List<FactTil
 }
 
 private fun factTiles(book: Book, onEdit: () -> Unit, onEditGenre: () -> Unit, onEditField: (BookField) -> Unit): List<FactTile> = buildList {
-    add(FactTile("genre", L("Genre"), book.genre?.label, chips = book.subgenres, isWide = true, showsChevron = true, action = onEditGenre))
+    add(
+        FactTile(
+            "genre", L("Genre"), book.genre?.label, chips = book.subgenres, isWide = true,
+            // A shelf book the AI has not described yet: its page comes.
+            placeholder = if (book.awaitingDescription) L("Fiche IA à venir") else L("Non renseigné"),
+            showsChevron = true, action = onEditGenre,
+        ),
+    )
     add(FactTile("format", L("Format"), book.formatFactValue, action = onEdit))
     add(FactTile("publisher", L("Éditeur"), book.publisher, action = onEdit))
     add(FactTile("firstPublishedIn", L("Parution"), book.firstPublishedIn?.toString(), action = { onEditField(BookField.FIRST_PUBLISHED_IN) }))

@@ -24,10 +24,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.polyforms.shiori.shared.components.organisms.BookCover
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,33 +70,22 @@ import com.polyforms.shiori.shared.components.styles.plainClickable
 import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.platform.CameraView
 import com.polyforms.shiori.shared.platform.SheetBar
-import com.polyforms.shiori.shared.platform.ShioriAlert
 import com.polyforms.shiori.shared.platform.ShioriSheet
 import com.polyforms.shiori.shared.platform.scaledJpeg
 import com.polyforms.shiori.shared.reportError
 import com.polyforms.shiori.shared.track
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
-/** Where a book of the shelf stands once the reader asked to add it. */
-sealed interface ShelfAddProgress {
-    data object Waiting : ShelfAddProgress
-    data object Adding : ShelfAddProgress
-    data object Added : ShelfAddProgress
-    data class Failed(val reason: String) : ShelfAddProgress
-}
-
 /**
- * Several books from one photo: the shelf is read, every book listed with a tick, the ones the
- * reader does not hold ticked, then added three at a time — each one a scan of the allowance.
+ * Drives one shelf photo: capture, detection, then the checklist, whose ticked books go to the AI
+ * import ([AIImport]), which adds and prepares them after the sheet has closed. A book not yet
+ * saved when the app is killed is simply not there; importing the photo again shows the saved ones
+ * as already owned.
  */
-class ShelfImportViewModel(private val client: ScanClient, private val scope: CoroutineScope) {
-    enum class Step { CAMERA, DETECTING, CHECKLIST, NO_RESULT, FAILED, ADDING }
+class ShelfImportViewModel(private val client: ScanClient) {
+    enum class Step { CAMERA, DETECTING, CHECKLIST, NO_RESULT, FAILED }
 
     var step by mutableStateOf(Step.CAMERA)
         private set
@@ -101,17 +95,11 @@ class ShelfImportViewModel(private val client: ScanClient, private val scope: Co
         private set
     var ticked by mutableStateOf<Set<Int>>(emptySet())
         private set
-    var progress by mutableStateOf<Map<Int, ShelfAddProgress>>(emptyMap())
-        private set
-    var remainingScans by mutableStateOf<Int?>(null)
-        private set
     var failure by mutableStateOf<String?>(null)
         private set
     var paywallShown by mutableStateOf(false)
     private var jpeg: ByteArray? = null
     private val crops = mutableMapOf<Int, ImageBitmap?>()
-
-    val isDone: Boolean get() = progress.isNotEmpty() && progress.values.all { it == ShelfAddProgress.Added }
 
     suspend fun detect(jpeg: ByteArray) {
         this.jpeg = jpeg
@@ -120,9 +108,7 @@ class ShelfImportViewModel(private val client: ScanClient, private val scope: Co
         failure = null
         step = Step.DETECTING
         try {
-            val remaining = scope.async { client.remainingScans() }
             books = client.detectShelf(jpeg)
-            remainingScans = remaining.await()
             track(AnalyticsEvent.ShelfDetected(books.size))
             ticked = books.filter { !it.owned && it.isNamed }.map { it.id }.toSet()
             step = if (books.isEmpty()) Step.NO_RESULT else Step.CHECKLIST
@@ -148,7 +134,6 @@ class ShelfImportViewModel(private val client: ScanClient, private val scope: Co
         photo = null
         books = emptyList()
         ticked = emptySet()
-        progress = emptyMap()
         crops.clear()
         failure = null
         step = Step.CAMERA
@@ -178,46 +163,20 @@ class ShelfImportViewModel(private val client: ScanClient, private val scope: Co
         runCatching { Bitmap.createBitmap(photo, x, y, w, h).asImageBitmap() }.getOrNull()
     }
 
+    /** The ticked books, handed to the AI import: they land in the library while the sheet closes. */
     fun addTicked() {
         val chosen = books.filter { it.id in ticked }
-        progress = chosen.associate { it.id to ShelfAddProgress.Waiting }
-        step = Step.ADDING
-        add(chosen)
-    }
-
-    fun retryAdding(id: Int) {
-        val book = books.firstOrNull { it.id == id } ?: return
-        progress = progress + (id to ShelfAddProgress.Waiting)
-        add(listOf(book))
-    }
-
-    // Three at a time, kept going in the app's scope: the reader may close the screen.
-    private fun add(chosen: List<DetectedBook>) {
-        val gate = Semaphore(3)
-        chosen.forEach { book ->
-            com.polyforms.shiori.shared.AppScope.launch {
-                gate.withPermit {
-                    progress = progress + (book.id to ShelfAddProgress.Adding)
-                    progress = progress + (book.id to try {
-                        client.addDetected(book)
-                        track(AnalyticsEvent.BookAdded(AnalyticsEvent.BookSource.SHELF))
-                        ShelfAddProgress.Added
-                    } catch (error: Throwable) {
-                        if ((error as? ApiError)?.opensSubscription == true) ShelfAddProgress.Failed(L("Scans épuisés")) else ShelfAddProgress.Failed(reportError(error))
-                    })
-                }
-            }
-        }
+        AIImport.start(chosen, add = client::addDetected)
     }
 }
 
-/** Several books from one photo: the camera, the reading, the checklist, the adding. */
+/** Several books from one photo: the camera, the reading, the checklist; the AI import adds them once it closes. */
 @Composable
 fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, client: ScanClient = ScanClient.live) {
     // Drawn dark, as on iOS and as the Goodreads import is: its white and glass buttons vanish on a light page.
     com.polyforms.shiori.shared.components.styles.ShioriTheme(dark = true) {
         val scope = rememberCoroutineScope()
-        val viewModel = remember { ShelfImportViewModel(client, scope) }
+        val viewModel = remember { ShelfImportViewModel(client) }
         val context = LocalContext.current
         var captureRequest by remember { mutableIntStateOf(0) }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -260,14 +219,16 @@ fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, clien
                 }
                 // The AI at work: Siri's orb on a dark page, with the one thing happening said under it.
                 ShelfImportViewModel.Step.DETECTING -> com.polyforms.shiori.features.scan.components.organisms.AIWaitPage(L("Analyse de l'étagère"))
-                ShelfImportViewModel.Step.CHECKLIST -> ShelfChecklistPage(viewModel)
+                ShelfImportViewModel.Step.CHECKLIST -> ShelfChecklistPage(viewModel) {
+                    viewModel.addTicked()
+                    onDismiss()
+                }
                 ShelfImportViewModel.Step.NO_RESULT -> com.polyforms.shiori.features.scan.components.organisms.ScanNoResultPage(
-                    L("Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent. Rien n'a été décompté."),
+                    L("Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent."),
                     onRetake = viewModel::retake,
                     onDismiss = onDismiss,
                 )
                 ShelfImportViewModel.Step.FAILED -> com.polyforms.shiori.features.scan.components.organisms.ScanFailedPage(viewModel.failure, onRetry = { scope.launch { viewModel.retry() } }, onRetake = viewModel::retake)
-                ShelfImportViewModel.Step.ADDING -> ShelfAddingPage(viewModel, onDismiss)
             }
             Box(Modifier.statusBarsPadding().padding(16.dp)) { ToolbarIconButton(L("Fermer"), "xmark", onClick = onDismiss) }
         }
@@ -280,71 +241,99 @@ fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, clien
     }
 }
 
-/** Every book read off the photo, a tick each, the photo above with their boxes. */
+/**
+ * Every book of the photo as covers, ticked unless the reader owns it already or its title could
+ * not be read: a strip of the covers along the top, then one plain row per book, no box around
+ * them, the tick on the right. Adding costs nothing, so the button only counts the books.
+ *
+ * A cover in the strip and the tick of a row both tick; the rest of a row opens the correction
+ * sheet, so a tap meant to tick never opens a sheet.
+ */
 @Composable
-private fun ShelfChecklistPage(viewModel: ShelfImportViewModel) {
+private fun ShelfChecklistPage(viewModel: ShelfImportViewModel, onAddTicked: () -> Unit) {
     val colors = Shiori.colors
-    var highlighted by remember { mutableStateOf<Int?>(null) }
     var correcting by remember { mutableStateOf<DetectedBook?>(null) }
-    var allowanceAlert by remember { mutableStateOf(false) }
     val ticked = viewModel.ticked
+    val books = viewModel.books
+    val named = books.filter { it.isNamed }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 72.dp, bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 72.dp, bottom = 140.dp)) {
             item(key = "title") {
-                Text(L("%lld livres trouvés", viewModel.books.size), style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold), color = colors.label, modifier = Modifier.padding(horizontal = 20.dp))
+                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(L("%lld livres trouvés", books.size), style = Shiori.type.largeTitle.copy(fontWeight = FontWeight.Bold), color = colors.label)
+                    Text(L("Touchez une couverture pour la retirer."), style = Shiori.type.subheadline, color = colors.secondaryLabel)
+                }
             }
-            viewModel.photo?.let { photo -> item(key = "photo") { ShelfPhoto(photo, viewModel.books, highlighted, Modifier.padding(horizontal = 16.dp)) } }
-            item(key = "books") {
-                FormSection {
-                    viewModel.books.forEachIndexed { index, book ->
+            // The covers along the top: the shelf as it will look in the library.
+            if (named.isNotEmpty()) item(key = "covers") {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(named, key = { it.id }) { book ->
                         val isTicked = book.id in ticked
-                        Row(
-                            Modifier.fillMaxWidth().plainClickable {
-                                highlighted = book.id
-                                correcting = book
-                            }.padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                Symbol(if (isTicked) "checkmark.circle.fill" else "circle"),
-                                if (isTicked) L("Décocher") else L("Cocher"),
-                                Modifier.size(26.dp).plainClickable { viewModel.toggle(book.id) },
-                                tint = if (isTicked) colors.label else colors.secondaryLabel,
-                            )
-                            Box(Modifier.size(32.dp, 48.dp).clip(RoundedCornerShape(3.dp)).background(colors.tertiaryFill)) {
-                                viewModel.crop(book)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                if (book.isNamed) {
-                                    Text(book.title ?: "", style = Shiori.type.body.copy(fontWeight = FontWeight.Medium), color = colors.label, maxLines = 2)
-                                    val details = listOfNotNull(book.byline, book.seriesLabel)
-                                    if (details.isNotEmpty()) Text(details.joinToString(" · "), style = Shiori.type.subheadline, color = colors.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                } else {
-                                    Text(L("Tranche illisible"), style = Shiori.type.body.copy(fontWeight = FontWeight.Medium), color = colors.orange)
-                                    Text(L("Touchez pour saisir le titre"), style = Shiori.type.subheadline, color = colors.secondaryLabel)
+                        Box(
+                            Modifier
+                                .graphicsLayer {
+                                    alpha = if (isTicked) 1f else 0.35f
+                                    scaleX = if (isTicked) 1f else 0.94f
+                                    scaleY = if (isTicked) 1f else 0.94f
                                 }
-                            }
-                            if (book.owned) {
-                                Text(L("Déjà chez vous"), style = Shiori.type.caption, color = colors.secondaryLabel, modifier = Modifier.background(colors.tertiaryFill, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp))
-                            }
-                        }
-                        if (index < viewModel.books.lastIndex) ShioriDivider(Modifier.padding(start = 16.dp))
+                                .plainClickable { viewModel.toggle(book.id) }
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = book.title ?: ""
+                                    stateDescription = if (isTicked) L("Coché") else L("Décoché")
+                                },
+                        ) { BookCover(book.asCoverBook, 64.dp) }
                     }
                 }
             }
-        }
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(colors.groupedBackground).navigationBarsPadding().padding(16.dp)) {
-            ShioriButton(L("Ajouter %lld livres · %lld scans", ticked.size, ticked.size), large = true, fillWidth = true, enabled = ticked.isNotEmpty()) {
-                val remaining = viewModel.remainingScans
-                if (remaining != null && ticked.size > remaining) allowanceAlert = true else viewModel.addTicked()
+            items(books, key = { it.id }) { book ->
+                val isTicked = book.id in ticked
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().plainClickable { correcting = book }.padding(horizontal = 20.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.graphicsLayer { alpha = if (isTicked || !book.isNamed) 1f else 0.5f }) {
+                            if (book.isNamed) {
+                                BookCover(book.asCoverBook, 40.dp, showsPlaceholderAuthor = false)
+                            } else {
+                                Box(Modifier.size(40.dp, 60.dp).clip(RoundedCornerShape(3.dp)).background(colors.secondaryFill))
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            if (book.isNamed) {
+                                Text(book.title ?: "", style = Shiori.type.body, color = colors.label, maxLines = 2)
+                                val details = listOfNotNull(book.byline, book.volume?.let { L("Tome %lld", it) })
+                                if (details.isNotEmpty()) Text(details.joinToString(" · "), style = Shiori.type.subheadline, color = colors.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            } else {
+                                Text(L("Tranche illisible"), style = Shiori.type.body, color = colors.orange)
+                                Text(L("Touchez pour saisir le titre"), style = Shiori.type.subheadline, color = colors.secondaryLabel)
+                            }
+                        }
+                        if (book.owned) {
+                            Text(
+                                L("Déjà chez vous"),
+                                style = Shiori.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.label,
+                                modifier = Modifier.background(colors.tertiaryFill, CircleShape).padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                        Icon(
+                            Symbol(if (isTicked) "checkmark.circle.fill" else "circle"),
+                            if (isTicked) L("Décocher") else L("Cocher"),
+                            Modifier.size(26.dp).then(if (book.isNamed) Modifier.plainClickable { viewModel.toggle(book.id) } else Modifier),
+                            tint = if (isTicked) colors.label else colors.secondaryLabel,
+                        )
+                    }
+                    if (book.id != books.lastOrNull()?.id) ShioriDivider(Modifier.padding(start = 74.dp))
+                }
             }
+        }
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(colors.groupedBackground).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            ShioriButton(L("Ajouter %lld livres", ticked.size), large = true, fillWidth = true, enabled = ticked.isNotEmpty()) { onAddTicked() }
         }
     }
     correcting?.let { book -> DetectedBookSheet(book, viewModel.crop(book), { correcting = null }) { title, authors -> viewModel.correct(book.id, title, authors) } }
-    if (allowanceAlert) {
-        ShioriAlert(L("Pas assez de scans"), L("Il vous reste %lld scans ce mois-ci. Décochez des livres pour continuer.", viewModel.remainingScans ?: 0), onDismiss = { allowanceAlert = false })
-    }
 }
 
 /** The photo with a box on every book read off it, the one being looked at in yellow. */
@@ -388,55 +377,6 @@ private fun DetectedBookSheet(book: DetectedBook, crop: ImageBitmap?, onDismiss:
             FormSection(L("Auteurs")) {
                 PlainTextField(authors, { authors = it }, L("Séparés par des virgules"), Modifier.padding(16.dp))
             }
-        }
-    }
-}
-
-/** Each chosen book as it goes on the shelf: waiting, adding, added, or failed with a retry. */
-@Composable
-private fun ShelfAddingPage(viewModel: ShelfImportViewModel, onDone: () -> Unit) {
-    val colors = Shiori.colors
-    val chosen = viewModel.books.filter { viewModel.progress[it.id] != null }
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 72.dp, bottom = 180.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item(key = "title") {
-                Text(L("Ajout de %lld livres", chosen.size), style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold), color = colors.label, modifier = Modifier.padding(horizontal = 20.dp))
-            }
-            item(key = "books") {
-                FormSection {
-                    chosen.forEachIndexed { index, book ->
-                        val progress = viewModel.progress[book.id] ?: ShelfAddProgress.Waiting
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                                when (progress) {
-                                    ShelfAddProgress.Waiting -> Icon(Symbol("clock"), null, Modifier.size(20.dp), tint = colors.secondaryLabel)
-                                    ShelfAddProgress.Adding -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                    ShelfAddProgress.Added -> Icon(Symbol("checkmark.circle.fill"), null, Modifier.size(22.dp), tint = colors.label)
-                                    is ShelfAddProgress.Failed -> Icon(Symbol("exclamationmark.circle.fill"), null, Modifier.size(22.dp), tint = colors.label)
-                                }
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(book.title ?: "", style = Shiori.type.body, color = colors.label, maxLines = 2)
-                                if (progress is ShelfAddProgress.Failed) Text(progress.reason, style = Shiori.type.footnote, color = colors.secondaryLabel, maxLines = 2)
-                            }
-                            if (progress is ShelfAddProgress.Failed) {
-                                Text(L("Réessayer"), style = Shiori.type.body, color = colors.accent, modifier = Modifier.plainClickable { viewModel.retryAdding(book.id) })
-                            }
-                        }
-                        if (index < chosen.lastIndex) ShioriDivider(Modifier.padding(start = 52.dp))
-                    }
-                }
-            }
-        }
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(colors.groupedBackground).navigationBarsPadding().padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (!viewModel.isDone) {
-                Text(L("Vous pouvez fermer : l'ajout continue et les livres apparaissent dans la bibliothèque."), style = Shiori.type.footnote, color = colors.secondaryLabel, textAlign = TextAlign.Center)
-            }
-            ShioriButton(L("Voir ma bibliothèque"), large = true, fillWidth = true) { onDone() }
         }
     }
 }
