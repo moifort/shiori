@@ -232,7 +232,39 @@ describe('a saga’s volume announced', () => {
     expect(spent(reader)).toBe(0)
   })
 
-  test('is not found when no watch announced it', async () => {
+  test('is described from its saga’s catalogue when no watch announced it', async () => {
+    // A scan's review offers the volumes the reader lacks from the catalogue: an
+    // older volume no watch announces is one of them (SHIORI-IOS-3).
+    fake.seed('series', `${printed}~fr`, {
+      id: `${printed}~fr`,
+      saga: printed,
+      language: 'fr',
+      name: 'Dungeon Crawler Carl',
+      author: 'Matt Dinniman',
+      volumes: [
+        { number: 2, title: 'Carl 2', kind: 'main', releases: { fr: '2024-05-02' } },
+        { title: 'Le guide du donjon', kind: 'companion' },
+      ],
+      catalogedAt: new Date(),
+    })
+
+    const opened = await DiscoveryUseCase.describeVolume(
+      reader,
+      { saga: printed, language: 'fr', number: VolumeNumber(2) } as never,
+      'fr',
+    )
+
+    expect(opened).toMatchObject({
+      title: 'Carl 2',
+      synopsis: 'Carl descend au quatrième étage.',
+      series: { name: 'Dungeon Crawler Carl', volume: 2 },
+      date: '2024-05-02',
+      described: true,
+    })
+    expect(spent(reader)).toBe(0)
+  })
+
+  test('is not found when neither a watch nor the catalogue holds it', async () => {
     expect(
       await DiscoveryUseCase.describeVolume(
         reader,

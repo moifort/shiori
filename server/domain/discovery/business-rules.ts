@@ -611,6 +611,30 @@ export const shownVolumeOf = (watch: SagaWatch, volume: FoundVolume): ShownVolum
   },
 })
 
+/** A saga's volume as its catalogue lists it in one edition, with the saga it is
+ *  of: what a scan's review offers for a volume the reader lacks, which no watch
+ *  may have announced (an older volume, a saga nobody follows). Undefined when
+ *  the catalogue lists no main volume at that number. */
+export const catalogueVolumeOf = (
+  catalogue: Series,
+  language: BookLanguage,
+  number: VolumeNumber,
+): ShownVolume | undefined => {
+  const entry = catalogue.volumes.find(
+    (volume) => volume.kind === 'main' && volume.number === number,
+  )
+  if (!entry?.number) return undefined
+  const date = entry.releases?.[language]
+  const coverUrl = entry.covers?.[language]
+  return {
+    number: entry.number,
+    title: entry.titles?.[language] ?? entry.title,
+    ...(date ? { date } : {}),
+    ...(coverUrl ? { coverUrl } : {}),
+    saga: { seriesId: catalogue.saga, name: catalogue.name, author: catalogue.author, language },
+  }
+}
+
 /** What the server knows of a saga's volume before its description: the
  *  volume as its saga's watch found it, in the saga's edition. */
 export const volumeShownOf = (volume: ShownVolume, today: string): ReleaseShown => {
