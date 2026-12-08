@@ -2328,9 +2328,6 @@
  "Ne plus suivre": {
   "en": "Unfollow"
  },
- "Ne plus suivre ce livre ?": {
-  "en": "Stop following this book?"
- },
  "Ne plus suivre la série ?": {
   "en": "Stop following this series?"
  },
@@ -2883,6 +2880,9 @@
  },
  "Retirer %@ de vos amis ?": {
   "en": "Remove %@ from your friends?"
+ },
+ "Retirer de la liste": {
+  "en": "Remove from list"
  },
  "Retirer de la liste d'envies ?": {
   "en": "Remove from your wishlist?"
@@ -3667,9 +3667,6 @@
  },
  "Vous": {
   "en": "You"
- },
- "Vous ne serez plus prévenu de sa sortie.": {
-  "en": "You won’t be notified when it comes out anymore."
  },
  "Vous pourrez réessayer depuis les réglages": {
   "en": "You can try again from the settings"
