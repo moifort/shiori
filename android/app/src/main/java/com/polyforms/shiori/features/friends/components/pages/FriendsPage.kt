@@ -215,7 +215,7 @@ private fun NothingShared(soleFriend: Friend?, modifier: Modifier = Modifier) {
 private fun Rails(shelf: FriendsShelf, friends: List<Friend>, isOne: Boolean, send: (FriendsAction) -> Unit) {
     Rail(L("Lecture en cours"), shelf.reading, PosterLabel.Context.RECENT, friends, isOne, send)
     // The title says they are hearted: the foot names the genre instead.
-    Rail(L("Coups de cœur récents"), shelf.favorites, PosterLabel.Context.GENRE, friends, isOne, send)
+    Rail(L("Derniers coups de cœur"), shelf.favorites, PosterLabel.Context.GENRE, friends, isOne, send)
     Rail(L("Terminés récemment"), shelf.finished, PosterLabel.Context.READ, friends, isOne, send)
     Rail(if (isOne) L("Sur sa pile") else L("Sur leur pile"), shelf.pile, PosterLabel.Context.PILE, friends, isOne, send)
 }

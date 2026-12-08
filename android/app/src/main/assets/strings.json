@@ -1245,9 +1245,6 @@
  "Coups de cœur des amis": {
   "en": "Friends' favorites"
  },
- "Coups de cœur récents": {
-  "en": "Recent favorites"
- },
  "Couverture": {
   "en": "Cover"
  },
@@ -1313,6 +1310,9 @@
  },
  "Dernier livre terminé": {
   "en": "Last book finished"
+ },
+ "Derniers coups de cœur": {
+  "en": "Latest favorites"
  },
  "Dernière synchronisation": {
   "en": "Last sync"

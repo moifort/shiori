@@ -23,7 +23,7 @@ data class PosterLabel(
 ) {
     /**
      * The rail a cover is drawn in. GENRE: a rail whose title already says the heart, as a friend's
-     * "Coups de cœur récents": the book's genre, short enough for the foot; a book without one keeps
+     * "Derniers coups de cœur": the book's genre, short enough for the foot; a book without one keeps
      * a bare foot.
      */
     enum class Context { RECENT, JOURNAL, PILE, READ, LOVED_BY_YEAR, LOVED_BY_AUTHOR, DROPPED, GENRE }
