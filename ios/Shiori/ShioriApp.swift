@@ -43,12 +43,32 @@ struct ShioriApp: App {
         #if DEBUG
         // Dev builds (Debug config = Xcode run / simulator) never start Sentry, so
         // their noise — e.g. simulator App Hangs — stays out of the production
-        // project. Distribution builds (App Store / TestFlight, archived in Release)
-        // compile the branch below and keep reporting.
+        // project. Distribution builds (archived in Release) compile the branch
+        // below, and of those only what the App Store sold reports.
         #else
         let dsn = Secrets.sentryDsn
         if dsn.isEmpty { return }
 
+        // A TestFlight build never reports: Sentry is the readers' App Store builds
+        // alone. The channel an earlier launch found starts Sentry at once, before
+        // anything can crash; on the first launch it starts once StoreKit has said.
+        // A copy that changed channel since — a tester moving to the App Store
+        // version, or the reverse — follows on this launch at the latest.
+        let remembered = DistributionChannel.remembered()
+        if remembered == .appStore { Self.startReporting(dsn: dsn) }
+        Task {
+            guard let current = await DistributionChannel.current() else { return }
+            if current == .appStore, remembered != .appStore {
+                Self.startReporting(dsn: dsn)
+            } else if current != .appStore, remembered == .appStore {
+                SentrySDK.close()
+            }
+        }
+        #endif
+    }
+
+    #if !DEBUG
+    private static func startReporting(dsn: String) {
         SentrySDK.start { options in
             options.dsn = dsn
             // Errors are never sampled, only performance traces are. A tenth is
@@ -67,6 +87,6 @@ struct ShioriApp: App {
             // the trace id travels with every request.
             options.tracePropagationTargets = [APIClient.shared.baseURL.absoluteString]
         }
-        #endif
     }
+    #endif
 }
