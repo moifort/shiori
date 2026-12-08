@@ -23,6 +23,8 @@ import {
 } from '~/domain/shared/graphql/errors'
 import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import type { UserId } from '~/domain/shared/types'
+import { isTestReader } from '~/system/auth/password-sign-in'
+import { config } from '~/system/config'
 
 // Commands answer with the record or a bare 'not-found'. Re-reading through the
 // query is what attaches the signed cover URL, which the command layer knows
@@ -268,12 +270,17 @@ builder.mutationFields((t) => ({
       'allowance. With nothing left it is described from the free catalogues alone, and ' +
       'comes back still awaiting when they do not describe it: the app shows it as being ' +
       'prepared, and asks again later. A book not awaiting its description comes back as ' +
-      'it is, with no lookup. Fails with `SCAN_FAILED` ' +
+      "it is, with no lookup, and so does an end-to-end test reader's book, its flag cleared. " +
+      'Fails with `SCAN_FAILED` ' +
       '(`AI_UNAVAILABLE` while the AI is out of credit) when the model call errors — the ' +
       'record is then untouched and still awaiting.',
     args: { id: t.arg({ type: 'BookId', required: true }) },
     resolve: async (_root, args, context) =>
-      match(await BookUseCase.describe(context.userId, args.id, await languageOfReader(context)))
+      match(
+        await BookUseCase.describe(context.userId, args.id, await languageOfReader(context), {
+          testReader: isTestReader(context.event?.context.userEmail, config().testUserEmails),
+        }),
+      )
         .with('not-found', () => notFound('Book not found'))
         .with('quota-exhausted', 'no-author', 'bad-dates', () => {
           throw new Error('a description is free and touches neither the saga nor the dates')

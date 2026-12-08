@@ -369,11 +369,21 @@ export namespace BookUseCase {
    *  `describeOnFirstOpening` says; a book the free catalogues alone cannot
    *  describe comes back as it is, still flagged. A book not flagged comes back
    *  as it is, with no model call: this is never a free refresh. A failed
-   *  lookup writes nothing and leaves the flag, for the next opening to retry. */
-  export const describe = async (userId: UserId, bookId: BookId, language: Language) => {
+   *  lookup writes nothing and leaves the flag, for the next opening to retry.
+   *
+   *  A test reader's book is never looked up: the nightly end-to-end runs sign
+   *  in against production and must spend nothing on the model. Its flag
+   *  clears and it stays as it was typed. */
+  export const describe = async (
+    userId: UserId,
+    bookId: BookId,
+    language: Language,
+    { testReader = false }: { testReader?: boolean } = {},
+  ) => {
     const book = await BookQuery.byId(userId, bookId)
     if (!book) return 'not-found' as const
     if (!book.awaitingDescription) return book
+    if (testReader) return BookUseCase.edit(userId, book.id, { awaitingDescription: undefined })
     const found = await ScanUseCase.describeOnFirstOpening(userId, seenOf(book), language)
     if (found === 'waiting') return book
     if (typeof found === 'string' || 'failed' in found) return found
