@@ -6,7 +6,7 @@ import SwiftUI
 /// system's share sheet at once. A list with nothing in it stays, greyed, so
 /// the sheet keeps its shape.
 struct ShareListsSheet: View {
-    let state: (ShareList) -> ShareListsViewModel.State
+    let state: (ShareList) -> ShareListState
     let onShare: (ShareMessage) -> Void
     let onRetry: () -> Void
 
@@ -94,7 +94,7 @@ struct ShareListsSheet: View {
     }
 
     @ViewBuilder
-    private func detail(_ list: ShareList, _ state: ShareListsViewModel.State) -> some View {
+    private func detail(_ list: ShareList, _ state: ShareListState) -> some View {
         switch state {
         case .loading:
             Text("Chargement…")
