@@ -88,6 +88,9 @@
  "%@ le lit en ce moment": {
   "en": "%@ is reading it"
  },
+ "%@ ne partage encore aucun livre avec vous.": {
+  "en": "%@ isn't sharing any books with you yet."
+ },
  "%@ ont adoré": {
   "en": "%@ loved it"
  },
@@ -666,6 +669,9 @@
  },
  "Aucun livre lu": {
   "en": "No book read"
+ },
+ "Aucun livre n'a été ajouté à cette bibliothèque.": {
+  "en": "No books have been added to this library."
  },
  "Aucun livre ne correspond": {
   "en": "No book matches"
@@ -3508,6 +3514,9 @@
  },
  "Vos achats et vos lectures arrivent chaque nuit, sans rien faire.": {
   "en": "Your purchases and your reading arrive every night, with nothing to do."
+ },
+ "Vos amis ne partagent encore aucun livre avec vous.": {
+  "en": "Your friends aren't sharing any books with you yet."
  },
  "Vos bibliothèques": {
   "en": "Your libraries"

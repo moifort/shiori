@@ -57,6 +57,7 @@ import com.polyforms.shiori.features.friends.components.organisms.FriendsRailIte
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.book.CoverBackdrop
 import com.polyforms.shiori.shared.book.PosterLabel
+import com.polyforms.shiori.shared.components.molecules.EmptyState
 import com.polyforms.shiori.shared.components.molecules.FailureState
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.ShioriDivider
@@ -86,6 +87,9 @@ sealed interface FriendsAction {
  * then, for one friend, the rows of their books and series, and the rails: what they are
  * reading, what they hearted, what they finished, what waits on their pile. A rail with nothing in
  * it is not drawn. With every friend shown, each cover says whose it is.
+ *
+ * Nobody shown sharing a book — a friend who added none, or keeps every one to themselves — the
+ * rows and rails give way to an empty state: the rows would only open empty pages.
  *
  * Without a friend, the page invites one: the reader's avatar among empty places, and what their
  * friends will see of their shelf.
@@ -153,6 +157,7 @@ fun FriendsPage(
 @Composable
 private fun Content(friends: List<Friend>, selected: String?, shelf: FriendsShelf, soleFriend: Friend?, welcomed: String?, top: Dp, send: (FriendsAction) -> Unit) {
     val ground = Shiori.colors.background
+    val sharesNothing = sharesNothing(friends, shelf, soleFriend)
     Box(Modifier.fillMaxWidth()) {
         // The colours under the avatars: the first book in progress, or the first of any rail.
         val backdrop = (shelf.reading.firstOrNull() ?: shelf.favorites.firstOrNull() ?: shelf.finished.firstOrNull() ?: shelf.pile.firstOrNull())?.book?.book?.coverURL
@@ -168,7 +173,7 @@ private fun Content(friends: List<Friend>, selected: String?, shelf: FriendsShel
                         welcomed = welcomed,
                         onRemove = { send(FriendsAction.Remove(it)) },
                     ) { send(FriendsAction.Toggle(it)) }
-                    AnimatedVisibility(soleFriend != null, enter = fadeIn(), exit = fadeOut()) {
+                    AnimatedVisibility(soleFriend != null && !sharesNothing, enter = fadeIn(), exit = fadeOut()) {
                         Column(Modifier.padding(horizontal = 20.dp)) {
                             LinkRow("book.pages", L("Livres")) { soleFriend?.let { send(FriendsAction.OpenLibrary(it)) } }
                             LinkRow("square.stack", L("Séries")) { soleFriend?.let { send(FriendsAction.OpenSeries(it)) } }
@@ -177,8 +182,31 @@ private fun Content(friends: List<Friend>, selected: String?, shelf: FriendsShel
                     }
                 }
             }
-            Rails(shelf, friends, isOne = soleFriend != null, send)
+            if (sharesNothing) {
+                NothingShared(soleFriend, Modifier.padding(top = 60.dp))
+            } else {
+                Rails(shelf, friends, isOne = soleFriend != null, send)
+            }
         }
+    }
+}
+
+/**
+ * Nobody shown shares a single book: what the friends list counts, the books kept to themselves
+ * left out. The rails must be empty too, so a count that lags never hides books on screen.
+ */
+private fun sharesNothing(friends: List<Friend>, shelf: FriendsShelf, soleFriend: Friend?): Boolean {
+    if (!shelf.isEmpty || friends.isEmpty()) return false
+    if (soleFriend != null) return soleFriend.bookCount == 0
+    return friends.all { it.bookCount == 0 }
+}
+
+@Composable
+private fun NothingShared(soleFriend: Friend?, modifier: Modifier = Modifier) {
+    if (soleFriend != null) {
+        EmptyState("book.pages", L("Aucun livre"), L("%@ ne partage encore aucun livre avec vous.", soleFriend.displayName), modifier)
+    } else {
+        EmptyState("book.pages", L("Aucun livre"), L("Vos amis ne partagent encore aucun livre avec vous."), modifier)
     }
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.polyforms.shiori.features.authors.AuthorScreen
@@ -23,6 +24,7 @@ import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ListSection
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.book.BookQuickAction
+import com.polyforms.shiori.shared.components.molecules.EmptyState
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.platform.PushedScrollAwayBar
 import com.polyforms.shiori.shared.platform.rememberScrollAwayState
@@ -111,6 +113,11 @@ fun FriendLibraryScreen(
                 BookShelfAction.Refresh -> model.load(query, fetch)
                 is BookShelfAction.OpenSeries, is BookShelfAction.SelectGenre, BookShelfAction.Share -> Unit
             }
+        }
+        // A status chosen draws its own empty state; a library with no book at all says so here, as the friend's "Séries" does.
+        val sharesNothing = status == null && format == null && model.loadedQuery == query && model.rows.isEmpty() && model.errorMessage == null
+        if (sharesNothing) {
+            EmptyState("book.pages", L("Aucun livre"), L("Aucun livre n'a été ajouté à cette bibliothèque."), Modifier.align(Alignment.Center))
         }
         PushedScrollAwayBar(bar) { MosaicStatusMenu(status) { status = it } }
     }
