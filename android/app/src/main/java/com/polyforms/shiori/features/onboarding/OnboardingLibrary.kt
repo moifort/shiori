@@ -41,9 +41,9 @@ enum class OnboardingLibrary {
     }
 
     val summary: String get() = when (this) {
-        AUDIBLE -> L("Shiori se connecte à Audible pour ranger vos livres audio avec les autres.")
-        KINDLE -> L("Shiori se connecte à Kindle pour ranger vos livres numériques avec les autres.")
-        GOODREADS -> L("Goodreads ne partage pas vos livres avec d'autres apps : Shiori lit son fichier d'export.")
+        AUDIBLE -> L("Boukin se connecte à Audible pour ranger vos livres audio avec les autres.")
+        KINDLE -> L("Boukin se connecte à Kindle pour ranger vos livres numériques avec les autres.")
+        GOODREADS -> L("Goodreads ne partage pas vos livres avec d'autres apps : Boukin lit son fichier d'export.")
     }
 
     /** What Shiori brings in from the library. */
@@ -51,7 +51,7 @@ enum class OnboardingLibrary {
         AUDIBLE -> listOf(
             Fact("books.vertical", L("Vos livres audio"), L("Tous les titres de votre bibliothèque Audible.")),
             Fact("chart.pie", L("Où vous en êtes"), L("La position d'écoute, et les livres finis.")),
-            Fact("play.fill", L("Le lecteur"), L("Vos livres s'écoutent dans Shiori, là où vous en étiez.")),
+            Fact("play.fill", L("Le lecteur"), L("Vos livres s'écoutent dans Boukin, là où vous en étiez.")),
         )
         KINDLE -> listOf(
             Fact("books.vertical", L("Vos livres numériques"), L("Tous les titres de votre bibliothèque Kindle.")),
@@ -68,7 +68,7 @@ enum class OnboardingLibrary {
     /** What Shiori does not do with it: the sign-in stays with Amazon. */
     val leaves: List<Fact> get() = when (this) {
         AUDIBLE, KINDLE -> listOf(
-            Fact("lock", L("Votre mot de passe reste chez Amazon"), L("Vous vous connectez sur sa page : Shiori ne le voit pas, et ne change rien à votre compte.")),
+            Fact("lock", L("Votre mot de passe reste chez Amazon"), L("Vous vous connectez sur sa page : Boukin ne le voit pas, et ne change rien à votre compte.")),
         )
         GOODREADS -> listOf(
             Fact("doc", L("Ni connexion ni mot de passe"), L("Seulement un fichier, que vous choisissez : votre compte Goodreads reste tel quel.")),
@@ -88,9 +88,9 @@ enum class OnboardingLibrary {
     }
 
     val doneSummary: String get() = when (this) {
-        AUDIBLE -> L("Vos livres audio arrivent : Shiori les range pendant que vous continuez.")
-        KINDLE -> L("Vos livres numériques arrivent : Shiori les range pendant que vous continuez.")
-        GOODREADS -> L("Vos livres arrivent : Shiori lit le fichier pendant que vous continuez.")
+        AUDIBLE -> L("Vos livres audio arrivent : Boukin les range pendant que vous continuez.")
+        KINDLE -> L("Vos livres numériques arrivent : Boukin les range pendant que vous continuez.")
+        GOODREADS -> L("Vos livres arrivent : Boukin lit le fichier pendant que vous continuez.")
     }
 
     val done: List<Fact> get() = when (this) {

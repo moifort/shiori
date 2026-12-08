@@ -89,7 +89,7 @@ fun ImportConnectPage(source: ImportSource, marketplace: AmazonMarketplace, onMa
                 Text(if (audible) L("Boutique Audible") else L("Boutique Amazon"), style = Shiori.type.body, color = colors.label)
             }
         }
-        FormSection(footer = if (audible) L("La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Shiori. L'import ne consomme aucun scan.") else null) {
+        FormSection(footer = if (audible) L("La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Boukin. L'import ne consomme aucun scan.") else null) {
             FormRow(divider = false, onClick = if (isWorking) null else onConnect) {
                 Text(L("Connecter mon compte Amazon"), style = Shiori.type.body, color = colors.accent, modifier = Modifier.weight(1f))
                 if (isWorking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

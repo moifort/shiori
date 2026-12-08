@@ -39,14 +39,16 @@ data class Wish(
 ) {
     enum class Origin { FRIEND, DISCOVERY, AWARD, AUTHOR, SCAN, GOODREADS }
 
+    /**
+     * Under its cover in the pile and beside "Liste d'envies" on its page: where it came from — the
+     * friend's whole name, "Auteur", else the word its source has for one book ("Découverte", the
+     * award, "Scanné").
+     */
     val originCaption: String
         get() = when (origin) {
-            Origin.FRIEND -> originLabel ?: L("Un ami")
-            Origin.DISCOVERY -> L("Découverte")
-            Origin.AWARD -> originLabel ?: L("Prix")
+            Origin.FRIEND -> originLabel ?: sourceCaption
             Origin.AUTHOR -> L("Auteur")
-            Origin.SCAN -> L("Scan")
-            Origin.GOODREADS -> "Goodreads"
+            Origin.DISCOVERY, Origin.AWARD, Origin.SCAN, Origin.GOODREADS -> sourceCaption
         }
 
     val cover: Book get() = Book(id = "wish-$id", title = title, authors = authors, format = format, language = language, coverURL = coverURL, status = ReadingStatus.TO_READ)

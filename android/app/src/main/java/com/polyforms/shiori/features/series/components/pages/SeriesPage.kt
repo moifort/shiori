@@ -169,7 +169,7 @@ fun SeriesPage(
             EmptyState(
                 "square.stack.3d.up.slash",
                 L("Série non cataloguée"),
-                errorMessage ?: L("Shiori n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes."),
+                errorMessage ?: L("Boukin n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes."),
                 primary = EmptyStateAction(L("Réessayer"), "arrow.clockwise") { onAction(SeriesAction.Retry) },
                 secondary = if (owned.isEmpty() || friend != null) null else EmptyStateAction(L("Indiquer le nombre de tomes"), "number") { onAction(SeriesAction.DeclareVolumeCount) },
             )

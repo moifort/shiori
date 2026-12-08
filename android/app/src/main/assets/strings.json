@@ -88,6 +88,9 @@
  "%@ le lit en ce moment": {
   "en": "%@ is reading it"
  },
+ "%@ ne partage encore aucun livre avec vous.": {
+  "en": "%@ isn't sharing any books with you yet."
+ },
  "%@ ont adoré": {
   "en": "%@ loved it"
  },
@@ -622,11 +625,14 @@
  "Au-delà": {
   "en": "Beyond"
  },
- "Aucun abonnement Shiori n’a été acheté avec cet identifiant Apple.": {
-  "en": "No Shiori subscription was bought with this Apple Account."
+ "Aucun abonnement Boukin n’a été acheté avec cet identifiant Apple.": {
+  "en": "No Boukin subscription was bought with this Apple Account."
  },
  "Aucun auteur préféré": {
   "en": "No favorite authors"
+ },
+ "Aucun coup de cœur": {
+  "en": "No favourites"
  },
  "Aucun de vos livres audio n'est lu par %@.": {
   "en": "None of your audiobooks is narrated by %@."
@@ -666,6 +672,9 @@
  },
  "Aucun livre lu": {
   "en": "No book read"
+ },
+ "Aucun livre n'a été ajouté à cette bibliothèque.": {
+  "en": "No books have been added to this library."
  },
  "Aucun livre ne correspond": {
   "en": "No book matches"
@@ -712,8 +721,8 @@
  "Aucune couverture trouvée pour ce livre. Collez l'adresse d'une image.": {
   "en": "No cover found for this book. Paste the address of an image."
  },
- "Aucune donnée de votre compte n'est restée dans Shiori.": {
-  "en": "No data from your account stayed in Shiori."
+ "Aucune donnée de votre compte n'est restée dans Boukin.": {
+  "en": "No data from your account stayed in Boukin."
  },
  "Aucune envie": {
   "en": "Nothing on your wishlist"
@@ -793,12 +802,6 @@
  "Autres lauréats": {
   "en": "Other winners"
  },
- "Autres éditions": {
-  "en": "Other editions"
- },
- "Autres éditions de vos livres": {
-  "en": "Other editions of your books"
- },
  "Avancer de 30 secondes": {
   "en": "Forward 30 seconds"
  },
@@ -835,8 +838,8 @@
  "Bientôt en audio": {
   "en": "Coming to audio"
  },
- "Bienvenue dans Shiori": {
-  "en": "Welcome to Shiori"
+ "Bienvenue dans Boukin": {
+  "en": "Welcome to Boukin"
  },
  "Bilbo": {
   "en": "Bilbo"
@@ -846,6 +849,27 @@
  },
  "Bleu": {
   "en": "Blue"
+ },
+ "Bof, %@/5": {
+  "en": "Meh, %@/5"
+ },
+ "Boukin Premium": {
+  "en": "Boukin Premium"
+ },
+ "Boukin n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes.": {
+  "en": "Boukin couldn’t put together the catalogue of this series. Try again later, or scan the cover of one of its volumes."
+ },
+ "Boukin n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes.": {
+  "en": "Boukin isn’t allowed to notify you. Turn its notifications on in the iPhone’s Settings to get these alerts."
+ },
+ "Boukin se connecte à Audible pour ranger vos livres audio avec les autres.": {
+  "en": "Boukin connects to Audible to shelve your audiobooks with the rest."
+ },
+ "Boukin se connecte à Kindle pour ranger vos livres numériques avec les autres.": {
+  "en": "Boukin connects to Kindle to shelve your ebooks with the rest."
+ },
+ "Boukin s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin.": {
+  "en": "Boukin is used with a subscription. The first month is free, and nothing is charged if you cancel before it ends."
  },
  "Boutique": {
   "en": "Store"
@@ -886,8 +910,8 @@
  "Ce lecteur ne partage plus sa bibliothèque avec vous.": {
   "en": "This reader no longer shares their library with you."
  },
- "Ce lien n'est pas une invitation Shiori.": {
-  "en": "This link is not a Shiori invitation."
+ "Ce lien n'est pas une invitation Boukin.": {
+  "en": "This link is not a Boukin invitation."
  },
  "Ce livre n'est plus dans votre bibliothèque.": {
   "en": "This book is no longer in your library."
@@ -901,11 +925,11 @@
  "Ce que %@ lira avec le livre": {
   "en": "What %@ will read with the book"
  },
- "Ce que Shiori ne fait pas": {
-  "en": "What Shiori doesn't do"
+ "Ce que Boukin ne fait pas": {
+  "en": "What Boukin doesn't do"
  },
- "Ce que Shiori récupère": {
-  "en": "What Shiori brings in"
+ "Ce que Boukin récupère": {
+  "en": "What Boukin brings in"
  },
  "Ce que vos amis liront avec le livre": {
   "en": "What your friends will read with the book"
@@ -928,8 +952,8 @@
  "Cette adresse mène à une page, pas à une image. Ouvrez la photo seule, puis copiez son adresse.": {
   "en": "This address leads to a page, not an image. Open the photo on its own, then copy its address."
  },
- "Cette fonction demande un abonnement Shiori en cours.": {
-  "en": "This needs a running Shiori subscription."
+ "Cette fonction demande un abonnement Boukin en cours.": {
+  "en": "This needs a running Boukin subscription."
  },
  "Cette page se remplit toute seule à partir de votre bibliothèque et de vos amis.": {
   "en": "This page fills itself from your library and your friends."
@@ -943,8 +967,8 @@
  "Cette série est déjà chez vous dans cette édition.": {
   "en": "You already have this series in this edition."
  },
- "Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store.": {
-  "en": "This version of Shiori is no longer compatible with the server. The latest version is available on the App Store."
+ "Cette version de Boukin n'est plus compatible avec le serveur. La dernière version est disponible sur l'App Store.": {
+  "en": "This version of Boukin is no longer compatible with the server. The latest version is available on the App Store."
  },
  "Cette édition": {
   "en": "This edition"
@@ -1218,9 +1242,6 @@
  "Coups de cœur des amis": {
   "en": "Friends' favorites"
  },
- "Coups de cœur récents": {
-  "en": "Recent favorites"
- },
  "Couverture": {
   "en": "Cover"
  },
@@ -1248,8 +1269,8 @@
  "Dans %@": {
   "en": "In %@"
  },
- "Dans Shiori": {
-  "en": "In Shiori"
+ "Dans Boukin": {
+  "en": "In Boukin"
  },
  "Dans la pile de %@": {
   "en": "On %@'s pile"
@@ -1275,6 +1296,9 @@
  "De vos auteurs": {
   "en": "From your authors"
  },
+ "De votre bibliothèque": {
+  "en": "From your library"
+ },
  "Depuis %@": {
   "en": "Since %@"
  },
@@ -1286,6 +1310,9 @@
  },
  "Dernier livre terminé": {
   "en": "Last book finished"
+ },
+ "Derniers coups de cœur": {
+  "en": "Latest favorites"
  },
  "Dernière synchronisation": {
   "en": "Last sync"
@@ -1548,14 +1575,14 @@
  "Goodreads n'est pas importé": {
   "en": "Goodreads isn't imported"
  },
- "Goodreads ne partage pas vos livres avec d'autres apps : Shiori lit son fichier d'export.": {
-  "en": "Goodreads doesn't share your books with other apps: Shiori reads its export file."
+ "Goodreads ne partage pas vos livres avec d'autres apps : Boukin lit son fichier d'export.": {
+  "en": "Goodreads doesn't share your books with other apps: Boukin reads its export file."
  },
  "Goodreads ne partage pas vos livres avec d'autres apps : tout passe par son fichier d'export, qui garde vos étagères, vos notes et vos dates de lecture.": {
   "en": "Goodreads does not share your books with other apps: everything goes through its export file, which keeps your shelves, ratings and reading dates."
  },
- "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Shiori fonctionne aussi.": {
-  "en": "Goodreads keeps this page for computers. If its mobile site shows, tap aA › Request Desktop Website. From Files, Share › Shiori works too."
+ "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Boukin fonctionne aussi.": {
+  "en": "Goodreads keeps this page for computers. If its mobile site shows, tap aA › Request Desktop Website. From Files, Share › Boukin works too."
  },
  "Guetter en audio": {
   "en": "Watch for the audiobook"
@@ -1793,6 +1820,15 @@
  "Italien": {
   "en": "Italian"
  },
+ "J'ai adoré ❤️": {
+  "en": "Loved it ❤️"
+ },
+ "J'ai adoré, %@/5": {
+  "en": "Loved it, %@/5"
+ },
+ "J'ai beaucoup aimé, %@/5": {
+  "en": "Really liked it, %@/5"
+ },
  "J'ai fini ce livre": {
   "en": "I finished this book"
  },
@@ -1802,8 +1838,11 @@
  "Japonais": {
   "en": "Japanese"
  },
- "Je t'ouvre ma bibliothèque sur Shiori": {
-  "en": "I'm opening my library to you on Shiori"
+ "Je n'ai pas aimé, %@/5": {
+  "en": "Didn't like it, %@/5"
+ },
+ "Je t'ouvre ma bibliothèque sur Boukin": {
+  "en": "I'm opening my library to you on Boukin"
  },
  "Je te le conseille.": {
   "en": "I recommend it."
@@ -1835,8 +1874,8 @@
  "L'Homme invisible": {
   "en": "The Invisible Man"
  },
- "L'IA de Shiori est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.": {
-  "en": "Shiori's AI is unavailable for the moment. Nothing was counted; try again in a little while."
+ "L'IA de Boukin est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.": {
+  "en": "Boukin's AI is unavailable for the moment. Nothing was counted; try again in a little while."
  },
  "L'IA prépare la fiche": {
   "en": "AI is preparing the page"
@@ -1880,8 +1919,8 @@
  "La page d'Amazon n'a pas pu terminer la connexion. Vous pouvez réessayer maintenant, ou plus tard depuis les réglages.": {
   "en": "Amazon's page couldn't finish signing in. You can try again now, or later from the settings."
  },
- "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Shiori. L'import ne consomme aucun scan.": {
-  "en": "The sign-in page is Amazon’s: your password never goes through Shiori. Importing doesn’t use any scans."
+ "La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Boukin. L'import ne consomme aucun scan.": {
+  "en": "The sign-in page is Amazon’s: your password never goes through Boukin. Importing doesn’t use any scans."
  },
  "La position d'écoute, et les livres finis.": {
   "en": "Where you are in each book, and the ones you finished."
@@ -2013,14 +2052,14 @@
  "Les livres audio en cours et à lire s'enchaîneront ici, une fois ce livre fini.": {
   "en": "The audiobooks under way and on your pile will follow here once this one ends."
  },
- "Les livres de ce rayon s'afficheront ici.": {
-  "en": "The books of this shelf will show here."
- },
  "Les livres de « %@ » rejoindront la série choisie, à leur numéro de tome.": {
   "en": "The books of “%@” will join the chosen series, at their volume number."
  },
  "Les livres en double avec Audible ou Kindle restent une seule fiche.": {
   "en": "Books you also have on Audible or Kindle stay one record."
+ },
+ "Les livres que vous aimez s'afficheront ici.": {
+  "en": "The books you love will show here."
  },
  "Les livres à lire et ceux en cours s'afficheront ici.": {
   "en": "Books to read and books in progress will show up here."
@@ -2235,9 +2274,6 @@
  "Moins": {
   "en": "Less"
  },
- "Mosaïque": {
-  "en": "Mosaic"
- },
  "Métriques indisponibles": {
   "en": "Metrics unavailable"
  },
@@ -2289,9 +2325,6 @@
  "Ne plus suivre": {
   "en": "Unfollow"
  },
- "Ne plus suivre ce livre ?": {
-  "en": "Stop following this book?"
- },
  "Ne plus suivre la série ?": {
   "en": "Stop following this series?"
  },
@@ -2312,6 +2345,12 @@
  },
  "Nombre de tomes": {
   "en": "Number of volumes"
+ },
+ "Non disponible": {
+  "en": "Unavailable"
+ },
+ "Non disponibles": {
+  "en": "Unavailable"
  },
  "Non partagé": {
   "en": "Not shared"
@@ -2509,6 +2548,9 @@
  "Partager": {
   "en": "Share"
  },
+ "Partager vos coups de cœur": {
+  "en": "Share your favourites"
+ },
  "Parution": {
   "en": "Published"
  },
@@ -2532,6 +2574,9 @@
  },
  "Pas intéressé": {
   "en": "Not interested"
+ },
+ "Pas mal, %@/5": {
+  "en": "It was okay, %@/5"
  },
  "Passer à Audible": {
   "en": "Skip to Audible"
@@ -2572,11 +2617,11 @@
  "Photographiez une couverture : le livre rejoint votre bibliothèque avec son résumé et sa série. Import IA illimité avec Premium.": {
   "en": "Photograph a cover: the book joins your library with its summary and series. Unlimited AI import with Premium."
  },
- "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Shiori Premium.": {
-  "en": "Photograph a whole shelf: each book is recognized, and you tick the ones to add. Shiori Premium only."
+ "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Boukin Premium.": {
+  "en": "Photograph a whole shelf: each book is recognized, and you tick the ones to add. Boukin Premium only."
  },
- "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Shiori Premium.": {
-  "en": "Photograph your covers and shelves as much as you like: the AI prepares every page. Shiori Premium only."
+ "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Boukin Premium.": {
+  "en": "Photograph your covers and shelves as much as you like: the AI prepares every page. Boukin Premium only."
  },
  "Pile indisponible": {
   "en": "To-read pile unavailable"
@@ -2647,11 +2692,14 @@
  "Premium mensuel": {
   "en": "Premium Monthly"
  },
- "Premium vous est offert : tout Shiori est ouvert, sans rien à payer.": {
-  "en": "Premium is on us: all of Shiori is open, with nothing to pay."
+ "Premium vous est offert : tout Boukin est ouvert, sans rien à payer.": {
+  "en": "Premium is on us: all of Boukin is open, with nothing to pay."
  },
  "Première parution": {
   "en": "First published"
+ },
+ "Primé": {
+  "en": "Award winner"
  },
  "Primés": {
   "en": "Award winners"
@@ -2749,9 +2797,6 @@
  "Rayon": {
   "en": "Shelf"
  },
- "Rayon indisponible": {
-  "en": "Shelf unavailable"
- },
  "Recherche": {
   "en": "Search"
  },
@@ -2842,6 +2887,9 @@
  "Retirer %@ de vos amis ?": {
   "en": "Remove %@ from your friends?"
  },
+ "Retirer de la liste": {
+  "en": "Remove from list"
+ },
  "Retirer de la liste d'envies ?": {
   "en": "Remove from your wishlist?"
  },
@@ -2895,9 +2943,6 @@
  },
  "Rien de terminé parmi ses livres partagés.": {
   "en": "Nothing finished among their shared books."
- },
- "Rien ici pour l'instant": {
-  "en": "Nothing here yet"
  },
  "Rien n'a été gardé": {
   "en": "Nothing was kept"
@@ -3004,8 +3049,8 @@
  "Scannez la couverture d'un livre pour commencer. Chaque rangée ci-dessous se remplira avec vos lectures.": {
   "en": "Scan a book's cover to begin. Every row below will fill up with your reading."
  },
- "Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort.": {
-  "en": "Scan a book: Shiori follows its series and tells you as soon as the next one is out."
+ "Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort.": {
+  "en": "Scan a book: Boukin follows its series and tells you as soon as the next one is out."
  },
  "Scanné": {
   "en": "Scanned"
@@ -3048,24 +3093,6 @@
  },
  "Sherlock Holmes": {
   "en": "Sherlock Holmes"
- },
- "Shiori Premium": {
-  "en": "Shiori Premium"
- },
- "Shiori n'a pas réussi à constituer le catalogue de cette série. Réessayez plus tard, ou scannez la couverture d'un de ses tomes.": {
-  "en": "Shiori couldn’t put together the catalogue of this series. Try again later, or scan the cover of one of its volumes."
- },
- "Shiori n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages de l'iPhone pour recevoir ces alertes.": {
-  "en": "Shiori isn’t allowed to notify you. Turn its notifications on in the iPhone’s Settings to get these alerts."
- },
- "Shiori se connecte à Audible pour ranger vos livres audio avec les autres.": {
-  "en": "Shiori connects to Audible to shelve your audiobooks with the rest."
- },
- "Shiori se connecte à Kindle pour ranger vos livres numériques avec les autres.": {
-  "en": "Shiori connects to Kindle to shelve your ebooks with the rest."
- },
- "Shiori s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin.": {
-  "en": "Shiori is used with a subscription. The first month is free, and nothing is charged if you cancel before it ends."
  },
  "Signaler un problème ou proposer une idée": {
   "en": "Report a problem or suggest an idea"
@@ -3278,9 +3305,6 @@
   "en": "Finished"
  },
  "Terminées": {
-  "en": "Finished"
- },
- "Terminés": {
   "en": "Finished"
  },
  "Terminés récemment": {
@@ -3509,6 +3533,9 @@
  "Vos achats et vos lectures arrivent chaque nuit, sans rien faire.": {
   "en": "Your purchases and your reading arrive every night, with nothing to do."
  },
+ "Vos amis ne partagent encore aucun livre avec vous.": {
+  "en": "Your friends aren't sharing any books with you yet."
+ },
  "Vos bibliothèques": {
   "en": "Your libraries"
  },
@@ -3524,8 +3551,8 @@
  "Vos ebooks": {
   "en": "Your ebooks"
  },
- "Vos livres arrivent : Shiori lit le fichier pendant que vous continuez.": {
-  "en": "Your books are on their way: Shiori reads the file while you carry on."
+ "Vos livres arrivent : Boukin lit le fichier pendant que vous continuez.": {
+  "en": "Your books are on their way: Boukin reads the file while you carry on."
  },
  "Vos livres arrivent dans la bibliothèque au fil de l'import. Vous pouvez fermer cet écran : l'import continue.": {
   "en": "Your books arrive in the library as the import goes. You can close this screen: the import goes on."
@@ -3533,8 +3560,8 @@
  "Vos livres audio": {
   "en": "Your audiobooks"
  },
- "Vos livres audio arrivent : Shiori les range pendant que vous continuez.": {
-  "en": "Your audiobooks are on their way: Shiori shelves them while you carry on."
+ "Vos livres audio arrivent : Boukin les range pendant que vous continuez.": {
+  "en": "Your audiobooks are on their way: Boukin shelves them while you carry on."
  },
  "Vos livres audio, avec ce que vous avez déjà écouté.": {
   "en": "Your audiobooks, with what you’ve already listened to."
@@ -3551,8 +3578,8 @@
  "Vos livres numériques": {
   "en": "Your ebooks"
  },
- "Vos livres numériques arrivent : Shiori les range pendant que vous continuez.": {
-  "en": "Your ebooks are on their way: Shiori shelves them while you carry on."
+ "Vos livres numériques arrivent : Boukin les range pendant que vous continuez.": {
+  "en": "Your ebooks are on their way: Boukin shelves them while you carry on."
  },
  "Vos livres numériques, avec ceux que vous avez finis.": {
   "en": "Your ebooks, with the ones you’ve finished."
@@ -3560,8 +3587,8 @@
  "Vos livres n’ont pas pu être chargés.": {
   "en": "Your books couldn’t be loaded."
  },
- "Vos livres s'écoutent dans Shiori, là où vous en étiez.": {
-  "en": "Your books play in Shiori, right where you left off."
+ "Vos livres s'écoutent dans Boukin, là où vous en étiez.": {
+  "en": "Your books play in Boukin, right where you left off."
  },
  "Vos livres, vos séries et vos notes sont gardés. Abonnez-vous pour retrouver votre bibliothèque.": {
   "en": "Your books, your series and your notes are kept. Subscribe to get your library back."
@@ -3575,8 +3602,8 @@
  "Vos nouveaux achats et votre écoute suivent, sans rien faire.": {
   "en": "New purchases and your listening follow, with nothing to do."
  },
- "Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Shiori pourra le constituer.": {
-  "en": "Your volumes will take their place in the series, and the ones you’re missing will be listed by number. The complete catalogue will replace this count as soon as Shiori can put it together."
+ "Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Boukin pourra le constituer.": {
+  "en": "Your volumes will take their place in the series, and the ones you’re missing will be listed by number. The complete catalogue will replace this count as soon as Boukin can put it together."
  },
  "Vos étagères": {
   "en": "Your shelves"
@@ -3641,17 +3668,14 @@
  "Vous": {
   "en": "You"
  },
- "Vous ne serez plus prévenu de sa sortie.": {
-  "en": "You won’t be notified when it comes out anymore."
- },
  "Vous pourrez réessayer depuis les réglages": {
   "en": "You can try again from the settings"
  },
  "Vous pouvez l'ajouter une seconde fois, pour une autre édition par exemple.": {
   "en": "You can add it a second time, for another edition for example."
  },
- "Vous vous connectez sur sa page : Shiori ne le voit pas, et ne change rien à votre compte.": {
-  "en": "You sign in on its page: Shiori never sees it, and changes nothing on your account."
+ "Vous vous connectez sur sa page : Boukin ne le voit pas, et ne change rien à votre compte.": {
+  "en": "You sign in on its page: Boukin never sees it, and changes nothing on your account."
  },
  "Vous êtes Premium": {
   "en": "You’re Premium"

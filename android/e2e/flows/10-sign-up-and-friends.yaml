@@ -17,7 +17,7 @@ onFlowComplete:
     file: common/shot.yaml
     env:
       SCREEN: amis-b
-      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
+      LOADED: "Lecture en cours|Derniers coups de cœur|Terminés récemment|Lire, c.est mieux à plusieurs"
 - tapOn: "Inviter.*"
 - extendedWaitUntil:
     visible:

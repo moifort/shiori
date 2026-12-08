@@ -59,7 +59,7 @@ data class ScannedBook(
             subgenres = subgenres,
             pageCount = pageCount,
             isbn13 = isbn13,
-            language = BookLanguage.presumed(language),
+            language = BookLanguage.presumed(language, isbn13),
             coverURL = coverURL,
             series = series,
         )

@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,8 +83,8 @@ private const val ONE_ROW_LIMIT = 9
  *
  * Up to nine friends, one row of large faces, which scrolls past the screen. From ten, the faces
  * shrink onto two rows, filled row by row: the first takes the larger half, the second the rest,
- * and both scroll together. "Tous" is one place like the others, first in the first row: a glass
- * disc with the first faces clustered in it, as Messages draws a group. An only friend stands
+ * and both scroll together. "Tous" is one place like the others, first in the first row: a dark
+ * disc with the first faces packed in it, of different sizes, as Messages draws a group. An only friend stands
  * picked: the row then has no "Tous".
  *
  * A friend an invitation just joined arrives with a welcome: their avatar grows into its place,
@@ -151,7 +152,7 @@ fun FriendAvatarPicker(
     }
 }
 
-/** Every friend at once: a glass disc with the first faces clustered in it, as Messages draws a group. */
+/** Every friend at once: a dark disc with the first faces packed in it, as Messages draws a group. */
 @Composable
 private fun AllPlace(items: List<FriendAvatarItem>, selected: String?, size: Dp, isGrid: Boolean, onPick: () -> Unit) {
     val isPicked = selected == null
@@ -167,7 +168,10 @@ private fun AllPlace(items: List<FriendAvatarItem>, selected: String?, size: Dp,
                 contentDescription = L("Tous")
                 this.selected = isPicked
             },
-    ) { GroupFaces(items.take(4), size) }
+    ) {
+        // Five on the large faces, three on the small ones, where a fourth and a fifth would shrink to dots.
+        GroupFaces(items.take(if (isGrid) 3 else 5), size)
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -283,21 +287,38 @@ private fun PlaceLabel(
     }
 }
 
-/** Up to four faces clustered in a glass disc, of different sizes, as Messages draws a group's picture. */
+// A face's centre and radius, as fractions of the disc's diameter, measured on Messages' own group pictures.
+private val largest = Triple(0.357f, 0.353f, 0.24f)
+private val right = Triple(0.742f, 0.583f, 0.179f)
+private val below = Triple(0.432f, 0.765f, 0.148f)
+private val topRight = Triple(0.728f, 0.264f, 0.112f)
+private val left = Triple(0.186f, 0.656f, 0.08f)
+
+/**
+ * Up to five faces packed in a dark disc, as Messages draws a group's picture: the largest at the
+ * top left, a middle one on the right, a smaller one below, and the fourth and fifth, small, in the
+ * gaps left. The faces touch nothing and keep one arrangement per count, so the disc only changes
+ * when a friend comes or goes, and then the faces glide to their new places.
+ */
 @Composable
 private fun GroupFaces(items: List<FriendAvatarItem>, size: Dp) {
-    // Each face's centre and radius, as fractions of the disc.
     val spots = when (items.size) {
         0, 1 -> listOf(Triple(0.5f, 0.5f, 0.3f))
-        2 -> listOf(Triple(0.38f, 0.4f, 0.25f), Triple(0.65f, 0.64f, 0.21f))
-        3 -> listOf(Triple(0.38f, 0.37f, 0.24f), Triple(0.69f, 0.45f, 0.18f), Triple(0.44f, 0.71f, 0.18f))
-        else -> listOf(Triple(0.36f, 0.36f, 0.22f), Triple(0.68f, 0.34f, 0.17f), Triple(0.65f, 0.66f, 0.21f), Triple(0.32f, 0.69f, 0.15f))
+        2 -> listOf(largest, Triple(0.682f, 0.678f, 0.19f))
+        3 -> listOf(largest, right, below)
+        4 -> listOf(largest, right, below, topRight)
+        else -> listOf(largest, right, below, topRight, left)
     }
-    Box(Modifier.size(size).background(Color.White.copy(alpha = 0.14f), CircleShape).border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)) {
+    // Messages' dark disc: grey on black.
+    Box(Modifier.size(size).background(Color(0xFF303030).copy(alpha = 0.88f), CircleShape)) {
         items.zip(spots).forEach { (item, spot) ->
-            val (x, y, r) = spot
-            val diameter = size * r * 2
-            AccountAvatarView(item.avatar, item.name, diameter, Modifier.offset(size * x - diameter / 2, size * y - diameter / 2))
+            key(item.id) {
+                val x by animateFloatAsState(spot.first, tween(400), label = "groupFaceX")
+                val y by animateFloatAsState(spot.second, tween(400), label = "groupFaceY")
+                val r by animateFloatAsState(spot.third, tween(400), label = "groupFaceR")
+                val diameter = size * r * 2
+                AccountAvatarView(item.avatar, item.name, diameter, Modifier.offset(size * x - diameter / 2, size * y - diameter / 2))
+            }
         }
     }
 }

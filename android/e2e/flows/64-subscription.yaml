@@ -1,4 +1,4 @@
-# Shiori Premium on A. A is Premium by its email (TEST_USER_EMAILS), with no store subscription, so
+# Boukin Premium on A. A is Premium by its email (TEST_USER_EMAILS), with no store subscription, so
 # the live screen is the Premium sheet's membership (iOS 62b9dcda): "Vous êtes Premium", Premium
 # offered, the month's scans left, and no "Gérer l'abonnement", which only a Play subscriber gets.
 # The wall a reader without Premium meets, in its two forms (a trial offered, a subscription
@@ -15,7 +15,7 @@ name: Abonnement Premium
     stopApp: true
 - tapOn: "Réglages"
 - extendedWaitUntil:
-    visible: "Shiori Premium"
+    visible: "Boukin Premium"
     timeout: 15000
 # The row's subtitle for a Premium reader (2e272662).
 - assertVisible: "Import IA illimité"
@@ -23,7 +23,7 @@ name: Abonnement Premium
 - assertVisible:
     text: "Premium"
     rightOf: "E2E-A"
-- tapOn: "Shiori Premium"
+- tapOn: "Boukin Premium"
 - extendedWaitUntil:
     visible: "Vous êtes Premium"
     timeout: 20000

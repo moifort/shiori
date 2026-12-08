@@ -46,9 +46,9 @@ name: Liste d'envies, ajout et guet d'une traduction
 - tapOn: "Liste d'envies"
 # Its posters expose no title (reported to the app): since the wishlist is sorted by where each
 # book came from (f32b579c, ported by 2e272662), the watched French edition of A's own volume is
-# under "Autres éditions de vos livres", the volume wished from its page under "Découvertes".
+# under "De votre bibliothèque", the volume wished from its page under "Découvertes".
 - extendedWaitUntil:
-    visible: "Autres éditions de vos livres"
+    visible: "De votre bibliothèque"
     timeout: 20000
 - assertVisible: "Découvertes"
 - takeScreenshot: screens/liste-envies-remplie
@@ -94,5 +94,5 @@ name: Liste d'envies, ajout et guet d'une traduction
 - extendedWaitUntil:
     visible: "Liste d'envies"
     timeout: 15000
-- assertNotVisible: "Autres éditions de vos livres"
+- assertNotVisible: "De votre bibliothèque"
 - assertNotVisible: "Découvertes"

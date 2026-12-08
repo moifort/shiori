@@ -37,6 +37,8 @@ interface BookClient {
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem>
     /** The same row with the saga's catalogue built when nobody had: one grounded model call, paid once for every reader. */
     suspend fun cataloguedSagaVolumes(seriesId: String, language: BookLanguage?, proposal: com.polyforms.shiori.features.series.SeriesProposal?): List<SeriesStripItem> = emptyList()
+    /** What the reader's friends said of the story. Nobody by default: a test or a preview that does not care draws the page without them. */
+    suspend fun friendOpinions(bookId: String): FriendOpinions = FriendOpinions()
     /** The reader's friends, whom a book read may be recommended to. None by default: without a friend, the page offers no recommendation. */
     suspend fun friends(): List<Friend> = emptyList()
     /** The friends a book went to already, greyed in the picker. */
@@ -47,6 +49,7 @@ interface BookClient {
     companion object {
         val live: BookClient = object : BookClient {
             override suspend fun book(id: String) = BookApi.book(id)
+            override suspend fun friendOpinions(bookId: String) = BookApi.friendOpinions(bookId)
             override suspend fun add(draft: BookDraft) = BookApi.add(draft)
             override suspend fun setStatus(id: String, status: ReadingStatus) = BookApi.setStatus(id, status)
             override suspend fun recordPage(id: String, page: Int) = BookApi.recordPage(id, page)

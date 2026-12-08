@@ -10,7 +10,7 @@ name: Accueil d'une bibliothèque vide
 - extendedWaitUntil:
     visible: "Ne ratez plus jamais le prochain tome"
     timeout: 30000
-- assertVisible: "Bienvenue dans Shiori"
+- assertVisible: "Bienvenue dans Boukin"
 - assertVisible: "Scanner un livre"
 - assertNotVisible: "Notez vos lectures"
 - assertNotVisible: "LUS EN .*"

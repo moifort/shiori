@@ -1,6 +1,7 @@
 package com.polyforms.shiori.features.discover.components.pages
 
 import com.polyforms.shiori.shared.platform.pageEndRoom
+import com.polyforms.shiori.features.discover.ReleaseFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,11 +68,8 @@ import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.actionLabelStyle
 import com.polyforms.shiori.shared.components.styles.iconGesture
 import com.polyforms.shiori.shared.components.styles.refusalShake
-import com.polyforms.shiori.shared.platform.ConfirmationChoice
-import com.polyforms.shiori.shared.platform.ConfirmationSheet
 import com.polyforms.shiori.shared.platform.MenuEntry
 import com.polyforms.shiori.shared.platform.ScreenBar
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Where a book the reader does not hold is ordered: the recording on Audible, the printed edition on Amazon. */
@@ -85,12 +83,6 @@ data class UnownedBookStore(val url: String, val isAudible: Boolean) {
 
 /** What the "+" of a book not in the library makes of it: on the pile, read already, or on the wishlist. */
 enum class UnownedBookAddition { PILE, READ, WISHLIST }
-
-/**
- * What the bell asks before it falls silent, when giving up cannot be undone from the page: an
- * edition awaited stops being watched for good.
- */
-data class BellConfirmation(val title: String, val message: String, val action: String)
 
 /** The height of the hero's buttons, the saga page's. */
 private val ButtonHeight: Dp = 50.dp
@@ -117,8 +109,6 @@ fun UnownedBookPage(
     isAlerted: Boolean,
     onToggleBell: () -> Unit,
     isDescribing: Boolean = false,
-    /** Asked before the bell falls silent; null silences it at once. */
-    bellConfirmation: BellConfirmation? = null,
     /** Said on the detail line: once added, once out. */
     state: BookState? = null,
     /** Where the edition stands, as an outlined tag beside the format's: "Pas annoncé" while nothing is. */
@@ -147,15 +137,19 @@ fun UnownedBookPage(
     onUndo: suspend () -> Unit = {},
     /** Bumped by the caller on each refusal: the hero's buttons shake. */
     refusals: Int = 0,
+    /** The editions the "+" offers to await, after the wish list, as a suggestion's does; its capsule then says the one awaited. */
+    awaitable: List<ReleaseFormat> = emptyList(),
+    onAwait: suspend (ReleaseFormat) -> Unit = {},
     onOpenSaga: () -> Unit = {},
     onOpenVolume: (Book) -> Unit = {},
     /** The page of a volume of the saga the reader lacks. Null opens the saga. */
     onOpenLacking: ((DiscoveredVolume) -> Unit)? = null,
     /**
-     * "Retirer", at the end of the hero's row, asked first: a book wished for leaves the list, an
-     * edition awaited stops being watched. Null draws no button.
+     * "Retirer de la liste", last in the "…", in red and asked first, as a book's "Supprimer" is: an
+     * edition awaited leaves the wish list. Given, the hero draws no bell: the wish is taken off here,
+     * not silenced.
      */
-    onNoLongerInterested: (suspend () -> Unit)? = null,
+    onRemoveFromList: (suspend () -> Unit)? = null,
     /** "Couverture" in the "…" of the bar: another cover picked for the book, for every reader. */
     onChooseCover: (() -> Unit)? = null,
     /** The friend the book was wished for or awaited at: their first name over their word on it. */
@@ -164,18 +158,18 @@ fun UnownedBookPage(
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
     var rings by remember { mutableIntStateOf(0) }
-    var confirmsSilence by remember { mutableStateOf(false) }
     // To come, unless its store says it is out: an edition out may carry no date, or only its year.
     val isUpcoming = isOut?.let { !it } ?: (releaseDate?.let { ReleaseDateText.isUpcoming(it) } ?: true)
     // The "+", once the book is out: whether it is on the pile already.
     val offeredAddition = if (isUpcoming) null else isAdded
 
-    // The row's first button, white with its label and icon: the store, else the "+", else the bell, else "Retirer".
+    // The row's first button, white with its label and icon: the store, else the "+", else the bell; none when the row is empty.
+    // Nothing left to alert on once it is out, and no bell on a wish: it is taken off the list from the "…".
+    val showsBell = isUpcoming && onRemoveFromList == null
     val lead = when {
         store != null -> Lead.STORE
         offeredAddition != null -> Lead.ADD
-        isUpcoming -> Lead.BELL
-        onNoLongerInterested != null -> Lead.REMOVE
+        showsBell -> Lead.BELL
         else -> null
     }
 
@@ -203,6 +197,21 @@ fun UnownedBookPage(
         }
     }
 
+    /** "Guetter en français", "Guetter en audio": the editions the server says may be awaited, in its order, as a suggestion's "+" offers them. */
+    fun awaitEntries(): List<MenuEntry> = if (awaitable.isEmpty()) {
+        emptyList()
+    } else {
+        listOf(MenuEntry.Divider) + awaitable.map { format ->
+            MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
+                adding = true
+                scope.launch {
+                    onAwait(format)
+                    adding = false
+                }
+            }
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             BookHero(
@@ -214,14 +223,16 @@ fun UnownedBookPage(
                 releaseDate = if (isUpcoming) releaseDate else null,
                 countdown = if (isUpcoming) releaseDate?.let { ReleaseDateText.countdown(it) } else null,
             ) {
-                Row(Modifier.refusalShake(refusals), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                // No row at all when nothing is in it: an edition awaited and not announced, with no store yet, leaves the saga right under the hero.
+                if (lead != null) Row(Modifier.refusalShake(refusals), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (store != null) StoreButton(store, isUpcoming)
                     if (offeredAddition != null && isWished != null) {
                         // "+ Ajouter", as on a prize's page: its menu holds the pile, the books read and
                         // the wish list, and its capsule says the choice made; a second tap undoes it.
                         AddMenuButton(
                             entries = additionEntries(withWish = false) + MenuEntry.Divider +
-                                MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { scope.launch { onToggleWish() } },
+                                MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { scope.launch { onToggleWish() } } +
+                                awaitEntries(),
                             size = AddMenuSize.PAGE,
                             isRound = store != null,
                             done = taken ?: if (isWished) TakenState.Wished else null,
@@ -239,7 +250,7 @@ fun UnownedBookPage(
                             },
                         )
                     } else if (offeredAddition != null && additions.size > 1) {
-                        AddMenu(offeredAddition, lead == Lead.ADD, adding, additionEntries(withWish = true))
+                        AddMenu(offeredAddition, lead == Lead.ADD, adding, additionEntries(withWish = true) + awaitEntries())
                     } else if (offeredAddition != null) {
                         AsyncRoundButton(
                             title = if (offeredAddition) L("Ajouté") else L("Ajouter"),
@@ -248,21 +259,7 @@ fun UnownedBookPage(
                             enabled = !offeredAddition,
                         ) { onAdd(UnownedBookAddition.PILE) }
                     }
-                    // Nothing left to alert on once it is out.
-                    if (isUpcoming) {
-                        Bell(isAlerted, isAlone = lead == Lead.BELL, rings = rings) {
-                            if (isAlerted && bellConfirmation != null) confirmsSilence = true else ring()
-                        }
-                    }
-                    if (onNoLongerInterested != null && !isUpcoming && taken == null) {
-                        AsyncRoundButton(
-                            title = L("Retirer"),
-                            symbol = "bookmark.slash",
-                            isPrimary = lead == Lead.REMOVE,
-                            confirmation = L("Retirer de la liste d'envies ?"),
-                            action = onNoLongerInterested,
-                        )
-                    }
+                    if (showsBell) Bell(isAlerted, isAlone = lead == Lead.BELL, rings = rings) { ring() }
                 }
             }
             Column(
@@ -300,21 +297,13 @@ fun UnownedBookPage(
         }
         // The bar's buttons float over the page as it scrolls, as on a book's.
         ScreenBar {
-            if (onChooseCover != null) UnownedBookActionsMenu(onChooseCover)
+            if (onChooseCover != null) UnownedBookActionsMenu(onChooseCover, onRemoveFromList = onRemoveFromList)
         }
         GeneratingPillHost(isDescribing)
     }
-    if (confirmsSilence && bellConfirmation != null) {
-        // Asked from the bell, as a saga's deletion is.
-        ConfirmationSheet(
-            bellConfirmation.title,
-            listOf(ConfirmationChoice(bellConfirmation.action, destructive = true) { ring() }),
-            bellConfirmation.message,
-        ) { confirmsSilence = false }
-    }
 }
 
-private enum class Lead { STORE, ADD, BELL, REMOVE }
+private enum class Lead { STORE, ADD, BELL }
 
 /**
  * The white button of the saga page's hero, at its content's width: "Précommander" while the book
@@ -387,29 +376,19 @@ private fun AsyncRoundButton(
     symbol: String,
     isPrimary: Boolean = false,
     enabled: Boolean = true,
-    /** Asked before the action, which cannot be undone from the page; null acts at once. */
-    confirmation: String? = null,
     action: suspend () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var inProgress by remember { mutableStateOf(false) }
-    var confirms by remember { mutableStateOf(false) }
-    var redraws by remember { mutableStateOf(false) }
-    val shown = if (redraws && symbol.endsWith(".slash")) symbol.removeSuffix(".slash") else symbol
     fun run() {
-        redraws = true
         inProgress = true
-        scope.launch {
-            delay(40)
-            redraws = false
-        }
         scope.launch {
             action()
             inProgress = false
         }
     }
     ActionButton(
-        onClick = { if (!inProgress) { if (confirmation != null) confirms = true else run() } },
+        onClick = { if (!inProgress) run() },
         fill = if (isPrimary) ActionFill.WHITE else ActionFill.GLASS,
         shape = if (isPrimary) ActionShape.CAPSULE else ActionShape.CIRCLE,
         height = ButtonHeight,
@@ -420,12 +399,9 @@ private fun AsyncRoundButton(
         if (inProgress) {
             CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
         } else {
-            Icon(Symbol(shown), if (isPrimary) null else title, Modifier.size(20.dp), tint = LocalContentColor.current)
+            Icon(Symbol(symbol), if (isPrimary) null else title, Modifier.size(20.dp), tint = LocalContentColor.current)
         }
         if (isPrimary) Text(title, style = actionLabelStyle(ButtonHeight), color = LocalContentColor.current, maxLines = 1)
-    }
-    if (confirms && confirmation != null) {
-        ConfirmationSheet(confirmation, listOf(ConfirmationChoice(title, destructive = true) { run() })) { confirms = false }
     }
 }
 
@@ -453,7 +429,6 @@ private fun UnownedBookPageAwaitedPreview() = PreviewSurface {
         isAlerted = true,
         onToggleBell = {},
         isDescribing = true,
-        bellConfirmation = BellConfirmation(L("Ne plus suivre ce livre ?"), L("Vous ne serez plus prévenu de sa sortie."), L("Ne plus suivre")),
         recommendedBy = "Léa",
     )
 }

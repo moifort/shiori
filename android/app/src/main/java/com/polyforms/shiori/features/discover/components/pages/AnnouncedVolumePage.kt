@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.polyforms.shiori.DebugFixtures
 import com.polyforms.shiori.PreviewSurface
 import com.polyforms.shiori.features.discover.DiscoveryVolume
+import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.discover.book
 import com.polyforms.shiori.features.series.components.organisms.amazonURL
 import com.polyforms.shiori.shared.Book
@@ -28,6 +29,9 @@ sealed interface AnnouncedVolumeAction {
 
     /** "Envies": onto the wishlist, or off it. */
     data object ToggleWish : AnnouncedVolumeAction
+
+    /** Its edition awaited in a format, from the "+". */
+    data class AwaitEdition(val format: ReleaseFormat) : AnnouncedVolumeAction
     data object OpenSaga : AnnouncedVolumeAction
 
     /** The saga's alerts on or off, from the bell. */
@@ -62,6 +66,8 @@ fun AnnouncedVolumePage(
     taken: TakenState? = null,
     isWished: Boolean = false,
     refusals: Int = 0,
+    /** The editions the "+" offers to await. */
+    awaitable: List<ReleaseFormat> = emptyList(),
     sagaVolumes: List<SeriesStripItem> = emptyList(),
     onAction: suspend (AnnouncedVolumeAction) -> Unit,
 ) {
@@ -100,6 +106,8 @@ fun AnnouncedVolumePage(
         taken = taken,
         onUndo = { onAction(AnnouncedVolumeAction.UndoAdd) },
         refusals = refusals,
+        awaitable = awaitable,
+        onAwait = { onAction(AnnouncedVolumeAction.AwaitEdition(it)) },
         onOpenSaga = { act(if (linksToSaga) AnnouncedVolumeAction.OpenSaga else AnnouncedVolumeAction.Close) },
         onOpenVolume = { act(AnnouncedVolumeAction.OpenVolume(it)) },
         onOpenLacking = { act(AnnouncedVolumeAction.OpenLacking(it)) },

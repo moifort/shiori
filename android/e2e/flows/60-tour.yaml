@@ -58,7 +58,7 @@ name: Tour des écrans principaux
     file: common/shot.yaml
     env:
       SCREEN: amis
-      LOADED: "Lecture en cours|Coups de cœur récents|Terminés récemment|Lire, c.est mieux à plusieurs"
+      LOADED: "Lecture en cours|Derniers coups de cœur|Terminés récemment|Lire, c.est mieux à plusieurs"
 # After a round of the tabs, the home page's content can drop out of the accessibility tree
 # (reported to the app): a relaunch brings it back.
 - launchApp:

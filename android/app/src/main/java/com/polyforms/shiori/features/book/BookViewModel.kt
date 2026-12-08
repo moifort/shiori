@@ -56,6 +56,15 @@ class BookViewModel(
         private set
     var awaitFailed by mutableStateOf<String?>(null)
 
+    /** What the reader's friends said of the story, and the day of the reader's own note, for the conversation at the foot of the page. */
+    var friendOpinions by mutableStateOf(FriendOpinions())
+        private set
+
+    /** The friends' words on the story, after the book: the page draws without them, and a failure leaves the conversation as it was. */
+    suspend fun loadFriendOpinions() {
+        friendOpinions = runCatching { client.friendOpinions(bookId) }.getOrNull() ?: return
+    }
+
     private val awaiting = mutableMapOf<ReleaseFormat, Deferred<AwaitedEdition?>>()
 
     init {
@@ -203,7 +212,13 @@ class BookViewModel(
 
     suspend fun setRecommendation(recommendation: BookRecommendation?): Boolean = guarded { client.setRecommendation(bookId, recommendation) }
 
-    suspend fun setNote(note: String?): Boolean = guarded { client.setNote(bookId, note) }
+    suspend fun setNote(note: String?): Boolean {
+        val before = book?.note
+        val saved = guarded { client.setNote(bookId, note) }
+        // New words are today's: the conversation moves them to its end.
+        if (saved && book?.note != before) friendOpinions = friendOpinions.copy(noteDate = if (book?.note == null) null else java.time.Instant.now())
+        return saved
+    }
 
     suspend fun setHidden(hidden: Boolean) = mutate { client.setHidden(bookId, hidden) }
 

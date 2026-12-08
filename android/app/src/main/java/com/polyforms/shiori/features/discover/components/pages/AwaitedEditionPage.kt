@@ -29,7 +29,7 @@ sealed interface AwaitedEditionAction {
     /** The "+"'s capsule pressed again: off the shelf. */
     data object UndoAdd : AwaitedEditionAction
 
-    /** Given up, by the bell once confirmed or by "Retirer": the page closes behind it. */
+    /** Taken off the wish list from the "…", once confirmed: the page closes behind it. */
     data object StopAwaiting : AwaitedEditionAction
 
     /** The reader's copy, or another of their volumes, in the saga's row. */
@@ -46,9 +46,9 @@ sealed interface AwaitedEditionAction {
 /**
  * One awaited edition — a translation or a recording of a book the reader holds — drawn as a book
  * to come is ([UnownedBookPage]): the reader's own book page, its day pinned in the hero's corner,
- * the saga of their copy under it, their copy ringed. The bell gives the wait up, asked first, and
- * "Retirer" once the edition is out and nothing is left to alert on. No "Envies": an edition awaited
- * is on the wish list already, and "Retirer" takes it off, ending the wait with it.
+ * the saga of their copy under it, their copy ringed. No bell and no "Envies": an edition awaited is
+ * on the wish list already, and "Retirer de la liste", last in the "…" and asked first as a book's
+ * "Supprimer" is, takes it off, ending the wait with it.
  */
 @Composable
 fun AwaitedEditionPage(
@@ -80,9 +80,8 @@ fun AwaitedEditionPage(
         releaseDate = edition.date,
         store = edition.storeURL?.let { UnownedBookStore(it, isAudible = edition.format == ReleaseFormat.AUDIOBOOK) },
         isAlerted = true,
-        onToggleBell = { act(AwaitedEditionAction.StopAwaiting) },
+        onToggleBell = {},
         isDescribing = isDescribing,
-        bellConfirmation = BellConfirmation(L("Ne plus suivre ce livre ?"), L("Vous ne serez plus prévenu de sa sortie."), L("Ne plus suivre")),
         state = state,
         stateTag = if (edition.state == AwaitedState.UNANNOUNCED && !added) L("Pas annoncé") else null,
         isOut = edition.state == AwaitedState.AVAILABLE,
@@ -100,8 +99,7 @@ fun AwaitedEditionPage(
         onOpenSaga = { act(AwaitedEditionAction.OpenSaga) },
         onOpenVolume = { act(AwaitedEditionAction.OpenVolume(it)) },
         onOpenLacking = { act(AwaitedEditionAction.OpenLacking(it)) },
-        // Once out, no bell is left to give the wait up: the button says it.
-        onNoLongerInterested = { onAction(AwaitedEditionAction.StopAwaiting) },
+        onRemoveFromList = { onAction(AwaitedEditionAction.StopAwaiting) },
         onChooseCover = { act(AwaitedEditionAction.ChooseCover) },
         recommendedBy = edition.recommendedBy,
     )

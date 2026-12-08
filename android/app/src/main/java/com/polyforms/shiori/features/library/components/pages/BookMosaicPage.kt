@@ -4,7 +4,6 @@ import com.polyforms.shiori.shared.platform.pageEndRoom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,11 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -41,11 +40,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.features.library.BookShelf
 import com.polyforms.shiori.features.library.shelfLabel
-import com.polyforms.shiori.features.series.components.organisms.SeriesCardRail
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
-import com.polyforms.shiori.shared.BookGenre
-import com.polyforms.shiori.shared.FollowedSeries
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ListSection
 import com.polyforms.shiori.shared.ReadingStatus
@@ -57,7 +53,6 @@ import com.polyforms.shiori.shared.components.styles.saturation
 import com.polyforms.shiori.shared.platform.MenuEntry
 import com.polyforms.shiori.shared.platform.ToolbarFilterMenu
 import com.polyforms.shiori.shared.book.BookQuickAction
-import com.polyforms.shiori.shared.book.PosterCover
 import com.polyforms.shiori.shared.book.PosterLabel
 import com.polyforms.shiori.shared.components.atoms.RatingStars
 import com.polyforms.shiori.shared.components.molecules.EmptyState
@@ -65,25 +60,19 @@ import com.polyforms.shiori.shared.components.molecules.FailureState
 import com.polyforms.shiori.shared.components.molecules.FilterPill
 import com.polyforms.shiori.shared.components.molecules.FilterPills
 import com.polyforms.shiori.shared.components.molecules.LoadMoreRow
-import com.polyforms.shiori.shared.components.molecules.RowHeader
-import com.polyforms.shiori.shared.components.molecules.RowHeaderStyle
 import com.polyforms.shiori.shared.components.organisms.BookCover
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.platform.LargeTitle
 import kotlinx.coroutines.launch
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.layout.Row
 import com.polyforms.shiori.DebugFixtures
 import com.polyforms.shiori.PreviewSurface
 
-private val INSET = 20.dp
-
 sealed interface BookShelfAction {
     data class OpenBook(val book: Book) : BookShelfAction
-    data class OpenSeries(val series: FollowedSeries) : BookShelfAction
     data class SelectStatus(val status: ReadingStatus?) : BookShelfAction
-    data class SelectGenre(val genre: BookGenre?) : BookShelfAction
+    data class SelectFavorite(val favorite: Boolean) : BookShelfAction
     data class SelectFormat(val format: BookFormat?) : BookShelfAction
     data class Menu(val book: Book, val action: BookQuickAction) : BookShelfAction
     data class Reached(val id: String) : BookShelfAction
@@ -91,14 +80,6 @@ sealed interface BookShelfAction {
     data object Refresh : BookShelfAction
     data object Share : BookShelfAction
 }
-
-val ReadingStatus.recentPillLabel: String
-    get() = when (this) {
-        ReadingStatus.TO_READ -> L("Ajoutés")
-        ReadingStatus.READING -> L("En cours")
-        ReadingStatus.READ -> L("Terminés")
-        ReadingStatus.DROPPED -> L("Abandonnés")
-    }
 
 /** A grid page under a large title, pulled to refresh. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -136,115 +117,12 @@ fun LazyGridScope.fullWidth(key: Any, inset: Dp = 0.dp, content: @Composable () 
     ) { content() }
 }
 
-/** One Library shelf: three posters to a row, under its period or year. */
-@Composable
-fun BookShelfPage(
-    shelf: BookShelf,
-    sections: List<ListSection<Book>>,
-    lovedSeries: List<FollowedSeries>,
-    statuses: List<ReadingStatus>,
-    selectedStatus: ReadingStatus?,
-    genres: List<BookGenre>,
-    selectedGenre: BookGenre?,
-    formats: List<BookFormat>,
-    selectedFormat: BookFormat?,
-    isLoading: Boolean,
-    errorMessage: String?,
-    hasMore: Boolean,
-    loadMoreFailed: Boolean,
-    onAction: suspend (BookShelfAction) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    fun send(action: BookShelfAction) {
-        scope.launch { onAction(action) }
-    }
-    ShelfGrid(3, 13.dp, { onAction(BookShelfAction.Refresh) }, inset = INSET) {
-        fullWidth(inset = INSET, key = "title") { LargeTitle(shelf.title) }
-        fullWidth(inset = INSET, key = "pills") {
-            Box(Modifier.padding(bottom = 4.dp)) {
-                when {
-                    statuses.isNotEmpty() -> FilterPills(statuses.map { FilterPill(it.name, it.recentPillLabel) }, selectedStatus?.name, { id ->
-                        send(BookShelfAction.SelectStatus(id?.let { ReadingStatus.valueOf(it) }))
-                    })
-                    genres.isNotEmpty() -> FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id ->
-                        send(BookShelfAction.SelectGenre(id?.let { BookGenre.valueOf(it) }))
-                    })
-                    formats.isNotEmpty() -> FilterPills(formats.map { FilterPill(it.name, it.shelfLabel) }, selectedFormat?.name, { id ->
-                        send(BookShelfAction.SelectFormat(id?.let { BookFormat.valueOf(it) }))
-                    })
-                }
-            }
-        }
-        if (shelf == BookShelf.DROPPED) {
-            fullWidth(inset = INSET, key = "explanation") {
-                Text(
-                    L("Les livres arrêtés en cours de route. Ils ne comptent pas comme lus et n'apparaissent nulle part ailleurs dans la bibliothèque."),
-                    style = Shiori.type.subheadline,
-                    color = Shiori.colors.secondaryLabel,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
-                )
-            }
-        }
-        if (lovedSeries.isNotEmpty()) {
-            fullWidth(inset = INSET, key = "loved-series") {
-                Column(Modifier.padding(top = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RowHeader(L("Séries"), Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE)
-                    SeriesCardRail(lovedSeries) { send(BookShelfAction.OpenSeries(it)) }
-                }
-            }
-        }
-        if (sections.isEmpty() && lovedSeries.isEmpty()) {
-            fullWidth(inset = INSET, key = "empty") {
-                Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) {
-                    when {
-                        errorMessage != null && !isLoading -> FailureState(L("Rayon indisponible"), errorMessage) { onAction(BookShelfAction.Refresh) }
-                        isLoading -> CircularProgressIndicator()
-                        else -> EmptyState("book.pages", L("Rien ici pour l'instant"), L("Les livres de ce rayon s'afficheront ici."))
-                    }
-                }
-            }
-        }
-        sections.forEach { section ->
-            fullWidth(inset = INSET, key = "header-${section.id}") {
-                if (section.title.isNotEmpty()) {
-                    Text(
-                        section.title,
-                        style = Shiori.type.title2.copy(fontWeight = FontWeight.Bold),
-                        color = Shiori.colors.label,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 12.dp),
-                    )
-                } else {
-                    Box(Modifier.padding(top = 14.dp))
-                }
-            }
-            items(section.rows.size, key = { "${section.id}-${section.rows[it].id}" }) { index ->
-                val book = section.rows[index]
-                LaunchedEffect(book.id) { onAction(BookShelfAction.Reached(book.id)) }
-                ShelfPoster(book, PosterLabel.of(book, shelf.context), { send(BookShelfAction.OpenBook(book)) }) { send(BookShelfAction.Menu(book, it)) }
-            }
-        }
-        if (hasMore) {
-            fullWidth(inset = INSET, key = "more") {
-                Box(Modifier.padding(top = 20.dp)) { LoadMoreRow(loadMoreFailed, L("Chargement de la suite")) { onAction(BookShelfAction.LoadMore) } }
-            }
-        }
-    }
-}
-
-/** A poster filling its grid cell. */
-@Composable
-fun ShelfPoster(book: Book, label: PosterLabel, onOpen: () -> Unit, onMenu: (BookQuickAction) -> Unit) {
-    var width by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
-    BookContextMenuBox(book, onOpen, onMenu, Modifier.fillMaxWidth().aspectRatio(2f / 3f).onSizeChanged { width = with(density) { it.width.toDp() } }) {
-        if (width > 0.dp) PosterCover(book, label, width = width)
-    }
-}
-
 /**
- * "Livres": every book, five covers to a row, month by month, filtered by status from the bar
- * ([MosaicStatusMenu]). A friend's "Livres" is this same page over their books, with the
- * friend's long press, which leaves their record alone.
+ * "Livres": every book, five covers to a row, month by month, narrowed from the bar
+ * ([MosaicStatusMenu]) to one reading status and to the favourites — then titled "Coups de cœur",
+ * under their year, with the share at the menu's foot. Every shelf of the reader's books opens
+ * here: the rails' headers, the pile's, the statistics. A friend's "Livres" is this same page over
+ * their books, with the friend's long press, which leaves their record alone.
  *
  * [ownedByReader]: on a friend's shelf, whether the reader holds a book already; the long press
  * is then the friend's. Null on the reader's own.
@@ -260,6 +138,9 @@ fun BookMosaicPage(
     hasMore: Boolean,
     loadMoreFailed: Boolean,
     ownedByReader: ((Book) -> Boolean)? = null,
+    title: String = BookShelf.ALL.title,
+    /** Whether the favourites alone are kept; null where the menu offers no such choice, on a friend's shelf. */
+    favorite: Boolean? = null,
     onAction: suspend (BookShelfAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -268,7 +149,7 @@ fun BookMosaicPage(
     }
     val isShowingDropped = selectedStatus == ReadingStatus.DROPPED
     ShelfGrid(5, 2.dp, { onAction(BookShelfAction.Refresh) }) {
-        fullWidth("title") { LargeTitle(BookShelf.ALL.title) }
+        fullWidth("title") { LargeTitle(title) }
         if (formats.size > 1) {
             fullWidth("pills") {
                 Box(Modifier.padding(bottom = 8.dp)) {
@@ -278,12 +159,23 @@ fun BookMosaicPage(
                 }
             }
         }
+        if (isShowingDropped) {
+            fullWidth("explanation") {
+                Text(
+                    L("Les livres arrêtés en cours de route. Ils ne comptent pas comme lus et n'apparaissent nulle part ailleurs dans la bibliothèque."),
+                    style = Shiori.type.subheadline,
+                    color = Shiori.colors.secondaryLabel,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+                )
+            }
+        }
         if (sections.isEmpty()) {
             fullWidth("empty") {
                 Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) {
                     when {
                         isLoading -> CircularProgressIndicator()
                         errorMessage != null -> FailureState(L("Bibliothèque indisponible"), errorMessage) { onAction(BookShelfAction.Refresh) }
+                        favorite == true -> EmptyState("heart", L("Aucun coup de cœur"), L("Les livres que vous aimez s'afficheront ici."))
                         selectedStatus != null -> EmptyState(selectedStatus.symbol, L("Aucun livre"), L("Aucun livre de la bibliothèque n'a ce statut."))
                     }
                 }
@@ -313,17 +205,33 @@ fun BookMosaicPage(
 
 /**
  * The status menu over "Livres", in the bar's corner: every book, or one reading status, in the
- * order a book lives through them. A friend's "Livres" carries the same.
+ * order a book lives through them, then the "Coups de cœur" toggle and, while it is on, the share.
+ * A friend's "Livres" carries the statuses alone ([favorite] null).
  */
 @Composable
-fun MosaicStatusMenu(selected: ReadingStatus?, onSelect: (ReadingStatus?) -> Unit) {
+fun MosaicStatusMenu(
+    selected: ReadingStatus?,
+    favorite: Boolean? = null,
+    /** False while the share gathers every page, or with nothing to share. */
+    canShare: Boolean = false,
+    onFavorite: (Boolean) -> Unit = {},
+    onShare: () -> Unit = {},
+    onSelect: (ReadingStatus?) -> Unit,
+) {
+    val favorites = if (favorite == null) {
+        emptyList()
+    } else {
+        listOf(MenuEntry.Divider, MenuEntry.Item(L("Coups de cœur"), "heart.fill", checked = favorite) { onFavorite(!favorite) }) +
+            if (favorite && canShare) listOf(MenuEntry.Divider, MenuEntry.Item(L("Partager vos coups de cœur"), "square.and.arrow.up", action = onShare)) else emptyList()
+    }
+    // The favourites wear the heart beside the status: the title already says "Coups de cœur".
     ToolbarFilterMenu(
-        selected?.symbol ?: "tray.full",
+        if (favorite == true) "heart.fill" else selected?.symbol ?: "tray.full",
         selected?.shelfTitle ?: L("Tous"),
         listOf(MenuEntry.Item(L("Tous"), "tray.full", checked = selected == null) { onSelect(null) }) +
             listOf(ReadingStatus.READING, ReadingStatus.TO_READ, ReadingStatus.READ, ReadingStatus.DROPPED).map { status ->
                 MenuEntry.Item(status.shelfTitle, status.symbol, checked = selected == status) { onSelect(status) }
-            },
+            } + favorites,
     )
 }
 
@@ -383,20 +291,17 @@ private fun MosaicRating(book: Book, modifier: Modifier = Modifier) {
 
 @Preview(showBackground = true)
 @Composable
-private fun BookShelfPagePreview() = PreviewSurface {
-    BookShelfPage(
-        shelf = com.polyforms.shiori.features.library.BookShelf.TO_READ,
-        sections = listOf(com.polyforms.shiori.shared.ListSection("now", "Ce mois-ci", DebugFixtures.toRead)),
-        lovedSeries = emptyList(),
-        statuses = emptyList(),
-        selectedStatus = null,
-        genres = listOf(com.polyforms.shiori.shared.BookGenre.SCIENCE_FICTION, com.polyforms.shiori.shared.BookGenre.FANTASY),
-        selectedGenre = null,
-        formats = listOf(com.polyforms.shiori.shared.BookFormat.BOOK, com.polyforms.shiori.shared.BookFormat.MANGA),
+private fun BookMosaicPageLovedPreview() = PreviewSurface {
+    BookMosaicPage(
+        sections = com.polyforms.shiori.shared.ListSection.byYear(DebugFixtures.reading.map { it.copy(favorite = true) }) { it.shelvedAt },
+        formats = emptyList(),
         selectedFormat = null,
+        selectedStatus = null,
         isLoading = false,
         errorMessage = null,
         hasMore = false,
         loadMoreFailed = false,
+        title = com.polyforms.shiori.features.library.BookShelf.LOVED.title,
+        favorite = true,
     ) {}
 }

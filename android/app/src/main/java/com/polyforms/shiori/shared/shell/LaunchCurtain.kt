@@ -115,7 +115,7 @@ private class LaunchCurtainView(context: Context) : SurfaceView(context), Surfac
         setZOrderOnTop(true)
         holder.setFormat(PixelFormat.TRANSLUCENT)
         holder.addCallback(this)
-        contentDescription = "Shiori"
+        contentDescription = "Boukin"
     }
 
     fun fadeOut(onFaded: () -> Unit) {

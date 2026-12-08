@@ -147,7 +147,7 @@ fun FriendsOverlays(router: AppRouter, client: FriendsClient = FriendsClient.liv
             PastedInvitationSheet { action ->
                 if (action == PastedInvitationAction.PASTE) {
                     val code = PastedInvitation.pastedText(context)?.let(InvitationLink::code)
-                    if (code != null) router.invitation = InvitationRequest(code) else invitationError = L("Ce lien n'est pas une invitation Shiori.")
+                    if (code != null) router.invitation = InvitationRequest(code) else invitationError = L("Ce lien n'est pas une invitation Boukin.")
                 }
                 dismiss()
             }

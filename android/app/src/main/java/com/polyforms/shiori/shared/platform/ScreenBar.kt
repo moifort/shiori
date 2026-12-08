@@ -13,6 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.text.font.FontWeight
@@ -124,16 +130,33 @@ class ScrollAwayState {
     var isCalled by mutableStateOf(true)
         private set
 
+    /** The page has scrolled off its top, so the bar, when called, sits on it. */
+    var isOffTop by mutableStateOf(false)
+        private set
+
+    /** The bar shows over the page rather than over its top: it needs a ground. */
+    val coversPage: Boolean get() = isCalled && isOffTop
+
     fun call(called: Boolean) {
         isCalled = called
+    }
+
+    fun leaveTop(offTop: Boolean) {
+        isOffTop = offTop
     }
 
     val connection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             when {
                 // Pulled down past the top: the page is at its start.
-                available.y > 0f -> call(true)
-                consumed.y < -4f -> call(false)
+                available.y > 0f -> {
+                    leaveTop(false)
+                    call(true)
+                }
+                consumed.y < -4f -> {
+                    leaveTop(true)
+                    call(false)
+                }
                 consumed.y > 4f -> call(true)
             }
             return Offset.Zero
@@ -147,7 +170,8 @@ fun rememberScrollAwayState() = remember { ScrollAwayState() }
 /**
  * The bar the home draws, on a page that scrolls: the page's name on the left, the page's buttons
  * on the right, each on its own glass, all sent away together while the reader scrolls down and
- * called back by scrolling up. The bar has no ground of its own: the page runs under it. The
+ * called back by scrolling up. The bar stays clear over the top of the page; called back further
+ * down, its name would sit on a rail's title, so the page then fades under it, never darkened. The
  * reader's avatar comes last on the right, as on every tab's root.
  */
 @Composable
@@ -162,6 +186,28 @@ fun BoxScope.ScrollAwayBar(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val alpha by animateFloatAsState(if (state.isCalled) 1f else 0f, tween(250), label = "scrollAway")
+    val ground by animateFloatAsState(if (state.coversPage) 1f else 0f, tween(250), label = "scrollAwayGround")
+    val page = Shiori.colors.background
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .height(72.dp)
+            .graphicsLayer { this.alpha = ground }
+            .background(Brush.verticalGradient(0f to page, 0.7f to page.copy(alpha = 0.85f), 1f to Color.Transparent)),
+    )
+    if (ground > 0f) {
+        // The status bar's strip too, so the page does not show above the ground.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .graphicsLayer { this.alpha = ground }
+                .background(page),
+        )
+    }
     Row(
         Modifier
             .align(Alignment.TopCenter)

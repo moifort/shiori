@@ -33,6 +33,12 @@ import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.discover.components.organisms.AwaitedEditionReleaseRow
 import com.polyforms.shiori.features.friends.CopiedStatus
 import com.polyforms.shiori.features.friends.FriendBook
+import com.polyforms.shiori.features.book.CommentThread
+import com.polyforms.shiori.features.book.FriendOpinion
+import com.polyforms.shiori.features.book.FriendOpinions
+import com.polyforms.shiori.features.book.components.organisms.CommentLine
+import com.polyforms.shiori.shared.account.AccountAvatar
+import androidx.compose.runtime.key
 import com.polyforms.shiori.features.friends.components.organisms.FriendBookAddMenu
 import com.polyforms.shiori.shared.components.molecules.EditionWatch
 import com.polyforms.shiori.shared.components.styles.glassOnDark
@@ -106,6 +112,10 @@ fun FriendBookPage(
     wished: Boolean = false,
     /** Opened from the friend's recommendation: their words lead the comments, "Je te le conseille.", as a book's page draws who recommended it. */
     isRecommended: Boolean = false,
+    /** The friend whose book it is: their own words are drawn off the book until the server answers. */
+    friendId: String? = null,
+    /** What the friends said of the story, this friend among them, and the reader's own note when they keep it too. */
+    opinions: FriendOpinions = FriendOpinions(),
     onAction: suspend (FriendBookAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -192,12 +202,16 @@ fun FriendBookPage(
             book.series?.let { membership ->
                 SeriesVolumesRow(membership.name, listOf(SeriesStripItem.Owned(book)), book.id, { act(FriendBookAction.OpenSeries) }, {})
             }
-            val note = book.note?.takeIf { it.isNotEmpty() }
-            if (isRecommended || note != null) {
+            // What was said of the story, as the reader's own page draws it: the recommendation first, then a
+            // conversation in Messages — each friend who keeps it, this one among them — and the reader's own note.
+            val lines = threadLines(entry, friendId, friendName, opinions)
+            if (isRecommended || lines.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     RowHeader(L("Commentaires"))
-                    if (isRecommended) MessageBubble(L("Je te le conseille."), sender = friendName)
-                    note?.let { MessageBubble(it, sender = friendName) }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (isRecommended) MessageBubble(L("Je te le conseille."), sender = friendName)
+                        lines.forEach { line -> key(line.id) { CommentLine(line) } }
+                    }
                 }
             }
         }
@@ -270,4 +284,31 @@ private fun FriendBookPagePreview() = PreviewSurface {
         awaitable = listOf(ReleaseFormat.AUDIOBOOK),
         awaitFormats = listOf(ReleaseFormat.AUDIOBOOK),
     ) {}
+}
+
+/** The friends' opinions as the server sent them; until it answers, or when it cannot, this friend's own words as their book carries them. */
+private fun threadLines(entry: FriendBook, friendId: String?, friendName: String, opinions: FriendOpinions): List<CommentThread.Line> {
+    val own = ownOpinion(entry, friendId, friendName)
+    val said = if (own != null && opinions.opinions.none { it.friendId == own.friendId }) opinions.opinions + own else opinions.opinions
+    return CommentThread.lines(said, opinions.note, opinions.noteDate)
+}
+
+/** This friend's stars, heart and note, off the book itself. Null when they said nothing of it. */
+private fun ownOpinion(entry: FriendBook, friendId: String?, friendName: String): FriendOpinion? {
+    val book = entry.book
+    val note = book.note?.takeIf { it.isNotEmpty() }
+    if (note == null && book.rating == null && !book.favorite) return null
+    val saidAt = book.finishedAt ?: book.addedAt ?: return null
+    val avatar = entry.ownerAvatar
+    return FriendOpinion(
+        friendId = friendId ?: "",
+        friendName = friendName,
+        avatarHero = (avatar as? AccountAvatar.Hero)?.hero,
+        avatarColor = (avatar as? AccountAvatar.Tinted)?.color,
+        bookId = book.id,
+        rating = book.rating,
+        favorite = book.favorite,
+        note = note,
+        saidAt = saidAt,
+    )
 }

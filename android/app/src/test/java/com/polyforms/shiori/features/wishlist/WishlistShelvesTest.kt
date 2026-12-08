@@ -62,11 +62,57 @@ class WishlistShelvesTest {
 
     @Test
     fun `the mosaic says where an edition not to be had came from`() {
-        assertEquals(L("Autre édition"), edition("mine", AwaitedState.UNANNOUNCED).mosaicCaption)
+        assertEquals(L("Bibliothèque"), edition("mine", AwaitedState.UNANNOUNCED).mosaicCaption)
         assertEquals(L("Scanné"), edition("scan", AwaitedState.UNANNOUNCED, bookId = null).mosaicCaption)
         assertEquals(L("Par %@", "Léa"), edition("friend", AwaitedState.UNANNOUNCED, recommendedBy = "Léa Martin").mosaicCaption)
         assertEquals(ReleaseDateText.short("2099-02-12"), edition("dated", AwaitedState.ANNOUNCED, date = "2099-02-12").mosaicCaption)
-        assertNull(edition("out", AwaitedState.AVAILABLE, date = "2026-12-04").mosaicCaption)
+        assertEquals(L("Bibliothèque"), edition("out", AwaitedState.AVAILABLE, date = "2026-12-04").mosaicCaption)
+    }
+
+    @Test
+    fun `every cover of the mosaic says where it came from`() {
+        val wish = Wish(
+            "w", "Dune", listOf("Frank Herbert"), com.polyforms.shiori.shared.BookFormat.BOOK, null, null, null, null, null,
+            Wish.Origin.DISCOVERY, null, null, Instant.ofEpochSecond(1_000),
+        )
+        assertEquals(L("Découverte"), WishlistEntry.OfWish(wish).mosaicCaption)
+        val friendOut = edition("friend", AwaitedState.AVAILABLE, recommendedBy = "Léa Martin")
+        assertEquals(L("Par %@", "Léa"), WishlistEntry.OfEdition(friendOut).mosaicCaption)
+    }
+
+    @Test
+    fun `the unavailable filter keeps only what cannot be had`() {
+        val list = Wishlist(awaited = listOf(
+            edition("none", AwaitedState.UNANNOUNCED),
+            edition("dated", AwaitedState.ANNOUNCED, date = "2099-02-12"),
+            edition("out", AwaitedState.AVAILABLE),
+        ))
+        assertEquals(listOf("none"), list.narrowed(unavailable = true).awaited.map { it.id })
+        assertEquals(list, list.narrowed(unavailable = false))
+    }
+
+    @Test
+    fun `every source is worded for one book`() {
+        val words = mapOf(
+            WishlistSource.LIBRARY to L("Bibliothèque"),
+            WishlistSource.FRIEND to L("Un ami"),
+            WishlistSource.DISCOVERY to L("Découverte"),
+            WishlistSource.AWARD to L("Primé"),
+            WishlistSource.AUTHOR to L("Auteur"),
+            WishlistSource.SCAN to L("Scanné"),
+            WishlistSource.GOODREADS to "Goodreads",
+        )
+        WishlistSource.entries.forEach { assertEquals(words[it], it.caption()) }
+        assertEquals(L("Par %@", "Léa"), WishlistSource.FRIEND.caption(friend = "Léa Martin"))
+        assertEquals("Prix Hugo", WishlistSource.AWARD.caption(award = "Prix Hugo"))
+        assertEquals("Sanderson", WishlistSource.AUTHOR.caption(authors = listOf("Brandon Sanderson")))
+    }
+
+    @Test
+    fun `an edition awaited from Discover says so at its foot`() {
+        assertEquals(L("Découverte"), edition("discovered", AwaitedState.UNANNOUNCED).copy(origin = Wish.Origin.DISCOVERY).mosaicCaption)
+        assertEquals(L("Primé"), edition("awarded", AwaitedState.UNANNOUNCED).copy(origin = Wish.Origin.AWARD).mosaicCaption)
+        assertEquals("Author", edition("author", AwaitedState.UNANNOUNCED).copy(origin = Wish.Origin.AUTHOR).mosaicCaption)
     }
 
     @Test

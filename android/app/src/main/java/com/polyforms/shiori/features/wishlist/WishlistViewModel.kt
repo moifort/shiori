@@ -8,7 +8,7 @@ import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.shared.AnalyticsEvent
-import com.polyforms.shiori.shared.BookFormat
+import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.reportError
@@ -35,7 +35,7 @@ interface WishlistClient {
     }
 }
 
-/** The wishlist: the editions awaited and the books wished, narrowed to a format. */
+/** The wishlist: the editions awaited and the books wished, narrowed to a genre. */
 class WishlistViewModel(private val client: WishlistClient, private val scope: CoroutineScope, caching: Boolean = true) {
     private val cache = if (caching) Wishlist.cache else null
 
@@ -46,18 +46,16 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
     var errorMessage by mutableStateOf<String?>(null)
         private set
     var actionError by mutableStateOf<String?>(null)
-    /** The format pill picked; null is "Tout". */
-    var format by mutableStateOf<BookFormat?>(null)
+    /** The genre pill picked; null is "Tout". */
+    var genre by mutableStateOf<BookGenre?>(null)
     private var loaded = false
 
-    val formats: List<BookFormat>
-        get() {
-            val held = (wishlist.wishes.map { it.format } + wishlist.awaited.map { it.cover.format }).toSet()
-            return BookFormat.entries.filter { it in held }
-        }
+    /** The genre pills: the genres the list holds, books wished for and editions awaited alike. One alone offers none. */
+    val genres: List<BookGenre>
+        get() = wishlist.genres.takeIf { it.size > 1 } ?: emptyList()
 
-    /** The list narrowed to the format picked. */
-    val shown: Wishlist get() = wishlist.narrowed(format, null)
+    /** The list narrowed to the genre picked. */
+    val shown: Wishlist get() = wishlist.narrowed(null, genre)
 
     suspend fun loadOnAppear() {
         if (loaded || isLoading) return
@@ -71,7 +69,7 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
             val fetched = client.wishlist()
             wishlist = fetched
             loaded = true
-            if (format != null && format !in formats) format = null
+            if (genre != null && genre !in genres) genre = null
             cache?.let { cache -> scope.launch(Dispatchers.IO) { cache.write(fetched) } }
         } catch (error: Exception) {
             if (!isCancellation(error)) errorMessage = reportError(error)
@@ -88,10 +86,15 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
     suspend fun stopAwaiting(edition: AwaitedEdition) {
         try {
             client.stopAwaiting(edition.id)
-            wishlist = wishlist.copy(awaited = wishlist.awaited.filter { it.id != edition.id })
+            drop(edition.id)
         } catch (error: Exception) {
             if (!isCancellation(error)) actionError = reportError(error)
         }
+    }
+
+    /** An edition no longer awaited, wherever it was given up: off the list at once, before the reload confirms it. */
+    fun drop(editionId: String) {
+        wishlist = wishlist.copy(awaited = wishlist.awaited.filter { it.id != editionId })
     }
 
     private suspend fun act(wish: Wish, work: suspend () -> Unit) {

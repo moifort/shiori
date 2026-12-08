@@ -41,9 +41,9 @@ sealed class ApiError(message: String) : Exception(message) {
     /** A refusal the server named, e.g. `QUOTA_EXHAUSTED`. */
     class Domain(val code: String, val messages: List<String>) : ApiError(
         when (code) {
-            "AI_UNAVAILABLE" -> L("L'IA de Shiori est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.")
+            "AI_UNAVAILABLE" -> L("L'IA de Boukin est momentanément indisponible. Rien n'a été décompté ; réessayez dans un moment.")
             // A paid call refused for want of Premium: the server's words are English, the reader's are said here.
-            "PREMIUM_REQUIRED" -> L("Cette fonction demande un abonnement Shiori en cours.")
+            "PREMIUM_REQUIRED" -> L("Cette fonction demande un abonnement Boukin en cours.")
             else -> messages.joinToString(" — ")
         },
     )

@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.friends
 
+import com.polyforms.shiori.features.book.FriendOpinions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,6 +101,15 @@ class FriendBookViewModel(val friendId: String, val bookId: String, private val 
         }
     }
 
+    /** What the friends said of the story, the reader's own note among them, for the conversation at the foot of the page. */
+    var opinions by mutableStateOf(FriendOpinions())
+        private set
+
+    /** After the book: the page draws without them, and a failure leaves the friend's own words, which the book carries. */
+    suspend fun loadOpinions() {
+        opinions = runCatching { client.opinions(friendId, bookId) }.getOrNull() ?: return
+    }
+
     suspend fun loadOffer() {
         try {
             offer = client.offer(friendId, bookId) ?: EditionOffer()
@@ -191,6 +201,7 @@ fun FriendBookScreen(
     LaunchedEffect(Unit) { viewModel.load() }
     LaunchedEffect(Unit) { viewModel.loadAudio() }
     LaunchedEffect(Unit) { viewModel.loadOffer() }
+    LaunchedEffect(Unit) { viewModel.loadOpinions() }
 
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground)) {
         val entry = viewModel.entry
@@ -207,6 +218,8 @@ fun FriendBookScreen(
                 awaitFormats = viewModel.offer.formats,
                 wished = viewModel.wished,
                 isRecommended = isRecommended,
+                friendId = viewModel.friendId,
+                opinions = viewModel.opinions,
             ) { action ->
                 when (action) {
                     FriendBookAction.OpenSeries -> entry.book.series?.let { series ->

@@ -17,7 +17,7 @@ import com.polyforms.shiori.shared.L
  */
 object InvitationShare {
     /** The words that go with the link, and the title the share sheet shows. */
-    val message: String get() = L("Je t'ouvre ma bibliothèque sur Shiori")
+    val message: String get() = L("Je t'ouvre ma bibliothèque sur Boukin")
 
     fun present(context: Context, invitation: FriendInvitation) {
         val send = Intent(Intent.ACTION_SEND).apply {

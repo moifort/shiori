@@ -39,7 +39,7 @@ sealed interface LibraryDestination {
             is LibraryFilter.Status -> when (filter.status) {
                 ReadingStatus.TO_READ -> Shelf(BookShelf.TO_READ)
                 ReadingStatus.READ -> Shelf(BookShelf.READ)
-                ReadingStatus.READING -> Shelf(BookShelf.RECENT, status = ReadingStatus.READING)
+                ReadingStatus.READING -> Shelf(BookShelf.ALL, status = ReadingStatus.READING)
                 ReadingStatus.DROPPED -> Shelf(BookShelf.DROPPED)
             }
             LibraryFilter.Favorites -> Shelf(BookShelf.LOVED)
@@ -52,10 +52,11 @@ sealed interface LibraryDestination {
 fun LibraryDestinationScreen(destination: LibraryDestination, client: LibraryClient = LibraryClient.live) {
     when (destination) {
         is LibraryDestination.BookPage -> BookScreen(destination.book.id)
-        is LibraryDestination.Shelf -> when (destination.shelf) {
-            BookShelf.ALL -> BookMosaicScreen(destination.view, destination.formats, client)
-            BookShelf.TO_READ -> PileScreen(destination.view, client)
-            else -> BookShelfScreen(destination.shelf, destination.view, destination.status, destination.formats, client)
+        // The pile has its own page; every other shelf of the reader's books opens "Livres", narrowed.
+        is LibraryDestination.Shelf -> if (destination.shelf == BookShelf.TO_READ && destination.status == null) {
+            PileScreen(destination.view, client)
+        } else {
+            BookShelfScreen(destination.shelf, destination.view, destination.status, destination.formats, client)
         }
         is LibraryDestination.SeriesShelf -> SeriesShelfScreen(destination.filter)
         LibraryDestination.SetAsideSeries -> SetAsideSeriesScreen()

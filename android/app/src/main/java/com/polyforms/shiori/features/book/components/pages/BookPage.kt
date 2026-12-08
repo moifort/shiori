@@ -3,6 +3,9 @@ package com.polyforms.shiori.features.book.components.pages
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.key
+import com.polyforms.shiori.features.book.CommentThread
+import com.polyforms.shiori.features.book.FriendOpinions
+import com.polyforms.shiori.features.book.components.organisms.CommentLine
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInParent
@@ -183,6 +186,8 @@ fun BookPage(
     onRecommendToFriend: (() -> Unit)? = null,
     /** The book went to a friend from here: the plane fills, white. */
     hasRecommended: Boolean = false,
+    /** What the reader's friends said of the story, set among the reader's own note at the foot of the page. Nobody until it arrives. */
+    friendOpinions: FriendOpinions = FriendOpinions(),
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val scroll = rememberScrollState()
@@ -318,7 +323,11 @@ fun BookPage(
                     }
                 }
             }
-            if (book.recommendation != null || book.note != null) {
+            // What was said of the book, as a conversation in Messages: the recommender's words first, then the
+            // friends who keep the same story — each one's note, then their verdict in words — and the reader's
+            // own note in its place, the oldest first, the month written over each month's first line.
+            val lines = CommentThread.lines(friendOpinions.opinions, book.note, friendOpinions.noteDate)
+            if (book.recommendation != null || lines.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     RowHeader(L("Commentaires"))
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -329,8 +338,14 @@ fun BookPage(
                                 action = onEditRecommendation,
                             )
                         }
-                        book.note?.let { note ->
-                            Box(Modifier.graphicsLayer { alpha = if (isComposingNote) 0.4f else 1f }) { MessageBubble(note, isMine = true, action = onEditNote) }
+                        lines.forEach { line ->
+                            key(line.id) {
+                                if (line is CommentThread.Line.Mine) {
+                                    Box(Modifier.graphicsLayer { alpha = if (isComposingNote) 0.4f else 1f }) { CommentLine(line, onEditNote) }
+                                } else {
+                                    CommentLine(line)
+                                }
+                            }
                         }
                     }
                 }

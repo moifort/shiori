@@ -413,7 +413,7 @@ private fun factTiles(
     add(FactTile("firstPublishedIn", L("Parution"), book.firstPublishedIn?.toString(), action = { onField(BookField.FIRST_PUBLISHED_IN) }))
     add(FactTile("pageCount", L("Pages"), book.pageCount?.toString(), action = { onField(BookField.PAGE_COUNT) }))
     if (book.format != BookFormat.AUDIOBOOK) add(FactTile("isbn13", L("ISBN"), book.isbn13, monospaced = true, action = { onField(BookField.ISBN13) }))
-    // The edition decides which volumes of its saga are out. Presumed in the app's language, switched here.
+    // The edition decides which volumes of its saga are out. Presumed from the cover and its ISBN, switched here.
     add(FactTile("language", L("Langue"), draft.language?.label, placeholder = L("Non renseignée"), showsChevron = true, chevronSymbol = "chevron.up.chevron.down", action = onLanguage))
 }
 

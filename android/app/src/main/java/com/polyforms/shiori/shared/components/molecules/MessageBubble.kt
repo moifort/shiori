@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.account.AccountAvatar
+import com.polyforms.shiori.shared.components.atoms.AccountAvatarView
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.glass
@@ -63,7 +65,20 @@ private fun bubbleShape(tailTrailing: Boolean) = GenericShape { size, _ ->
 }
 
 @Composable
-fun MessageBubble(text: String, isMine: Boolean = false, sender: String? = null, action: (() -> Unit)? = null) {
+fun MessageBubble(
+    text: String,
+    isMine: Boolean = false,
+    sender: String? = null,
+    action: (() -> Unit)? = null,
+    /** What the sender wears beside their bubble; their initial on grey without one. */
+    avatar: AccountAvatar? = null,
+    /**
+     * Whether this line carries the sender's name and face: Messages names a run of lines once, over
+     * its first, and signs it once, beside its last, keeping the face's room on the lines between.
+     */
+    showsSender: Boolean = true,
+    showsAvatar: Boolean = true,
+) {
     val colors = Shiori.colors
     // As iOS's `Spacer(minLength: 48)`: a fixed gap on the far side, the bubble hugging its own edge.
     Row(
@@ -73,13 +88,17 @@ fun MessageBubble(text: String, isMine: Boolean = false, sender: String? = null,
     ) {
         if (isMine) {
             Spacer(Modifier.width(48.dp))
+        } else if (!showsAvatar) {
+            Spacer(Modifier.width(28.dp))
+        } else if (avatar != null) {
+            AccountAvatarView(avatar, sender, 28.dp)
         } else {
             Box(Modifier.size(28.dp).background(colors.gray, CircleShape), contentAlignment = Alignment.Center) {
                 Text((sender?.take(1) ?: "?").uppercase(), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
             }
         }
         Column(horizontalAlignment = if (isMine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f, fill = false)) {
-            if (!isMine && sender != null) {
+            if (!isMine && showsSender && sender != null) {
                 Text(sender, style = Shiori.type.caption, color = colors.secondaryLabel, modifier = Modifier.padding(start = 12.dp))
             }
             Text(

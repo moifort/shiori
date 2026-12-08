@@ -109,7 +109,7 @@ fun SubscriptionWallPage(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(L("Votre mois offert"), style = Shiori.type.title.copy(fontWeight = FontWeight.Bold), color = Color.White)
-                    Text(L("Shiori s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin."), style = Shiori.type.subheadline, color = colors.secondaryLabel)
+                    Text(L("Boukin s’utilise avec un abonnement. Le premier mois est offert, et rien n’est prélevé si vous résiliez avant sa fin."), style = Shiori.type.subheadline, color = colors.secondaryLabel)
                 }
                 PremiumPromise(Modifier.clip(RoundedCornerShape(12.dp)).background(colors.secondaryGroupedBackground).padding(horizontal = 12.dp))
             } else {

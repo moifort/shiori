@@ -48,6 +48,13 @@ class AnnouncedVolumeViewModel(val opened: DiscoveryVolume, private val client: 
     var refusals by mutableStateOf(0)
         private set
 
+    /** The editions the "+" offers to await, as the server's rule has it: its recording for a printed volume in the app's language, its translation too for one in another. */
+    var awaitable by mutableStateOf<List<ReleaseFormat>>(emptyList())
+        private set
+
+    /** The edition awaited, here or before the page opened, which its capsule pressed again gives up. */
+    private var awaitedId: String? = null
+
     /** The book put on the shelf and the wish made here, which a second tap takes back. */
     private var bookAdded: String? = null
     private var wishId: String? = null
@@ -135,8 +142,43 @@ class AnnouncedVolumeViewModel(val opened: DiscoveryVolume, private val client: 
         }
     }
 
-    /** The capsule pressed again: the volume leaves the shelf. */
+    /** What the "+" offers to await, and whether an edition of the volume is awaited already: then its capsule says so. Nothing when it fails, the "+" whole without it. */
+    suspend fun loadOffer() {
+        val offer = runCatching { client.editionOffer(opened.draft(shown)) }.getOrNull() ?: return
+        awaitable = offer.awaitable
+        val edition = offer.awaited.firstOrNull()
+        if (edition != null && taken == null) {
+            awaitedId = edition.id
+            taken = TakenState.Awaited(edition.format)
+        }
+    }
+
+    /** Awaits the volume's edition in a format, filed under Découvrir as a wish made here is. Awaiting looks it up on the web once, shared with every reader awaiting it. */
+    suspend fun awaitEdition(format: ReleaseFormat) {
+        try {
+            awaitedId = client.awaitEdition(opened.draft(shown), format, Wish.Origin.DISCOVERY).id
+            taken = TakenState.Awaited(format)
+        } catch (error: Throwable) {
+            if (isCancellation(error)) throw error
+            refusals += 1
+            addFailed = reportError(error)
+        }
+    }
+
+    /** The capsule pressed again: the volume leaves the shelf, or the edition awaited stops being watched. */
     suspend fun undoAdd() {
+        if (taken is TakenState.Awaited) {
+            try {
+                awaitedId?.let { client.stopAwaiting(it) }
+                awaitedId = null
+                taken = null
+            } catch (error: Throwable) {
+                if (isCancellation(error)) throw error
+                refusals += 1
+                addFailed = reportError(error)
+            }
+            return
+        }
         try {
             bookAdded?.let { client.deleteBook(it) }
             bookAdded = null
@@ -194,6 +236,7 @@ fun AnnouncedVolumeScreen(
     var choosesCover by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.describe() }
     LaunchedEffect(Unit) { viewModel.loadSaga() }
+    LaunchedEffect(Unit) { viewModel.loadOffer() }
     AnnouncedVolumePage(
         opened = viewModel.opened,
         shown = viewModel.shown,
@@ -204,6 +247,7 @@ fun AnnouncedVolumeScreen(
         taken = viewModel.taken,
         isWished = viewModel.isWished,
         refusals = viewModel.refusals,
+        awaitable = viewModel.awaitable,
         sagaVolumes = viewModel.sagaVolumes,
     ) { action ->
         when (action) {
@@ -212,6 +256,7 @@ fun AnnouncedVolumeScreen(
             is AnnouncedVolumeAction.Add -> viewModel.add(action.addition)
             AnnouncedVolumeAction.UndoAdd -> viewModel.undoAdd()
             AnnouncedVolumeAction.ToggleWish -> viewModel.toggleWish()
+            is AnnouncedVolumeAction.AwaitEdition -> viewModel.awaitEdition(action.format)
             AnnouncedVolumeAction.OpenSaga -> navigator.push { SeriesScreen(saga.series.seriesId) }
             AnnouncedVolumeAction.ToggleFollowed -> scope.launch { viewModel.toggleFollowed() }
             is AnnouncedVolumeAction.OpenVolume -> navigator.push { BookScreen(action.book.id) }

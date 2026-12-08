@@ -10,7 +10,7 @@ fun Context.shareText(text: String) {
 }
 
 /** Puts a text on the clipboard. */
-fun Context.copyText(text: String, label: String = "Shiori") {
+fun Context.copyText(text: String, label: String = "Boukin") {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
 }

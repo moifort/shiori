@@ -34,7 +34,7 @@ object ShowcaseLibrary {
     fun lovedSeries(): List<FollowedSeries> = DebugFixtures.followedSeries.take(2)
 
     fun shelfPage(query: ShelfQuery): LibraryPageResult {
-        val status = query.serverStatus
+        val status = query.status
         val kept = books.filter { it.kept(query.view) && (status == null || it.status == status) && (!query.favorite || it.favorite) }
         return LibraryPageResult(kept, false)
     }

@@ -62,21 +62,12 @@ enum class BookShelf {
             else -> null
         }
 
-    val context: PosterLabel.Context
-        get() = when (this) {
-            RECENT -> PosterLabel.Context.JOURNAL
-            TO_READ -> PosterLabel.Context.PILE
-            READ -> PosterLabel.Context.READ
-            LOVED -> PosterLabel.Context.LOVED_BY_AUTHOR
-            DROPPED -> PosterLabel.Context.DROPPED
-            ALL -> PosterLabel.Context.RECENT
-        }
+    /** "Coups de cœur": the books hearted or rated that high. */
+    val favorite: Boolean get() = this == LOVED
 }
 
-data class ShelfQuery(val shelf: BookShelf, val view: ShelvesView = ShelvesView(), val status: ReadingStatus? = null) {
-    val serverStatus: ReadingStatus? get() = status ?: shelf.status
-    val favorite: Boolean get() = shelf == BookShelf.LOVED
-}
+/** What a page of "Livres" asks the server for: the view it was opened in, and what its menu narrows it to — one status, the favourites. */
+data class ShelfQuery(val view: ShelvesView = ShelvesView(), val status: ReadingStatus? = null, val favorite: Boolean = false)
 
 data class LibraryPageResult(val books: List<Book>, val hasMore: Boolean)
 
