@@ -34,12 +34,13 @@ import com.polyforms.shiori.shared.platform.rememberScrollAwayState
 fun WishlistBooksScreen(
     viewModel: WishlistViewModel,
     series: String? = null,
-    /** A rail's header opens it narrowed to that rail's way in. */
+    /** A rail's header opens it narrowed to that rail's way in, and to the genre the list's pills hold. */
     initialSource: WishlistSource? = null,
+    initialGenre: BookGenre? = null,
 ) {
     val navigator = currentNavigator
     val bar = rememberScrollAwayState()
-    var genre by remember { mutableStateOf<BookGenre?>(null) }
+    var genre by remember { mutableStateOf(if (series == null) initialGenre else null) }
     var format by remember { mutableStateOf<BookFormat?>(null) }
     var source by remember { mutableStateOf(initialSource) }
     val base = series?.let { viewModel.wishlist.narrowed(series = it) } ?: viewModel.wishlist
@@ -101,10 +102,14 @@ fun WishlistBooksScreen(
 
 /** The wishlist's "Séries", connected: a saga opens its books. */
 @Composable
-fun WishlistSeriesScreen(viewModel: WishlistViewModel) {
+fun WishlistSeriesScreen(
+    viewModel: WishlistViewModel,
+    /** Opened from the list, narrowed to the genre its pills hold. */
+    initialGenre: BookGenre? = null,
+) {
     val navigator = currentNavigator
     val bar = rememberScrollAwayState()
-    var genre by remember { mutableStateOf<BookGenre?>(null) }
+    var genre by remember { mutableStateOf(initialGenre) }
     var format by remember { mutableStateOf<BookFormat?>(null) }
     fun genres(): List<BookGenre> {
         val genres = viewModel.wishlist.narrowed(format, null).genres

@@ -38,6 +38,7 @@ import com.polyforms.shiori.features.wishlist.narrowed
 import com.polyforms.shiori.features.wishlist.originCaption
 import com.polyforms.shiori.features.wishlist.wishlistCaption
 import com.polyforms.shiori.shared.BookFormat
+import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.book.PosterLabel
@@ -61,7 +62,7 @@ sealed interface WishlistAction {
     /** "Retirer", from a cover's long press: off the list. */
     data class DropWish(val wish: Wish) : WishlistAction
     data class DropEdition(val edition: AwaitedEdition) : WishlistAction
-    data class SelectFormat(val format: BookFormat?) : WishlistAction
+    data class SelectGenre(val genre: BookGenre?) : WishlistAction
     /** "Livres", narrowed to one way in when a rail's header asked. */
     data class OpenBooks(val source: WishlistSource?) : WishlistAction
     data object OpenSeries : WishlistAction
@@ -73,15 +74,15 @@ sealed interface WishlistAction {
  * day the watch sees it announced, dated or out — then a rail per way a book came onto the list:
  * the reader's own shelf, a friend's, the discoveries, the award winners, a followed author's, the
  * scans, the Goodreads import. An edition awaited sits in the rail of the page it was awaited from,
- * under its day; one not to be had yet comes last, greyed. The pills narrow every rail to a format,
- * as the library's do. A section with nothing in it is not drawn. The screen's bar draws the title.
+ * under its day; one not to be had yet comes last, greyed. The pills narrow every rail to a genre;
+ * a book with none shows under "Tout" alone. A section with nothing in it is not drawn. The screen's bar draws the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WishlistPage(
     wishlist: Wishlist,
-    formats: List<BookFormat>,
-    selectedFormat: BookFormat?,
+    genres: List<BookGenre>,
+    selectedGenre: BookGenre?,
     isLoading: Boolean,
     errorMessage: String?,
     now: Instant = Instant.now(),
@@ -145,15 +146,15 @@ fun WishlistPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(top = 60.dp, bottom = pageEndRoom()),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            if (!wishlist.isEmpty || selectedFormat != null) {
+            if (!wishlist.isEmpty || selectedGenre != null) {
                 // As the library and a friend's page open their lists.
                 Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 0.dp)) {
                     LibraryLinkRow("book.pages", L("Livres")) { send(WishlistAction.OpenBooks(null)) }
                     if (hasSeries) LibraryLinkRow("square.stack", L("Séries")) { send(WishlistAction.OpenSeries) }
                 }
             }
-            if (formats.size > 1) {
-                FilterPills(formats.map { FilterPill(it.name, it.shelfLabel) }, selectedFormat?.name, { id -> send(WishlistAction.SelectFormat(id?.let { BookFormat.valueOf(it) })) })
+            if (genres.isNotEmpty()) {
+                FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id -> send(WishlistAction.SelectGenre(id?.let { BookGenre.valueOf(it) })) })
             }
             // Each header opens "Livres", the latest added first: the whole list from the newest rail, else its own way in.
             Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map(::recentItem), opens = null)
@@ -194,8 +195,8 @@ fun WishlistFormatMenu(formats: List<BookFormat>, selected: BookFormat?, onSelec
 private fun WishlistPagePreview() = PreviewSurface {
     WishlistPage(
         wishlist = WishlistFixtures.wishlist,
-        formats = listOf(BookFormat.BOOK, BookFormat.AUDIOBOOK),
-        selectedFormat = null,
+        genres = WishlistFixtures.wishlist.genres,
+        selectedGenre = null,
         isLoading = false,
         errorMessage = null,
     ) {}

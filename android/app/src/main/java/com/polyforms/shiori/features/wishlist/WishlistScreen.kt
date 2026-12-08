@@ -53,8 +53,8 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
         WishlistPage(
             viewModel.shown,
-            viewModel.formats,
-            viewModel.format,
+            viewModel.genres,
+            viewModel.genre,
             viewModel.isLoading,
             viewModel.errorMessage,
             hasSeries = viewModel.wishlist.series.isNotEmpty(),
@@ -65,9 +65,10 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
                 is WishlistAction.OpenWish -> navigator.push { WishScreen(action.wish) }
                 is WishlistAction.DropWish -> scope.launch { viewModel.remove(action.wish) }
                 is WishlistAction.DropEdition -> scope.launch { viewModel.stopAwaiting(action.edition) }
-                is WishlistAction.SelectFormat -> viewModel.format = action.format
-                is WishlistAction.OpenBooks -> navigator.push { WishlistBooksScreen(viewModel, initialSource = action.source) }
-                WishlistAction.OpenSeries -> navigator.push { WishlistSeriesScreen(viewModel) }
+                is WishlistAction.SelectGenre -> viewModel.genre = action.genre
+                // The genre picked on the list follows into its pages.
+                is WishlistAction.OpenBooks -> navigator.push { WishlistBooksScreen(viewModel, initialSource = action.source, initialGenre = viewModel.genre) }
+                WishlistAction.OpenSeries -> navigator.push { WishlistSeriesScreen(viewModel, initialGenre = viewModel.genre) }
                 WishlistAction.Refresh -> viewModel.load()
             }
         }
