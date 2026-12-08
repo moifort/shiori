@@ -21,7 +21,12 @@ data class PosterLabel(
     /** An outlined word in the top corner in place of "Audio": a release's date. */
     val cornerTag: String? = null,
 ) {
-    enum class Context { RECENT, JOURNAL, PILE, READ, LOVED_BY_YEAR, LOVED_BY_AUTHOR, DROPPED }
+    /**
+     * The rail a cover is drawn in. GENRE: a rail whose title already says the heart, as a friend's
+     * "Coups de cœur récents": the book's genre, short enough for the foot; a book without one keeps
+     * a bare foot.
+     */
+    enum class Context { RECENT, JOURNAL, PILE, READ, LOVED_BY_YEAR, LOVED_BY_AUTHOR, DROPPED, GENRE }
 
     /** How long ago, cut as the labels say it. */
     sealed interface Span {
@@ -33,9 +38,6 @@ data class PosterLabel(
         data class Years(val n: Int) : Span
 
         companion object {
-        /** Nothing in the foot, so no blur there either: the rail's title says it all. */
-        val bare = PosterLabel(caption = "")
-
             fun of(date: Instant, now: Instant): Span {
                 val start = date.atZone(ZoneId.systemDefault()).toLocalDate()
                 val end = now.atZone(ZoneId.systemDefault()).toLocalDate()
@@ -75,6 +77,7 @@ data class PosterLabel(
                     isGreyed = true,
                 )
                 Context.READ -> readLabel(book, now)
+                Context.GENRE -> PosterLabel(book.genre?.shortLabel ?: "")
                 Context.RECENT, Context.JOURNAL -> movedLabel(book, context == Context.JOURNAL, since, now)
             }
         }

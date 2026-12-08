@@ -186,14 +186,14 @@ private fun Content(friends: List<Friend>, selected: String?, shelf: FriendsShel
 @Composable
 private fun Rails(shelf: FriendsShelf, friends: List<Friend>, isOne: Boolean, send: (FriendsAction) -> Unit) {
     Rail(L("Lecture en cours"), shelf.reading, PosterLabel.Context.RECENT, friends, isOne, send)
-    // The title says they are hearted: no heart, no line on the covers.
-    Rail(L("Coups de cœur récents"), shelf.favorites, null, friends, isOne, send)
+    // The title says they are hearted: the foot names the genre instead.
+    Rail(L("Coups de cœur récents"), shelf.favorites, PosterLabel.Context.GENRE, friends, isOne, send)
     Rail(L("Terminés récemment"), shelf.finished, PosterLabel.Context.READ, friends, isOne, send)
     Rail(if (isOne) L("Sur sa pile") else L("Sur leur pile"), shelf.pile, PosterLabel.Context.PILE, friends, isOne, send)
 }
 
 @Composable
-private fun Rail(title: String, entries: List<FriendsShelfEntry>, context: PosterLabel.Context?, friends: List<Friend>, isOne: Boolean, send: (FriendsAction) -> Unit) {
+private fun Rail(title: String, entries: List<FriendsShelfEntry>, context: PosterLabel.Context, friends: List<Friend>, isOne: Boolean, send: (FriendsAction) -> Unit) {
     if (entries.isEmpty()) return
     FriendsRail(
         title,
@@ -201,7 +201,7 @@ private fun Rail(title: String, entries: List<FriendsShelfEntry>, context: Poste
             FriendsRailItem(
                 entry.id,
                 entry.book.book,
-                context?.let { PosterLabel.of(entry.book.book, it) } ?: PosterLabel(caption = ""),
+                PosterLabel.of(entry.book.book, context),
                 if (isOne) null else entry.friendName ?: L("Un lecteur"),
                 entry.avatar(friends),
             )
