@@ -190,7 +190,7 @@ fun GoodreadsExplainPage(onChooseFile: () -> Unit, onOpenGoodreads: () -> Unit) 
                     }
                 }
             }
-            Text(L("Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez ⋮ › Version pour ordinateur. Depuis Fichiers, Partager › Shiori fonctionne aussi."), style = Shiori.type.footnote, color = colors.secondaryLabel, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+            Text(L("Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez ⋮ › Version pour ordinateur. Depuis Fichiers, Partager › Boukin fonctionne aussi."), style = Shiori.type.footnote, color = colors.secondaryLabel, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
         }
         BottomButtons {
             WideButton(L("Choisir le fichier"), onClick = onChooseFile)
@@ -419,7 +419,7 @@ fun GoodreadsSameBookSheetContent(row: GoodreadsRow, onSame: () -> Unit, onDiffe
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text(L("Est-ce le même livre ?"), style = Shiori.type.title3.copy(fontWeight = FontWeight.Bold), color = colors.label, modifier = Modifier.padding(top = 8.dp))
         Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            listOf(Triple(L("Dans Shiori"), row.heldCover ?: row.cover, row.heldTitle ?: row.title), Triple(L("Sur Goodreads"), row.cover, row.title)).forEach { (label, book, title) ->
+            listOf(Triple(L("Dans Boukin"), row.heldCover ?: row.cover, row.heldTitle ?: row.title), Triple(L("Sur Goodreads"), row.cover, row.title)).forEach { (label, book, title) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(label, style = Shiori.type.footnote, color = colors.secondaryLabel)
                     BookCover(book, width = 96.dp, showsFormatBadge = false)

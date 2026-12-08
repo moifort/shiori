@@ -126,7 +126,7 @@ fun HomeEmptyHero(onScan: () -> Unit, onConnect: (ImportSource) -> Unit, onGoodr
 private fun Promise(onScan: () -> Unit, modifier: Modifier) {
     Column(modifier.padding(horizontal = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            L("Bienvenue dans Shiori").uppercase(),
+            L("Bienvenue dans Boukin").uppercase(),
             style = Shiori.type.footnote.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
             color = Color.White.copy(alpha = 0.9f),
         )
@@ -138,7 +138,7 @@ private fun Promise(onScan: () -> Unit, modifier: Modifier) {
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            L("Scannez un livre : Shiori suit sa série et vous prévient dès que la suite sort."),
+            L("Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort."),
             style = Shiori.type.subheadline,
             color = Color.White.copy(alpha = 0.88f),
             textAlign = TextAlign.Center,

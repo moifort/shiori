@@ -53,7 +53,7 @@ fun PremiumMembership(subscription: StoreSubscription?, willRenew: Boolean?, quo
 
 /** How the reader came to be Premium, in one sentence. */
 fun membershipSummary(subscription: StoreSubscription?, willRenew: Boolean?): String {
-    if (subscription == null) return L("Premium vous est offert : tout Shiori est ouvert, sans rien à payer.")
+    if (subscription == null) return L("Premium vous est offert : tout Boukin est ouvert, sans rien à payer.")
     val plan = when {
         subscription.isMonthly -> L("Premium mensuel")
         subscription.isYearly -> L("Premium annuel")

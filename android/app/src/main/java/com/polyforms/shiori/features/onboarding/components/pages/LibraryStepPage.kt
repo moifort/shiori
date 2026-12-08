@@ -77,8 +77,8 @@ fun LibraryStepPage(
             Text(summary, style = Shiori.type.subheadline, color = colors.secondaryLabel, modifier = Modifier.padding(top = 8.dp))
             when (phase) {
                 Phase.INTRO -> {
-                    Section(L("Ce que Shiori récupère"), library.brings)
-                    Section(L("Ce que Shiori ne fait pas"), library.leaves)
+                    Section(L("Ce que Boukin récupère"), library.brings)
+                    Section(L("Ce que Boukin ne fait pas"), library.leaves)
                     if (library == OnboardingLibrary.KINDLE) {
                         Text(
                             L("Amazon vous redemande de vous connecter, même avec le compte d'Audible."),
@@ -90,7 +90,7 @@ fun LibraryStepPage(
                 }
                 Phase.CONNECTED -> LibraryFactList(library.done, Modifier.padding(top = 18.dp))
                 Phase.FAILED -> LibraryFactList(
-                    listOf(OnboardingLibrary.Fact("lock", L("Rien n'a été gardé"), L("Aucune donnée de votre compte n'est restée dans Shiori."))),
+                    listOf(OnboardingLibrary.Fact("lock", L("Rien n'a été gardé"), L("Aucune donnée de votre compte n'est restée dans Boukin."))),
                     Modifier.padding(top = 18.dp),
                 )
             }

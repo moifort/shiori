@@ -23,7 +23,7 @@ object InvitationLink {
     /** The API's own host, which serves both the invitation page and the association file. */
     const val HOST = "shiori-server-hvrhl6ox5q-ey.a.run.app"
 
-    /** The scheme the invitation page's "Ouvrir dans Shiori" button uses. */
+    /** The scheme the invitation page's "Ouvrir dans Boukin" button uses. */
     const val SCHEME = "shiori"
     private const val PATH = "invite"
 
@@ -47,7 +47,7 @@ object InvitationLink {
 
     /**
      * The code of a pasted text: the link alone, or the whole message it was shared in
-     * ("Je t'ouvre ma bibliothèque sur Shiori" and the link on the next line), which is what a
+     * ("Je t'ouvre ma bibliothèque sur Boukin" and the link on the next line), which is what a
      * friend copies from a chat. Before 2026-11-30 the whole message was read as one link and
      * never matched (found by the E2E run on the test Pixel).
      */

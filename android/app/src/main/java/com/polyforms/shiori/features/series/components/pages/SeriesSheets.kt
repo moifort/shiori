@@ -130,7 +130,7 @@ fun VolumeCountSheet(seriesName: String, count: Int, onDismiss: () -> Unit, onSa
             },
         )
         FormSection(
-            footer = L("Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Shiori pourra le constituer."),
+            footer = L("Vos tomes prendront leur place dans la série, et ceux qui vous manquent seront listés par leur numéro. Le catalogue complet remplacera ce décompte dès que Boukin pourra le constituer."),
             modifier = Modifier.padding(vertical = 12.dp).navigationBarsPadding(),
         ) {
             FormRow(divider = false) {

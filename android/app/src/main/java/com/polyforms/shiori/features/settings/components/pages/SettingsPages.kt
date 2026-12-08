@@ -136,7 +136,7 @@ fun SettingsHomePage(firstName: String?, avatar: AccountAvatar, profileSubtitle:
             ProfileRow(firstName, avatar, profileSubtitle, isPremium == true) { onAction(SettingsHomeAction.Open(SettingsDestination.PROFILE)) }
             SettingsRow(
                 "sparkles",
-                if (isPremium == true) L("Shiori Premium") else L("Découvrir Premium"),
+                if (isPremium == true) L("Boukin Premium") else L("Découvrir Premium"),
                 when (isPremium) {
                     true -> L("Import IA illimité")
                     false -> L("Un mois offert")
@@ -253,7 +253,7 @@ fun NotificationSettingsPage(settings: NotificationSettings?, blocked: Boolean, 
                         Icon(Symbol("bell.slash.fill"), null, Modifier.size(20.dp), tint = colors.red)
                         Column(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(L("Notifications désactivées"), style = Shiori.type.headline, color = colors.label)
-                            Text(L("Shiori n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages du téléphone pour recevoir ces alertes."), style = Shiori.type.subheadline, color = colors.secondaryLabel)
+                            Text(L("Boukin n'est pas autorisé à vous prévenir. Activez ses notifications dans les réglages du téléphone pour recevoir ces alertes."), style = Shiori.type.subheadline, color = colors.secondaryLabel)
                         }
                     }
                     FormRow(divider = false, onClick = { onAction(NotificationSettingsAction.OpenSystemSettings) }) {

@@ -18,7 +18,7 @@ fun UpdateRequiredView(storeURL: String) {
         EmptyState(
             "arrow.down.app",
             L("Mise à jour requise"),
-            L("Cette version de Shiori n'est plus compatible avec le serveur. La dernière version est disponible sur Google Play."),
+            L("Cette version de Boukin n'est plus compatible avec le serveur. La dernière version est disponible sur Google Play."),
             primary = EmptyStateAction(L("Mettre à jour")) { uri.openUri(storeURL) },
         )
     }

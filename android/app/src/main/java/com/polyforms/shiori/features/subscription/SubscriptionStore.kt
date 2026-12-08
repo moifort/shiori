@@ -243,7 +243,7 @@ class SubscriptionStore(context: Context) : com.polyforms.shiori.features.onboar
                 apply(entitlement, quota)
                 if (entitlement.isPremium) return true
             }
-            fail(L("Aucun abonnement Shiori n’a été acheté avec ce compte Google Play."), title)
+            fail(L("Aucun abonnement Boukin n’a été acheté avec ce compte Google Play."), title)
             return false
         } catch (error: Exception) {
             // Called off rather than refused — the reader left while it ran: nothing to tell them.

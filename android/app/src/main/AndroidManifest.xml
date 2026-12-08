@@ -19,7 +19,7 @@
 
     <application
         android:name=".ShioriApplication"
-        android:label="Shiori"
+        android:label="Boukin"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
@@ -50,7 +50,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- An invitation link: the App Link the server publishes, and the scheme its page's
-                 "Ouvrir dans Shiori" button uses. -->
+                 "Ouvrir dans Boukin" button uses. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
