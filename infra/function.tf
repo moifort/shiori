@@ -19,6 +19,17 @@ resource "google_project_iam_member" "function_firebase_auth" {
   member  = "serviceAccount:${google_service_account.function.email}"
 }
 
+# Android notifications go through Firebase Cloud Messaging, signed with the
+# runtime's own credentials. Without this role every send was refused with a
+# 403 on cloudmessaging.messages.create (Sentry SHIORI-NODE-1Q, from
+# 2026-12-01). The admin role is the narrowest predefined one holding that
+# permission: the viewer role cannot send.
+resource "google_project_iam_member" "function_fcm" {
+  project = google_project.this.project_id
+  role    = "roles/firebasecloudmessaging.admin"
+  member  = "serviceAccount:${google_service_account.function.email}"
+}
+
 # The admin metrics read actual GCP spend from the billing export in BigQuery:
 # the function runs the query job here. The export itself belongs to the billing
 # account and lives in vinarium-prod (dataset billing_export), where reading it
@@ -169,6 +180,7 @@ resource "google_cloudfunctions2_function" "server" {
 
   depends_on = [
     google_project_iam_member.function_firestore,
+    google_project_iam_member.function_fcm,
     google_storage_bucket_iam_member.function_attachments,
     google_service_account_iam_member.function_token_creator,
     google_project_iam_member.compute_default_builder,

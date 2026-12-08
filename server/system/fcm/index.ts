@@ -12,7 +12,8 @@ const GONE = new Set([
 
 export namespace Fcm {
   /** Send one notification to one Android device through Firebase Cloud Messaging. The
-   *  runtime's own credentials sign the request, so nothing needs deploying. */
+   *  runtime's own credentials sign the request, which needs the runtime service account to
+   *  hold roles/firebasecloudmessaging.admin (infra/function.tf). */
   export const send = async (token: string, message: PushMessage): Promise<PushOutcome> => {
     try {
       // Loaded on the first push rather than with the bundle: the Messaging
