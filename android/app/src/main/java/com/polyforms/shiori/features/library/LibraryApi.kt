@@ -56,7 +56,7 @@ object LibraryApi {
         val page = GraphQLClient.fetch(
             LibraryPageQuery(
                 favorite = if (query.favorite) Optional.present(true) else Optional.Absent,
-                status = Optional.presentIfNotNull(query.serverStatus?.graphQL),
+                status = Optional.presentIfNotNull(query.status?.graphQL),
                 format = Optional.presentIfNotNull(view.format?.graphQL),
                 genre = Optional.presentIfNotNull(view.genre?.graphQL),
                 subgenre = Optional.presentIfNotNull(view.subgenre),

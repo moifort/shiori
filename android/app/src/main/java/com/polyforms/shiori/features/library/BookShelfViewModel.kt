@@ -5,8 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
-import com.polyforms.shiori.shared.BookGenre
-import com.polyforms.shiori.shared.FollowedSeries
 import com.polyforms.shiori.shared.ListSection
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.SnapshotCache
@@ -15,32 +13,31 @@ import com.polyforms.shiori.shared.reportError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import java.time.Instant
-import java.time.ZoneId
 
-/** One Library shelf: its books paged in, sectioned by period, year or month. */
+/**
+ * Owns "Livres", the one page every shelf of books opens on — the whole library, the books read, the
+ * pile, the favourites, the books given up on — loaded by pages, narrowed by its menu (one status,
+ * the favourites) and its format pills. It opens on the snapshot of its last visit, refreshed
+ * silently underneath.
+ */
 class BookShelfViewModel(
     private val client: LibraryClient,
     private val scope: CoroutineScope,
-    shelf: BookShelf,
     view: ShelvesView = ShelvesView(),
     status: ReadingStatus? = null,
+    favorite: Boolean = false,
     formats: List<BookFormat> = emptyList(),
     private val caching: Boolean = true,
-    private val now: () -> Instant = { Instant.now() },
 ) {
     @Serializable
-    data class Snapshot(val books: List<Book>, val lovedSeries: List<FollowedSeries>, val formats: List<BookFormat>, val genres: List<BookGenre>)
+    data class Snapshot(val books: List<Book>, val formats: List<BookFormat>)
 
-    var query by mutableStateOf(ShelfQuery(shelf, view, status))
+    var query by mutableStateOf(ShelfQuery(view, status, favorite))
         private set
     var books by mutableStateOf<List<Book>>(emptyList())
-        private set
-    var lovedSeries by mutableStateOf<List<FollowedSeries>>(emptyList())
         private set
     var isLoading by mutableStateOf(false)
         private set
@@ -51,30 +48,23 @@ class BookShelfViewModel(
         private set
     var formats by mutableStateOf(formats)
         private set
-    var genres by mutableStateOf<List<BookGenre>>(emptyList())
-        private set
     private var isLoadingMore = false
     private var loaded = false
     private var generation = 0
     private var reloadJob: Job? = null
 
-    val shelf: BookShelf get() = query.shelf
-    private val pageSize: Int get() = if (shelf == BookShelf.ALL) 140 else 60
-    private val prefetchThreshold: Int get() = if (shelf == BookShelf.ALL) 42 else 12
+    private val pageSize = 140
+    private val prefetchThreshold = 42
 
-    val statusPills: List<ReadingStatus>
-        get() = if (shelf == BookShelf.RECENT) listOf(ReadingStatus.TO_READ, ReadingStatus.READING, ReadingStatus.READ) else emptyList()
-    val genrePills: List<BookGenre> get() = if (shelf == BookShelf.LOVED && genres.size > 1) genres else emptyList()
-    val shownFormats: List<BookFormat>
-        get() = if (shelf != BookShelf.RECENT && shelf !in formatsAbove && formats.size > 1) formats else emptyList()
+    /** The format pills, shown only when there are two to choose from. */
+    val shownFormats: List<BookFormat> get() = if (formats.size > 1) formats else emptyList()
 
+    /** The page's title: "Coups de cœur" while the favourites are kept, "Livres" otherwise. */
+    val title: String get() = (if (query.favorite) BookShelf.LOVED else BookShelf.ALL).title
+
+    /** The books under the month each was shelved in; the favourites under their year. */
     val sections: List<ListSection<Book>>
-        get() = when (shelf) {
-            BookShelf.RECENT, BookShelf.READ -> ListSection.byPeriod(books, { it.shelvedAt }, now())
-            BookShelf.LOVED -> ListSection.byYear(books) { it.shelvedAt }
-            BookShelf.ALL -> ListSection.byMonth(books) { it.shelvedAt }
-            BookShelf.TO_READ, BookShelf.DROPPED -> if (books.isEmpty()) emptyList() else listOf(ListSection("all", "", books))
-        }
+        get() = if (query.favorite) ListSection.byYear(books) { it.shelvedAt } else ListSection.byMonth(books) { it.shelvedAt }
 
     init {
         cache(query)?.read()?.let(::show)
@@ -84,14 +74,13 @@ class BookShelfViewModel(
         null
     } else {
         val status = query.status?.name?.lowercase() ?: "any"
-        SnapshotCache("book-shelf-${query.shelf.name.lowercase()}-${query.view.cacheKey}-$status", 1, Snapshot.serializer())
+        val favorite = if (query.favorite) "loved" else "all"
+        SnapshotCache("book-shelf-$favorite-${query.view.cacheKey}-$status", 2, Snapshot.serializer())
     }
 
     private fun show(snapshot: Snapshot) {
         books = snapshot.books
-        lovedSeries = snapshot.lovedSeries
         if (formats.isEmpty()) formats = snapshot.formats
-        if (genres.isEmpty()) genres = snapshot.genres
     }
 
     fun select(status: ReadingStatus?) {
@@ -100,9 +89,9 @@ class BookShelfViewModel(
         scheduleReload()
     }
 
-    fun select(genre: BookGenre?) {
-        if (query.view.genre == genre) return
-        query = query.copy(view = query.view.copy(genre = genre))
+    fun select(favorite: Boolean) {
+        if (query.favorite == favorite) return
+        query = query.copy(favorite = favorite)
         scheduleReload()
     }
 
@@ -136,7 +125,6 @@ class BookShelfViewModel(
         loadMoreFailed = false
         try {
             coroutineScope {
-                val sagas = async { if (shelf == BookShelf.LOVED) client.lovedSeries(asked.view) else emptyList() }
                 val fetched = mutableListOf<Book>()
                 var more = true
                 while (more && fetched.size < wanted) {
@@ -145,18 +133,13 @@ class BookShelfViewModel(
                     fetched += page.books
                     more = page.hasMore && page.books.isNotEmpty()
                 }
-                val kept = withinShelf(fetched)
-                val loved = sagas.await()
                 if (requested != generation) return@coroutineScope
-                books = kept
-                lovedSeries = loved
-                hasMore = more && kept.size == fetched.size
-                val held = fetched + loved.flatMap { it.volumes }
-                if (formats.isEmpty() && asked.view.format == null) formats = BookFormat.entries.filter { f -> held.any { it.format == f } }
-                if (genres.isEmpty() && asked.view.genre == null) genres = BookGenre.alphabetical.filter { g -> held.any { it.genre == g } }
+                books = fetched
+                hasMore = more
+                if (formats.isEmpty() && asked.view.format == null) formats = BookFormat.entries.filter { f -> fetched.any { it.format == f } }
                 loaded = true
                 cache(asked)?.let { cache ->
-                    val snapshot = Snapshot(kept.take(pageSize), loved, formats, genres)
+                    val snapshot = Snapshot(fetched.take(pageSize), formats)
                     scope.launch(Dispatchers.IO) { cache.write(snapshot) }
                 }
             }
@@ -167,7 +150,9 @@ class BookShelfViewModel(
         }
     }
 
+    /** "Coups de cœur" as a message, every page of it, not only the ones scrolled to, with the sagas hearted. Null when the server failed, which the page then says. */
     suspend fun shareMessage(): String? = try {
+        val sagas = client.lovedSeries(query.view)
         val all = mutableListOf<Book>()
         var more = true
         while (more) {
@@ -175,7 +160,7 @@ class BookShelfViewModel(
             all += page.books
             more = page.hasMore && page.books.isNotEmpty()
         }
-        LovedShareMessage.text(all, lovedSeries)
+        LovedShareMessage.text(all, sagas)
     } catch (error: Exception) {
         if (!isCancellation(error)) errorMessage = reportError(error)
         null
@@ -190,16 +175,11 @@ class BookShelfViewModel(
         try {
             val page = client.shelf(query, pageSize, last.id)
             if (requested != generation) return
-            val kept = withinShelf(page.books, books.size)
-            books = books + kept
-            hasMore = page.hasMore && kept.size == page.books.size
+            books = books + page.books
+            hasMore = page.hasMore
             if (query.view.format == null) {
-                val added = BookFormat.entries.filter { f -> f !in formats && kept.any { it.format == f } }
+                val added = BookFormat.entries.filter { f -> f !in formats && page.books.any { it.format == f } }
                 if (added.isNotEmpty()) formats = formats + added
-            }
-            if (query.view.genre == null) {
-                val added = kept.mapNotNull { it.genre }.toSet() - genres.toSet()
-                if (added.isNotEmpty()) genres = BookGenre.alphabetical.filter { it in genres || it in added }
             }
         } catch (error: Exception) {
             if (isCancellation(error) || requested != generation) return
@@ -214,18 +194,5 @@ class BookShelfViewModel(
         if (!hasMore || isLoadingMore) return
         val index = books.indexOfFirst { it.id == bookId }
         if (index >= 0 && books.size - index <= prefetchThreshold) scope.launch { loadMore() }
-    }
-
-    /** The recent shelf keeps six months, and never fewer than twenty books. */
-    private fun withinShelf(fetched: List<Book>, shown: Int = 0): List<Book> {
-        if (shelf != BookShelf.RECENT) return fetched
-        val limit = now().atZone(ZoneId.systemDefault()).minusMonths(RECENT_MONTHS).toInstant()
-        return fetched.filterIndexed { index, book -> shown + index < RECENT_FLOOR || (book.shelvedAt ?: Instant.MIN) >= limit }
-    }
-
-    companion object {
-        private const val RECENT_MONTHS = 6L
-        private const val RECENT_FLOOR = 20
-        private val formatsAbove = setOf(BookShelf.READ, BookShelf.LOVED)
     }
 }

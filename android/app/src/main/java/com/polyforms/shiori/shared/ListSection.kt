@@ -15,29 +15,6 @@ data class ListSection<Row>(val id: String, val title: String, val rows: List<Ro
         fun <Row> byMonth(rows: List<Row>, date: (Row) -> Instant?): List<ListSection<Row>> =
             MonthSection.cut(rows, date).map { ListSection(it.id, it.title, it.rows) }
 
-        /** Today, yesterday, this week, last week, earlier this month, then month by month. */
-        fun <Row> byPeriod(rows: List<Row>, date: (Row) -> Instant?, now: Instant = Instant.now()): List<ListSection<Row>> {
-            val sections = mutableListOf<ListSection<Row>>()
-            var current: JournalPeriod? = null
-            var started = false
-            val runs = mutableMapOf<String, Int>()
-            for (row in rows) {
-                val period = date(row)?.let { JournalPeriod.of(it, now) }
-                if (started && period == current) {
-                    val last = sections.last()
-                    sections[sections.lastIndex] = last.copy(rows = last.rows + row)
-                    continue
-                }
-                started = true
-                current = period
-                val title = period?.title(now) ?: L("Sans date")
-                val run = runs[title] ?: 0
-                runs[title] = run + 1
-                sections += ListSection("$title#$run", title, listOf(row))
-            }
-            return sections
-        }
-
         fun <Row> byYear(rows: List<Row>, date: (Row) -> Instant?): List<ListSection<Row>> {
             val sections = mutableListOf<ListSection<Row>>()
             for (row in rows) {

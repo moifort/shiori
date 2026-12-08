@@ -58,7 +58,7 @@ fun PileScreen(view: ShelvesView = ShelvesView(), client: LibraryClient = Librar
                 is PileAction.SelectGenre -> viewModel.select(action.genre)
                 is PileAction.Menu -> quick(action.book, action.action)
                 is PileAction.OpenVolume -> navigator.push { AnnouncedVolumeScreen(action.volume.saga, action.volume.volume) }
-                PileAction.OpenRecentlyAdded -> open(LibraryDestination.Shelf(BookShelf.RECENT, viewModel.view, status = ReadingStatus.TO_READ))
+                PileAction.OpenRecentlyAdded -> open(LibraryDestination.Shelf(BookShelf.ALL, viewModel.view, status = ReadingStatus.TO_READ))
                 PileAction.Refresh -> {
                     scope.launch { series.load() }
                     viewModel.load()

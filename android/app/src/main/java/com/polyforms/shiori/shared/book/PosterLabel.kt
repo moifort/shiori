@@ -26,7 +26,7 @@ data class PosterLabel(
      * "Derniers coups de cœur": the book's genre, short enough for the foot; a book without one keeps
      * a bare foot.
      */
-    enum class Context { RECENT, JOURNAL, PILE, READ, LOVED_BY_YEAR, LOVED_BY_AUTHOR, DROPPED, GENRE }
+    enum class Context { RECENT, PILE, READ, LOVED_BY_YEAR, GENRE }
 
     /** How long ago, cut as the labels say it. */
     sealed interface Span {
@@ -69,27 +69,20 @@ data class PosterLabel(
                     } else {
                         PosterLabel(book.authorLine)
                     }
-                Context.LOVED_BY_AUTHOR -> PosterLabel(book.authors.joinToString(" · "))
-                Context.DROPPED -> PosterLabel(
-                    (book.statusChangedAt ?: book.shelvedAt)?.let { waited(it, now) } ?: "",
-                    progress = book.listeningProgress,
-                    dimming = SET_ASIDE_DIMMING,
-                    isGreyed = true,
-                )
                 Context.READ -> readLabel(book, now)
                 Context.GENRE -> PosterLabel(book.genre?.shortLabel ?: "")
-                Context.RECENT, Context.JOURNAL -> movedLabel(book, context == Context.JOURNAL, since, now)
+                Context.RECENT -> movedLabel(book, since, now)
             }
         }
 
-        private fun movedLabel(book: Book, journal: Boolean, since: Instant?, now: Instant): PosterLabel = when (book.status) {
+        private fun movedLabel(book: Book, since: Instant?, now: Instant): PosterLabel = when (book.status) {
             ReadingStatus.TO_READ ->
-                if (journal || since == null) PosterLabel(L("Ajouté")) else PosterLabel(added(since, now))
+                if (since == null) PosterLabel(L("Ajouté")) else PosterLabel(added(since, now))
             ReadingStatus.READING -> {
                 val progress = book.listeningProgress
                 when {
                     progress != null -> PosterLabel("$progress%", marksReading = true, progress = progress)
-                    journal || since == null -> PosterLabel(L("Commencé"), marksReading = true)
+                    since == null -> PosterLabel(L("Commencé"), marksReading = true)
                     else -> PosterLabel(open(since, now), marksReading = true)
                 }
             }

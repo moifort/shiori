@@ -631,6 +631,9 @@
  "Aucun auteur préféré": {
   "en": "No favorite authors"
  },
+ "Aucun coup de cœur": {
+  "en": "No favourites"
+ },
  "Aucun de vos livres audio n'est lu par %@.": {
   "en": "None of your audiobooks is narrated by %@."
  },
@@ -2052,14 +2055,14 @@
  "Les livres audio en cours et à lire s'enchaîneront ici, une fois ce livre fini.": {
   "en": "The audiobooks under way and on your pile will follow here once this one ends."
  },
- "Les livres de ce rayon s'afficheront ici.": {
-  "en": "The books of this shelf will show here."
- },
  "Les livres de « %@ » rejoindront la série choisie, à leur numéro de tome.": {
   "en": "The books of “%@” will join the chosen series, at their volume number."
  },
  "Les livres en double avec Audible ou Kindle restent une seule fiche.": {
   "en": "Books you also have on Audible or Kindle stay one record."
+ },
+ "Les livres que vous aimez s'afficheront ici.": {
+  "en": "The books you love will show here."
  },
  "Les livres à lire et ceux en cours s'afficheront ici.": {
   "en": "Books to read and books in progress will show up here."
@@ -2273,9 +2276,6 @@
  },
  "Moins": {
   "en": "Less"
- },
- "Mosaïque": {
-  "en": "Mosaic"
  },
  "Métriques indisponibles": {
   "en": "Metrics unavailable"
@@ -2545,6 +2545,9 @@
  "Partager": {
   "en": "Share"
  },
+ "Partager vos coups de cœur": {
+  "en": "Share your favourites"
+ },
  "Parution": {
   "en": "Published"
  },
@@ -2788,9 +2791,6 @@
  "Rayon": {
   "en": "Shelf"
  },
- "Rayon indisponible": {
-  "en": "Shelf unavailable"
- },
  "Recherche": {
   "en": "Search"
  },
@@ -2937,9 +2937,6 @@
  },
  "Rien de terminé parmi ses livres partagés.": {
   "en": "Nothing finished among their shared books."
- },
- "Rien ici pour l'instant": {
-  "en": "Nothing here yet"
  },
  "Rien n'a été gardé": {
   "en": "Nothing was kept"
@@ -3302,9 +3299,6 @@
   "en": "Finished"
  },
  "Terminées": {
-  "en": "Finished"
- },
- "Terminés": {
   "en": "Finished"
  },
  "Terminés récemment": {
