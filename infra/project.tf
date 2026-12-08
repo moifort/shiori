@@ -36,6 +36,8 @@ resource "google_project_service" "apis" {
     "analyticsdata.googleapis.com",
     # The server verifies and acknowledges the Android app's Google Play subscriptions.
     "androidpublisher.googleapis.com",
+    # The server sends Android notifications through Firebase Cloud Messaging.
+    "fcm.googleapis.com",
   ])
 
   project            = google_project.this.project_id
