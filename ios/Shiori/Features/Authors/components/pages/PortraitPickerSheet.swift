@@ -47,11 +47,11 @@ struct PortraitPickerSheet: View {
                     AsyncToolbarButton(title: "Choisir ce portrait", systemImage: "checkmark") {
                         await choose()
                     }
-                    .disabled(chosen == nil || chosen?.isCurrent == true || isSaving)
+                    .disabled(chosen == nil || chosen?.isCurrent == true)
                     .accessibilityIdentifier("portrait-choose")
                 }
             }
-            .disabled(isSaving)
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Une erreur est survenue",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

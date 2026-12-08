@@ -73,11 +73,11 @@ struct GenreEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmingAction) {
                     AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") { await save() }
-                        .disabled(correction.isEmpty || isSaving)
+                        .disabled(correction.isEmpty)
                         .accessibilityIdentifier("genre-save")
                 }
             }
-            .disabled(isSaving)
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Une erreur est survenue",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

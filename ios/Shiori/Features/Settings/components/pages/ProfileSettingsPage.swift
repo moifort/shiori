@@ -48,7 +48,7 @@ struct ProfileSettingsPage: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
-                .disabled(isSavingAvatar)
+                .allowsHitTesting(!isSavingAvatar)
                 .accessibilityLabel("Modifier l'avatar")
                 .accessibilityIdentifier("profile-avatar")
                 .listRowBackground(Color.clear)

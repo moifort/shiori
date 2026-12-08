@@ -60,11 +60,11 @@ struct ReadingProgressSheet: View {
                     AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") {
                         await save(then: nil)
                     }
-                    .disabled(edited == nil || isSaving)
+                    .disabled(edited == nil)
                     .accessibilityIdentifier("progress-save")
                 }
             }
-            .disabled(isSaving)
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Une erreur est survenue",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

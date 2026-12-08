@@ -218,7 +218,7 @@ struct AddBookSheet: View {
                 }
         }
         .buttonStyle(.plain)
-        .disabled(loadingPhotoId != nil)
+        .allowsHitTesting(loadingPhotoId == nil)
         .accessibilityLabel("Photo récente")
         .accessibilityIdentifier("add-book-recent-photo-\(index)")
     }

@@ -78,11 +78,11 @@ struct SeriesJoinSheet: View {
                 }
                 ToolbarItem(placement: .confirmingAction) {
                     AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") { await save() }
-                        .disabled(trimmed(name).isEmpty || problem != nil || isSaving)
+                        .disabled(trimmed(name).isEmpty || problem != nil)
                         .accessibilityIdentifier("series-join-save")
                 }
             }
-            .disabled(isSaving)
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Une erreur est survenue",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

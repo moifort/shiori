@@ -76,11 +76,11 @@ struct RecommendationSheet: View {
                     AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") {
                         await save(edited)
                     }
-                    .disabled(edited == current || isSaving)
+                    .disabled(edited == current)
                     .accessibilityIdentifier("recommendation-save")
                 }
             }
-            .disabled(isSaving)
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Une erreur est survenue",
                 isPresented: .init(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })

@@ -40,12 +40,12 @@ struct VolumeCountSheet: View {
                     ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmingAction) {
-                    ToolbarIconButton(title: "Enregistrer", systemImage: "checkmark") { Task { await save() } }
-                        .disabled(isSaving || !Self.range.contains(count))
+                    AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") { await save() }
+                        .disabled(!Self.range.contains(count))
                         .accessibilityIdentifier("volume-count-save")
                 }
             }
-            .disabled(isSaving)
+            .allowsHitTesting(!isSaving)
             .alert(
                 "Enregistrement impossible",
                 isPresented: Binding(
