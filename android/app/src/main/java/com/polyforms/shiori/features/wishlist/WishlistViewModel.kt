@@ -86,10 +86,15 @@ class WishlistViewModel(private val client: WishlistClient, private val scope: C
     suspend fun stopAwaiting(edition: AwaitedEdition) {
         try {
             client.stopAwaiting(edition.id)
-            wishlist = wishlist.copy(awaited = wishlist.awaited.filter { it.id != edition.id })
+            drop(edition.id)
         } catch (error: Exception) {
             if (!isCancellation(error)) actionError = reportError(error)
         }
+    }
+
+    /** An edition no longer awaited, wherever it was given up: off the list at once, before the reload confirms it. */
+    fun drop(editionId: String) {
+        wishlist = wishlist.copy(awaited = wishlist.awaited.filter { it.id != editionId })
     }
 
     private suspend fun act(wish: Wish, work: suspend () -> Unit) {

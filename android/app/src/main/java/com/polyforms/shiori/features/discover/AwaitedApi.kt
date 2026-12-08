@@ -231,8 +231,9 @@ private val EditionOfferFields.asDomain: EditionOffer
 
 object AwaitedApi {
     /** Posted when an edition starts or stops being awaited, so Découvrir's strip follows. */
-    private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-    val didChange: SharedFlow<Unit> get() = changes
+    /** Each notice names the edition no longer awaited when one was given up: a list holding it drops it at once, before its reload answers. */
+    private val changes = MutableSharedFlow<String?>(extraBufferCapacity = 4)
+    val didChange: SharedFlow<String?> get() = changes
 
     suspend fun awaited(format: ReleaseFormat): List<AwaitedEdition> {
         if (Showcase.isOn) return emptyList()
@@ -254,13 +255,13 @@ object AwaitedApi {
 
     suspend fun awaitEdition(bookId: String, format: ReleaseFormat): AwaitedEdition {
         val data = GraphQLClient.perform(AwaitBookEditionMutation(bookId, format.graphQL), changesLibrary = false)
-        changes.tryEmit(Unit)
+        changes.tryEmit(null)
         return data.awaitBookEdition.awaitedEditionFields.asDomain
     }
 
     suspend fun awaitEdition(friendId: String, bookId: String, format: ReleaseFormat): AwaitedEdition {
         val data = GraphQLClient.perform(AwaitFriendBookEditionMutation(friendId, bookId, format.graphQL), changesLibrary = false)
-        changes.tryEmit(Unit)
+        changes.tryEmit(null)
         return data.awaitFriendBookEdition.awaitedEditionFields.asDomain
     }
 
@@ -268,7 +269,7 @@ object AwaitedApi {
         // The showcase reaches no server: the edition is awaited, nothing announced yet.
         if (Showcase.isOn) return AwaitedEdition.pending(format, draft)
         val data = GraphQLClient.perform(AwaitScannedEditionMutation(scannedInput(draft), format.graphQL, Optional.present(WishOrigin.safeValueOf(origin.name))), changesLibrary = false)
-        changes.tryEmit(Unit)
+        changes.tryEmit(null)
         return data.awaitScannedEdition.awaitedEditionFields.asDomain
     }
 
@@ -296,6 +297,6 @@ object AwaitedApi {
 
     suspend fun stop(id: String) {
         GraphQLClient.perform(StopAwaitingEditionMutation(id), changesLibrary = false)
-        changes.tryEmit(Unit)
+        changes.tryEmit(id)
     }
 }

@@ -49,7 +49,13 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
     val bar = rememberScrollAwayState()
     LaunchedEffect(Unit) { viewModel.loadOnAppear() }
     LaunchedEffect(Unit) { WishlistApi.didChange.collect { viewModel.load() } }
-    LaunchedEffect(Unit) { AwaitedApi.didChange.collect { viewModel.load() } }
+    // An edition given up on its own page leaves at once; the reload then confirms the list.
+    LaunchedEffect(Unit) {
+        AwaitedApi.didChange.collect { stopped ->
+            if (stopped != null) viewModel.drop(stopped)
+            viewModel.load()
+        }
+    }
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
         WishlistPage(
             viewModel.shown,
