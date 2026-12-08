@@ -47,6 +47,7 @@ import { accountsTakeTheirLanguage } from '~/system/migration/migrations/049-acc
 import { releasesTakeTheirTranslation } from '~/system/migration/migrations/050-releases-take-their-translation'
 import { awaitedScansTakeTheirCoverLanguage } from '~/system/migration/migrations/051-awaited-scans-take-their-cover-language'
 import { awaitedDatesRestored } from '~/system/migration/migrations/052-awaited-dates-restored'
+import { sagaVolumesTakeTheirOwnIsbn } from '~/system/migration/migrations/053-saga-volumes-take-their-own-isbn'
 import type { Migration } from '~/system/migration/types'
 
 // Forward-only, sequential, no rollback. Adding a new optional field or a new
@@ -106,4 +107,5 @@ export const migrations: Migration[] = [
   releasesTakeTheirTranslation,
   awaitedScansTakeTheirCoverLanguage,
   awaitedDatesRestored,
+  sagaVolumesTakeTheirOwnIsbn,
 ]
