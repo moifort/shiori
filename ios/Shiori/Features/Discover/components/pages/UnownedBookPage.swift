@@ -256,10 +256,8 @@ struct UnownedBookPage: View {
         Link(destination: store.url) {
             HStack(spacing: 8) {
                 Text(isUpcoming ? "Précommander" : "Commander")
-                Image(store.logo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: store.isAudible ? 30 : 44, height: 16)
+                // Both marks at the width Audible's glyph takes at this height.
+                ServiceLogo(name: store.logo, width: 26, height: 16)
                     .accessibilityHidden(true)
             }
             .font(.headline)

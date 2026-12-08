@@ -22,7 +22,7 @@ struct ShowcaseScreen: View {
         "friend-book-recommended", "book-friend-comments", "friend-book-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
         "books", "books-pile", "share-lists", "share-lists-empty",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
+        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "announced-volume-out-audio", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
@@ -725,6 +725,19 @@ struct ShowcaseScreen: View {
                     releases: Showcase.sagaReleases(seriesId: SeriesFixtures.followed[0].seriesId),
                     takenFormat: .book, announcedVolume: { _ in nil }
                 ) { _ in }
+            } }
+        case "announced-volume-out-audio":
+            // A recording out that the reader lacks: "Commander" on Audible.
+            inTab(.library) { NavigationStack {
+                UnownedBookPage(
+                    book: AwaitedEdition.preview.release.describedForPreview.book(id: "awaited-preview"),
+                    releaseDate: Calendar.current.date(byAdding: .day, value: -3, to: .now)!
+                        .formatted(.iso8601.year().month().day()),
+                    isDescribing: false,
+                    store: UnownedBookStore(url: URL(string: "https://www.audible.fr")!, isAudible: true),
+                    isAlerted: false,
+                    isAdded: false
+                ) {}
             } }
         case "announced-volume-out":
             // A volume out that the reader lacks, as its saga's row opens it:

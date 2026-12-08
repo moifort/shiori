@@ -173,11 +173,8 @@ struct FactGrid: View {
             HStack(spacing: 12) {
                 // One box for both marks, wide enough for Amazon's smile
                 // and tall enough for Audible's book.
-                Image(link.logo)
-                    .resizable()
-                    .scaledToFit()
+                ServiceLogo(name: link.logo, width: 30, height: 22)
                     .foregroundStyle(.primary)
-                    .frame(width: 30, height: 22)
                 Text(link.title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)

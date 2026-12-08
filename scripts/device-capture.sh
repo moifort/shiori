@@ -22,6 +22,7 @@
 #              | onboarding-audible-connected | onboarding-audible-failed | onboarding-amazon
 #              site extras: site-book | series | shelf | scan-review | player | wishlist | wishlist-books
 #              | pile | agenda | news-full | suggestion | awaited-series | series-undated
+#              | announced-volume-out | announced-volume-out-audio
 #              | statistics | statistics-first | friend-statistics | friends-one | friends-empty | friends-many
 #              | friends-five | friends-nine | friends-ten
 #              recommending to a friend: recommend-book | recommend-book-sent | recommend-sheet
@@ -76,7 +77,7 @@ case "$SCREEN" in
     | onboarding-audible | onboarding-kindle | onboarding-goodreads | onboarding-audible-connected \
     | onboarding-audible-failed | onboarding-amazon \
     | site-book | series | shelf | scan-review | player | wishlist | wishlist-books | pile | agenda | news-full | suggestion \
-    | awaited-series | series-not-heard | series-undated | statistics | statistics-first | friend-statistics | friends-one | friends-empty | friends-many | friends-five | friends-nine | friends-ten \
+    | awaited-series | series-not-heard | series-undated | announced-volume-out | announced-volume-out-audio | statistics | statistics-first | friend-statistics | friends-one | friends-empty | friends-many | friends-five | friends-nine | friends-ten \
     | recommend-book | recommend-book-sent | recommend-sheet | recommend-sent | recommend-finished \
     | friend-book-recommended | book-friend-comments | friend-book-comments | books | books-pile \
     | share-lists | share-lists-empty | demo-book | demo-series | demo-sync | demo-sync-done | demo-scan)

@@ -156,10 +156,8 @@ struct SeriesReleaseCard: View {
         Link(destination: store.url) {
             HStack(spacing: 6) {
                 Text("Précommander")
-                Image(store.logo)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 12)
+                // Both marks at the width Audible's glyph takes at this height.
+                ServiceLogo(name: store.logo, width: 20, height: 12)
                     .accessibilityHidden(true)
             }
             .font(.caption.weight(.semibold))
