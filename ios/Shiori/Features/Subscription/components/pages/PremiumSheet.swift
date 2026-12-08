@@ -62,8 +62,7 @@ struct PremiumSheet: View {
                     } else if isSubscriber {
                         PremiumMembership(
                             subscription: store.subscription,
-                            willRenew: store.willRenew,
-                            quota: store.quota
+                            willRenew: store.willRenew
                         )
                     } else {
                         VStack(spacing: 28) {

@@ -1441,22 +1441,6 @@
         }
       }
     },
-    "%lld scans de bienvenue en plus" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plus %lld welcome scans"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld scans de bienvenue en plus"
-          }
-        }
-      }
-    },
     "%lld sem." : {
       "localizations" : {
         "en" : {
@@ -15241,22 +15225,6 @@
         }
       }
     },
-    "Renouvelés le %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renew on %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renouvelés le %@"
-          }
-        }
-      }
-    },
     "Replier la file" : {
       "localizations" : {
         "en" : {
@@ -16309,22 +16277,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scans"
-          }
-        }
-      }
-    },
-    "Scans restants ce mois-ci" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scans left this month"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scans restants ce mois-ci"
           }
         }
       }
@@ -20517,22 +20469,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "sur %1$@ · étape %2$lld sur %3$lld"
-          }
-        }
-      }
-    },
-    "sur %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of %lld"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sur %lld"
           }
         }
       }
