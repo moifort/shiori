@@ -1,5 +1,7 @@
 package com.polyforms.shiori.features.friends
 
+import com.polyforms.shiori.features.book.FriendOpinions
+import com.polyforms.shiori.features.book.BookApi
 import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.EditionOffer
@@ -37,6 +39,9 @@ interface FriendsClient {
     /** One friend's statistics page; null for somebody no longer a friend. */
     suspend fun statistics(friendId: String): FriendStatistics? = null
 
+    /** What the friends said of a friend's book, and the reader's own note. */
+    suspend fun opinions(friendId: String, bookId: String): FriendOpinions = FriendOpinions()
+
     companion object {
         val live: FriendsClient = object : FriendsClient {
             override suspend fun friends() = FriendsApi.friends()
@@ -64,6 +69,7 @@ interface FriendsClient {
             }
             override suspend fun friendsShelf(friendIds: List<String>) = FriendsApi.friendsShelf(friendIds)
             override suspend fun statistics(friendId: String) = FriendsApi.statistics(friendId)
+            override suspend fun opinions(friendId: String, bookId: String) = BookApi.friendBookOpinions(friendId, bookId)
         }
     }
 }

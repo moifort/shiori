@@ -130,6 +130,7 @@ fun BookScreen(
         if (viewModel.describeIfAwaiting()) viewModel.book?.let(onChanged)
     }
     LaunchedEffect(bookId) { viewModel.loadOffer() }
+    LaunchedEffect(bookId) { viewModel.loadFriendOpinions() }
     // Who a book read may go to: a convenience, so a failed read offers no recommendation rather than an error.
     LaunchedEffect(bookId) { friends = runCatching { client.friends() }.getOrDefault(emptyList()) }
 
@@ -183,6 +184,7 @@ fun BookScreen(
                     isDownloaded = false,
                     onRecommendToFriend = if (canRecommend(book)) ({ openRecommendToFriend() }) else null,
                     hasRecommended = hasRecommended,
+                    friendOpinions = viewModel.friendOpinions,
                 )
                 // Back puts the note away, as cancelling it does.
                 BackHandler(enabled = composingNote) { composingNote = false }

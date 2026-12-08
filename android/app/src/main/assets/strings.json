@@ -853,6 +853,9 @@
  "Bleu": {
   "en": "Blue"
  },
+ "Bof, %@/5": {
+  "en": "Meh, %@/5"
+ },
  "Boukin Premium": {
   "en": "Boukin Premium"
  },
@@ -1817,6 +1820,15 @@
  "Italien": {
   "en": "Italian"
  },
+ "J'ai adoré ❤️": {
+  "en": "Loved it ❤️"
+ },
+ "J'ai adoré, %@/5": {
+  "en": "Loved it, %@/5"
+ },
+ "J'ai beaucoup aimé, %@/5": {
+  "en": "Really liked it, %@/5"
+ },
  "J'ai fini ce livre": {
   "en": "I finished this book"
  },
@@ -1825,6 +1837,9 @@
  },
  "Japonais": {
   "en": "Japanese"
+ },
+ "Je n'ai pas aimé, %@/5": {
+  "en": "Didn't like it, %@/5"
  },
  "Je t'ouvre ma bibliothèque sur Boukin": {
   "en": "I'm opening my library to you on Boukin"
@@ -2556,6 +2571,9 @@
  },
  "Pas intéressé": {
   "en": "Not interested"
+ },
+ "Pas mal, %@/5": {
+  "en": "It was okay, %@/5"
  },
  "Passer à Audible": {
   "en": "Skip to Audible"

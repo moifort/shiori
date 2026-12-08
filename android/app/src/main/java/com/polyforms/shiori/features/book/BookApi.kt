@@ -4,6 +4,10 @@ import com.apollographql.apollo.api.Optional
 import com.polyforms.shiori.graphql.AddBookMutation
 import com.polyforms.shiori.graphql.BookCoverChoicesQuery
 import com.polyforms.shiori.graphql.BookQuery
+import com.polyforms.shiori.graphql.BookFriendOpinionsQuery
+import com.polyforms.shiori.graphql.FriendBookOpinionsQuery
+import com.polyforms.shiori.shared.account.AvatarColor
+import com.polyforms.shiori.shared.account.AvatarHero
 import com.polyforms.shiori.graphql.BookSagaCatalogueQuery
 import com.polyforms.shiori.graphql.BookSagaVolumesQuery
 import com.polyforms.shiori.graphql.fragment.CatalogueSpine
@@ -42,6 +46,7 @@ import com.polyforms.shiori.shared.GraphQLClient
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.SeriesMembership
 import com.polyforms.shiori.shared.SeriesStripItem
+import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.Showcase
 import com.polyforms.shiori.shared.ShowcaseData
 import com.polyforms.shiori.shared.asBook
@@ -210,6 +215,50 @@ object BookApi {
     suspend fun book(id: String): Book? {
         if (Showcase.isOn) return ShowcaseData.book(id)
         return GraphQLClient.fetch(BookQuery(id)).book?.bookDetail?.asBook
+    }
+
+    /** What the reader's friends said of the story this book tells, and the day the reader's own note was written: read apart from the book, after it, so the page draws first. */
+    suspend fun friendOpinions(bookId: String): FriendOpinions {
+        if (Showcase.isOn) return FriendOpinions.preview
+        val data = GraphQLClient.fetch(BookFriendOpinionsQuery(bookId))
+        return FriendOpinions(
+            opinions = data.friendOpinions.mapNotNull { row ->
+                opinion(row.userId, row.firstName, row.avatarHero?.rawValue, row.avatarColor?.rawValue, row.bookId, row.rating, row.favorite, row.note, row.saidAt)
+            },
+            noteDate = parseISO8601(data.book?.notedAt),
+        )
+    }
+
+    /** The same conversation under a friend's book: every friend who keeps the story, that friend among them, and the reader's own note on it when they keep it too. */
+    suspend fun friendBookOpinions(friendId: String, bookId: String): FriendOpinions {
+        if (Showcase.isOn) return FriendOpinions.friendBookPreview
+        val result = GraphQLClient.fetch(FriendBookOpinionsQuery(friendId, bookId)).friendBookOpinions
+        return FriendOpinions(
+            opinions = result.opinions.mapNotNull { row ->
+                opinion(row.userId, row.firstName, row.avatarHero?.rawValue, row.avatarColor?.rawValue, row.bookId, row.rating, row.favorite, row.note, row.saidAt)
+            },
+            noteDate = parseISO8601(result.notedAt),
+            note = result.note?.ifEmpty { null },
+        )
+    }
+
+    /** One friend's opinion as both conversations read it. Null without a day it was said on. */
+    private fun opinion(
+        userId: String, firstName: String?, hero: String?, color: String?, bookId: String,
+        rating: Double?, favorite: Boolean, note: String?, saidAt: String,
+    ): FriendOpinion? {
+        val said = parseISO8601(saidAt) ?: return null
+        return FriendOpinion(
+            friendId = userId,
+            friendName = firstName ?: L("Un ami"),
+            avatarHero = hero?.let(AvatarHero::ofGraphQL),
+            avatarColor = color?.let { c -> AvatarColor.entries.firstOrNull { it.name == c.uppercase() } },
+            bookId = bookId,
+            rating = rating,
+            favorite = favorite,
+            note = note?.ifEmpty { null },
+            saidAt = said,
+        )
     }
 
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem> {
