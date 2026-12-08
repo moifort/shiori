@@ -37,3 +37,19 @@ struct CommentLine: View {
         }
     }
 }
+
+#Preview {
+    let guillaume = FriendOpinions.preview.opinions[0]
+    VStack(spacing: 12) {
+        CommentLine(line: .month(guillaume.saidAt))
+        CommentLine(line: .friend(
+            guillaume, text: guillaume.note ?? "", showsName: true, showsAvatar: false, isVerdict: false
+        ))
+        CommentLine(line: .friend(
+            guillaume, text: CommentThread.verdict(of: guillaume) ?? "", showsName: false, showsAvatar: true, isVerdict: true
+        ))
+        CommentLine(line: .mine("Relu pour le club, toujours aussi drôle."), onEditNote: {})
+    }
+    .padding(20)
+    .background(Color(.systemGroupedBackground))
+}

@@ -24,10 +24,16 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
     visible: "E2E Dune.*"
     timeout: 20000
 - takeScreenshot: screens/accueil-pile
-- tapOn: "E2E Dune.*"
-- extendedWaitUntil:
-    visible: "Commencer"
-    timeout: 15000
+# The pile re-renders as the book's catalogue details arrive: a tap during it was lost and the
+# page never opened (2026-12-06). Tapped once the screen settled, and again if still on Accueil.
+- waitForAnimationToEnd
+- retry:
+    maxRetries: 1
+    commands:
+      - tapOn: "E2E Dune.*"
+      - extendedWaitUntil:
+          visible: "Commencer"
+          timeout: 15000
 - takeScreenshot: screens/fiche-a-lire
 - tapOn: "Commencer"
 - extendedWaitUntil:
@@ -89,8 +95,14 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 - inputText: "E2E Dune Messie"
 - takeScreenshot: screens/fiche-modifier
 - tapOn: "Enregistrer"
+# Once the free catalogues have filled the book (summary, genre, ISBN), the page comes back
+# scrolled below its title (2026-12-04, 06 and 08): looked for upwards.
 - extendedWaitUntil:
-    visible: "E2E Dune Messie"
+    notVisible: "Enregistrer"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "E2E Dune Messie"
+    direction: UP
     timeout: 10000
 - runFlow: common/back.yaml
 - tapOn: "Bibliothèque"

@@ -5,8 +5,18 @@
 # 2026-12-02 the iOS run, then sharing A, deleted it under the running Android suite.
 appId: ${APP_ID}
 ---
-- tapOn: "Accueil"
-- tapOn: "Réglages"
+# Both callers relaunch the app on Accueil. Its "Accueil" text also matches an element at the top
+# of the page, which opened Statistiques instead (2026-12-04): the tab is tapped by position, and
+# only when the home page's settings button is not already there.
+- runFlow:
+    when:
+      notVisible:
+        id: "home-settings"
+    commands:
+      - tapOn:
+          point: "16%,94%"
+- tapOn:
+    id: "home-settings"
 - tapOn:
     id: "settings-profile"
 - extendedWaitUntil:
