@@ -9,6 +9,11 @@ struct AsyncToolbarButton: View {
     let action: () async -> Void
 
     @State private var isInProgress = false
+    /// The ring is on screen, after `settleWorking`'s delay. Held here, not
+    /// read from `actionWorking`'s environment: the bar redraws its button
+    /// from the button's own state only.
+    @State private var showsRing = false
+    @State private var ringShownAt: ContinuousClock.Instant?
 
     var body: some View {
         Button(role: role) {
@@ -20,17 +25,20 @@ struct AsyncToolbarButton: View {
             }
         } label: {
             // The bar's round keeps its size: only the icon turns into the ring.
-            WorkingLabel {
-                if let gesture {
-                    Label(title, systemImage: systemImage)
-                        .iconGesture(gesture, trigger: systemImage)
-                } else {
-                    Label(title, systemImage: systemImage)
-                }
+            if showsRing {
+                WorkingRing()
+            } else if let gesture {
+                Label(title, systemImage: systemImage)
+                    .iconGesture(gesture, trigger: systemImage)
+            } else {
+                Label(title, systemImage: systemImage)
             }
         }
         .labelStyle(.iconOnly)
-        .actionWorking(isInProgress)
+        .allowsHitTesting(!isInProgress)
+        .task(id: isInProgress) {
+            await settleWorking(isInProgress, isShown: $showsRing, shownAt: $ringShownAt)
+        }
     }
 }
 

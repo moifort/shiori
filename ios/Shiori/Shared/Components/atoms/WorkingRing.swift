@@ -69,30 +69,41 @@ private struct ActionWorking: ViewModifier {
     let isWorking: Bool
 
     @State private var isShown = false
-    /// When the ring appeared: once on screen it stays half a second at
-    /// least, so a call settling just past the threshold does not flash it.
     @State private var shownAt: ContinuousClock.Instant?
 
     func body(content: Content) -> some View {
         content
             .environment(\.isActionWorking, isShown)
             .allowsHitTesting(!isWorking)
-            .task(id: isWorking) {
-                if isWorking {
-                    try? await Task.sleep(for: .milliseconds(300))
-                    guard !Task.isCancelled else { return }
-                    withAnimation(.bouncy(duration: 0.35)) { isShown = true }
-                    shownAt = .now
-                } else if isShown {
-                    if let shownAt {
-                        let left = .milliseconds(500) - (ContinuousClock.now - shownAt)
-                        if left > .zero { try? await Task.sleep(for: left) }
-                    }
-                    guard !Task.isCancelled else { return }
-                    withAnimation(.bouncy(duration: 0.35)) { isShown = false }
-                    shownAt = nil
-                }
-            }
+            .task(id: isWorking) { await settleWorking(isWorking, isShown: $isShown, shownAt: $shownAt) }
+    }
+}
+
+/// The timing every working state shares: the ring shows after 300 ms only
+/// (an action shorter than that shows nothing) and, once on screen, stays
+/// half a second at least, so a call settling just past the threshold does
+/// not flash it. Run from `.task(id: isWorking)`. A bar button keeps
+/// `isShown` in its own state: the bar draws its label from the button
+/// alone and never sees an environment value set around it.
+@MainActor
+func settleWorking(
+    _ isWorking: Bool,
+    isShown: Binding<Bool>,
+    shownAt: Binding<ContinuousClock.Instant?>
+) async {
+    if isWorking {
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        withAnimation(.bouncy(duration: 0.35)) { isShown.wrappedValue = true }
+        shownAt.wrappedValue = .now
+    } else if isShown.wrappedValue {
+        if let start = shownAt.wrappedValue {
+            let left = .milliseconds(500) - (ContinuousClock.now - start)
+            if left > .zero { try? await Task.sleep(for: left) }
+        }
+        guard !Task.isCancelled else { return }
+        withAnimation(.bouncy(duration: 0.35)) { isShown.wrappedValue = false }
+        shownAt.wrappedValue = nil
     }
 }
 

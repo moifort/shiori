@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Icon-only toolbar button. The `title` is kept purely for accessibility (VoiceOver);
-/// only the SF Symbol is rendered. Used for cancel / close / back and secondary actions.
+/// only the SF Symbol is rendered. Used for cancel / close / back and secondary actions;
+/// an action that waits on the server takes `AsyncToolbarButton`, which shows the ring.
 struct ToolbarIconButton: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -10,9 +11,7 @@ struct ToolbarIconButton: View {
 
     var body: some View {
         Button(role: role, action: action) {
-            // The ring in the icon's place while the caller's
-            // `actionWorking` says the action waits on the server.
-            WorkingLabel { Label(title, systemImage: systemImage) }
+            Label(title, systemImage: systemImage)
         }
         .labelStyle(.iconOnly)
     }

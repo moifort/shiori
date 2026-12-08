@@ -68,9 +68,8 @@ struct PersonEditSheet: View {
                     ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmingAction) {
-                    ToolbarIconButton(title: "Enregistrer", systemImage: "checkmark") { Task { await save() } }
+                    AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") { await save() }
                         .disabled(yearProblem != nil || correction.isEmpty)
-                        .actionWorking(isSaving)
                         .accessibilityIdentifier("author-edit-save")
                 }
             }

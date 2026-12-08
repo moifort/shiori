@@ -62,9 +62,8 @@ struct ManualAddSheet: View {
                     ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmingAction) {
-                    ToolbarIconButton(title: "Ajouter", systemImage: "checkmark") { Task { await add() } }
+                    AsyncToolbarButton(title: "Ajouter", systemImage: "checkmark") { await add() }
                         .disabled(trimmedTitle.isEmpty)
-                        .actionWorking(isSaving)
                         .accessibilityIdentifier("manual-save")
                 }
             }

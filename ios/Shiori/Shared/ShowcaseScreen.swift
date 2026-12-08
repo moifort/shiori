@@ -17,7 +17,7 @@ struct ShowcaseScreen: View {
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
         "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "notifications-blocked", "settings-free", "premium-spent",
         "premium-member", "premium-member-store",
-        "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress",
+        "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress", "reading-progress-saving",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended", "book-friend-comments", "friend-book-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
@@ -682,6 +682,15 @@ struct ShowcaseScreen: View {
         case "reading-progress":
             Color.clear.sheet(isPresented: .constant(true)) {
                 ReadingProgressSheet(current: 214, pageCount: 662) { _, _ in nil }
+            }
+        // The save never answers: a key then « Enregistrer » shows the
+        // working ring in the bar.
+        case "reading-progress-saving":
+            Color.clear.sheet(isPresented: .constant(true)) {
+                ReadingProgressSheet(current: 214, pageCount: 662) { _, _ in
+                    try? await Task.sleep(for: .seconds(3600))
+                    return nil
+                }
             }
         case "scan-no-result":
             ScanNoResultPage(onRetake: {}, onDismiss: {})

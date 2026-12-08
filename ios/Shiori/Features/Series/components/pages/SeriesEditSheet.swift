@@ -88,9 +88,8 @@ struct SeriesEditSheet: View {
                     ToolbarIconButton(title: "Annuler", systemImage: "xmark", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmingAction) {
-                    ToolbarIconButton(title: "Enregistrer", systemImage: "checkmark") { Task { await save() } }
+                    AsyncToolbarButton(title: "Enregistrer", systemImage: "checkmark") { await save() }
                         .disabled(trimmed(editedName).isEmpty || correction.isEmpty)
-                        .actionWorking(isSaving)
                         .accessibilityIdentifier("series-edit-save")
                 }
             }

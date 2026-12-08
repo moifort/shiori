@@ -72,7 +72,7 @@ case "$SCREEN" in
     | goodreads-same-book | goodreads-progress | goodreads-not-goodreads | goodreads-empty | player-sleep \
     | settings | preparation | kindle | audible | kindle-library | audible-library | kindle-source \
     | audible-source | review | scan-no-result | scan-failed | shelf-checklist | settings-blocked | notifications-blocked | settings-free \
-    | premium-spent | premium-member | premium-member-store | book | friend-book | friend-book-unowned | author-work | reading-progress \
+    | premium-spent | premium-member | premium-member-store | book | friend-book | friend-book-unowned | author-work | reading-progress | reading-progress-saving \
     | onboarding-audible | onboarding-kindle | onboarding-goodreads | onboarding-audible-connected \
     | onboarding-audible-failed | onboarding-amazon \
     | site-book | series | shelf | scan-review | player | wishlist | wishlist-books | pile | agenda | news-full | suggestion | suggestion-working \
