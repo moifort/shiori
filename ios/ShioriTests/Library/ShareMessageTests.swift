@@ -20,6 +20,19 @@ private func book(
 private let footer = "\n\nTélécharge Boukin pour suivre tes lectures :\nhttps://shiori.polyforms.co"
 
 struct ShareMessageTests {
+    @Test func oneBookEndsLikeAList() {
+        let message = ShareMessage.book(book("Le Nom du vent", by: "Patrick Rothfuss", .fantasy))
+
+        #expect(message.text == "Le Nom du vent — Patrick Rothfuss" + footer)
+        #expect(message.bookCount == 1)
+    }
+
+    @Test func oneBookWithNoAuthorIsItsTitleAlone() {
+        let message = ShareMessage.book(Book(id: "carnets", title: "Carnets", authors: [], status: .read))
+
+        #expect(message.text == "Carnets" + footer)
+    }
+
     @Test func aSagaIsOneLineWhateverTheNumberOfItsVolumesLoved() {
         let text = ShareMessage.loved(
             books: [

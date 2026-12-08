@@ -119,7 +119,7 @@ private struct BookContextMenuItems: View {
             if let author = book.authors.first, let key = book.authorKeys?.first {
                 Button { onAction(.openAuthor(key: key, name: author)) } label: { Label("Voir l'auteur", image: "author") }
             }
-            ShareLink(item: "\(book.title) — \(book.authorLine)") {
+            ShareLink(item: ShareMessage.book(book).text) {
                 Label("Partager", systemImage: "square.and.arrow.up")
             }
         }

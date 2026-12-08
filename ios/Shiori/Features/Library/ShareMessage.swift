@@ -85,6 +85,17 @@ struct ShareMessage: Equatable, Sendable {
         )
     }
 
+    /// One book from its menu: its title and authors, then the same closing
+    /// lines as a list, so a friend without the app can get it.
+    static func book(_ book: Book) -> ShareMessage {
+        let line = book.authorList.map { "\(book.title) — \($0)" } ?? book.title
+        return ShareMessage(
+            text: ([line] + footer(String(localized: "Télécharge Boukin pour suivre tes lectures :"))).joined(separator: "\n"),
+            bookCount: 1,
+            seriesCount: 0
+        )
+    }
+
     private static func footer(_ invitation: String) -> [String] {
         ["", invitation, siteURL]
     }
