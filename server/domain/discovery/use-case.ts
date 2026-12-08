@@ -13,6 +13,7 @@ import {
   announcedPreviewOf,
   authorReleasesOf,
   authorWatchKeyOf,
+  catalogueVolumeOf,
   catalogueVolumesOf,
   digestOf,
   dueAlertsOf,
@@ -453,8 +454,10 @@ export namespace DiscoveryUseCase {
     return announcedPreviewOf(watch, volume, recording, described)
   }
 
-  /** Describe one volume a saga's watch announced for its page, as its
-   *  release: `not-found` for a volume no watch announced in that edition. */
+  /** Describe one volume of a saga for its page, as its release: the volume as
+   *  its saga's watch announced it, or else as the saga's catalogue lists it in
+   *  that edition — what a scan's review offers for a volume the reader lacks,
+   *  which no watch may announce. `not-found` for a volume neither holds. */
   export const describeVolume = async (
     userId: UserId,
     { saga, language, number }: { saga: SagaKey; language: BookLanguage; number: VolumeNumber },
@@ -464,8 +467,13 @@ export namespace DiscoveryUseCase {
     const key = watchKeyOf({ seriesId: saga, language })
     const watch = (await DiscoveryQuery.watches([key])).get(key)
     const volume = watch?.volumes.find((found) => found.number === number)
-    if (!watch || !volume) return 'not-found'
-    const shown = shownVolumeOf(watch, volume)
+    // The catalogue is read only when the watch has nothing of the volume.
+    const catalogue = watch && volume ? undefined : await SeriesQuery.byId({ saga, language })
+    const shown =
+      watch && volume
+        ? shownVolumeOf(watch, volume)
+        : catalogue && catalogueVolumeOf(catalogue, language, number)
+    if (!shown) return 'not-found'
     return ReleaseUseCase.describeShown(
       userId,
       volumeIdentityOf(shown),
