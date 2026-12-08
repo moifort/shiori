@@ -31,7 +31,30 @@ enum class WishlistSource {
             SCAN -> L("Scans")
             GOODREADS -> "Goodreads"
         }
+
+    /**
+     * Where one book came onto the list, in a word or two: what a cover's foot in the "Livres"
+     * mosaic and its line in a rail say. The one place a way in is worded for a single book, wishes
+     * and editions alike.
+     */
+    fun caption(friend: String? = null, award: String? = null, authors: List<String> = emptyList()): String = when (this) {
+        LIBRARY -> L("Autre édition")
+        FRIEND -> friend?.let { L("Par %@", PileSection.firstName(it)) } ?: L("Un ami")
+        DISCOVERY -> L("Découverte")
+        AWARD -> award ?: L("Primé")
+        AUTHOR -> authors.firstOrNull()?.let(PileSection::surname) ?: L("Auteur")
+        SCAN -> L("Scanné")
+        GOODREADS -> "Goodreads"
+    }
 }
+
+/** Where a wish came onto the list, as its source words it for one book. */
+val Wish.sourceCaption: String
+    get() = origin.source.caption(
+        friend = if (origin == Wish.Origin.FRIEND) originLabel else null,
+        award = if (origin == Wish.Origin.AWARD) originLabel else null,
+        authors = authors,
+    )
 
 val Wish.Origin.source: WishlistSource
     get() = when (this) {
@@ -76,11 +99,7 @@ val WishlistEntry.seriesName: String?
  */
 val WishlistEntry.originCaption: String
     get() = when (this) {
-        is WishlistEntry.OfWish -> when (wish.origin) {
-            Wish.Origin.FRIEND -> wish.originLabel?.let { L("Par %@", PileSection.firstName(it)) } ?: wish.originCaption
-            Wish.Origin.AUTHOR -> wish.authors.firstOrNull()?.let(PileSection::surname) ?: wish.originCaption
-            else -> wish.originCaption
-        }
+        is WishlistEntry.OfWish -> wish.sourceCaption
         is WishlistEntry.OfEdition -> edition.wishlistCaption ?: edition.originCaption
     }
 
@@ -117,7 +136,7 @@ val AwaitedEdition.wishlistCaption: String?
 /** Under an edition out, as under a wish of its rail: the friend it came from, else the day it was awaited. */
 val AwaitedEdition.originCaption: String
     get() {
-        recommendedBy?.let { return L("Par %@", PileSection.firstName(it)) }
+        if (source == WishlistSource.FRIEND) return sourceCaption
         return awaitedAt?.let { DateText.dayMonthShort(DateText.local(it)) } ?: ""
     }
 
@@ -128,12 +147,12 @@ val AwaitedEdition.originCaption: String
 val AwaitedEdition.mosaicCaption: String?
     get() {
         if (!isUnavailable) return wishlistCaption
-        return when (source) {
-            WishlistSource.FRIEND -> recommendedBy?.let { L("Par %@", PileSection.firstName(it)) }
-            WishlistSource.SCAN -> L("Scanné")
-            else -> L("Autre édition")
-        }
+        return sourceCaption
     }
+
+/** Where it was awaited from, as its source words it for one book. */
+val AwaitedEdition.sourceCaption: String
+    get() = source.caption(friend = recommendedBy, authors = authors)
 
 /** A saga of the wishlist: the books wished for or awaited in it. */
 data class WishlistSeries(val name: String, val entries: List<WishlistEntry>) {
