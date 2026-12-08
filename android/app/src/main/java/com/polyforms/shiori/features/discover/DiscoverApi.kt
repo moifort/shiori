@@ -58,6 +58,9 @@ interface DiscoverClient {
 
     /** Awaits a book not in the library, saying where it was awaited from, and answers with the edition the server now watches. */
     suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin): AwaitedEdition
+
+    /** What a book not in the library offers to await, and what of it is awaited already. Asks nothing of the web. Nothing by default. */
+    suspend fun editionOffer(draft: BookDraft): EditionOffer = EditionOffer()
     suspend fun dismissSuggestion(id: String, reason: DismissalReason)
 
     /** The release a list showed, described for its page by the server. */
@@ -99,6 +102,7 @@ interface DiscoverClient {
         val live: DiscoverClient = object : DiscoverClient {
             override suspend fun stopAwaiting(editionId: String) = AwaitedApi.stop(editionId)
             override suspend fun awaitEdition(draft: BookDraft, format: ReleaseFormat, origin: Wish.Origin) = AwaitedApi.awaitScanned(draft, format, origin)
+            override suspend fun editionOffer(draft: BookDraft) = AwaitedApi.offer(draft)
             override suspend fun dismissSuggestion(id: String, reason: DismissalReason) = SuggestionsApi.dismiss(id, reason)
             override suspend fun describe(item: ReleaseItem) = ReleaseApi.describe(item)
             override suspend fun addSuggestion(draft: BookDraft) = BookAddition.add(draft, source = AnalyticsEvent.BookSource.DISCOVER).id

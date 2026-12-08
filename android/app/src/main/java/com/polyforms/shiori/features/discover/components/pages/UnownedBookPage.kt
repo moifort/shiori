@@ -1,6 +1,7 @@
 package com.polyforms.shiori.features.discover.components.pages
 
 import com.polyforms.shiori.shared.platform.pageEndRoom
+import com.polyforms.shiori.features.discover.ReleaseFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -147,6 +148,9 @@ fun UnownedBookPage(
     onUndo: suspend () -> Unit = {},
     /** Bumped by the caller on each refusal: the hero's buttons shake. */
     refusals: Int = 0,
+    /** The editions the "+" offers to await, after the wish list, as a suggestion's does; its capsule then says the one awaited. */
+    awaitable: List<ReleaseFormat> = emptyList(),
+    onAwait: suspend (ReleaseFormat) -> Unit = {},
     onOpenSaga: () -> Unit = {},
     onOpenVolume: (Book) -> Unit = {},
     /** The page of a volume of the saga the reader lacks. Null opens the saga. */
@@ -203,6 +207,21 @@ fun UnownedBookPage(
         }
     }
 
+    /** "Guetter en français", "Guetter en audio": the editions the server says may be awaited, in its order, as a suggestion's "+" offers them. */
+    fun awaitEntries(): List<MenuEntry> = if (awaitable.isEmpty()) {
+        emptyList()
+    } else {
+        listOf(MenuEntry.Divider) + awaitable.map { format ->
+            MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
+                adding = true
+                scope.launch {
+                    onAwait(format)
+                    adding = false
+                }
+            }
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             BookHero(
@@ -221,7 +240,8 @@ fun UnownedBookPage(
                         // the wish list, and its capsule says the choice made; a second tap undoes it.
                         AddMenuButton(
                             entries = additionEntries(withWish = false) + MenuEntry.Divider +
-                                MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { scope.launch { onToggleWish() } },
+                                MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { scope.launch { onToggleWish() } } +
+                                awaitEntries(),
                             size = AddMenuSize.PAGE,
                             isRound = store != null,
                             done = taken ?: if (isWished) TakenState.Wished else null,
@@ -239,7 +259,7 @@ fun UnownedBookPage(
                             },
                         )
                     } else if (offeredAddition != null && additions.size > 1) {
-                        AddMenu(offeredAddition, lead == Lead.ADD, adding, additionEntries(withWish = true))
+                        AddMenu(offeredAddition, lead == Lead.ADD, adding, additionEntries(withWish = true) + awaitEntries())
                     } else if (offeredAddition != null) {
                         AsyncRoundButton(
                             title = if (offeredAddition) L("Ajouté") else L("Ajouter"),
