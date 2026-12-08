@@ -270,7 +270,8 @@ struct SeriesScreen: View {
             AsyncToolbarButton(
                 title: viewModel.isFavorite ? "Retirer des favoris" : "Ajouter aux favoris",
                 systemImage: viewModel.isFavorite ? "heart.fill" : "heart",
-                gesture: .beat
+                gesture: .beat,
+                showsRing: false
             ) {
                 await viewModel.setFavorite(!viewModel.isFavorite)
             }
@@ -280,7 +281,7 @@ struct SeriesScreen: View {
         // by Découvrir — joins their sagas with its first volume, on the pile.
         if viewModel.owned.isEmpty, let series = viewModel.series, let first = viewModel.firstVolume {
             ToolbarItem(placement: .primaryAction) {
-                AsyncToolbarButton(title: "Ajouter à mes séries", systemImage: "plus") {
+                AsyncToolbarButton(title: "Ajouter à mes séries", systemImage: "plus", showsRing: false) {
                     await viewModel.add(first, author: series.author)
                 }
                 .allowsHitTesting(viewModel.addingTitle == nil)

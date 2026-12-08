@@ -128,20 +128,10 @@ final class DiscoveryChoices {
     /// The choices made here; a nil value is one taken back, over what the
     /// server listed.
     private var marks: [String: DiscoveryMark?] = [:]
-    /// The button whose choice the server is answering, in its working state.
-    private(set) var working: [String: DiscoveryButton] = [:]
+    /// The discoveries whose choice is on its way: a second tap waits.
+    private(set) var sending: Set<String> = []
     /// Bumped each time the server refused a choice: the buttons shake.
     private(set) var refusals: [String: Int] = [:]
-
-    #if DEBUG
-    /// A choice still on its way, for the showcase's capture of the working
-    /// state.
-    static func waiting(on button: DiscoveryButton, for id: String) -> DiscoveryChoices {
-        let choices = DiscoveryChoices()
-        choices.working[id] = button
-        return choices
-    }
-    #endif
 
     /// What the reader made of the discovery: here, else as the server listed it.
     func mark<Item: Discovery>(of item: Item) -> DiscoveryMark? {
@@ -152,9 +142,11 @@ final class DiscoveryChoices {
     /// Turned down here: drawn black and white.
     func isTurnedDown<Item: Discovery>(_ item: Item) -> Bool { mark(of: item) == .notInterested }
 
-    /// Sends a choice and sets the mark it leaves once the server took it, and
-    /// not before the menu has closed: drawn while it folds back into the
-    /// button, the mark went unseen.
+    /// Sets the mark a choice leaves at once, as if the server had taken it,
+    /// and sends it behind: nothing here needs the server's answer, so no
+    /// button turns. From the "+", the mark waits for the menu to fold back
+    /// into the button (drawn while it folds, it went unseen). Refused, the
+    /// mark goes back to what it was and the buttons shake.
     func choose<Item: Discovery>(
         _ choice: DiscoveryChoice,
         for item: Item,
@@ -162,18 +154,20 @@ final class DiscoveryChoices {
         leaving mark: DiscoveryMark?,
         ask: @escaping (Item, DiscoveryChoice) async -> Bool
     ) {
-        guard working[item.id] == nil else { return }
-        working[item.id] = button
+        let id = item.id
+        guard !sending.contains(id) else { return }
+        sending.insert(id)
+        let before = marks[id]
         Task {
-            async let folded: Void? = try? await Task.sleep(for: .milliseconds(450))
-            let accepted = await ask(item, choice)
-            _ = await folded
+            let accepted = Task { await ask(item, choice) }
+            if button == .add { try? await Task.sleep(for: .milliseconds(450)) }
+            withAnimation(.snappy) { marks[id] = .some(mark) }
+            let taken = await accepted.value
             withAnimation(.snappy) {
-                working[item.id] = nil
-                if accepted {
-                    marks[item.id] = .some(mark)
-                } else {
-                    refusals[item.id, default: 0] += 1
+                sending.remove(id)
+                if !taken {
+                    marks[id] = before
+                    refusals[id, default: 0] += 1
                 }
             }
         }
@@ -200,7 +194,7 @@ struct DiscoveryButtons<Item: Discovery>: View {
     var addsInFull = false
 
     private var mark: DiscoveryMark? { choices.mark(of: item) }
-    private var working: DiscoveryButton? { choices.working[item.id] }
+    private var isSending: Bool { choices.sending.contains(item.id) }
     private var isTurnedDown: Bool { mark == .notInterested }
 
     var body: some View {
@@ -210,7 +204,6 @@ struct DiscoveryButtons<Item: Discovery>: View {
             done: mark?.taken,
             isTurnedDown: isTurnedDown,
             onReconsider: { choose(.reconsider, from: .add, leaving: nil) },
-            isWorking: working == .add,
             refusals: choices.refusals[item.id] ?? 0,
             onUndo: {
                 if let undo = mark?.undo { choose(undo, from: .add, leaving: nil) }
@@ -225,8 +218,8 @@ struct DiscoveryButtons<Item: Discovery>: View {
             choose(turnDown ? .notInterested : .reconsider, from: .eye, leaving: turnDown ? .notInterested : nil)
         }
         .disabled(mark != nil && !isTurnedDown)
-        // Waits while "+" works, without greying: nothing jumps or fades.
-        .allowsHitTesting(working == nil)
+        // Waits while a choice is on its way, without greying.
+        .allowsHitTesting(!isSending)
         .opacity(mark != nil && !isTurnedDown ? 0.45 : 1)
     }
 

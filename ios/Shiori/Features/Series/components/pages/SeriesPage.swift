@@ -422,12 +422,11 @@ struct SeriesPage: View {
                     dimming: day == nil ? 0.12 : 0.5
                 )
                 // A volume out the reader lacks is dimmed whole; an announced
-                // one keeps its day bright.
-                .opacity(day == nil ? 0.45 : 1)
+                // one keeps its day bright. One being added lights up at
+                // once, as held, while the call goes out behind.
+                .opacity(day == nil && addingTitle != volume.title ? 0.45 : 1)
+                .animation(.snappy, value: addingTitle)
             }
-        }
-        .overlay {
-            if addingTitle == volume.title { WorkingRing().foregroundStyle(.white) }
         }
         .contentShape(.rect)
         let label = Text(forthcoming ? "\(title), \(caption(volume)), à paraître" : "\(title), \(caption(volume)), à ajouter")

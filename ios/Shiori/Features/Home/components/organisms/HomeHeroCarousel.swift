@@ -203,8 +203,8 @@ struct HomeHeroCarousel: View {
     /// taken back is kept as nil, so the server's "in the wish list" no
     /// longer shows.
     @State private var takenRecommendations: [ReceivedRecommendation.ID: TakenState?] = [:]
-    /// The recommendations whose choice the server is answering, and how
-    /// often each was refused: the button spins, then shakes.
+    /// The recommendations whose choice is on its way (a second tap waits),
+    /// and how often each was refused: the button shakes.
     @State private var workingRecommendations: Set<ReceivedRecommendation.ID> = []
     @State private var refusedRecommendations: [ReceivedRecommendation.ID: Int] = [:]
     @State private var dismissedRecommendations: Set<ReceivedRecommendation.ID> = []
@@ -420,7 +420,6 @@ struct HomeHeroCarousel: View {
                     done: done,
                     isTurnedDown: isDismissed,
                     onReconsider: { turnDown(recommendation, false) },
-                    isWorking: workingRecommendations.contains(recommendation.id),
                     refusals: refusedRecommendations[recommendation.id] ?? 0,
                     onUndo: canUndo(recommendation) ? { take(recommendation, nil) } : nil
                 ) {
@@ -466,19 +465,24 @@ struct HomeHeroCarousel: View {
     }
 
     /// A choice from the menu, or nil to take the last one back: the button
-    /// spins while the server answers, then says it, or shakes when refused.
+    /// says it at once, once the menu has folded, and the call goes out
+    /// behind it without a ring; refused, it goes back and shakes.
     private func take(_ recommendation: ReceivedRecommendation, _ choice: RecommendationTake?) {
         let id = recommendation.id
+        guard !workingRecommendations.contains(id) else { return }
+        workingRecommendations.insert(id)
+        let before = takenRecommendations[id]
         Task {
-            workingRecommendations.insert(id)
-            let accepted = await onTakeRecommendation(recommendation, choice)
-            workingRecommendations.remove(id)
-            if accepted {
-                // The button animates the change itself.
-                takenRecommendations[id] = .some(choice?.taken)
-            } else {
+            let accepted = Task { await onTakeRecommendation(recommendation, choice) }
+            // Drawn while the menu folds back into the button, it went unseen.
+            if choice != nil { try? await Task.sleep(for: .milliseconds(450)) }
+            // The button animates the change itself.
+            takenRecommendations[id] = .some(choice?.taken)
+            if !(await accepted.value) {
+                takenRecommendations[id] = before
                 refusedRecommendations[id, default: 0] += 1
             }
+            workingRecommendations.remove(id)
         }
     }
 

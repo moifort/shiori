@@ -103,8 +103,15 @@ struct UnownedBookPage: View {
 
     /// Bumped on each tap of the bell, which swings as a bell rings.
     @State private var rings = 0
-    /// The choice of the "+" menu being sent, its button turning.
-    @State private var adding = false
+    /// What the "+" says while its choice is on its way: drawn at once, as
+    /// if the server had said yes, and dropped once it answered, the
+    /// caller's own state then saying the same (or, refused, what was
+    /// before, with a shake). `.some(nil)` is a choice taken back.
+    @State private var shownTaken: TakenState??
+    /// "Ajouté" drawn at once, the same way.
+    @State private var shownAdded: Bool?
+    /// A choice is on its way: a second tap does nothing until it settled.
+    @State private var isSending = false
 
     /// The height of the hero's buttons, the saga page's.
     private static let buttonHeight: CGFloat = 50
@@ -207,23 +214,20 @@ struct UnownedBookPage: View {
         AddMenuButton(
             size: .page,
             isRound: store != nil,
-            done: taken ?? (isWished ? .wished : nil),
-            isWorking: adding,
+            done: shownTaken ?? (taken ?? (isWished ? .wished : nil)),
             onUndo: {
                 if taken == nil, isWished {
-                    Task { await onToggleWish() }
-                    return
-                }
-                adding = true
-                Task {
-                    await onUndo()
-                    adding = false
+                    send(taken: .some(nil)) { await onToggleWish() }
+                } else {
+                    send(taken: .some(nil)) { await onUndo() }
                 }
             }
         ) {
             additionButtons(withWish: false)
             Section {
-                Button("Ajouter à la liste d'envies", systemImage: "bookmark") { Task { await onToggleWish() } }
+                Button("Ajouter à la liste d'envies", systemImage: "bookmark") {
+                    send(taken: .wished) { await onToggleWish() }
+                }
                     .accessibilityIdentifier("unowned-add-wishlist")
             }
             awaitButtons
@@ -237,11 +241,7 @@ struct UnownedBookPage: View {
             Section {
                 ForEach(awaitable) { format in
                     Button(format.awaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
-                        adding = true
-                        Task {
-                            await onAwait(format)
-                            adding = false
-                        }
+                        send(taken: .awaited(format)) { await onAwait(format) }
                     }
                     .accessibilityIdentifier("unowned-await-\(format.rawValue)")
                 }
@@ -288,12 +288,12 @@ struct UnownedBookPage: View {
     /// On the pile, round on glass beside the store, or first in the row
     /// with no store; a tick once there.
     private func addButton(_ isAdded: Bool) -> some View {
-        AsyncRoundButton(
+        HeroAddButton(
             title: isAdded ? "Ajouté" : "Ajouter",
             systemImage: isAdded ? "checkmark" : "plus",
             side: Self.buttonHeight,
             isPrimary: lead == .add,
-            action: { await onAdd(.pile) }
+            action: { send(added: true) { await onAdd(.pile) } }
         )
         .disabled(isAdded)
         .accessibilityIdentifier("unowned-add")
@@ -306,21 +306,19 @@ struct UnownedBookPage: View {
             additionButtons(withWish: true)
             awaitButtons
         } label: {
-            WorkingLabel {
-                if lead == .add {
-                    HStack(spacing: 8) {
-                        Image(systemName: isAdded ? "checkmark" : "plus")
-                            .contentTransition(.symbolEffect(.replace))
-                        Text(isAdded ? "Ajouté" : "Ajouter")
-                    }
-                    .font(.headline)
-                    .lineLimit(1)
-                    .fixedSize()
-                } else {
+            if lead == .add {
+                HStack(spacing: 8) {
                     Image(systemName: isAdded ? "checkmark" : "plus")
-                        .font(.title3.weight(.medium))
                         .contentTransition(.symbolEffect(.replace))
+                    Text(isAdded ? "Ajouté" : "Ajouter")
                 }
+                .font(.headline)
+                .lineLimit(1)
+                .fixedSize()
+            } else {
+                Image(systemName: isAdded ? "checkmark" : "plus")
+                    .font(.title3.weight(.medium))
+                    .contentTransition(.symbolEffect(.replace))
             }
         }
         .menuStyle(.button)
@@ -328,7 +326,7 @@ struct UnownedBookPage: View {
             ? ActionButtonStyle(fill: .white, height: Self.buttonHeight, isRaised: true)
             : ActionButtonStyle(fill: .glass, shape: .circle, height: Self.buttonHeight))
         .disabled(isAdded)
-        .actionWorking(adding)
+        .allowsHitTesting(!isSending)
         .accessibilityLabel(Text(isAdded ? "Ajouté" : "Ajouter"))
         .accessibilityIdentifier("unowned-add")
     }
@@ -353,10 +351,39 @@ struct UnownedBookPage: View {
     }
 
     private func add(_ addition: UnownedBookAddition) {
-        adding = true
+        let isAudio = book.format == .audiobook
+        switch addition {
+        case .pile: send(taken: .toRead(isAudio: isAudio), added: true) { await onAdd(addition) }
+        case .read: send(taken: .read(isAudio: isAudio), added: true) { await onAdd(addition) }
+        case .wishlist: send(taken: .wished) { await onAdd(addition) }
+        }
+    }
+
+    /// A choice that needs nothing back from the server: the button says it
+    /// at once, once the menu has folded (drawn while it folds, it went
+    /// unseen), and the call goes out behind it without a ring. Refused,
+    /// the caller's state never changed: the button goes back to it and
+    /// shakes (`refusals`).
+    private func send(
+        taken: TakenState?? = nil,
+        added: Bool? = nil,
+        _ call: @escaping @MainActor () async -> Void
+    ) {
+        guard !isSending else { return }
+        isSending = true
         Task {
-            await onAdd(addition)
-            adding = false
+            let sent = Task { await call() }
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(.bouncy(duration: 0.35)) {
+                shownTaken = taken
+                shownAdded = added
+            }
+            await sent.value
+            withAnimation(.bouncy(duration: 0.35)) {
+                shownTaken = nil
+                shownAdded = nil
+            }
+            isSending = false
         }
     }
 
@@ -404,7 +431,7 @@ struct UnownedBookPage: View {
     }
 
     /// The "+", once the book is out: whether it is on the pile already.
-    private var offeredAddition: Bool? { isUpcoming ? nil : isAdded }
+    private var offeredAddition: Bool? { isUpcoming ? nil : (shownAdded ?? isAdded) }
 
     /// To come, unless its store says it is out: an edition out may carry no
     /// date, or only its year.
@@ -462,53 +489,38 @@ struct UnownedBookPage: View {
     }
 }
 
-/// A round glass button that waits for its action, in the shared working
-/// state meanwhile (`actionWorking`), as the bar's own does.
-private struct AsyncRoundButton: View {
+/// The hero's "+" when it holds one choice only: white and worded first in
+/// the row, else round on glass. Its call needs nothing back, so it shows
+/// no ring: the page says "Ajouté" at once (`send`).
+private struct HeroAddButton: View {
     let title: LocalizedStringKey
     let systemImage: String
     let side: CGFloat
     /// First in the row: white, its label beside its icon.
     var isPrimary = false
-    let action: () async -> Void
-
-    @State private var isInProgress = false
+    let action: () -> Void
 
     var body: some View {
-        Button {
-            guard !isInProgress else { return }
-            run()
-        } label: {
-            WorkingLabel {
-                if isPrimary {
-                    HStack(spacing: 8) {
-                        Image(systemName: systemImage)
-                            .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
-                        Text(title)
-                    }
-                    .font(.headline)
-                    .lineLimit(1)
-                    .fixedSize()
-                } else {
+        Button(action: action) {
+            if isPrimary {
+                HStack(spacing: 8) {
                     Image(systemName: systemImage)
-                        .font(.title3.weight(.medium))
                         .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
+                    Text(title)
                 }
+                .font(.headline)
+                .lineLimit(1)
+                .fixedSize()
+            } else {
+                Image(systemName: systemImage)
+                    .font(.title3.weight(.medium))
+                    .contentTransition(.symbolEffect(.replace.magic(fallback: .downUp)))
             }
         }
         .buttonStyle(isPrimary
             ? ActionButtonStyle(fill: .white, height: side, isRaised: true)
             : ActionButtonStyle(fill: .glass, shape: .circle, height: side))
-        .actionWorking(isInProgress)
         .accessibilityLabel(Text(title))
-    }
-
-    private func run() {
-        isInProgress = true
-        Task {
-            await action()
-            isInProgress = false
-        }
     }
 }
 

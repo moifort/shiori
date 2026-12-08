@@ -90,8 +90,9 @@ enum TakenState: Equatable, Sendable {
 ///
 /// Turned down (the closed eye beside it), the button greys but stays live:
 /// a tap says the book interests the reader after all, and takes the refusal
-/// back rather than opening the menu. While the server answers, a spinner
-/// holds its place; refused, it shakes. No GlassEffectContainer around it: a
+/// back rather than opening the menu. Nothing it sends needs an answer: the
+/// caller says the choice at once and sends it behind, without a ring;
+/// refused, the button goes back and shakes. No GlassEffectContainer around it: a
 /// menu opened from inside one loses a moving tap on a row over a
 /// neighbouring button.
 struct AddMenuButton<MenuItems: View>: View {
@@ -114,9 +115,6 @@ struct AddMenuButton<MenuItems: View>: View {
     /// Turned down from the eye: greyed, and a tap calls `onReconsider`.
     var isTurnedDown = false
     var onReconsider: () -> Void = {}
-    /// The server is answering: the button contracts round around a ring
-    /// (`actionWorking`).
-    var isWorking = false
     /// Bumped by the caller when the server refused a choice: it shakes.
     var refusals = 0
     /// A tap on the capsule: the choice taken back. Nil leaves it inert (a
@@ -138,7 +136,6 @@ struct AddMenuButton<MenuItems: View>: View {
                 Button(action: onReconsider) { addLabel }
                     .buttonStyle(addStyle)
                     .opacity(0.45)
-                    .actionWorking(isWorking)
                     .accessibilityLabel("Ajouter")
                     .accessibilityHint("Le livre vous intéresse finalement")
                     .accessibilityIdentifier("add-menu")
@@ -148,7 +145,6 @@ struct AddMenuButton<MenuItems: View>: View {
                     .buttonStyle(addStyle)
                     .opacity(isDisabled ? 0.45 : 1)
                     .disabled(isDisabled)
-                    .actionWorking(isWorking)
                     .accessibilityLabel("Ajouter")
                     .accessibilityIdentifier("add-menu")
             }
@@ -170,20 +166,18 @@ struct AddMenuButton<MenuItems: View>: View {
     }
 
     private var addLabel: some View {
-        WorkingLabel {
-            Group {
-                if isRound {
+        Group {
+            if isRound {
+                Image(systemName: "plus")
+                    .font(size == .card ? .caption.weight(.semibold) : .title3.weight(.medium))
+            } else {
+                HStack(spacing: size == .card ? 5 : 8) {
                     Image(systemName: "plus")
-                        .font(size == .card ? .caption.weight(.semibold) : .title3.weight(.medium))
-                } else {
-                    HStack(spacing: size == .card ? 5 : 8) {
-                        Image(systemName: "plus")
-                        Text("Ajouter")
-                    }
-                    .font(font)
-                    .lineLimit(1)
-                    .fixedSize()
+                    Text("Ajouter")
                 }
+                .font(font)
+                .lineLimit(1)
+                .fixedSize()
             }
         }
     }
@@ -192,19 +186,16 @@ struct AddMenuButton<MenuItems: View>: View {
     /// before undoing it.
     private func capsule(_ done: TakenState) -> some View {
         Button { confirmsUndo = true } label: {
-            WorkingLabel {
-                HStack(spacing: size == .card ? 5 : 8) {
-                    Image(systemName: done.symbol)
-                        .iconGesture(done.gesture, trigger: capsuleShown)
-                    Text(done.title)
-                }
-                .lineLimit(1)
-                .fixedSize()
+            HStack(spacing: size == .card ? 5 : 8) {
+                Image(systemName: done.symbol)
+                    .iconGesture(done.gesture, trigger: capsuleShown)
+                Text(done.title)
             }
+            .lineLimit(1)
+            .fixedSize()
             .font(font)
         }
         .buttonStyle(ActionButtonStyle(fill: .glass, shape: .capsule, height: height))
-        .actionWorking(isWorking)
         .allowsHitTesting(onUndo != nil)
         .onAppear { capsuleShown += 1 }
         .accessibilityLabel(Text(done.accessibilityTitle))

@@ -531,8 +531,15 @@ Previews check how a view looks; unit tests check what the app decides. They do 
   once refused. A two-state button is an `ActionToggle`: it shows the state, not the action —
   on, its symbol on white; off, the same symbol slashed, on glass — turns over at once, and
   shakes back if the server refuses. VoiceOver says the action.
-- **One working state for every button** (board « Bouton en cours », validated 2026-12-07),
-  as the App Store's « Obtenir »: `.actionWorking(isWorking)` on the button and its label in
+- **A button that needs no answer acts at once** (user's word, 2026-12-08). Adding to a list,
+  watching (« Guetter »), marking read, a favourite, a recommendation taken: the done state is
+  drawn on the tap (after the menu folds, ≈450 ms), the request leaves behind it, and a refusal
+  puts the old state back with a shake. No ring, never a wait. A bar button of that kind is an
+  `AsyncToolbarButton(showsRing: false)`.
+- **The ring is only for a button whose next step waits on the server**: it verifies something
+  (a save in a sheet, a sign-in, a connection, a payment) or opens a page with what comes back
+  (a scan, an import). There, one working state for every button (board « Bouton en cours »,
+  validated 2026-12-07), as the App Store's « Obtenir »: `.actionWorking(isWorking)` on the button and its label in
   `WorkingLabel`. Never greyed and never `.disabled` while it works: taps are ignored, the look
   stays. Nothing shows for a call shorter than 300 ms; once shown, the ring stays 0.5 s at
   least. Then a capsule in the action style contracts into a circle of its own height holding

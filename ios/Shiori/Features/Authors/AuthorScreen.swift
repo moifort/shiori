@@ -71,8 +71,11 @@ struct AuthorScreen: View {
                 author: viewModel.page?.author.name ?? viewModel.name,
                 isAdding: viewModel.adding == work.id
             ) {
-                await viewModel.add(work, author: viewModel.page?.author.name ?? viewModel.name, format: .print)
+                // Nothing to wait for: the page closes at once and the book
+                // goes onto the pile behind it.
+                let author = viewModel.page?.author.name ?? viewModel.name
                 openWork = nil
+                Task { await viewModel.add(work, author: author, format: .print) }
             }
         }
         .pushesDetail(item: $destination) { LibraryDestinationScreen(destination: $0, client: library) }
@@ -102,7 +105,8 @@ struct AuthorScreen: View {
                     AsyncToolbarButton(
                         title: viewModel.isFavorite ? "Retirer des préférés" : "Préféré",
                         systemImage: viewModel.isFavorite ? "heart.fill" : "heart",
-                        gesture: .beat
+                        gesture: .beat,
+                        showsRing: false
                     ) {
                         await viewModel.toggleFavorite()
                     }

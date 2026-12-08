@@ -79,7 +79,8 @@ struct NarratorScreen: View {
                     AsyncToolbarButton(
                         title: viewModel.isFavorite ? "Retirer des préférés" : "Préféré",
                         systemImage: viewModel.isFavorite ? "heart.fill" : "heart",
-                        gesture: .beat
+                        gesture: .beat,
+                        showsRing: false
                     ) {
                         await viewModel.toggleFavorite()
                     }

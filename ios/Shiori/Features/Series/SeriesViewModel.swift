@@ -97,7 +97,10 @@ final class SeriesViewModel {
         seriesId.lastIndex(of: "~").flatMap { BookLanguage(rawValue: String(seriesId[seriesId.index(after: $0)...])) }
     }
 
-    var isFavorite: Bool { opinion?.favorite == true }
+    var isFavorite: Bool { favoriteAhead ?? (opinion?.favorite == true) }
+    /// The heart as tapped, drawn before the server answers; dropped once it
+    /// did, the opinion then saying the same, or what it was if refused.
+    private var favoriteAhead: Bool?
     var isFollowed: Bool { followedAhead ?? opinion?.follows(language) ?? true }
 
     /// The bell's state as the reader last set it, drawn before the server
@@ -259,7 +262,13 @@ final class SeriesViewModel {
     }
 
     func setFavorite(_ favorite: Bool) async {
-        await changeOpinion { [client, seriesId] in try await client.setFavorite(seriesId, favorite) }
+        favoriteAhead = favorite
+        defer { favoriteAhead = nil }
+        do {
+            opinion = try await client.setFavorite(seriesId, favorite)
+        } catch {
+            errorMessage = reportError(error)
+        }
     }
 
     private func changeOpinion(_ change: @escaping @Sendable () async throws -> SeriesOpinion) async {
