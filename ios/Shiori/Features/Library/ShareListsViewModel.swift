@@ -17,6 +17,14 @@ extension ShareListsClient {
     static let live = ShareListsClient(library: .live, wishlist: .live)
 }
 
+/// Where one list of "Partager" stands: being read, its message ready, or
+/// failed and offered again.
+enum ShareListState: Equatable {
+    case loading
+    case ready(ShareMessage)
+    case failed
+}
+
 /// The three lists of "Partager", each read whole when the sheet first opens
 /// — not the page "Livres" has scrolled to — and kept while the page lives,
 /// so the sheet opened again reads nothing. What each costs the server:
@@ -27,11 +35,7 @@ extension ShareListsClient {
 @MainActor
 @Observable
 final class ShareListsViewModel {
-    enum State: Equatable {
-        case loading
-        case ready(ShareMessage)
-        case failed
-    }
+    typealias State = ShareListState
 
     init(client: ShareListsClient, now: @escaping @Sendable () -> Date = { .now }) {
         self.client = client

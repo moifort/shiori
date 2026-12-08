@@ -30,7 +30,7 @@ struct ShowcaseScreen: View {
     private static let shareClient = ShareListsClient(library: .preview, wishlist: .preview)
 
     /// The sheet's lines as the showcase library fills them, or with two empty.
-    private static func shareState(empty: Bool) -> (ShareList) -> ShareListsViewModel.State {
+    private static func shareState(empty: Bool) -> (ShareList) -> ShareListState {
         { list in
             switch list {
             case .loved: .ready(ShareMessage(text: "", bookCount: empty ? 0 : 24, seriesCount: empty ? 0 : 7))
