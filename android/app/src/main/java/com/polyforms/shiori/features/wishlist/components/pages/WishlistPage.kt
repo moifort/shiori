@@ -165,7 +165,7 @@ fun WishlistPage(
             }
             // Each header opens "Livres", the latest added first: the whole list from the newest rail, else its own way in.
             Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map(::recentItem), opens = WishlistAction.OpenBooks(null))
-            Rail(L("Autres éditions de vos livres"), items(WishlistSource.LIBRARY), opens = WishlistAction.OpenBooks(WishlistSource.LIBRARY))
+            Rail(L("De votre bibliothèque"), items(WishlistSource.LIBRARY), opens = WishlistAction.OpenBooks(WishlistSource.LIBRARY))
             Rail(L("Conseillés par vos amis"), items(WishlistSource.FRIEND), opens = WishlistAction.OpenBooks(WishlistSource.FRIEND))
             Rail(L("Découvertes"), items(WishlistSource.DISCOVERY), opens = WishlistAction.OpenBooks(WishlistSource.DISCOVERY))
             Rail(L("Primés"), items(WishlistSource.AWARD), opens = WishlistAction.OpenBooks(WishlistSource.AWARD))

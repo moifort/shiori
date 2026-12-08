@@ -23,7 +23,7 @@ enum class WishlistSource {
 
     val label: String
         get() = when (this) {
-            LIBRARY -> L("Autres éditions")
+            LIBRARY -> L("Bibliothèque")
             FRIEND -> L("Amis")
             DISCOVERY -> L("Découvertes")
             AWARD -> L("Primés")
@@ -38,7 +38,7 @@ enum class WishlistSource {
      * and editions alike.
      */
     fun caption(friend: String? = null, award: String? = null, authors: List<String> = emptyList()): String = when (this) {
-        LIBRARY -> L("Autre édition")
+        LIBRARY -> L("Bibliothèque")
         FRIEND -> friend?.let { L("Par %@", PileSection.firstName(it)) } ?: L("Un ami")
         DISCOVERY -> L("Découverte")
         AWARD -> award ?: L("Primé")
