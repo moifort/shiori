@@ -101,16 +101,19 @@ export const createFakeFirestore = () => {
     return created
   }
 
-  // Resolve a document write the way Firestore does: FieldValue.increment
-  // sentinels add to the stored number (`operand` is the transform's runtime
-  // field), nested maps recurse, and a merge keeps whatever the write does not
-  // name. Only direct ref.set supports this — no production code sends
+  // Resolve a document write the way Firestore does: FieldValue.delete removes
+  // the field, FieldValue.increment sentinels add to the stored number
+  // (`operand` is the transform's runtime field), nested maps recurse, and a
+  // merge keeps whatever the write does not name. Only direct ref.set and
+  // ref.update support this — no production code sends
   // transforms through a batch or a transaction.
   const resolveWrite = (existing: Doc | undefined, data: Doc, merge: boolean): Doc => {
     const result: Doc = merge ? { ...(existing ?? {}) } : {}
     for (const [key, value] of Object.entries(data)) {
       const current = merge ? existing?.[key] : undefined
-      if (value instanceof FieldValue && 'operand' in value) {
+      if (value instanceof FieldValue && value.isEqual(FieldValue.delete())) {
+        delete result[key]
+      } else if (value instanceof FieldValue && 'operand' in value) {
         const operand = (value as unknown as { operand: number }).operand
         result[key] = (typeof current === 'number' ? current : 0) + operand
       } else if (value instanceof Timestamp) {
