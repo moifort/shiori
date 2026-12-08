@@ -80,6 +80,12 @@ export type AwaitedEdition = {
   /** When the alert for its release went out, or was passed over because the
    *  edition was already out when the reader asked for it. */
   notifiedAt?: Date
+  /** Until when its first web search waits: awaited once every search was
+   *  paid and the reader's allowance spent, it stays awaited, described by the
+   *  free catalogues alone, and is looked up from the next month on — by the
+   *  hourly pass, unless another reader's await of the same edition comes
+   *  first. Absent for one looked up at once. */
+  lookupDeferredUntil?: Date
 }
 
 /** The edition awaited, as the web found it and a store confirmed it. */

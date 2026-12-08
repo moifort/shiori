@@ -283,6 +283,11 @@ export namespace ScanUseCase {
     }
   }
 
+  /** How a web search the reader asks for elsewhere — an edition awaited — is served:
+   *  free, taken from their allowance, left to the free catalogues, or refused. A
+   *  refusal, or one served from the catalogues alone, is logged as a scan's is. */
+  export const webLookupOf = (userId: UserId) => lookupFor(userId)
+
   /** Look a book up from a page the reader shared. A page with no title falls
    *  back to an unrecognized result and costs nothing: a shared link is a
    *  convenience, not a contract. */

@@ -10,6 +10,7 @@ import {
   foundAtOf,
   inShelfOrder,
   isNoLongerAwaited,
+  lookupDeferredUntilOf,
   MAX_AWAITED,
   PASS_CLOCK_MARGIN_MS,
   PASS_REBUILT_EVERY_MS,
@@ -43,10 +44,12 @@ import type { ReleaseFormat } from '~/domain/discovery/types'
 import { DiscoveryUseCase } from '~/domain/discovery/use-case'
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import { NotificationUseCase } from '~/domain/notification/use-case'
+import { QuotaCommand } from '~/domain/quota/command'
 import { correctedOriginalLanguage } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
 import type { ReleaseView } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
+import { ScanUseCase } from '~/domain/scan/use-case'
 import type { Language } from '~/domain/shared/language'
 import type { UserId } from '~/domain/shared/types'
 import { SuggestionQuery } from '~/domain/suggestion/query'
@@ -223,6 +226,10 @@ export namespace AwaitedEditionUseCase {
     const known = already.find((awaited) => awaited.id === id)
     if (known) return (await named(userId, [viewOf(known, watches.get(watchKey), today)]))[0]
     if (already.length >= MAX_AWAITED) return 'too-many'
+    // The first web search of an edition nobody looked up is the reader's to
+    // pay once searches are paid, as a scan is: taken from their allowance, or,
+    // with nothing left, put off to the month it renews.
+    const lookup = watches.has(watchKey) ? undefined : await ScanUseCase.webLookupOf(userId)
     const saved = await AwaitedEditionCommand.save({
       id,
       userId,
@@ -232,6 +239,9 @@ export namespace AwaitedEditionUseCase {
       watchKey,
       awaitedAt: now,
       ...(origin ? { origin } : {}),
+      ...(lookup?.mode === 'catalogue-only'
+        ? { lookupDeferredUntil: lookupDeferredUntilOf(now) }
+        : {}),
     })
     // Its title and cover in the language awaited while nobody announced it:
     // a free catalogue lookup, kept for every reader of the same book. It
@@ -240,9 +250,10 @@ export namespace AwaitedEditionUseCase {
     await ReleaseUseCase.translate([releaseIdentityOf(saved)], now)
     const [awaited = saved] = await inCatalogueLanguage([saved])
     let watch = watches.get(watchKey)
-    if (!watch)
+    if (!watch && (lookup?.mode === 'free' || lookup?.mode === 'metered'))
       try {
         watch = await lookUp(seedOf(awaited), undefined, now)
+        if (lookup.mode === 'metered') await QuotaCommand.record(userId, lookup.plan)
       } catch (error) {
         logger.warn('edition lookup failed', { error, watchKey })
       }

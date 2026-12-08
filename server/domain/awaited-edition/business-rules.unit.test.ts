@@ -10,6 +10,7 @@ import {
   inShelfOrder,
   isConfirmed,
   isHeld,
+  lookupDeferredUntilOf,
   passStateUnchanged,
   releaseShownOf,
   seenAtOf,
@@ -189,6 +190,28 @@ describe('dueWatchesOf', () => {
       ],
     ])
     expect(dueWatchesOf([awaited()], unconfirmed, now, today)).toHaveLength(1)
+  })
+
+  test('puts off the first search of an edition awaited with the allowance spent', () => {
+    const waiting = awaited({ lookupDeferredUntil: new Date('2026-10-01T00:00:00Z') })
+    expect(dueWatchesOf([waiting], new Map(), now, today)).toEqual([])
+    expect(dueWatchesOf([waiting], new Map(), new Date('2026-10-01T00:00:00Z'), today)).toEqual([
+      waiting,
+    ])
+  })
+
+  test('looks it up as soon as another reader awaits the same edition', () => {
+    const waiting = awaited({ lookupDeferredUntil: new Date('2026-10-01T00:00:00Z') })
+    const paying = awaited({ userId: 'b' as UserId })
+    expect(dueWatchesOf([waiting, paying], new Map(), now, today)).toEqual([paying])
+  })
+})
+
+describe('lookupDeferredUntilOf', () => {
+  test('is the 1st of next month, when the allowance renews', () => {
+    expect(lookupDeferredUntilOf(new Date('2026-12-08T20:00:00Z'))).toEqual(
+      new Date('2027-01-01T00:00:00Z'),
+    )
   })
 })
 

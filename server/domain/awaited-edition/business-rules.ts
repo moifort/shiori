@@ -15,6 +15,7 @@ import { isbn10Of, shelfKeyOf } from '~/domain/book/business-rules'
 import type { Book, BookFormat, BookLanguage } from '~/domain/book/types'
 import { lastDayOf, releaseFormatOf } from '~/domain/discovery/business-rules'
 import type { ReleaseFormat } from '~/domain/discovery/types'
+import { monthOf, renewsOn } from '~/domain/quota/business-rules'
 import { releaseKeyOf } from '~/domain/release/business-rules'
 import type { Release, ReleaseIdentity, ReleaseShown } from '~/domain/release/types'
 import { AMAZON_STORES } from '~/domain/shared/amazon-stores'
@@ -243,6 +244,17 @@ export const isNoLongerAwaited = (
  *  the ones two weeks old, each once however many readers await it. An edition
  *  out and confirmed is not looked up again: there is nothing left to learn. A
  *  recording out that Audible never confirmed still is, for its ASIN. */
+/** Until when the first search of an edition awaited now waits, once the
+ *  reader's allowance is spent: the month the allowance renews. */
+export const lookupDeferredUntilOf = (now: Date): Date => renewsOn(monthOf(now))
+
+/** Whether an edition's first search still waits for the reader's allowance. */
+export const isLookupDeferred = (
+  edition: Pick<AwaitedEdition, 'lookupDeferredUntil'>,
+  now: Date,
+): boolean =>
+  edition.lookupDeferredUntil !== undefined && now.getTime() < edition.lookupDeferredUntil.getTime()
+
 export const dueWatchesOf = (
   awaited: readonly AwaitedEdition[],
   watches: ReadonlyMap<string, EditionWatch>,
@@ -253,6 +265,7 @@ export const dueWatchesOf = (
   for (const edition of awaited) {
     if (due.has(edition.watchKey)) continue
     const watch = watches.get(edition.watchKey)
+    if (!watch && isLookupDeferred(edition, now)) continue
     if (
       watch &&
       stateOf(watch.found, watch.format, today) === 'available' &&

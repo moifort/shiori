@@ -26,7 +26,10 @@ export const awaitedOrError = (outcome: AwaitOutcome) =>
 export const AWAIT_DESCRIPTION =
   'Look it up on the web at once when nobody did — one grounded call, about ten ' +
   'seconds — so the answer says whether it is announced or already out. Awaiting ' +
-  'it twice answers the first. Fails with `BAD_USER_INPUT` for a format the book’s ' +
+  'it twice answers the first. Once the month’s free searches are spent the search is ' +
+  'taken from the reader’s web-search allowance, as a scan’s is; with nothing left the ' +
+  'edition is awaited all the same, silently, and its search waits for the month the ' +
+  'allowance renews. Fails with `BAD_USER_INPUT` for a format the book’s ' +
   'page does not offer, and `TOO_MANY_AWAITED` past a hundred editions.'
 
 /** A book a scan proposed, as its review shows it. */

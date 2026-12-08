@@ -12,6 +12,8 @@ import {
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 /** Stands in for Open Library: a cover for every book but the ones it misses. */
 const catalogueAsked: string[] = []
+// Awaiting a winner reads the reader's plan before the web is searched for it.
+mock.module('~/system/config', () => ({ config: () => ({ premiumUserIds: ['reader'] }) }))
 mock.module('~/domain/suggestion/infrastructure/catalogue', () => ({
   coverOf: async (title: string) => {
     catalogueAsked.push(title)

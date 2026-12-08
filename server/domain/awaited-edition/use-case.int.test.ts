@@ -61,6 +61,10 @@ const prompts: string[] = []
 let answers: Record<string, unknown> = {}
 /** Set, every call is asked and refused: the Gemini credit is spent. */
 let capped = false
+/** Whether the month's free Google searches last: other suites stub it too. */
+let freeSearches = true
+mock.module('~/system/gemini/free-searches', () => ({ freeSearchesLeft: async () => freeSearches }))
+
 mock.module('~/system/gemini', () => ({
   generate: async ({ parts }: { parts: { text: string }[] }) => {
     const title = parts[0]?.text.match(/« ([^»]+) »/)?.[1] ?? '?'
@@ -112,6 +116,9 @@ const { ReleaseQuery } = await import('~/domain/release/query')
 const reader = 'reader' as UserId
 const other = 'other' as UserId
 const now = new Date('2026-09-26T08:00:00Z')
+// What awaiting an edition the web was searched for already reads.
+const KNOWN_DOCS = 1
+const KNOWN_QUERIES = 1
 let fake: FakeFirestore
 
 /** Wind and Truth, read in English. */
@@ -140,6 +147,7 @@ beforeEach(() => {
   pushed.length = 0
   answers = {}
   capped = false
+  freeSearches = true
   catalogueAsked.length = 0
 })
 
@@ -243,6 +251,108 @@ describe('awaiting a book of one’s own', () => {
 
     expect(offer?.formats).toEqual(['audiobook'])
     expect(view).toMatchObject({ format: 'audiobook', state: 'available' })
+  })
+})
+
+describe('awaiting once the month’s free searches are spent', () => {
+  // The allowance reads the clock, not `now`.
+  const month = new Date().toISOString().slice(0, 7)
+  const spendFreeSearches = () => {
+    freeSearches = false
+  }
+  const spendAllowance = (userId: UserId) =>
+    fake.seed('ai-quotas', `${userId}~${month}`, { userId, month, scans: 30 })
+  const scansSpent = (userId: UserId) =>
+    (fake.data('ai-quotas', `${userId}~${month}`) as { scans?: number } | null)?.scans ?? 0
+  const scanned = {
+    title: BookTitle('Wind and Truth'),
+    authors: [AuthorName('Brandon Sanderson')],
+    language: 'en' as const,
+    format: 'book' as const,
+  }
+
+  test('take the first search from the reader’s allowance, as a scan does', async () => {
+    spendFreeSearches()
+
+    await AwaitedEditionUseCase.awaitScannedBook(reader, scanned, 'audiobook', 'fr', now)
+
+    expect(asked).toEqual(['Wind and Truth (audio)'])
+    expect(scansSpent(reader)).toBe(1)
+  })
+
+  test('spend nothing while the free searches last, nor for an edition looked up already', async () => {
+    await AwaitedEditionUseCase.awaitScannedBook(reader, scanned, 'audiobook', 'fr', now)
+    spendFreeSearches()
+    await AwaitedEditionUseCase.awaitScannedBook(other, scanned, 'audiobook', 'fr', now)
+
+    expect(asked).toEqual(['Wind and Truth (audio)'])
+    expect(scansSpent(reader)).toBe(0)
+    expect(scansSpent(other)).toBe(0)
+  })
+
+  test('with nothing left, are awaited all the same and searched the month it renews', async () => {
+    spendFreeSearches()
+    spendAllowance(reader)
+
+    const view = await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      scanned,
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    expect(asked).toEqual([])
+    expect(view).toMatchObject({ state: 'unannounced', watched: false })
+    const until = new Date('2026-10-01T00:00:00Z')
+    expect(scansSpent(reader)).toBe(30)
+
+    await AwaitedEditionUseCase.watchDue(now)
+    expect(asked).toEqual([])
+
+    await AwaitedEditionUseCase.watchDue(until)
+    expect(asked).toEqual(['Wind and Truth (audio)'])
+  })
+
+  test('awaited the same again by a reader with some left, are looked up at once', async () => {
+    spendFreeSearches()
+    spendAllowance(reader)
+    await AwaitedEditionUseCase.awaitScannedBook(reader, scanned, 'audiobook', 'fr', now)
+
+    await AwaitedEditionUseCase.awaitScannedBook(other, scanned, 'audiobook', 'fr', now)
+
+    expect(asked).toEqual(['Wind and Truth (audio)'])
+    expect(scansSpent(other)).toBe(1)
+  })
+
+  test('are never searched for a reader without Premium', async () => {
+    const stranger = 'stranger' as UserId
+
+    const view = await AwaitedEditionUseCase.awaitScannedBook(
+      stranger,
+      scanned,
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    expect(asked).toEqual([])
+    expect(view).toMatchObject({ watched: false })
+  })
+
+  test('read nothing of the allowance for an edition looked up already', async () => {
+    await AwaitedEditionUseCase.awaitScannedBook(reader, scanned, 'audiobook', 'fr', now)
+    startFakeRequest()
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+
+    await AwaitedEditionUseCase.awaitScannedBook(other, scanned, 'audiobook', 'fr', now)
+
+    // As before the allowance was read at all: reading it costs three more gets
+    // (the plan's entitlements, the month's counter, the grant).
+    expect({
+      docs: fake.docReads - before.docs,
+      queries: fake.queryReads - before.queries,
+    }).toEqual({ docs: KNOWN_DOCS, queries: KNOWN_QUERIES })
   })
 })
 

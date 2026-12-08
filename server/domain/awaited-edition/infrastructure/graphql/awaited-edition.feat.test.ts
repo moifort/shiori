@@ -17,6 +17,18 @@ mock.module('~/domain/suggestion/infrastructure/catalogue', () => ({
 mock.module('~/system/object-store', () => ({
   objectStore: () => ({ downloadUrl: async () => 'https://fake.store/cover' }),
 }))
+// Both look the web up for what they await: without Premium nothing is searched. Every
+// other setting stays unconfigured, as outside Nitro: the cover and catalogue services
+// that read one fail, and the free catalogue cover stands in.
+mock.module('~/system/config', () => ({
+  config: () =>
+    new Proxy({ premiumUserIds: ['alice', 'bob'] } as Record<string, unknown>, {
+      get: (settings, key) => {
+        if (key in settings) return settings[key as string]
+        throw new ReferenceError(`${String(key)} is not configured`)
+      },
+    }),
+}))
 mock.module('~/system/identity', () => ({
   deleteAuthUser: async () => undefined,
   uidsOfEmails: async () => [],
