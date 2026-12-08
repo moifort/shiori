@@ -140,7 +140,8 @@ fun LibraryShelvesPage(
                     }
                 }
                 genre == null -> {
-                    BookRail(BookShelf.RECENT, shelves.recent, PosterLabel.Context.RECENT, ::send)
+                    // "Récemment" is the head of "Livres", both newest shelved first: its header opens the whole list, as the wish list's do.
+                    BookRail(BookShelf.RECENT, shelves.recent, PosterLabel.Context.RECENT, ::send, opens = BookShelf.ALL)
                     BookRail(BookShelf.TO_READ, shelves.toRead, PosterLabel.Context.PILE, ::send)
                     BookRail(BookShelf.LOVED, shelves.favorites, PosterLabel.Context.LOVED_BY_YEAR, ::send)
                     if (shelves.genres.isNotEmpty()) {
@@ -187,9 +188,9 @@ private fun Rail(title: String, onOpen: () -> Unit, content: @Composable () -> U
 }
 
 @Composable
-private fun BookRail(shelf: BookShelf, books: List<Book>, context: PosterLabel.Context, send: (LibraryShelvesAction) -> Unit, title: String = shelf.title) {
+private fun BookRail(shelf: BookShelf, books: List<Book>, context: PosterLabel.Context, send: (LibraryShelvesAction) -> Unit, title: String = shelf.title, opens: BookShelf? = null) {
     if (books.isEmpty()) return
-    Rail(title, { send(LibraryShelvesAction.OpenShelf(shelf)) }) {
+    Rail(title, { send(LibraryShelvesAction.OpenShelf(opens ?: shelf)) }) {
         PosterRow(
             books.map { PosterRowItem(it, PosterLabel.of(it, context)) },
             onMenu = { book, action -> send(LibraryShelvesAction.Menu(book, action)) },
