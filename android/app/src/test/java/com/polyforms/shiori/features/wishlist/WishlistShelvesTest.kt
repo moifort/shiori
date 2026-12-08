@@ -66,7 +66,29 @@ class WishlistShelvesTest {
         assertEquals(L("Scanné"), edition("scan", AwaitedState.UNANNOUNCED, bookId = null).mosaicCaption)
         assertEquals(L("Par %@", "Léa"), edition("friend", AwaitedState.UNANNOUNCED, recommendedBy = "Léa Martin").mosaicCaption)
         assertEquals(ReleaseDateText.short("2099-02-12"), edition("dated", AwaitedState.ANNOUNCED, date = "2099-02-12").mosaicCaption)
-        assertNull(edition("out", AwaitedState.AVAILABLE, date = "2026-12-04").mosaicCaption)
+        assertEquals(L("Autre édition"), edition("out", AwaitedState.AVAILABLE, date = "2026-12-04").mosaicCaption)
+    }
+
+    @Test
+    fun `every cover of the mosaic says where it came from`() {
+        val wish = Wish(
+            "w", "Dune", listOf("Frank Herbert"), com.polyforms.shiori.shared.BookFormat.BOOK, null, null, null, null, null,
+            Wish.Origin.DISCOVERY, null, null, Instant.ofEpochSecond(1_000),
+        )
+        assertEquals(L("Découverte"), WishlistEntry.OfWish(wish).mosaicCaption)
+        val friendOut = edition("friend", AwaitedState.AVAILABLE, recommendedBy = "Léa Martin")
+        assertEquals(L("Par %@", "Léa"), WishlistEntry.OfEdition(friendOut).mosaicCaption)
+    }
+
+    @Test
+    fun `the unavailable filter keeps only what cannot be had`() {
+        val list = Wishlist(awaited = listOf(
+            edition("none", AwaitedState.UNANNOUNCED),
+            edition("dated", AwaitedState.ANNOUNCED, date = "2099-02-12"),
+            edition("out", AwaitedState.AVAILABLE),
+        ))
+        assertEquals(listOf("none"), list.narrowed(unavailable = true).awaited.map { it.id })
+        assertEquals(list, list.narrowed(unavailable = false))
     }
 
     @Test

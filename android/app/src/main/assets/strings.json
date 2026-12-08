@@ -2349,6 +2349,12 @@
  "Nombre de tomes": {
   "en": "Number of volumes"
  },
+ "Non disponible": {
+  "en": "Unavailable"
+ },
+ "Non disponibles": {
+  "en": "Unavailable"
+ },
  "Non partagé": {
   "en": "Not shared"
  },

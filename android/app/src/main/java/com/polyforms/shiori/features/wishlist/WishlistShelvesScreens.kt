@@ -27,27 +27,33 @@ import com.polyforms.shiori.shared.platform.rememberScrollAwayState
 
 /**
  * The wishlist's "Livres", connected: the list the wishlist screen loaded, narrowed here by genre,
- * format and way in; a cover opens its page. Given a saga, it shows that saga's books alone,
+ * way in and what is not to be had yet; a cover opens its page. Given a saga, it shows that saga's books alone,
  * without filters.
  */
 @Composable
 fun WishlistBooksScreen(
     viewModel: WishlistViewModel,
     series: String? = null,
-    /** A rail's header opens it narrowed to that rail's way in, and to the genre the list's pills hold. */
+    /**
+     * A rail's header opens it narrowed to that rail's way in — or, from the "Non disponibles" rail,
+     * to what is not to be had yet —, and to the genre the list's pills hold.
+     */
     initialSource: WishlistSource? = null,
     initialGenre: BookGenre? = null,
+    initialUnavailable: Boolean = false,
 ) {
     val navigator = currentNavigator
     val bar = rememberScrollAwayState()
     var genre by remember { mutableStateOf(if (series == null) initialGenre else null) }
-    var format by remember { mutableStateOf<BookFormat?>(null) }
     var source by remember { mutableStateOf(initialSource) }
+    var unavailable by remember { mutableStateOf(initialUnavailable) }
     val base = series?.let { viewModel.wishlist.narrowed(series = it) } ?: viewModel.wishlist
-    // The menu's genres: those left once the format and the way in are picked.
+    // What the menu leaves, before the genre.
+    fun filtered(): Wishlist = base.narrowed(source).narrowed(unavailable = unavailable)
+    // The pills: the genres left once the menu's filters are picked.
     fun genres(): List<BookGenre> {
         if (series != null) return emptyList()
-        val genres = base.narrowed(format, null).narrowed(source).genres
+        val genres = filtered().genres
         return if (genres.size > 1) genres else emptyList()
     }
     // A genre the new filters leave no book in lets go, as the list's does.
@@ -65,18 +71,20 @@ fun WishlistBooksScreen(
                 is WishlistEntry.OfEdition -> viewModel.stopAwaiting(entry.edition)
             }
             is WishlistBooksAction.SelectGenre -> genre = action.genre
-            is WishlistBooksAction.SelectFormat -> {
-                format = action.format
-                dropGenreLeftOut()
-            }
             is WishlistBooksAction.SelectSource -> {
                 source = action.source
                 dropGenreLeftOut()
             }
+            is WishlistBooksAction.SelectUnavailable -> {
+                unavailable = action.on
+                dropGenreLeftOut()
+            }
         }
     }
+    // Offered while there is something to wait for, or it is on.
+    val unavailableSwitch = if (series == null && (unavailable || base.awaited.any { it.isUnavailable })) unavailable else null
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
-        WishlistBooksPage(base.narrowed(format, genre).narrowed(source).months(), if (series == null) base.formats else emptyList(), format, onAction)
+        WishlistBooksPage(filtered().narrowed(null, genre).months(), genres(), genre, onAction)
         ScrollAwayBar(
             series ?: L("Livres"),
             bar,
@@ -84,11 +92,14 @@ fun WishlistBooksScreen(
             onBack = { navigator.pop() },
             pinned = {
                 if (series == null) {
-                    WishlistBooksFilterMenu(genres(), genre, base.sources, source) { action ->
+                    WishlistBooksFilterMenu(base.sources, source, unavailableSwitch) { action ->
                         when (action) {
-                            is WishlistBooksAction.SelectGenre -> genre = action.genre
                             is WishlistBooksAction.SelectSource -> {
                                 source = action.source
+                                dropGenreLeftOut()
+                            }
+                            is WishlistBooksAction.SelectUnavailable -> {
+                                unavailable = action.on
                                 dropGenreLeftOut()
                             }
                             else -> Unit

@@ -103,6 +103,13 @@ val WishlistEntry.originCaption: String
         is WishlistEntry.OfEdition -> edition.wishlistCaption ?: edition.originCaption
     }
 
+/** At its foot in the "Livres" mosaic: where it came from, or the day an edition announced comes. */
+val WishlistEntry.mosaicCaption: String
+    get() = when (this) {
+        is WishlistEntry.OfWish -> wish.sourceCaption
+        is WishlistEntry.OfEdition -> edition.mosaicCaption
+    }
+
 /** An edition awaited with no day to come out on: drawn greyed, as a volume a series still lacks. One dated stays bright under its day. */
 val WishlistEntry.isUnavailable: Boolean
     get() = (this as? WishlistEntry.OfEdition)?.edition?.isUnavailable ?: false
@@ -141,12 +148,13 @@ val AwaitedEdition.originCaption: String
     }
 
 /**
- * At its foot in the "Livres" mosaic, where no rail says where it came from: the day it comes,
- * nothing once out, and for one not to be had — the grey says so — the way it came onto the list.
+ * At its foot in the "Livres" mosaic: the day it comes while it is announced, else — out, or not to
+ * be had, the grey says so — the way it came onto the list, as every other cover there.
  */
-val AwaitedEdition.mosaicCaption: String?
+val AwaitedEdition.mosaicCaption: String
     get() {
-        if (!isUnavailable) return wishlistCaption
+        val date = announcedDate
+        if (state != AwaitedState.AVAILABLE && date != null) return ReleaseDateText.short(date)
         return sourceCaption
     }
 
@@ -207,6 +215,9 @@ fun Wishlist.narrowed(source: WishlistSource?): Wishlist {
     source ?: return this
     return Wishlist(wishes.filter { it.origin.source == source }, awaited.filter { it.source == source })
 }
+
+/** The list narrowed to the editions not to be had yet; false keeps it whole. */
+fun Wishlist.narrowed(unavailable: Boolean): Wishlist = if (unavailable) Wishlist(emptyList(), awaited.filter { it.isUnavailable }) else this
 
 /** The list narrowed to one saga. */
 fun Wishlist.narrowed(series: String): Wishlist =
