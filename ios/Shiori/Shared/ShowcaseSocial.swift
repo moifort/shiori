@@ -468,12 +468,15 @@ extension Showcase {
         }
         return MonthlyDiscoveries(
             month: MonthlyDiscoveries.month(of: .now),
-            suggestions: discoveryPicks.map { pick in
+            // The first recorded already: its menu offers both sections.
+            suggestions: discoveryPicks.enumerated().map { index, pick in
                 Suggestion(
                     id: pick.slug, format: .book, title: pick.title, originalTitle: pick.original,
                     originalLanguage: .en, authors: pick.authors, reason: pick.reason, short: pick.short,
                     references: [pick.reference], state: .available, watched: false, date: nil,
-                    coverURL: cover(pick.slug), storeURL: nil, awaitableFormats: [.audiobook],
+                    coverURL: cover(pick.slug), storeURL: nil,
+                    awaitableFormats: index == 0 ? [] : [.audiobook],
+                    wishable: index == 0 ? [.book, .audiobook] : [.book],
                     awaitedEditionId: nil
                 )
             }

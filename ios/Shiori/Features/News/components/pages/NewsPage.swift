@@ -5,7 +5,7 @@ enum NewsAction {
     /// A card's book, on the page the rest of the app opens it on.
     case open(NewsCard)
     /// "Envies": the card's book onto the wish list.
-    case wish(NewsCard)
+    case wish(NewsCard, ReleaseFormat)
     /// "Dans vos envies" tapped again: off the wish list.
     case unwish(NewsCard)
     /// "Pas intéressé" on a discovery or a prize: black and white.

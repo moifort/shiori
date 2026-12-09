@@ -20,8 +20,8 @@ mutation WishBook($book: WishedBookInput!, $origin: WishOrigin!, $originLabel: S
 }
 
 # Wish for a book seen on a friend's shelf: the server re-reads it.
-mutation WishFriendBook($userId: UserId!, $bookId: BookId!) {
-  wishFriendBook(userId: $userId, bookId: $bookId) {
+mutation WishFriendBook($userId: UserId!, $bookId: BookId!, $format: ReleaseFormat) {
+  wishFriendBook(userId: $userId, bookId: $bookId, format: $format) {
     ...WishFields
   }
 }

@@ -57,5 +57,6 @@ fragment SuggestionFields on Suggestion {
   coverUrl
   storeUrl
   awaitableFormats
+  wishableFormats
   awaitedEditionId
 }

@@ -53,7 +53,7 @@ extension OwnedCapsule where MenuItems == EmptyView {
     VStack(alignment: .leading, spacing: 20) {
         OwnedCapsule()
         OwnedCapsule(size: .page)
-        OwnedCapsule(size: .page) { Button("Guetter en audio") {} }
+        OwnedCapsule(size: .page) { Button("Guetter la sortie audio") {} }
     }
     .padding()
     .background(.black)

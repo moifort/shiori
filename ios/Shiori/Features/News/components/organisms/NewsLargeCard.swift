@@ -209,7 +209,8 @@ struct NewsCardButtons: View {
                     awaitable: awaitable,
                     onAdd: { status, format in await onAction(.add(card, status, format)) },
                     onAwait: { format in act(.awaitEdition(card, format)) },
-                    onWish: { await onAction(.wish(card)) }
+                    onWish: { format in await onAction(.wish(card, format)) },
+                    wishable: wishable
                 )
             }
             if card.isDismissable {
@@ -232,6 +233,18 @@ struct NewsCardButtons: View {
         switch card {
         case .upcoming: []
         default: card.cover.format.takenAs
+        }
+    }
+
+    /// The formats the book may be wished for in: a discovery's and a
+    /// prize's as the server found them, a book to come's own, otherwise the
+    /// formats it may be taken in.
+    private var wishable: [ReleaseFormat] {
+        switch card {
+        case let .suggestion(suggestion): suggestion.wishableFormats
+        case let .award(winner): winner.wishableFormats
+        case .upcoming: [card.cover.format == .audiobook ? .audiobook : .book]
+        default: formats.map { $0 == .audiobook ? .audiobook : .book }
         }
     }
 

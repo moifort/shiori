@@ -62,10 +62,14 @@ enum WishlistAPI {
 
     /// Wishes for a book seen on a friend's shelf: the server re-reads it.
     @discardableResult
-    static func wish(friendId: String, bookId: String) async throws -> Wish {
+    static func wish(friendId: String, bookId: String, format: ReleaseFormat? = nil) async throws -> Wish {
         let data = try await GraphQLHelpers.perform(
             GraphQLClient.shared.apollo,
-            mutation: ShioriGraphQL.WishFriendBookMutation(userId: friendId, bookId: bookId),
+            mutation: ShioriGraphQL.WishFriendBookMutation(
+                userId: friendId,
+                bookId: bookId,
+                format: format.map { .some(.case($0.graphQL)) } ?? .none
+            ),
             changesLibrary: false
         )
         await announce()

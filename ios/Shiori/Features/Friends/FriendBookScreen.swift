@@ -69,7 +69,7 @@ struct FriendBookScreen: View {
                     case let .add(status, format):
                         if await viewModel.add(status, as: format) { onAdded() }
                     case let .awaitEdition(format): viewModel.awaitEdition(format)
-                    case .wish: await viewModel.wish()
+                    case let .wish(format): await viewModel.wish(format)
                     }
                 }
             } else if let errorMessage = viewModel.errorMessage {

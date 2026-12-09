@@ -18,7 +18,7 @@ struct FriendBookAddMenu: View {
     /// On the reader's wishlist already, from this menu.
     var wished = false
     let onAwait: (ReleaseFormat) -> Void
-    var onWish: () async -> Void = {}
+    var onWish: (ReleaseFormat) async -> Void = { _ in }
     /// What may be awaited and what is: an edition awaited is the action the
     /// "+ Ajouter" says.
     var watch: EditionWatch? = nil
@@ -63,7 +63,7 @@ struct FriendBookAddMenu: View {
 
     private func undo() {
         if wished {
-            Task { await onWish() }
+            Task { await onWish(.book) }
         } else if case let .awaited(format) = done {
             onStopAwaiting(format)
         }
@@ -93,10 +93,12 @@ struct FriendBookAddMenu: View {
     }
 }
 
-/// What a book the reader does not hold may become: onto the pile or among
-/// the books read, in each format they may take it in; onto the wishlist; its
-/// edition in the app's language awaited. The friend's book hero and the "…"
-/// of an Actualités row open these same items.
+/// What a book the reader does not hold may become, a section per format —
+/// « Livre », then « Livre audio » — as every "+ Ajouter" draws it
+/// (`AddMenuSections`): onto the pile or among the books read, onto the wish
+/// list, its edition awaited. A book the reader holds keeps only the editions
+/// to await, with no sections, each saying its format. The friend's book
+/// hero, a recommendation and Actualités' large cards open these same items.
 struct BookAddMenuItems: View {
     let formats: [BookFormat]
     let owned: Bool
@@ -104,53 +106,45 @@ struct BookAddMenuItems: View {
     let onAdd: (CopiedStatus, BookFormat) async -> Void
     var wished = false
     let onAwait: (ReleaseFormat) -> Void
-    var onWish: () async -> Void = {}
-    /// Off where the wish list is a button of its own beside the menu:
-    /// Découvrir's large cards.
-    var showsWish = true
+    var onWish: (ReleaseFormat) async -> Void = { _ in }
+    /// The formats it may be wished for in; by default those it may be taken
+    /// in. Empty where the wish list is a button of its own.
+    var wishable: [ReleaseFormat]? = nil
 
     var body: some View {
-        if !owned {
-            ForEach(formats, id: \.self) { format in
-                Section(format.label) {
-                    Button(
-                        format == .audiobook ? "À écouter" : "À lire",
-                        systemImage: "bookmark.fill"
-                    ) {
-                        Task { await onAdd(.toRead, format) }
-                    }
-                    .accessibilityIdentifier("friend-book-add-pile-\(format.rawValue)")
-                    Button(
-                        format == .audiobook ? "Déjà écouté" : "Déjà lu",
-                        systemImage: "checkmark"
-                    ) {
-                        Task { await onAdd(.read, format) }
-                    }
-                    .accessibilityIdentifier("friend-book-add-read-\(format.rawValue)")
-                }
-            }
-        }
-        if !owned, showsWish {
-            Section {
-                Button("Ajouter à la liste d'envies", systemImage: wished ? "checkmark" : "bookmark") {
-                    Task { await onWish() }
-                }
-                .disabled(wished)
-                .accessibilityIdentifier("friend-book-wish")
-            }
-        }
-        if !awaitable.isEmpty {
-            Section {
-                ForEach(awaitable) { format in
-                    Button(
-                        format.awaitLabel,
-                        systemImage: format == .audiobook ? "headphones" : "binoculars"
-                    ) {
-                        onAwait(format)
-                    }
+        if owned {
+            ForEach(awaitable) { format in
+                Button(format.awaitLabel, systemImage: "binoculars") { onAwait(format) }
                     .accessibilityIdentifier("friend-book-await-\(format.rawValue)")
+            }
+        } else {
+            AddMenuSections(
+                sections: AddMenuSection.of(
+                    taken: formats,
+                    wishable: wishable ?? formats.map { $0 == .audiobook ? .audiobook : .book },
+                    awaitable: awaitable
+                ),
+                wished: wished ? Set(ReleaseFormat.allCases) : [],
+                identifier: Self.identifier
+            ) { row, section in
+                let taken = section.taken ?? section.format.bookFormat
+                switch row {
+                case .take: Task { await onAdd(.toRead, taken) }
+                case .read, .reading: Task { await onAdd(.read, taken) }
+                case .wish: Task { await onWish(section.format) }
+                case .await: onAwait(section.format)
                 }
             }
+        }
+    }
+
+    static func identifier(_ row: AddMenuRow, _ section: AddMenuSection) -> String {
+        let taken = (section.taken ?? section.format.bookFormat).rawValue
+        return switch row {
+        case .take: "friend-book-add-pile-\(taken)"
+        case .read, .reading: "friend-book-add-read-\(taken)"
+        case .wish: section.format == .book ? "friend-book-wish" : "friend-book-wish-\(section.format.rawValue)"
+        case .await: "friend-book-await-\(section.format.rawValue)"
         }
     }
 }

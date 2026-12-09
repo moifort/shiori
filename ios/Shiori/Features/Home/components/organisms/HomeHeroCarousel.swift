@@ -5,7 +5,8 @@ import SwiftUI
 /// wish list; its edition in the app's language awaited.
 enum RecommendationTake: Equatable, Sendable {
     case add(CopiedStatus, BookFormat)
-    case wish
+    /// Onto the wish list, in the format chosen.
+    case wish(ReleaseFormat)
     case awaitEdition(ReleaseFormat)
 
     /// What the button says once it went through.
@@ -429,7 +430,7 @@ struct HomeHeroCarousel: View {
                         awaitable: recommendation.awaitableFormats,
                         onAdd: { status, format in take(recommendation, .add(status, format)) },
                         onAwait: { format in take(recommendation, .awaitEdition(format)) },
-                        onWish: { take(recommendation, .wish) }
+                        onWish: { format in take(recommendation, .wish(format)) }
                     )
                 }
                 .accessibilityIdentifier("home-recommendation-add")

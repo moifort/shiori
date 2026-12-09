@@ -72,7 +72,7 @@ struct NewsScreen: View {
     private func handle(_ action: NewsAction) async {
         switch action {
         case let .open(card): openCard(card)
-        case let .wish(card): await viewModel.wish(card)
+        case let .wish(card, format): await viewModel.wish(card, as: format)
         case let .unwish(card): await viewModel.unwish(card)
         case let .dismiss(card): await viewModel.dismiss(card)
         case let .reconsider(card): await viewModel.reconsider(card)

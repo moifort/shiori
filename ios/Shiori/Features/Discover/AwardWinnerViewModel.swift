@@ -68,8 +68,8 @@ final class AwardWinnerViewModel {
                 awaitedIds[format] = try await client.awaitEdition(winner.draft, format, .award).id
             case let .alreadyRead(format):
                 bookRead = try await client.addSuggestion(winner.pileDraft.taken(as: format, .read).filled(from: shown))
-            case .wish:
-                wishId = try await client.wish(winner.pileDraft.filled(from: shown), .award, winner.mentions.first?.award.name)
+            case let .wish(format):
+                wishId = try await client.wish(winner.pileDraft.wished(as: format).filled(from: shown), .award, winner.mentions.first?.award.name)
             case .unwish:
                 if let wishId { try await client.removeWish(wishId) }
                 wishId = nil

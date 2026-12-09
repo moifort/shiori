@@ -170,6 +170,7 @@ struct ScanScreen: View {
                     ownedCopy: viewModel.ownedCopy,
                     isSaving: viewModel.isSaving,
                     awaitable: viewModel.awaitable,
+                    wishable: viewModel.wishable,
                     sagaVolumes: viewModel.sagaVolumes,
                     loadSubgenres: viewModel.subgenres,
                     loadVocabulary: viewModel.vocabulary

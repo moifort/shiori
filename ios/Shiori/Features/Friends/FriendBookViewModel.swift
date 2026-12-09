@@ -103,7 +103,7 @@ final class FriendBookViewModel {
     /// Puts the book on the reader's wishlist.
     /// "Envies": onto the wish list, or off it again on a second tap. Shown
     /// at once, back if the server refused.
-    func wish() async {
+    func wish(_ format: ReleaseFormat = .book) async {
         let wasWished = wished
         wished.toggle()
         do {
@@ -111,7 +111,7 @@ final class FriendBookViewModel {
                 if let wishId { try await client.removeWish(wishId) }
                 wishId = nil
             } else {
-                wishId = try await client.wish(friendId, bookId)
+                wishId = try await client.wish(friendId, bookId, format)
             }
         } catch {
             wished = wasWished

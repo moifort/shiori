@@ -72,6 +72,9 @@ struct AwardWinner: Discovery, Hashable, Sendable, Codable {
     /// language recorded only — each left out once out, or awaited already, in
     /// that format.
     let awaitableFormats: [ReleaseFormat]
+    /// The formats it may be wished for in, as the server sent them: absent
+    /// from a snapshot saved before the field existed.
+    var wishable: [ReleaseFormat]? = nil
     let awaitedEditionId: String?
     /// The novel whatever its format, which "Pas intéressé" turns down. Nil
     /// on a winner read back from a snapshot saved before it was sent.
@@ -234,6 +237,13 @@ extension AwardWinner {
             },
             release: Release(fields: fields.release.fragments.releaseFields),
             awaitableFormats: fields.awaitableFormats.compactMap { format -> ReleaseFormat? in
+                switch format.value {
+                case .book: return .book
+                case .audiobook: return .audiobook
+                case nil: return nil
+                }
+            },
+            wishable: fields.wishableFormats.compactMap { format -> ReleaseFormat? in
                 switch format.value {
                 case .book: return .book
                 case .audiobook: return .audiobook

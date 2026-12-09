@@ -15,7 +15,7 @@ enum FriendBookAction {
     case add(CopiedStatus, BookFormat)
     case awaitEdition(ReleaseFormat)
     /// Onto the reader's wishlist.
-    case wish
+    case wish(ReleaseFormat)
 }
 
 /// What a friend's book page draws once the book is known: the reader's own
@@ -162,7 +162,7 @@ struct FriendBookPage: View {
                 onAdd: { status, format in await onAction(.add(status, format)) },
                 wished: wished,
                 onAwait: { format in Task { await onAction(.awaitEdition(format)) } },
-                onWish: { await onAction(.wish) },
+                onWish: { format in await onAction(.wish(format)) },
                 watch: EditionWatch(offered: awaitFormats, awaited: Set(awaited.map(\.format))),
                 onStopAwaiting: { format in
                     guard let edition = awaited.first(where: { $0.format == format }) else { return }

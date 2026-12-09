@@ -265,8 +265,8 @@ final class NewsViewModel {
         }
     }
 
-    func wish(_ event: FeedEvent) async {
-        await wish(key: event.bookId) { try await $0.wishFriendBook(event.friendId, event.bookId) }
+    func wish(_ event: FeedEvent, as format: ReleaseFormat = .book) async {
+        await wish(key: event.bookId) { try await $0.wishFriendBook(event.friendId, event.bookId, format) }
     }
 
     /// Shown awaited at once: the server looks the edition up on the web behind.
@@ -290,8 +290,9 @@ final class NewsViewModel {
         }
     }
 
-    func wish(_ item: ReleasedItem) async {
-        await wish(key: item.id) { try await $0.wishReleased(item.draft) }
+    func wish(_ item: ReleasedItem, as format: ReleaseFormat? = nil) async {
+        let draft = format.map { item.draft.wished(as: $0) } ?? item.draft
+        await wish(key: item.id) { try await $0.wishReleased(draft) }
     }
 
     /// Shown wished at once, as the button's check answers the tap; back if
@@ -317,19 +318,19 @@ final class NewsViewModel {
     // A card of Découvrir, from its "+" or its thumb.
 
     /// "+": the book onto the wish list, whatever brought it.
-    func wish(_ card: NewsCard) async {
+    func wish(_ card: NewsCard, as format: ReleaseFormat? = nil) async {
         switch card {
-        case let .friend(move): await wish(move.lead)
-        case let .released(item): await wish(item)
+        case let .friend(move): await wish(move.lead, as: format ?? .book)
+        case let .released(item): await wish(item, as: format)
         case let .upcoming(release):
             let draft = ReleasedItem.release(release, day: .now).draft
             await wish(key: card.key) { try await $0.wishReleased(draft) }
         case let .suggestion(suggestion):
-            var draft = suggestion.draft
+            var draft = format.map { suggestion.draft.wished(as: $0) } ?? suggestion.draft
             draft.coverURL = suggestion.coverURL
             await wish(key: card.key) { [draft] in try await $0.wishDiscovery(draft, .discovery) }
         case let .award(winner):
-            var draft = winner.draft
+            var draft = format.map { winner.draft.wished(as: $0) } ?? winner.draft
             draft.coverURL = winner.coverURL
             await wish(key: card.key) { [draft] in try await $0.wishDiscovery(draft, .award) }
         }

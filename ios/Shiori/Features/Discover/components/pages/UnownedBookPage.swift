@@ -223,28 +223,41 @@ struct UnownedBookPage: View {
                 }
             }
         ) {
-            additionButtons(withWish: false)
-            Section {
-                Button("Ajouter à la liste d'envies", systemImage: "bookmark") {
-                    send(taken: .wished) { await onToggleWish() }
-                }
-                    .accessibilityIdentifier("unowned-add-wishlist")
-            }
-            awaitButtons
+            menuSections(wishes: true)
         }
     }
 
-    /// "Guetter en français", "Guetter en audio": the editions the server
-    /// says may be awaited, in its order, as a suggestion's "+" offers them.
-    @ViewBuilder private var awaitButtons: some View {
-        if !awaitable.isEmpty {
-            Section {
-                ForEach(awaitable) { format in
-                    Button(format.awaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
-                        send(taken: .awaited(format)) { await onAwait(format) }
-                    }
-                    .accessibilityIdentifier("unowned-await-\(format.rawValue)")
+    /// The sections of the "+", as every "+ Ajouter" draws them: the
+    /// book's own format to take or wish for, then each edition the server
+    /// says may be awaited, in its format's section.
+    private func menuSections(wishes: Bool) -> some View {
+        let format: ReleaseFormat = book.format == .audiobook ? .audiobook : .book
+        return AddMenuSections(
+            sections: AddMenuSection.of(
+                taken: additions.contains(.pile) ? [book.format] : [],
+                wishable: wishes ? [format] : [],
+                awaitable: awaitable
+            ),
+            identifier: { row, section in
+                switch row {
+                case .take: "unowned-add-pile"
+                case .read, .reading: "unowned-add-read"
+                case .wish: "unowned-add-wishlist"
+                case .await: "unowned-await-\(section.format.rawValue)"
                 }
+            }
+        ) { row, section in
+            switch row {
+            case .take: add(.pile)
+            case .read, .reading: add(.read)
+            case .wish:
+                if isWished != nil {
+                    send(taken: .wished) { await onToggleWish() }
+                } else {
+                    add(.wishlist)
+                }
+            case .await:
+                send(taken: .awaited(section.format)) { await onAwait(section.format) }
             }
         }
     }
@@ -301,8 +314,7 @@ struct UnownedBookPage: View {
     /// round on glass beside the store; a tick once added.
     private func addMenu(_ isAdded: Bool) -> some View {
         Menu {
-            additionButtons(withWish: true)
-            awaitButtons
+            menuSections(wishes: additions.contains(.wishlist))
         } label: {
             if lead == .add {
                 HStack(spacing: 8) {
@@ -327,25 +339,6 @@ struct UnownedBookPage: View {
         .allowsHitTesting(!isSending)
         .accessibilityLabel(Text(isAdded ? "Ajouté" : "Ajouter"))
         .accessibilityIdentifier("unowned-add")
-    }
-
-    /// The choices of the "+", in the hero and in the bar: the wishlist only
-    /// where no "Envies" holds it.
-    @ViewBuilder private func additionButtons(withWish: Bool) -> some View {
-        if additions.contains(.pile) {
-            Button(book.format == .audiobook ? "À écouter" : "À lire", systemImage: "bookmark.fill") { add(.pile) }
-                .accessibilityIdentifier("unowned-add-pile")
-        }
-        if additions.contains(.read) {
-            Button(book.format == .audiobook ? "Déjà écouté" : "Déjà lu", systemImage: "checkmark") { add(.read) }
-                .accessibilityIdentifier("unowned-add-read")
-        }
-        if withWish, additions.contains(.wishlist) {
-            Section {
-                Button("Ajouter à la liste d'envies", systemImage: "bookmark") { add(.wishlist) }
-                    .accessibilityIdentifier("unowned-add-wishlist")
-            }
-        }
     }
 
     private func add(_ addition: UnownedBookAddition) {

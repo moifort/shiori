@@ -2473,6 +2473,22 @@
         }
       }
     },
+    "Ajouter aux envies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to wish list"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter aux envies"
+          }
+        }
+      }
+    },
     "Ajouter aux favoris" : {
       "localizations" : {
         "en" : {
@@ -2517,22 +2533,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajouter « %@ » à ma bibliothèque"
-          }
-        }
-      }
-    },
-    "Ajouter à la liste d'envies" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to wish list"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter à la liste d'envies"
           }
         }
       }
@@ -8361,7 +8361,23 @@
         }
       }
     },
-    "Guetter en audio" : {
+    "Guetter la sortie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch for release"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guetter la sortie"
+          }
+        }
+      }
+    },
+    "Guetter la sortie audio" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8372,12 +8388,12 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guetter en audio"
+            "value" : "Guetter la sortie audio"
           }
         }
       }
     },
-    "Guetter en français" : {
+    "Guetter la traduction" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -8388,7 +8404,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guetter en français"
+            "value" : "Guetter la traduction"
           }
         }
       }
@@ -12233,38 +12249,6 @@
         }
       }
     },
-    "Ne plus guetter en audio" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop watching for the audiobook"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ne plus guetter en audio"
-          }
-        }
-      }
-    },
-    "Ne plus guetter en français" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop watching for the English edition"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ne plus guetter en français"
-          }
-        }
-      }
-    },
     "Ne plus guetter l'audio ?" : {
       "localizations" : {
         "en" : {
@@ -12277,6 +12261,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ne plus guetter l'audio ?"
+          }
+        }
+      }
+    },
+    "Ne plus guetter la sortie audio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop watching for the audiobook"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus guetter la sortie audio"
+          }
+        }
+      }
+    },
+    "Ne plus guetter la traduction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop watching for the English edition"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus guetter la traduction"
           }
         }
       }

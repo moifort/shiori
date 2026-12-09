@@ -72,18 +72,13 @@ struct BookActionsMenu: View {
 
             // Its French edition watched for and announced the day it is out.
             ForEach(offer.awaitable) { format in
-                Button(format.awaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
+                Button(format.awaitLabel, systemImage: "binoculars") {
                     onAction(.awaitEdition(format))
                 }
                 .accessibilityIdentifier("book-await-\(format.rawValue)")
             }
             ForEach(offer.awaited) { edition in
-                Button(
-                    edition.format == .audiobook
-                        ? String(localized: "Ne plus guetter en audio")
-                        : String(localized: "Ne plus guetter en français"),
-                    systemImage: "bell.slash"
-                ) {
+                Button(edition.format.stopAwaitLabel, systemImage: "bell.slash") {
                     onAction(.stopAwaiting(edition))
                 }
             }

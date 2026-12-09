@@ -58,6 +58,7 @@ struct ScanVolumeScreen: View {
             draft: Self.draft(of: lacking, as: describer.release, in: scanned),
             isSaving: viewModel.isSaving,
             awaitable: viewModel.awaitable,
+            wishable: viewModel.wishable,
             sagaVolumes: viewModel.sagaVolumes,
             loadSubgenres: viewModel.subgenres,
             loadVocabulary: viewModel.vocabulary,

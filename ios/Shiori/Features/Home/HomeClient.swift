@@ -48,7 +48,7 @@ struct HomeClient: Sendable {
     /// the hero's "+ Ajouter"; answers the reader's new book's id.
     var addRecommended: @Sendable (_ friendId: String, _ bookId: String, CopiedStatus, BookFormat) async throws -> String = { _, _, _, _ in "" }
     /// A recommendation's book wished for from the hero; answers the wish's id.
-    var wishRecommended: @Sendable (_ friendId: String, _ bookId: String) async throws -> String = { _, _ in "" }
+    var wishRecommended: @Sendable (_ friendId: String, _ bookId: String, _ format: ReleaseFormat) async throws -> String = { _, _, _ in "" }
     /// A recommendation's edition in the app's language awaited from the
     /// hero; answers the awaited edition's id.
     var awaitRecommended: @Sendable (_ friendId: String, _ bookId: String, ReleaseFormat) async throws -> String = { _, _, _ in "" }
@@ -88,7 +88,7 @@ extension HomeClient {
         addRecommended: { friendId, bookId, status, format in
             try await FriendsAPI.addBook(friendId: friendId, bookId: bookId, status: status, format: format)
         },
-        wishRecommended: { try await WishlistAPI.wish(friendId: $0, bookId: $1).id },
+        wishRecommended: { try await WishlistAPI.wish(friendId: $0, bookId: $1, format: $2).id },
         awaitRecommended: { friendId, bookId, format in
             try await AwaitedAPI.awaitEdition(friendId: friendId, bookId: bookId, format: format).id
         },

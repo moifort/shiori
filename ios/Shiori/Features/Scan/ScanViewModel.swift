@@ -40,6 +40,9 @@ final class ScanViewModel {
     /// The editions in the app's language the book under review may be
     /// awaited in, as the server says for its language and format.
     private(set) var awaitable: [ReleaseFormat] = []
+    /// The formats the book under review may be wished for in, and so taken
+    /// in from its "+": the book, and its recording once the server found it.
+    private(set) var wishable: [ReleaseFormat] = []
     /// The scanned book's saga, every volume of it, as its page will list them.
     private(set) var sagaVolumes: [SeriesStripItem] = []
     /// Whether the saga's catalogue is being built, the first time anyone
@@ -302,9 +305,25 @@ final class ScanViewModel {
             awaitable = []
             return
         }
+        async let wishable: Void = loadWishable(language: language, format: format)
         do {
             awaitable = try await client.awaitableFormats(language, format)
         } catch {
+            _ = reportError(error)
+        }
+        await wishable
+    }
+
+    /// Asked with the awaitable editions. A failure leaves the book alone.
+    private func loadWishable(language: BookLanguage, format: BookFormat) async {
+        guard let draft, !draft.title.isEmpty, let author = draft.authors.first else {
+            wishable = []
+            return
+        }
+        do {
+            wishable = try await client.wishableFormats(draft.title, author, language, format)
+        } catch {
+            wishable = []
             _ = reportError(error)
         }
     }

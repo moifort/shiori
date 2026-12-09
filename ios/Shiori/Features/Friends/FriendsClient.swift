@@ -21,7 +21,7 @@ struct FriendsClient: Sendable {
     var remove: @Sendable (_ userId: String) async throws -> Void
     /// Onto the reader's wishlist: the server re-reads the friend's book.
     /// Answers the wish's id, which "Envies" tapped again takes back.
-    var wish: @Sendable (_ friendId: String, _ bookId: String) async throws -> String = { _, _ in "" }
+    var wish: @Sendable (_ friendId: String, _ bookId: String, _ format: ReleaseFormat) async throws -> String = { _, _, _ in "" }
     /// A wish taken back, from "Envies" tapped again.
     var removeWish: @Sendable (_ wishId: String) async throws -> Void = { _ in }
     /// The Amis tab's rails for the friends chosen; none means every friend.
@@ -49,7 +49,7 @@ extension FriendsClient {
         invite: { try await FriendsAPI.invite() },
         accept: { try await FriendsAPI.accept(code: $0) },
         remove: { try await FriendsAPI.remove(userId: $0) },
-        wish: { try await WishlistAPI.wish(friendId: $0, bookId: $1).id },
+        wish: { try await WishlistAPI.wish(friendId: $0, bookId: $1, format: $2).id },
         removeWish: { try await WishlistAPI.remove(id: $0) },
         friendsShelf: { try await FriendsAPI.friendsShelf(friendIds: $0) },
         statistics: { try await FriendsAPI.statistics(friendId: $0) },

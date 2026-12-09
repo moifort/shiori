@@ -6,6 +6,9 @@ protocol Discovery: Identifiable, Sendable where ID == String {
     var format: ReleaseFormat { get }
     /// The formats its edition may be awaited in.
     var awaitableFormats: [ReleaseFormat] { get }
+    /// The formats it may be wished for in: the book, and its recording once
+    /// the server knows it exists.
+    var wishableFormats: [ReleaseFormat] { get }
     /// The edition the reader awaits already in `format`, when they do.
     var awaitedEditionId: String? { get }
 }
@@ -17,6 +20,15 @@ extension Discovery {
     /// The formats it may be taken in: the book and its recording, whatever
     /// the format it is listed in.
     var takenFormats: [BookFormat] { [.book, .audiobook] }
+}
+
+extension Suggestion {
+    /// The book, and its recording once the server found it.
+    var wishableFormats: [ReleaseFormat] { wishable ?? [.book] }
+}
+
+extension AwardWinner {
+    var wishableFormats: [ReleaseFormat] { wishable ?? [.book] }
 }
 
 extension Suggestion: Discovery {}
@@ -56,6 +68,24 @@ extension BookDraft {
         draft.status = status
         return draft
     }
+
+    /// The book as it goes onto the wish list from a format's section: the
+    /// recording, or the book whatever the draft was listed in. A manga
+    /// wished from « Livre » stays a manga.
+    func wished(as format: ReleaseFormat) -> BookDraft {
+        var draft = self
+        switch format {
+        case .audiobook:
+            draft.format = .audiobook
+            draft.media = []
+        case .book where draft.format == .audiobook:
+            draft.format = .book
+            draft.media = [.print]
+        case .book:
+            break
+        }
+        return draft
+    }
 }
 
 /// What the reader decides about a discovery from its "+ Ajouter" and its
@@ -65,8 +95,8 @@ enum DiscoveryChoice {
     case add(BookFormat)
     /// Among the books read, in the format chosen.
     case alreadyRead(BookFormat)
-    /// Onto the reader's wishlist.
-    case wish
+    /// Onto the reader's wishlist, in the format chosen.
+    case wish(ReleaseFormat)
     /// The "Envie" capsule pressed: off the wishlist.
     case unwish
     /// The "Lu" capsule pressed: the book leaves the shelf.
@@ -229,39 +259,41 @@ struct DiscoveryButtons<Item: Discovery>: View {
 }
 
 /// What a discovery's "+ Ajouter" offers, on its page and on the home's hero
-/// — the menu a friend's book and a large card offer too: on the pile or
-/// read, in print and as a recording, then the wish list, then each edition
-/// still to await. Each choice names the mark it leaves on the button.
+/// — the menu a friend's book and a large card offer too: a section per
+/// format, « Livre » then « Livre audio », each with the pile, the books
+/// read, the wish list and the edition to await, as `AddMenuSections` draws
+/// them. Each choice names the mark it leaves on the button.
 struct DiscoveryAddActions<Item: Discovery>: View {
     let item: Item
     let onChoose: (DiscoveryChoice, DiscoveryMark) -> Void
 
     var body: some View {
-        ForEach(item.takenFormats, id: \.self) { format in
-            Section(format.label) {
-                Button(format == .audiobook ? "À écouter" : "À lire", systemImage: "bookmark.fill") {
-                    onChoose(.add(format), .added(format))
-                }
-                .accessibilityIdentifier("suggestion-add-\(format.rawValue)")
-                Button(format == .audiobook ? "Déjà écouté" : "Déjà lu", systemImage: "checkmark") {
-                    onChoose(.alreadyRead(format), .read(format))
-                }
-                .accessibilityIdentifier("suggestion-read-\(format.rawValue)")
+        AddMenuSections(
+            sections: AddMenuSection.of(
+                taken: item.takenFormats,
+                wishable: item.wishableFormats,
+                awaitable: item.awaitableFormats
+            ),
+            identifier: Self.identifier
+        ) { row, section in
+            let format = section.format, taken = section.taken ?? format.bookFormat
+            switch row {
+            case .take: onChoose(.add(taken), .added(taken))
+            case .read, .reading: onChoose(.alreadyRead(taken), .read(taken))
+            case .wish: onChoose(.wish(format), .wished)
+            case .await: onChoose(.await(format), .awaited(format))
             }
         }
-        Section {
-            Button("Ajouter à la liste d'envies", systemImage: "bookmark") { onChoose(.wish, .wished) }
-                .accessibilityIdentifier("suggestion-wish")
-        }
-        if !item.awaitableFormats.isEmpty {
-            Section {
-                ForEach(item.awaitableFormats) { format in
-                    Button(format.awaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
-                        onChoose(.await(format), .awaited(format))
-                    }
-                    .accessibilityIdentifier("suggestion-await-\(format.rawValue)")
-                }
-            }
+    }
+
+    /// The rows' identifiers: the book's wish keeps the one it had alone.
+    static func identifier(_ row: AddMenuRow, _ section: AddMenuSection) -> String {
+        let format = section.format
+        return switch row {
+        case .take: "suggestion-add-\(format.bookFormat.rawValue)"
+        case .read, .reading: "suggestion-read-\(format.bookFormat.rawValue)"
+        case .wish: format == .book ? "suggestion-wish" : "suggestion-wish-\(format.rawValue)"
+        case .await: "suggestion-await-\(format.rawValue)"
         }
     }
 }

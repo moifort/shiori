@@ -335,10 +335,10 @@ struct HomeViewModelTests {
     @Test func refusedRecommendationIsSaidAndAnsweredFalse() async {
         struct Refused: Error {}
         var client = HomeClient.preview
-        client.wishRecommended = { _, _ in throw Refused() }
+        client.wishRecommended = { _, _, _ in throw Refused() }
         let viewModel = HomeViewModel(client: client, caching: false)
 
-        #expect(await viewModel.take(.preview, .wish) == false)
+        #expect(await viewModel.take(.preview, .wish(.book)) == false)
         #expect(viewModel.actionError != nil)
     }
 }

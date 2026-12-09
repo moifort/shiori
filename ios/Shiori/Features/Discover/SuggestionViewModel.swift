@@ -61,8 +61,8 @@ final class SuggestionViewModel {
                 awaitedIds[format] = try await client.awaitEdition(suggestion.draft, format, .discovery).id
             case let .alreadyRead(format):
                 bookRead = try await client.addSuggestion(suggestion.shelfDraft(status: .read).taken(as: format, .read).filled(from: shown))
-            case .wish:
-                wishId = try await client.wish(suggestion.shelfDraft(status: .toRead).filled(from: shown), .discovery, nil)
+            case let .wish(format):
+                wishId = try await client.wish(suggestion.shelfDraft(status: .toRead).wished(as: format).filled(from: shown), .discovery, nil)
             case .unwish:
                 if let wishId { try await client.removeWish(wishId) }
                 wishId = nil

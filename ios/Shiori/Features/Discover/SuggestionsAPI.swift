@@ -44,6 +44,9 @@ struct Suggestion: Identifiable, Hashable, Sendable, Codable {
     let short: String
     let references: [SuggestionReference]
     let awaitableFormats: [ReleaseFormat]
+    /// The formats it may be wished for in, as the server sent them: absent
+    /// from a snapshot saved before the field existed.
+    var wishable: [ReleaseFormat]? = nil
     let awaitedEditionId: String?
     /// What the model named it, for a drawn story; a book otherwise.
     var drawnFormat: BookFormat? = nil
@@ -279,6 +282,13 @@ extension Suggestion {
                 case nil: return nil
                 }
             },
+            wishable: fields.wishableFormats.compactMap { format -> ReleaseFormat? in
+                switch format.value {
+                case .book: return .book
+                case .audiobook: return .audiobook
+                case nil: return nil
+                }
+            },
             awaitedEditionId: fields.awaitedEditionId,
             drawnFormat: drawnFormat,
             release: Release(fields: fields.release.fragments.releaseFields)
@@ -305,6 +315,7 @@ extension Suggestion {
         coverURL: URL?,
         storeURL: URL?,
         awaitableFormats: [ReleaseFormat],
+        wishable: [ReleaseFormat]? = nil,
         awaitedEditionId: String?,
         drawnFormat: BookFormat? = nil
     ) {
@@ -315,6 +326,7 @@ extension Suggestion {
             short: short,
             references: references,
             awaitableFormats: awaitableFormats,
+            wishable: wishable,
             awaitedEditionId: awaitedEditionId,
             drawnFormat: drawnFormat,
             release: Release(

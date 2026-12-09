@@ -23,6 +23,13 @@ query DraftEditionOffer($book: ScannedBookInput!) {
 
 # What a book a scan proposes will offer to await once added, so the review
 # offers it before saving.
+# What a book not added yet may be wished for in: the book, and its recording
+# once the release watch found it. The scan's "+ Ajouter" draws its audio
+# section from it.
+query DraftWishableFormats($title: BookTitle!, $author: AuthorName!, $language: BookLanguage!, $format: BookFormat!) {
+  draftWishableFormats(title: $title, author: $author, language: $language, format: $format)
+}
+
 query DraftEditionFormats($language: BookLanguage!, $format: BookFormat!) {
   draftEditionFormats(language: $language, format: $format)
 }

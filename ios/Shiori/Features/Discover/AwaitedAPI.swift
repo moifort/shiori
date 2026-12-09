@@ -238,11 +238,21 @@ extension AwaitedEdition {
 }
 
 extension ReleaseFormat {
-    /// The action that awaits a book's edition in this format.
+    /// The action that awaits a book's edition in this format, in a menu
+    /// with no format sections — a book the reader holds. In a "+ Ajouter"
+    /// section it is `sectionAwaitLabel`.
     var awaitLabel: String {
         switch self {
-        case .book: String(localized: "Guetter en français")
-        case .audiobook: String(localized: "Guetter en audio")
+        case .book: String(localized: "Guetter la traduction")
+        case .audiobook: String(localized: "Guetter la sortie audio")
+        }
+    }
+
+    /// Giving that await up, in the same menu.
+    var stopAwaitLabel: String {
+        switch self {
+        case .book: String(localized: "Ne plus guetter la traduction")
+        case .audiobook: String(localized: "Ne plus guetter la sortie audio")
         }
     }
 
@@ -321,6 +331,32 @@ enum AwaitedAPI {
             )
         )
         return data.draftEditionFormats.compactMap { format -> ReleaseFormat? in
+            switch format.value {
+            case .book: return .book
+            case .audiobook: return .audiobook
+            case nil: return nil
+            }
+        }
+    }
+
+    /// What a book not added yet may be wished for in: the book, and its
+    /// recording once the release watch found it.
+    static func wishableFormats(title: String, author: String, language: BookLanguage, format: BookFormat) async throws -> [ReleaseFormat] {
+        #if DEBUG
+        if Showcase.isOn {
+            return [.book]
+        }
+        #endif
+        let data = try await GraphQLHelpers.fetch(
+            GraphQLClient.shared.apollo,
+            query: ShioriGraphQL.DraftWishableFormatsQuery(
+                title: title,
+                author: author,
+                language: LibraryAPI.graphQLLanguage(language),
+                format: LibraryAPI.graphQLFormat(format)
+            )
+        )
+        return data.draftWishableFormats.compactMap { format -> ReleaseFormat? in
             switch format.value {
             case .book: return .book
             case .audiobook: return .audiobook

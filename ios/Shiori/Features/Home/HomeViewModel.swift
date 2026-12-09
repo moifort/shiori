@@ -190,8 +190,8 @@ final class HomeViewModel {
             case let .add(status, format):
                 let id = try await client.addRecommended(friendId, bookId, status, format)
                 recommendationTakes[recommendation.id] = (.add(status, format), id)
-            case .wish:
-                recommendationTakes[recommendation.id] = (.wish, try await client.wishRecommended(friendId, bookId))
+            case let .wish(format):
+                recommendationTakes[recommendation.id] = (.wish(format), try await client.wishRecommended(friendId, bookId, format))
             case let .awaitEdition(format):
                 let id = try await client.awaitRecommended(friendId, bookId, format)
                 recommendationTakes[recommendation.id] = (.awaitEdition(format), id)
@@ -485,8 +485,8 @@ final class HomeViewModel {
                 awaitedIds[suggestion.id, default: [:]][format] = try await client.awaitEdition(suggestion.draft, format)
             case let .alreadyRead(format):
                 booksRead[suggestion.id] = try await client.addBook(suggestion.shelfDraft(status: .read).taken(as: format, .read))
-            case .wish:
-                wishIds[suggestion.id] = try await client.wish(suggestion.shelfDraft(status: .toRead))
+            case let .wish(format):
+                wishIds[suggestion.id] = try await client.wish(suggestion.shelfDraft(status: .toRead).wished(as: format))
             case .unwish:
                 if let wishId = wishIds[suggestion.id] { try await client.removeWish(wishId) }
                 wishIds[suggestion.id] = nil

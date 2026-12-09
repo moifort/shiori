@@ -50,6 +50,9 @@ struct ScanReviewPage: View {
     /// The editions in the app's language this book may be awaited in, as the
     /// server says for its language and format.
     let awaitable: [ReleaseFormat]
+    /// The formats it may be wished for in — the book, and its recording once
+    /// the server found it — and so taken in from the "+".
+    let wishable: [ReleaseFormat]
     /// The saga's volumes, held or lacking, as the book's page will list them.
     let sagaVolumes: [SeriesStripItem]
     /// The proposals under the genre and saga sheets.
@@ -70,12 +73,16 @@ struct ScanReviewPage: View {
     @State private var renamedSeries: SeriesPlacement?
     /// The status the book is being added as, while its day is asked.
     @State private var askedDate: ReadingStatus?
+    /// The format the book is being added in, while its day is asked: the
+    /// scanned one, or its recording taken from « Livre audio ».
+    @State private var askedFormat: BookFormat?
 
     init(
         draft: BookDraft,
         ownedCopy: Book? = nil,
         isSaving: Bool,
         awaitable: [ReleaseFormat] = [],
+        wishable: [ReleaseFormat] = [],
         sagaVolumes: [SeriesStripItem] = [],
         loadSubgenres: @escaping () async -> [String] = { [] },
         loadVocabulary: @escaping () async -> BookVocabulary? = { nil },
@@ -86,6 +93,7 @@ struct ScanReviewPage: View {
         self.ownedCopy = ownedCopy
         self.isSaving = isSaving
         self.awaitable = awaitable
+        self.wishable = wishable
         self.sagaVolumes = sagaVolumes
         self.loadSubgenres = loadSubgenres
         self.loadVocabulary = loadVocabulary
@@ -164,7 +172,8 @@ struct ScanReviewPage: View {
     }
 
     /// On the pile at once; under way or read once its day is picked.
-    private func add(as status: ReadingStatus) {
+    private func add(as status: ReadingStatus, in format: BookFormat? = nil) {
+        askedFormat = format
         if status == .toRead {
             save(as: .toRead, on: nil)
         } else {
@@ -182,6 +191,10 @@ struct ScanReviewPage: View {
     /// The draft as the reader approves it, in the status picked.
     private func approved(as status: ReadingStatus, on day: Date?) -> BookDraft {
         var approved = draft
+        if let askedFormat, askedFormat != draft.format {
+            approved.format = askedFormat
+            approved.media = askedFormat == .audiobook ? [] : [.print]
+        }
         approved.status = status
         approved.rating = 0
         approved.favorite = false
@@ -198,47 +211,53 @@ struct ScanReviewPage: View {
         run(.book, .save(approved, renamedSeries))
     }
 
-    private func wish() {
-        run(.book, .wish(draft))
+    private func wish(as format: ReleaseFormat) {
+        run(.book, .wish(draft.wished(as: format)))
     }
 
     private func awaitEdition(_ format: ReleaseFormat) {
         run(.book, .awaitEdition(draft, format))
     }
 
-    /// The three ways onto the shelf, in the order a book goes through them.
-    @ViewBuilder private var shelfChoices: some View {
-        Button("À lire", systemImage: ReadingStatus.toRead.symbol) { add(as: .toRead) }
-            .disabled(!canSave)
-            .accessibilityIdentifier("review-save")
-        Button("En cours", systemImage: ReadingStatus.reading.symbol) { add(as: .reading) }
-            .disabled(!canSave)
-            .accessibilityIdentifier("review-save-reading")
-        Button("Déjà lu", systemImage: ReadingStatus.read.symbol) { add(as: .read) }
-            .disabled(!canSave)
-            .accessibilityIdentifier("review-save-read")
-    }
-
-    @ViewBuilder private var awaitChoices: some View {
-        ForEach(awaitable) { format in
-            Button(format.awaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
-                awaitEdition(format)
-            }
-            .accessibilityIdentifier("review-await-\(format.rawValue)")
-        }
-    }
-
-    /// Every way in, under "Ajouter" and under the bar's "+": the shelf,
-    /// the wishlist, then the editions that may be awaited.
+    /// Every way in, under "Ajouter" and under the bar's "+", as every
+    /// "+ Ajouter" draws them: « Livre », with "En cours" since the book is in
+    /// hand, then « Livre audio » once its recording exists — a reader may
+    /// hold both — each with its wish and its edition to await.
     @ViewBuilder private var addChoices: some View {
-        shelfChoices
-        Section {
-            Button("Liste d'envies", systemImage: "bookmark") { wish() }
-                .disabled(!canSave)
-                .accessibilityIdentifier("review-wish")
+        let scanned: ReleaseFormat = draft.format == .audiobook ? .audiobook : .book
+        AddMenuSections(
+            sections: AddMenuSection.of(
+                taken: [draft.format] + (wishable.contains(scanned == .book ? .audiobook : .book)
+                    ? [scanned == .book ? .audiobook : .book] : []),
+                wishable: Array(Set(wishable + [scanned])),
+                awaitable: awaitable
+            ),
+            offersReading: draft.format != .audiobook,
+            identifier: identifier
+        ) { row, section in
+            let taken = section.taken == draft.format ? nil : section.taken
+            switch row {
+            case .take: add(as: .toRead, in: taken)
+            case .reading: add(as: .reading, in: taken)
+            case .read: add(as: .read, in: taken)
+            case .wish: wish(as: section.format)
+            case .await: awaitEdition(section.format)
+            }
         }
-        if !awaitable.isEmpty {
-            Section { awaitChoices }
+        .disabled(!canSave)
+    }
+
+    /// The rows' identifiers: the scanned format's keep the ones they had,
+    /// the other format's add it.
+    private func identifier(_ row: AddMenuRow, _ section: AddMenuSection) -> String {
+        let isScanned = section.format == (draft.format == .audiobook ? .audiobook : .book)
+        let suffix = isScanned ? "" : "-\(section.format.rawValue)"
+        return switch row {
+        case .take: "review-save\(suffix)"
+        case .reading: "review-save-reading\(suffix)"
+        case .read: "review-save-read\(suffix)"
+        case .wish: "review-wish\(suffix)"
+        case .await: "review-await-\(section.format.rawValue)"
         }
     }
 
