@@ -221,7 +221,7 @@ describe('a shelf photo', () => {
     ],
   }
 
-  test('answers each book in reading order, owned ones flagged, and spends nothing', async () => {
+  test('answers the books read in shelf order then the spines to name, owned ones flagged, and spends nothing', async () => {
     premiumUserIds = [reader]
     await BookCommand.add(reader, {
       title: BookTitle('Fondation'),
@@ -233,10 +233,10 @@ describe('a shelf photo', () => {
 
     expect(outcome).toMatchObject([
       { title: 'Dune', authors: ['Frank Herbert'], volume: 1, owned: false },
-      { authors: [], owned: false, box: { x: 0.3, y: 0.11, width: 0.04, height: 0.79 } },
       { title: 'Fondation', owned: true },
+      { authors: [], owned: false, box: { x: 0.3, y: 0.11, width: 0.04, height: 0.79 } },
     ])
-    expect((outcome as unknown[])[1]).not.toHaveProperty('title')
+    expect((outcome as unknown[])[2]).not.toHaveProperty('title')
     expect(calls).toEqual(['shelf'])
     expect(spent()).toBe(0)
     expect(fake.data('ai-usage', monthOf(new Date()))).toMatchObject({
@@ -260,8 +260,8 @@ describe('a shelf photo', () => {
 
     expect(outcome).toMatchObject([
       { title: 'Dune', owned: false },
-      { owned: false },
       { title: 'Fondation', owned: true },
+      { owned: false },
     ])
     expect(await holdsWholeLibrary(fake, reader)).toBe(false)
   })
@@ -281,22 +281,39 @@ describe('a shelf photo', () => {
     expect(calls).toEqual(['shelf'])
   })
 
-  test('keeps the thirty books read first', async () => {
+  test('answers every book of a full shelf, up to the safety net of 150', async () => {
     premiumUserIds = [reader]
-    answers = [
-      {
-        books: Array.from({ length: 35 }, (_, index) => ({
-          box_2d: [100, index * 28, 900, index * 28 + 20],
-          title: `Livre ${index}`,
-          authors: [],
-        })),
-      },
-    ]
+    const row = (top: number) =>
+      Array.from({ length: 80 }, (_, index) => ({
+        box_2d: [top, index * 12, top + 90, index * 12 + 10],
+        title: `Livre ${top}-${index}`,
+        authors: [],
+      }))
+    answers = [{ books: [...row(100), ...row(500)] }]
 
     const outcome = (await ScanUseCase.detectBooks(reader, image, 'fr')) as { title: string }[]
 
-    expect(outcome).toHaveLength(30)
-    expect(outcome[29].title).toBe('Livre 29')
+    expect(outcome).toHaveLength(150)
+    expect(outcome[79]?.title).toBe('Livre 100-79')
+  })
+
+  test('answers a book read twice once', async () => {
+    premiumUserIds = [reader]
+    answers = [
+      {
+        books: [
+          { box_2d: [100, 100, 900, 150], title: 'Dune', authors: ['Frank Herbert'] },
+          { box_2d: [100, 300, 900, 350], title: 'Fondation', authors: ['Isaac Asimov'] },
+          { box_2d: [105, 102, 895, 151], title: null, authors: [] },
+          { box_2d: [100, 600, 900, 650], title: 'DUNE', authors: [] },
+        ],
+      },
+    ]
+
+    const outcome = await ScanUseCase.detectBooks(reader, image, 'fr')
+
+    expect(outcome).toMatchObject([{ title: 'Dune' }, { title: 'Fondation' }])
+    expect(outcome).toHaveLength(2)
   })
 
   test('says why the model failed', async () => {

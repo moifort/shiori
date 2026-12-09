@@ -188,9 +188,10 @@ builder.mutationField('detectBooks', (t) =>
       'Find every book in one photo — spines on a shelf, or covers laid out flat — ' +
       'and where each sits, for the reader to tick the ones to add.\n\n' +
       'One model call without web search: only what is printed is read, and a spine ' +
-      'that cannot be read comes back with no title rather than a guess. At most 30 ' +
-      'books, left to right and top to bottom. Books the reader already owns are ' +
-      'flagged `owned`.\n\n' +
+      'that cannot be read comes back with no title rather than a guess. Each book once ' +
+      '(a spine read twice is collapsed), the books read first, then the unreadable ' +
+      'spines, each group left to right and top to bottom; at most 150. Books the reader ' +
+      'already owns are flagged `owned`.\n\n' +
       'Premium only: fails with `PREMIUM_REQUIRED` for a free account. Spends nothing, ' +
       'and neither does `addDetectedBook`: a shelf comes in whole. Fails with ' +
       '`IMAGE_TOO_LARGE` above the ' +

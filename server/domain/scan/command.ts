@@ -5,6 +5,7 @@ import type { BookFormat, BookLanguage, Isbn13 as Isbn13Type } from '~/domain/bo
 import { BookUseCase } from '~/domain/book/use-case'
 import {
   editionsToShow,
+  inChecklistOrder,
   inReadingOrder,
   isConfirmedEdition,
   isSameAuthor,
@@ -14,6 +15,7 @@ import {
   MAX_DETECTED_BOOKS,
   searchedQueryOf,
   typedQueryOf,
+  withoutRepeats,
   withTypedCandidate,
 } from '~/domain/scan/business-rules'
 import { bnfEditionsOf } from '~/domain/scan/infrastructure/bnf'
@@ -324,8 +326,14 @@ export namespace ScanCommand {
       ],
       responseSchema: SHELF_SCHEMA,
     })
-    const books = (value.books ?? []).map(shelfBookFrom).filter(isPresent)
-    return { books: inReadingOrder(books).slice(0, MAX_DETECTED_BOOKS), usage }
+    const read = (value.books ?? []).map(shelfBookFrom).filter(isPresent)
+    const books = inChecklistOrder(withoutRepeats(inReadingOrder(read))).slice(
+      0,
+      MAX_DETECTED_BOOKS,
+    )
+    if (books.length !== read.length)
+      logger.info('shelf books collapsed', { read: read.length, kept: books.length })
+    return { books, usage }
   }
 
   /** The books a typed title may mean, for the reader to pick one before the

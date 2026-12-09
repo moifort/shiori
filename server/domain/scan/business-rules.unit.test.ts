@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { Isbn13 } from '~/domain/book/primitives'
+import { Isbn13, Publisher } from '~/domain/book/primitives'
 import {
   boxOf,
   EDITIONS_SHOWN,
   editionsToShow,
   heldFormatOf,
+  inChecklistOrder,
   inReadingOrder,
   isConfirmedEdition,
   isSameAuthor,
@@ -13,10 +14,12 @@ import {
   likeliestEdition,
   searchedQueryOf,
   typedQueryOf,
+  withoutRepeats,
   withTypedCandidate,
 } from '~/domain/scan/business-rules'
-import type { LibraryEdition } from '~/domain/scan/types'
+import type { LibraryEdition, SeenOnShelf } from '~/domain/scan/types'
 import { SagaKey, SeriesName, VolumeNumber } from '~/domain/series/primitives'
+import { AuthorName, BookTitle } from '~/domain/shared/primitives'
 
 describe('boxOf', () => {
   test('turns Gemini’s [ymin, xmin, ymax, xmax] on 0–1000 into fractions of the photo', () => {
@@ -307,5 +310,64 @@ describe('the publisher a cover named', () => {
   test('says nothing when either side is unknown', () => {
     expect(isSamePublisher({ publisher: 'Milady' }, undefined)).toBe(true)
     expect(isSamePublisher({}, 'Milady')).toBe(true)
+  })
+})
+
+describe('withoutRepeats', () => {
+  const spine = (
+    x: number,
+    seen: { title?: string; author?: string; volume?: number; publisher?: string } = {},
+  ): SeenOnShelf => ({
+    ...(seen.title ? { title: BookTitle(seen.title) } : {}),
+    authors: seen.author ? [AuthorName(seen.author)] : [],
+    ...(seen.volume ? { volume: VolumeNumber(seen.volume) } : {}),
+    ...(seen.publisher ? { publisher: Publisher(seen.publisher) } : {}),
+    box: { x, y: 0.1, width: 0.05, height: 0.8 },
+  })
+
+  test('collapses one spine framed twice, keeping what either reading saw', () => {
+    const books = [
+      spine(0.1),
+      {
+        ...spine(0.11, { title: 'Dune', author: 'Frank Herbert' }),
+        box: { x: 0.11, y: 0.1, width: 0.05, height: 0.78 },
+      },
+    ]
+    const [kept, ...rest] = withoutRepeats(books)
+    expect(rest).toEqual([])
+    expect(kept?.title).toBe(BookTitle('Dune'))
+    expect(kept?.box.x).toBe(0.1)
+  })
+
+  test('collapses one title read on two spines, an author missing on one side', () => {
+    const books = [
+      spine(0.1, { title: 'Hypérion', author: 'Dan Simmons' }),
+      spine(0.6, { title: 'Hyperion', publisher: 'Pocket' }),
+    ]
+    const kept = withoutRepeats(books)
+    expect(kept).toHaveLength(1)
+    expect(kept[0]?.authors).toEqual([AuthorName('Dan Simmons')])
+    expect(kept[0]?.publisher).toBe(Publisher('Pocket'))
+  })
+
+  test('keeps the volumes of a saga and two books of one title by two authors', () => {
+    const books = [
+      spine(0.1, { title: 'Red Rising', author: 'Pierce Brown', volume: 1 }),
+      spine(0.2, { title: 'Red Rising', author: 'Pierce Brown', volume: 2 }),
+      spine(0.3, { title: 'Fondation', author: 'Isaac Asimov' }),
+      spine(0.4, { title: 'Fondation', author: 'Autre Auteur' }),
+    ]
+    expect(withoutRepeats(books)).toHaveLength(4)
+  })
+
+  test('keeps neighbouring unreadable spines apart', () => {
+    expect(withoutRepeats([spine(0.1), spine(0.15), spine(0.2)])).toHaveLength(3)
+  })
+})
+
+describe('inChecklistOrder', () => {
+  test('puts the books read first and the spines to name last, each in shelf order', () => {
+    const books = [{ id: 'a' }, { id: 'b', title: 'B' }, { id: 'c' }, { id: 'd', title: 'D' }]
+    expect(inChecklistOrder(books).map(({ id }) => id)).toEqual(['b', 'd', 'a', 'c'])
   })
 })

@@ -2,7 +2,13 @@ import { isbnsInLanguage } from '~/domain/book/business-rules'
 import { BookFormatValue } from '~/domain/book/primitives'
 import type { BookFormat, BookLanguage, BookMedium } from '~/domain/book/types'
 import { BOOK_FORMATS } from '~/domain/book/types'
-import type { DetectedBox, EditionHints, LibraryEdition, ScanResult } from '~/domain/scan/types'
+import type {
+  DetectedBox,
+  EditionHints,
+  LibraryEdition,
+  ScanResult,
+  SeenOnShelf,
+} from '~/domain/scan/types'
 import { optionally } from '~/utils/input'
 import { foldedText } from '~/utils/slug'
 
@@ -24,9 +30,13 @@ export const heldFormatOf = (
   return format ? { format } : {}
 }
 
-/** How many books one photo answers at most. Past thirty the spines are too
- *  thin to read anyway, and the checklist is longer than anyone ticks through. */
-export const MAX_DETECTED_BOOKS = 30
+/** How many books one photo answers at most: a safety net, never a limit a reader meets.
+ *  Detection is one ungrounded call whatever the count (about 65 output tokens a book,
+ *  ~20 s and ~0.002 EUR for a hundred), and what a book costs later is capped by the
+ *  reader's allowance, not here. The net only stops a model answer that loops, repeating
+ *  the same spines until its output runs out. Was 30 until 2026-12-09: a 65-book shelf
+ *  lost half its books. */
+export const MAX_DETECTED_BOOKS = 150
 
 /** Gemini's `box_2d` — `[ymin, xmin, ymax, xmax]` on a 0–1000 grid — as the
  *  fractions the app crops with. Converted here, once, so no client ever learns
@@ -61,6 +71,61 @@ export const inReadingOrder = <T extends { box: DetectedBox }>(books: readonly T
   }
   return rows.flatMap((row) => row.sort((a, b) => a.box.x - b.box.x))
 }
+
+/** How much of the smaller of two frames the other must cover for both to be one object
+ *  read twice. Neighbouring spines touch along an edge, they never share half their area. */
+const SAME_OBJECT_OVERLAP = 0.5
+
+const overlapOf = (a: DetectedBox, b: DetectedBox) => {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+  const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+  if (width <= 0 || height <= 0) return 0
+  return (width * height) / Math.min(a.width * a.height, b.width * b.height)
+}
+
+/** Whether two books of a photo are one: one object framed twice, or one title, volume and
+ *  author read on two spines (an author missing on either side does not tell them apart).
+ *  Volumes 1 and 2 of a saga are two books; two real copies of one book on a shelf are rare
+ *  enough to collapse. */
+export const isSameShelfBook = (a: SeenOnShelf, b: SeenOnShelf): boolean => {
+  if (overlapOf(a.box, b.box) > SAME_OBJECT_OVERLAP) return true
+  if (!a.title || !b.title || foldedText(a.title) !== foldedText(b.title)) return false
+  if (a.volume !== b.volume) return false
+  const [authorA, authorB] = [a.authors[0], b.authors[0]]
+  return !authorA || !authorB || foldedText(authorA) === foldedText(authorB)
+}
+
+/** Every book of a photo once. The model is told not to repeat a book and still does, a
+ *  spine framed twice or the same title read on two boxes: on 2026-12-09 a shelf answered
+ *  about 65 entries. The first one read is kept, completed with whatever its repeat read
+ *  that it did not, so the checklist and what « Ajouter » saves agree. */
+export const withoutRepeats = (books: readonly SeenOnShelf[]): SeenOnShelf[] => {
+  const kept: SeenOnShelf[] = []
+  for (const book of books) {
+    const index = kept.findIndex((other) => isSameShelfBook(other, book))
+    const first = kept[index]
+    if (!first) {
+      kept.push(book)
+      continue
+    }
+    const named = first.title ? first : { ...first, title: book.title }
+    kept[index] = {
+      ...book,
+      ...Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined)),
+      authors: named.authors.length > 0 ? named.authors : book.authors,
+      box: first.box,
+    } as SeenOnShelf
+  }
+  return kept
+}
+
+/** The checklist's order: the books read first, the spines to name after them, each group
+ *  in the order of the shelf. An unreadable spine among the named ones only interrupts the
+ *  list; at its end it is the one thing left to do. */
+export const inChecklistOrder = <T extends { title?: unknown }>(books: readonly T[]): T[] => [
+  ...books.filter(({ title }) => title !== undefined),
+  ...books.filter(({ title }) => title === undefined),
+]
 
 /** The separator the app puts between a picked title and its author. */
 const TYPED_AUTHOR_SEPARATOR = ' — '
