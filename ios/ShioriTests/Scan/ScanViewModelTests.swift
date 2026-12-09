@@ -368,11 +368,9 @@ struct ShelfImportViewModelTests {
         #expect(viewModel.paywallShown)
     }
 
-    // Shelf books are free (2026-12-06): a spent allowance holds none of them back.
-    @Test func aSpentAllowanceTicksEveryBookThatCanBeAdded() async {
-        var client = ScanClient.preview
-        client.remainingScans = { 0 }
-        let viewModel = ShelfImportViewModel(client: client)
+    // Shelf books are free (2026-12-06): no allowance holds any of them back.
+    @Test func everyBookThatCanBeAddedIsTicked() async {
+        let viewModel = ShelfImportViewModel(client: .preview)
 
         await viewModel.detect(Data([1]))
 

@@ -21,8 +21,6 @@ struct ScanClient: Sendable {
     var detectShelf: @Sendable (_ jpeg: Data) async throws -> [DetectedBook]
     /// Saves a ticked book from what its spine printed; spends one scan.
     var addDetected: @Sendable (DetectedBook) async throws -> Book
-    /// Scans left, month and granted together; nil when unknown.
-    var remainingScans: @Sendable () async -> Int?
     /// Onto the wishlist rather than the shelf: the scan is then over.
     var wish: @Sendable (BookDraft) async throws -> Void = { _ in }
     /// The volumes of the scanned book's saga, held or lacking, for the row
@@ -48,7 +46,6 @@ extension ScanClient {
         subgenres: { try await BookAPI.subgenres() },
         detectShelf: { try await ShelfAPI.detect(jpeg: $0) },
         addDetected: { try await ShelfAPI.add($0) },
-        remainingScans: { (try? await SubscriptionAPI.quota())?.totalRemaining },
         wish: { try await WishlistAPI.wish($0, origin: .scan) },
         sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) },
         cataloguedSagaVolumes: { try await BookAPI.cataloguedSagaVolumes(seriesId: $0, language: $1, proposal: $2) }
@@ -79,8 +76,7 @@ extension ScanClient {
         vocabulary: { ([], []) },
         subgenres: { [] },
         detectShelf: { _ in ShelfImportFixtures.books },
-        addDetected: { _ in .preview },
-        remainingScans: { 94 }
+        addDetected: { _ in .preview }
     )
 }
 
