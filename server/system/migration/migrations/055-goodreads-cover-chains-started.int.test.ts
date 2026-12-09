@@ -16,7 +16,7 @@ mock.module('~/system/cloud-tasks', () => ({
   },
 }))
 
-const { goodreadsCoverChainsStarted } = await import(
+const { goodreadsCoverChainsStarted, startedOnceTheQueueAnswers } = await import(
   '~/system/migration/migrations/055-goodreads-cover-chains-started'
 )
 const { GoodreadsCommand } = await import('~/domain/goodreads/command')
@@ -50,5 +50,23 @@ describe('migration 55: Goodreads cover chains started', () => {
       ok: true,
       transformed: 0,
     })
+  })
+
+  test('retries while the queue refuses, as a fresh IAM grant settles', async () => {
+    let calls = 0
+    const start = async () => {
+      calls += 1
+      if (calls < 3) throw new Error('Cloud Tasks answered 403')
+      return 7
+    }
+    expect(await startedOnceTheQueueAnswers(start, 0)).toBe(7)
+    expect(calls).toBe(3)
+  })
+
+  test('gives up after its last attempt, so the deploy fails loudly', async () => {
+    const start = async (): Promise<number> => {
+      throw new Error('Cloud Tasks answered 403')
+    }
+    await expect(startedOnceTheQueueAnswers(start, 0, 2)).rejects.toThrow('403')
   })
 })
