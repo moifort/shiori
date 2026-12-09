@@ -1,7 +1,13 @@
-# android/e2e/flows/20-book-journey.yaml on iOS: a book's whole life on A, typed in by hand (no
-# AI call), started, rated, reviewed, made a favourite, edited, found in the Library, deleted.
-# iOS differences: the form's reading status is chosen (À lire) rather than defaulted; the remark
-# is a composer under the page, sent with its arrow; back is common/back.yaml.
+# android/e2e/flows/20-book-journey.yaml on iOS: a book's whole life on the iOS reader, started
+# from the Bel-Ami cover scan (no manual form since cd9aabb6, no paid call), started, rated,
+# reviewed, made a favourite, edited, found in the Library, deleted.
+# The scan is free: run.sh adds the same cover to the photo library before every run, and the
+# server answers it from its scan cache (keyed by the image's hash and language, read before any
+# catalogue), as 30-scan does. A typed title would be looked up by the AI, never cached: paid.
+# The reader must not hold Bel-Ami yet (a fresh account: 00-reset and 10 before it, as nightly);
+# the journey deletes it, so 30-scan finds it absent again.
+# iOS differences: the status is picked in the review's "Ajouter" menu (À lire); the remark is a
+# composer under the page, sent with its arrow; back is common/back.yaml.
 appId: ${APP_ID}
 name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 ---
@@ -11,17 +17,25 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
     visible: "Accueil"
     timeout: 30000
 - tapOn: "Scanner"
+- extendedWaitUntil:
+    visible:
+      id: "add-book-recent-photo-0"
+    timeout: 15000
 - takeScreenshot: screens/ajout-feuille
-- tapOn: "Ajouter à la main"
-- tapOn: "Titre"
-- inputText: "E2E Dune"
-- tapOn: "Auteur (facultatif)"
-- inputText: "Frank Herbert"
-- tapOn: "À lire"
-- takeScreenshot: screens/ajout-manuel
+- tapOn:
+    id: "add-book-recent-photo-0"
+- extendedWaitUntil:
+    visible: "Bel-Ami"
+    timeout: 90000
+- assertNotVisible: "Déjà dans votre bibliothèque"
+- takeScreenshot: screens/ajout-scan
 - tapOn: "Ajouter"
 - extendedWaitUntil:
-    visible: "E2E Dune.*"
+    visible: "À lire"
+    timeout: 10000
+- tapOn: "À lire"
+- extendedWaitUntil:
+    visible: "Bel-Ami.*"
     timeout: 20000
 - takeScreenshot: screens/accueil-pile
 # The pile re-renders as the book's catalogue details arrive: a tap during it was lost and the
@@ -30,7 +44,7 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 - retry:
     maxRetries: 1
     commands:
-      - tapOn: "E2E Dune.*"
+      - tapOn: "Bel-Ami.*"
       - extendedWaitUntil:
           visible: "Commencer"
           timeout: 15000
@@ -89,10 +103,10 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 # The title field tapped at its end, or the erase clears nothing and the new title is typed
 # before the old one ("E2E Dune MessieE2E Dune" on 2026-12-02).
 - tapOn:
-    text: "E2E Dune"
+    text: "Bel-Ami"
     point: "97%,50%"
 - eraseText: 40
-- inputText: "E2E Dune Messie"
+- inputText: "Bel-Ami E2E"
 - takeScreenshot: screens/fiche-modifier
 - tapOn: "Enregistrer"
 # Once the free catalogues have filled the book (summary, genre, ISBN), the page comes back
@@ -101,16 +115,16 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
     notVisible: "Enregistrer"
     timeout: 10000
 - scrollUntilVisible:
-    element: "E2E Dune Messie"
+    element: "Bel-Ami E2E"
     direction: UP
     timeout: 10000
 - runFlow: common/back.yaml
 - tapOn: "Bibliothèque"
 - extendedWaitUntil:
-    visible: "E2E Dune Messie.*"
+    visible: "Bel-Ami E2E.*"
     timeout: 15000
 - takeScreenshot: screens/bibliotheque
-- tapOn: "E2E Dune Messie.*"
+- tapOn: "Bel-Ami E2E.*"
 - tapOn: "Plus d'actions"
 - tapOn: "Supprimer"
 - runFlow:
@@ -119,5 +133,5 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
     commands:
       - tapOn: "Supprimer"
 - extendedWaitUntil:
-    notVisible: "E2E Dune Messie.*"
+    notVisible: "Bel-Ami E2E.*"
     timeout: 15000

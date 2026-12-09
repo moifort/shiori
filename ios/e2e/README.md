@@ -119,7 +119,7 @@ an SSH failure as "Mac unreachable (asleep, off, or off the network)".
 | `showcase/20-book-page` | a book rated, reviewed, made a favourite, its menu | yes |
 | `00-reset` | the iOS reader signed in (or up) and deleted | yes |
 | `10-sign-up-and-friends` | B copies an invitation, the iOS reader signs up and pastes it | yes |
-| `20-book-journey` | a book typed in, started, rated, reviewed, edited, deleted | yes |
+| `20-book-journey` | the Bel-Ami cover scanned to the pile, started, rated, reviewed, edited, deleted | yes |
 | `30-scan` | the Bel-Ami cover picked from the photo library and read, shelved as read | yes |
 | `50-friend-library` | the iOS reader opens B's shelves: Amis, B's books, B's series | yes |
 | `60-tour` | every main screen, on the iOS reader's data | yes |
@@ -140,8 +140,12 @@ was not offered for pasting).
   the fourth is tapped by position (`64%,89%`), its centre gives 3.5.
 - **Remark**: a composer under the page (`composer-text`, sent by tapping its arrow by its label, "Enregistrer": by id the tap was missed), not a
   form with "Enregistrer".
-- **Manual add**: the form's status is chosen ("À lire"); fields are tapped by their
-  placeholders ("Titre", "Auteur (facultatif)").
+- **Book journey**: iOS has no manual form since 2026-12-09 (a book is always added through
+  the AI), so `20` starts from the same free Bel-Ami scan as `30` (the newest photo, answered
+  by the server's scan cache), shelved with the review's "Ajouter" > "À lire", renamed
+  "Bel-Ami E2E" and deleted at the end, so `30` finds it absent again. It needs a reader who
+  does not hold Bel-Ami: a fresh one, as at night. A typed title is never used: the AI looks
+  it up, uncached, and that is paid.
 - **Invitation**: iOS's share sheet copies with "Copier"; the pasted invitation is read by the
   system Paste button ("Coller"), which asks no permission.
 - **Profile guard**: the iOS reader has no Google name; the profile shows its onboarding first
@@ -156,10 +160,9 @@ was not offered for pasting).
 
 ## Cost
 
-One flow calls a paid API, once: `30-scan` reads Android's Bel-Ami cover
+Two flows scan, and neither pays: `20-book-journey` and `30-scan` read Android's Bel-Ami cover
 (`android/e2e/assets/cover.jpg`), which `run.sh` adds to the simulator's photo library before
 every run so it is always the newest photo. The app re-encodes it (1000 px, JPEG 0.7) to the
 same bytes every night, so the server's scan cache answers: the first iOS scan, on 2026-12-02,
 was the only Gemini call (two `[scan] gemini usage` lines in the logs, none on the next run).
-The other flows type their book in, open the accounts' own pages or read what the server
-already holds; the showcase flows call no server at all. Every night after the first: €0.
+The other flows open the accounts' own pages or read what the server already holds; the showcase flows call no server at all. Every night after the first: €0.
