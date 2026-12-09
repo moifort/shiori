@@ -150,22 +150,6 @@ class BookShelfViewModel(
         }
     }
 
-    /** "Coups de cœur" as a message, every page of it, not only the ones scrolled to, with the sagas hearted. Null when the server failed, which the page then says. */
-    suspend fun shareMessage(): String? = try {
-        val sagas = client.lovedSeries(query.view)
-        val all = mutableListOf<Book>()
-        var more = true
-        while (more) {
-            val page = client.shelf(query, 200, all.lastOrNull()?.id)
-            all += page.books
-            more = page.hasMore && page.books.isNotEmpty()
-        }
-        LovedShareMessage.text(all, sagas)
-    } catch (error: Exception) {
-        if (!isCancellation(error)) errorMessage = reportError(error)
-        null
-    }
-
     suspend fun loadMore() {
         val last = books.lastOrNull()
         if (!hasMore || isLoadingMore || last == null) return

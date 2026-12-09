@@ -5,8 +5,16 @@
  " et ": {
   "en": " and "
  },
+ "%@ (%@, tome %lld)": {
+  "fr": "%1$@ (%2$@, tome %3$lld)",
+  "en": "%1$@ (%2$@, volume %3$lld)"
+ },
  "%@ (série)": {
   "en": "%@ (series)"
+ },
+ "%@ (série, %lld tomes)": {
+  "fr": "%1$@ (série, %2$lld tomes)",
+  "en": "%1$@ (series, %2$lld volumes)"
  },
  "%@ / an": {
   "en": "%@ / year"
@@ -153,6 +161,10 @@
  "%@, 1 série": {
   "en": "%@, 1 series"
  },
+ "%@, dont %@": {
+  "fr": "%1$@, dont %2$@",
+  "en": "%1$@, including %2$@"
+ },
  "%@, jusqu’au %@.": {
   "fr": "%1$@, jusqu’au %2$@.",
   "en": "%1$@, until %2$@."
@@ -163,6 +175,10 @@
  "%@, renouvelé le %@.": {
   "fr": "%1$@, renouvelé le %2$@.",
   "en": "%1$@, renews on %2$@."
+ },
+ "%@, tome %lld": {
+  "fr": "%1$@, tome %2$lld",
+  "en": "%1$@, volume %2$lld"
  },
  "%lld": {
   "en": "%lld"
@@ -221,6 +237,10 @@
   }
  },
  "%lld livres": {
+  "fr": {
+   "one": "%lld livre",
+   "other": "%lld livres"
+  },
   "en": {
    "one": "%lld book",
    "other": "%lld books"
@@ -228,6 +248,16 @@
  },
  "%lld livres datés": {
   "en": "%lld books dated"
+ },
+ "%lld livres de votre liste d'envies": {
+  "fr": {
+   "one": "%lld livre de votre liste d'envies",
+   "other": "%lld livres de votre liste d'envies"
+  },
+  "en": {
+   "one": "%lld book from your wishlist",
+   "other": "%lld books from your wishlist"
+  }
  },
  "%lld livres importés": {
   "en": "%lld books imported"
@@ -308,6 +338,16 @@
  },
  "%lld sur sa pile": {
   "en": "%lld on their pile"
+ },
+ "%lld séries": {
+  "fr": {
+   "one": "%lld série",
+   "other": "%lld séries"
+  },
+  "en": {
+   "one": "%lld series",
+   "other": "%lld series"
+  }
  },
  "%lld tomes": {
   "fr": {
@@ -673,6 +713,9 @@
  "Aucun livre lu": {
   "en": "No book read"
  },
+ "Aucun livre lu depuis un an": {
+  "en": "No book read in the past year"
+ },
  "Aucun livre n'a été ajouté à cette bibliothèque.": {
   "en": "No books have been added to this library."
  },
@@ -1002,6 +1045,9 @@
  },
  "Chargement de plus de vins": {
   "en": "Loading more"
+ },
+ "Chargement…": {
+  "en": "Loading…"
  },
  "Cherchez un titre, un auteur ou une série de votre bibliothèque.": {
   "en": "Search a title, an author or a series from your library."
@@ -1675,6 +1721,9 @@
  "Identifiant": {
   "en": "User ID"
  },
+ "Idées cadeaux": {
+  "en": "Gift ideas"
+ },
  "Il rejoindra votre fiche, désormais en %@. Un seul livre, quel que soit le support.": {
   "en": "It will join your record, now in %@. One book, whatever the medium."
  },
@@ -1792,6 +1841,9 @@
  },
  "Indisponible": {
   "en": "Unavailable"
+ },
+ "Indisponible, toucher pour réessayer": {
+  "en": "Unavailable, tap to try again"
  },
  "Informations": {
   "en": "Details"
@@ -2100,6 +2152,9 @@
  "Liste d'envies indisponible": {
   "en": "Wishlist unavailable"
  },
+ "Liste d'envies vide": {
+  "en": "Empty wishlist"
+ },
  "Liste d'envies · %@": {
   "en": "Wishlist · %@"
  },
@@ -2187,6 +2242,9 @@
  "Lus": {
   "en": "Read"
  },
+ "Lus en 12 mois": {
+  "en": "Read in the last 12 months"
+ },
  "Lus récemment": {
   "en": "Recently Read"
  },
@@ -2249,6 +2307,12 @@
  },
  "Mes coups de cœur 📚": {
   "en": "My favourite reads 📚"
+ },
+ "Mes idées cadeaux 🎁": {
+  "en": "My gift ideas 🎁"
+ },
+ "Mes lectures des 12 derniers mois 📚": {
+  "en": "My reads of the last 12 months 📚"
  },
  "Message envoyé": {
   "en": "Message sent"
@@ -2547,9 +2611,6 @@
  },
  "Partager": {
   "en": "Share"
- },
- "Partager vos coups de cœur": {
-  "en": "Share your favourites"
  },
  "Parution": {
   "en": "Published"
@@ -3436,6 +3497,12 @@
  },
  "Tyrion": {
   "en": "Tyrion"
+ },
+ "Télécharge Boukin :": {
+  "en": "Get Boukin:"
+ },
+ "Télécharge Boukin pour suivre tes lectures :": {
+  "en": "Get Boukin to keep track of your reading:"
  },
  "Téléchargé": {
   "en": "Downloaded"
