@@ -233,3 +233,50 @@ describe('the pass', () => {
     expect(fake.data('books', 'Deux')?.awaitingCatalogue).toBeUndefined()
   })
 })
+
+describe('a printed book with its ISBN awaiting the catalogues', () => {
+  const printed = {
+    media: ['print'],
+    kindleAsin: undefined,
+    kindleCoverUrl: undefined,
+    origin: undefined,
+    isbn13: '9782752300591',
+  }
+
+  test('takes the pages, publisher and cover its own ISBN is filed with, and nothing else', async () => {
+    seed('Old Boy', { ...printed, title: 'Old Boy', publisher: 'Kabuto' })
+    editions['9782752300591'] = {
+      title: 'Old boy 3',
+      pageCount: 208,
+      publisher: 'Naban',
+      printed: true,
+    }
+    isbnCovers['9782752300591'] = 'https://covers.example/oldboy.jpg'
+
+    expect(await run()).toEqual({ looked: 1, completed: 1, failed: 0 })
+
+    const book = fake.data('books', 'Old Boy')
+    expect(book).toMatchObject({
+      isbn13: '9782752300591',
+      pageCount: 208,
+      publisher: 'Kabuto',
+      publishedCoverUrl: 'https://covers.example/oldboy.jpg',
+    })
+    expect(book?.awaitingCatalogue).toBeUndefined()
+    // Read by its ISBN: no search by title.
+    expect(asked).toEqual([])
+  })
+
+  test('takes nothing from a recording filed under its ISBN', async () => {
+    seed('Dune', {
+      ...printed,
+      title: 'Dune',
+      isbn13: '9780441013593',
+      publishedCoverUrl: 'https://c/x.jpg',
+    })
+    editions['9780441013593'] = { title: 'Dune', pageCount: 900, printed: false }
+
+    expect(await run()).toEqual({ looked: 1, completed: 0, failed: 0 })
+    expect(fake.data('books', 'Dune')?.pageCount).toBeUndefined()
+  })
+})

@@ -17,6 +17,7 @@ import {
   publishedCoverOf,
   shelfCoverOf,
 } from '~/domain/book/infrastructure/published-cover'
+import { PageCount as PageCountOf } from '~/domain/book/primitives'
 import { BookQuery } from '~/domain/book/query'
 import type {
   Book,
@@ -26,6 +27,7 @@ import type {
   BookMedium,
   ChosenCover,
   CoverChoice,
+  Isbn13 as Isbn13Type,
   PageCount,
   Publisher,
   ReadingNote,
@@ -40,7 +42,7 @@ import { QuotaQuery } from '~/domain/quota/query'
 import { releaseKeyOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
 import { ScanCommand } from '~/domain/scan/command'
-import type { ScanResult } from '~/domain/scan/types'
+import type { LibraryEdition, ScanResult } from '~/domain/scan/types'
 import { logRefusal, ScanUseCase } from '~/domain/scan/use-case'
 import { numberInCatalogue } from '~/domain/series/business-rules'
 import { seriesKeyOf } from '~/domain/series/primitives'
@@ -50,6 +52,7 @@ import type { Language } from '~/domain/shared/language'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import { objectStore } from '~/system/object-store'
+import { optionally as optional } from '~/utils/input'
 import { NIGHTLY_BUDGET_MS } from '~/utils/nightly-pass'
 import { slugify } from '~/utils/slug'
 
@@ -110,11 +113,26 @@ const otherVolumesIsbnsOf = async (
   )
 }
 
-/** What the free catalogues confirm of a Kindle ebook and it still lacks —
- *  never the ISBN of another volume of its saga the reader holds. */
+/** The edition an ISBN the book already holds is filed under on Open Library,
+ *  when it is a printed one: its pages and publisher, never another title. */
+const editionOfOwnIsbn = async (isbn13: Isbn13Type): Promise<LibraryEdition | undefined> => {
+  const record = await BookQuery.editionOfIsbn(isbn13)
+  if (!record?.printed) return undefined
+  const pageCount = optional(record.pageCount, PageCountOf)
+  return {
+    isbn13,
+    ...(record.title ? { title: record.title } : {}),
+    ...(record.publisher ? { publisher: record.publisher } : {}),
+    ...(pageCount ? { pageCount } : {}),
+  }
+}
+
+/** What the free catalogues confirm of a book and it still lacks — never the
+ *  ISBN of another volume of its saga the reader holds. A book with an ISBN is
+ *  read by it; one without is matched by title, author and language. */
 const catalogueFactsOf = async (book: Book) => {
   const edition = book.isbn13
-    ? undefined
+    ? await editionOfOwnIsbn(book.isbn13)
     : await ScanCommand.confirmedEditionOf(
         {
           title: book.title,
@@ -139,7 +157,7 @@ const catalogueFactsOf = async (book: Book) => {
   const coverless =
     !book.publishedCoverUrl && !book.kindleCoverUrl && !book.coverPath && !book.chosenCover
   const publishedCoverUrl =
-    coverless && filled.isbn13 && !book.isbn13
+    coverless && filled.isbn13
       ? await BookQuery.coverOfBook({
           isbn13: filled.isbn13,
           title: book.title,
@@ -230,8 +248,10 @@ const withCatalogueFacts = async (userId: UserId, book: NewBook): Promise<NewBoo
 }
 
 export namespace BookUseCase {
-  /** The quarter-hourly pass over the Kindle ebooks still to be looked up
-   *  (`awaitingCatalogue`): each is asked of the free catalogues — the BnF for
+  /** The quarter-hourly pass over the books still to be looked up
+   *  (`awaitingCatalogue`): the Kindle ebooks an import flags, and the older
+   *  records migration 054 flagged. A book with an ISBN is read by it on Open
+   *  Library; one without is asked of the free catalogues — the BnF for
    *  a French edition, Open Library — by title, author and language, and given
    *  the ISBN, pages, publisher and blurb of the edition they confirm
    *  (`ScanCommand.confirmedEditionOf`), never in place of what the record
