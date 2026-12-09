@@ -271,6 +271,8 @@ export const mergedCopies = (kept: Book, other: Book, now: Date): Book => {
       kept.awaitingCatalogue && other.awaitingCatalogue && !kept.isbn13 && !other.isbn13
         ? true
         : undefined,
+    // A cover either copy holds ends the search; otherwise the later miss stands.
+    coverSoughtAt: latest(kept.coverSoughtAt, other.coverSoughtAt),
     addedAt: earliest(kept.addedAt, other.addedAt) ?? kept.addedAt,
     startedAt: status === 'to-read' ? undefined : earliest(kept.startedAt, other.startedAt),
     finishedAt: latest(...finishing.map((copy) => copy.finishedAt)),

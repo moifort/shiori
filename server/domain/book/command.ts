@@ -168,6 +168,7 @@ export type BookEdit = Partial<
     | 'chosenCover'
     | 'awaitingDescription'
     | 'awaitingCatalogue'
+    | 'coverSoughtAt'
     | 'addedAt'
     | 'startedAt'
     | 'finishedAt'

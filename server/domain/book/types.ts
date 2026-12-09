@@ -333,6 +333,10 @@ export type Book = {
    *  whether or not a catalogue confirmed an edition: a book is asked once.
    *  Present only when true; never shown to the app. */
   awaitingCatalogue?: true
+  /** When a cover was last sought for this book and none of the free sources
+   *  had one: its page does not seek again at every opening, only once this is
+   *  old (`coverWorthSeeking`). Absent once a cover is found; never shown. */
+  coverSoughtAt?: Date
   status: ReadingStatus
   rating?: StarRating
   /** A book the reader keeps close. Always on five stars: the heart is the top

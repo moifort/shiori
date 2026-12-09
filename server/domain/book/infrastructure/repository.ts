@@ -99,6 +99,7 @@ const SHELF_FIELDS = [
   'chosenCover',
   'awaitingDescription',
   'awaitingCatalogue',
+  'coverSoughtAt',
   'status',
   'rating',
   'favorite',

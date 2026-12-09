@@ -1,8 +1,8 @@
 import { AnalyticsUseCase } from '~/domain/analytics/use-case'
-import { recordJoinedBy } from '~/domain/book/business-rules'
+import { drawsStandIn, recordJoinedBy } from '~/domain/book/business-rules'
 import { BookCommand } from '~/domain/book/command'
 import { BookQuery } from '~/domain/book/query'
-import { type Book, type BookId, DEFAULT_BOOK_LANGUAGE } from '~/domain/book/types'
+import { type BookId, DEFAULT_BOOK_LANGUAGE } from '~/domain/book/types'
 import {
   bookFrom,
   completionOf,
@@ -173,7 +173,7 @@ export namespace GoodreadsUseCase {
 
     const pendingCovers = created.filter((id) => {
       const book = owned.get(id)
-      return book !== undefined && needsCover(book)
+      return book !== undefined && drawsStandIn(book)
     })
     const record = await GoodreadsCommand.recordImport({
       userId,
@@ -203,7 +203,7 @@ export namespace GoodreadsUseCase {
     let missing = 0
     await eachWithAtMostInFlight(batch, COVERS_IN_FLIGHT, async (bookId) => {
       const book = await BookQuery.byId(userId, bookId)
-      if (!book || !needsCover(book)) return
+      if (!book || !drawsStandIn(book)) return
       const cover = await BookQuery.coverOfBook({
         isbn13: book.isbn13,
         title: book.title,
@@ -213,6 +213,8 @@ export namespace GoodreadsUseCase {
       })
       if (!cover) {
         missing += 1
+        // Remembered, so the book's page does not seek it again on opening.
+        await BookCommand.edit(userId, bookId, { coverSoughtAt: now }, now)
         return
       }
       const edited = await BookCommand.edit(userId, bookId, { publishedCoverUrl: cover }, now)
@@ -309,13 +311,3 @@ const startCoverChain = async (record: GoodreadsImport, now = new Date()) => {
     logger.warn('cover chain not started', { error, userId: record.userId })
   }
 }
-
-/** A book that would still draw the app's stand-in: no cover of any kind, and
- *  an ISBN or an author to seek one by (`coverOfBook`). A row Goodreads gave no
- *  ISBN for used to be left out, and kept the stand-in for good. */
-const needsCover = (book: Book): boolean =>
-  (book.isbn13 !== undefined || book.authors.length > 0) &&
-  !book.publishedCoverUrl &&
-  !book.kindleCoverUrl &&
-  !book.coverPath &&
-  !book.chosenCover

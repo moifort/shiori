@@ -3,6 +3,7 @@ import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import {
   completedByCatalogue,
   coverCandidatesOf,
+  coverWorthSeeking,
   mediaFor,
   mendedNames,
   recordJoinedBy,
@@ -57,6 +58,11 @@ import { NIGHTLY_BUDGET_MS } from '~/utils/nightly-pass'
 import { slugify } from '~/utils/slug'
 
 const logger = createLogger('book')
+
+/** How long a page opening waits on the free cover sources before it answers
+ *  without: each source has its own three seconds, and the page must not hang
+ *  on three of them in turn. A cover found later is still written. */
+const COVER_ON_OPENING_MS = 4000
 
 /** A book ticked on a shelf photo, as the checklist left it: what its spine
  *  printed, with the title and authors the reader may have corrected. */
@@ -248,6 +254,43 @@ const withCatalogueFacts = async (userId: UserId, book: NewBook): Promise<NewBoo
 }
 
 export namespace BookUseCase {
+  /** A book as its page opens: one that still draws the stand-in has its cover
+   *  sought then, from the free sources alone (Amazon, Open Library, ePagine),
+   *  whatever brought it — a Goodreads or Kindle import, a scan that found none.
+   *  A search that comes back empty is remembered (`coverSoughtAt`), so the
+   *  next openings ask nothing until `COVER_RETRY_DAYS` have passed. Never a
+   *  paid call, and never more than `COVER_ON_OPENING_MS` of the page's time. */
+  export const withCoverOnOpening = async (
+    userId: UserId,
+    book: Book,
+    now = new Date(),
+  ): Promise<Book> => {
+    if (!coverWorthSeeking(book, now)) return book
+    const search = (async () => {
+      const cover = await BookQuery.coverOfBook({
+        isbn13: book.isbn13,
+        title: book.title,
+        author: book.authors[0],
+        volume: book.series?.volume,
+        language: book.language ?? DEFAULT_BOOK_LANGUAGE,
+      })
+      const edited = await BookCommand.edit(
+        userId,
+        book.id,
+        cover ? { publishedCoverUrl: cover, coverSoughtAt: undefined } : { coverSoughtAt: now },
+        now,
+      )
+      return typeof edited === 'string' ? book : edited
+    })().catch((error) => {
+      logger.warn('cover on opening failed', { error, bookId: book.id })
+      return book
+    })
+    const late = new Promise<Book>((resolve) =>
+      setTimeout(() => resolve(book), COVER_ON_OPENING_MS).unref?.(),
+    )
+    return Promise.race([search, late])
+  }
+
   /** The quarter-hourly pass over the books still to be looked up
    *  (`awaitingCatalogue`): the Kindle ebooks an import flags, and the older
    *  records migration 054 flagged. A book with an ISBN is read by it on Open

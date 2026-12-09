@@ -4459,7 +4459,11 @@ type Query {
   """
   awardSections(format: ReleaseFormat!): [AwardSection!]!
 
-  """One book of the reader library. Null when they do not own it."""
+  """
+  One book of the reader library. Null when they do not own it.
+  
+  What its page opens on: a book with no cover of any kind has one sought then, from the free sources alone, for a few seconds at most; a search that found none is not tried again for a month.
+  """
   book(id: BookId!): Book
 
   """

@@ -1086,3 +1086,31 @@ export const completedByCatalogue = (book: NewBook, edition?: LibraryEdition): N
     ...(book.synopsis || !synopsis ? {} : { synopsis }),
   }
 }
+
+/** How long a book no free source had a cover for waits before its page seeks
+ *  one again: a publisher's cover reaches Amazon or Open Library within weeks. */
+export const COVER_RETRY_DAYS = 30
+
+/** A book that still draws the app's stand-in: no cover of any kind, and an
+ *  ISBN or an author to seek one by (`BookQuery.coverOfBook`). */
+export const drawsStandIn = (
+  book: Pick<
+    Book,
+    'isbn13' | 'authors' | 'publishedCoverUrl' | 'kindleCoverUrl' | 'coverPath' | 'chosenCover'
+  >,
+): boolean =>
+  (book.isbn13 !== undefined || book.authors.length > 0) &&
+  !book.publishedCoverUrl &&
+  !book.kindleCoverUrl &&
+  !book.coverPath &&
+  !book.chosenCover
+
+/** Whether opening a book's page seeks its cover: it draws the stand-in, and
+ *  no search came back empty in the last `COVER_RETRY_DAYS`. */
+export const coverWorthSeeking = (
+  book: Parameters<typeof drawsStandIn>[0] & Pick<Book, 'coverSoughtAt'>,
+  now: Date,
+): boolean =>
+  drawsStandIn(book) &&
+  (!book.coverSoughtAt ||
+    now.getTime() - book.coverSoughtAt.getTime() >= COVER_RETRY_DAYS * 86_400_000)

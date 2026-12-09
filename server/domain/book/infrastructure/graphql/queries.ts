@@ -168,9 +168,16 @@ builder.queryFields((t) => ({
   book: t.field({
     type: BookType,
     nullable: true,
-    description: 'One book of the reader library. Null when they do not own it.',
+    description:
+      'One book of the reader library. Null when they do not own it.\n\n' +
+      'What its page opens on: a book with no cover of any kind has one sought then, ' +
+      'from the free sources alone, for a few seconds at most; a search that found ' +
+      'none is not tried again for a month.',
     args: { id: t.arg({ type: 'BookId', required: true }) },
-    resolve: (_root, args, context) => BookQuery.byId(context.userId, args.id),
+    resolve: async (_root, args, context) => {
+      const book = await BookQuery.byId(context.userId, args.id)
+      return book && BookUseCase.withCoverOnOpening(context.userId, book)
+    },
   }),
 
   subgenres: t.field({

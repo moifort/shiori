@@ -5,6 +5,7 @@ import {
   copyOf,
   coverCandidatesOf,
   coverSourcesOf,
+  coverWorthSeeking,
   datesAfterCorrection,
   datesAfterStatusChange,
   datesOnArrival,
@@ -1947,5 +1948,27 @@ describe('completedByCatalogue', () => {
   test('drops a blurb too long to be a synopsis', () => {
     const completed = completedByCatalogue(book, { ...edition, summary: 'x'.repeat(5000) })
     expect(completed.synopsis).toBeUndefined()
+  })
+})
+
+describe('seeking a cover on opening', () => {
+  const now = new Date('2026-12-09T10:00:00Z')
+  const bare = { authors: ['Brandon Sanderson'] } as unknown as Parameters<
+    typeof coverWorthSeeking
+  >[0]
+
+  test('a book drawing the stand-in is sought, one with any cover is not', () => {
+    expect(coverWorthSeeking(bare, now)).toBe(true)
+    expect(coverWorthSeeking({ ...bare, kindleCoverUrl: 'x' } as typeof bare, now)).toBe(false)
+  })
+
+  test('a book with neither ISBN nor author is not sought', () => {
+    expect(coverWorthSeeking({ ...bare, authors: [] }, now)).toBe(false)
+  })
+
+  test('a miss holds for thirty days', () => {
+    const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000)
+    expect(coverWorthSeeking({ ...bare, coverSoughtAt: daysAgo(29) }, now)).toBe(false)
+    expect(coverWorthSeeking({ ...bare, coverSoughtAt: daysAgo(30) }, now)).toBe(true)
   })
 })
