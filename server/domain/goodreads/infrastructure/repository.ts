@@ -5,7 +5,7 @@ import { genericDataConverter } from '~/utils/firestore'
 import { oneDocumentPerUser } from '~/utils/user-documents'
 
 /** What is stored: the import, and whether covers are still to be sought, kept
- *  apart as a flag so the scheduled cover pass finds its readers with one query
+ *  apart as a flag so restarting the cover chains finds their readers with one query
  *  rather than reading every reader who ever imported. */
 type StoredGoodreadsImport = GoodreadsImport & { seekingCovers: boolean }
 

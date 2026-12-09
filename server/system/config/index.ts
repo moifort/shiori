@@ -71,5 +71,7 @@ export const config = () => {
       : undefined,
     apnsTeamId: runtimeConfig.apnsTeamId ? ApnsTeamId(runtimeConfig.apnsTeamId) : undefined,
     publicBaseUrl: PublicBaseUrl(runtimeConfig.publicBaseUrl),
+    coverTasksQueue: runtimeConfig.coverTasksQueue || undefined,
+    selfUrl: runtimeConfig.selfUrl || undefined,
   }
 }

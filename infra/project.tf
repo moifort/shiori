@@ -38,6 +38,8 @@ resource "google_project_service" "apis" {
     "androidpublisher.googleapis.com",
     # The server sends Android notifications through Firebase Cloud Messaging.
     "fcm.googleapis.com",
+    # The Goodreads cover passes chain through a Cloud Tasks queue (tasks.tf).
+    "cloudtasks.googleapis.com",
   ])
 
   project            = google_project.this.project_id

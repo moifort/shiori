@@ -165,6 +165,13 @@ resource "google_cloudfunctions2_function" "server" {
 
       # The App Links file lists the certificates the Android app is signed with.
       NITRO_ANDROID_CERT_SHA256 = join(",", var.android_cert_sha256)
+
+      # The queue the Goodreads cover passes chain through (tasks.tf), named
+      # rather than referenced: the queue routes to this function's URI, so a
+      # reference would loop. The function's own deterministic Cloud Run URL is
+      # what a task falls back to; the queue's routing overrides it.
+      NITRO_COVER_TASKS_QUEUE = local.cover_tasks_queue
+      NITRO_SELF_URL          = "https://shiori-server-${google_project.this.number}.${var.region}.run.app"
     }
 
     dynamic "secret_environment_variables" {

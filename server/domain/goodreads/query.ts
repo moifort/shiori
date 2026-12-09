@@ -7,7 +7,7 @@ export namespace GoodreadsQuery {
   export const lastImport = (userId: UserId): Promise<GoodreadsImport | undefined> =>
     repository.findByUser(userId)
 
-  /** The readers whose last import still has covers to seek, for the scheduled
-   *  cover pass. */
+  /** The readers whose last import still has covers to seek, whose cover
+   *  chains `resumeEveryReadersCovers` starts again. */
   export const readersSeekingCovers = (): Promise<UserId[]> => repository.findSeekingCovers()
 }

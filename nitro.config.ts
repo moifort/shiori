@@ -104,5 +104,10 @@ export default defineNitroConfig({
     // Dev only: the origin the local object store points its URLs at, so the
     // simulator downloads an attachment from the same server it queried.
     publicBaseUrl: 'http://127.0.0.1:3000',
+    // The Cloud Tasks queue the Goodreads cover passes chain through, and the
+    // function's own URL a task falls back to, both set by Terraform. Blank on a
+    // dev server: no task is queued, the app's own passes seek the covers.
+    coverTasksQueue: '',
+    selfUrl: '',
   },
 })

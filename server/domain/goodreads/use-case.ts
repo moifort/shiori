@@ -25,9 +25,10 @@ import type { UserId } from '~/domain/shared/types'
 import { MAX_WISHES, wishIdOf } from '~/domain/wish/business-rules'
 import { WishCommand } from '~/domain/wish/command'
 import { WishQuery } from '~/domain/wish/query'
+import { enqueue, taskNameOf } from '~/system/cloud-tasks'
 import { createLogger } from '~/system/logger'
 import { eachWithAtMostInFlight } from '~/utils/concurrency'
-import { NIGHTLY_BUDGET_MS, type NightlyPassRun, passOverReaders } from '~/utils/nightly-pass'
+import { NIGHTLY_BUDGET_MS } from '~/utils/nightly-pass'
 
 const logger = createLogger('goodreads')
 
@@ -38,10 +39,12 @@ export const COVERS_PER_PASS = 40
 /** How many cover lookups run side by side. */
 const COVERS_IN_FLIGHT = 6
 
-/** How many readers the scheduled cover pass serves side by side: each mostly
- *  waits on the free cover sources, which see every lookup leave from the same
- *  few Google addresses. */
-const READERS_IN_FLIGHT = 2
+/** The route a queued cover pass calls (`server/routes/admin`). */
+export const COVER_PASS_PATH = '/admin/seek-goodreads-covers'
+
+/** How long a chain waits between two of its links: enough for the link that
+ *  queued it to answer, short enough that a library is done within the hour. */
+const NEXT_LINK_DELAY_SECONDS = 5
 
 /** How many rows are written side by side: Firestore takes far more, the
  *  friend and wish lookups each write makes are what this bounds. */
@@ -172,7 +175,7 @@ export namespace GoodreadsUseCase {
       const book = owned.get(id)
       return book !== undefined && needsCover(book)
     })
-    await GoodreadsCommand.recordImport({
+    const record = await GoodreadsCommand.recordImport({
       userId,
       importedAt: now,
       imported: created.length,
@@ -181,6 +184,7 @@ export namespace GoodreadsUseCase {
       pendingCovers,
       withoutCover: 0,
     })
+    await startCoverChain(record, now)
     return { imported: created.length, completed, wished, pendingCovers: pendingCovers.length }
   }
 
@@ -224,38 +228,86 @@ export namespace GoodreadsUseCase {
     return { remaining: pendingCovers.length, found }
   }
 
-  /** The scheduled cover pass: every reader whose last import still has covers
-   *  to seek gets passes until none is left or the run's time is spent, so the
-   *  covers keep coming once the app is closed, on iOS and Android alike. The
-   *  app's own passes, while it is open, take from the same list: a book is
-   *  sought by whichever comes first, at worst twice. Free sources only. */
-  export const seekEveryReadersCovers = async (
+  /** One link of a reader's cover chain, run by the task queue: passes until
+   *  none is left or the time is spent, then, if covers remain, queues the next
+   *  link. The chain starts at the import and ends with the list, so covers keep
+   *  coming once the app is closed, and nothing runs when nobody imported.
+   *
+   *  Throws when the next link cannot be queued: the queue then retries this
+   *  link, which finds the list where it stopped (a sought book has left it). */
+  export const seekCoversInTheBackground = async (
+    userId: UserId,
     budgetMs = NIGHTLY_BUDGET_MS,
     startedAt = Date.now(),
     now = new Date(),
-  ): Promise<NightlyPassRun> => {
-    const timeLeft = () => Date.now() - startedAt < budgetMs
-    const run = await passOverReaders(await GoodreadsQuery.readersSeekingCovers(), {
-      syncOne: async (userId) => {
-        let sought = false
-        while (timeLeft()) {
-          sought = true
-          if ((await seekCovers(userId, now)).remaining === 0) break
-        }
-        return sought
-      },
-      onFailure: (userId, error) => logger.warn('scheduled cover pass failed', { error, userId }),
-      budgetMs,
-      startedAt,
-      concurrency: READERS_IN_FLIGHT,
-    })
-    if (run.deferred > 0) logger.info('cover pass budget spent, readers left', { ...run })
-    return run
+  ): Promise<{ remaining: number; found: number; passes: number }> => {
+    let remaining = 0
+    let found = 0
+    let passes = 0
+    do {
+      const pass = await seekCovers(userId, now)
+      passes += 1
+      found += pass.found
+      remaining = pass.remaining
+    } while (remaining > 0 && Date.now() - startedAt < budgetMs)
+    if (remaining > 0) {
+      const record = await GoodreadsQuery.lastImport(userId)
+      if (record) await enqueueCoverLink(record, NEXT_LINK_DELAY_SECONDS, now)
+    }
+    return { remaining, found, passes }
   }
 
-  /** The last import, for the settings page. */
-  export const lastImport = (userId: UserId): Promise<GoodreadsImport | undefined> =>
-    GoodreadsQuery.lastImport(userId)
+  /** Start again the chain of every reader whose covers are still waiting: what
+   *  the release that replaced the quarter-hourly pass runs once (migration 55),
+   *  and what restarts a chain a failure ended. A chain still running is left
+   *  alone: its next link has the same name. Answers how many were queued. */
+  export const resumeEveryReadersCovers = async (now = new Date()): Promise<number> => {
+    let started = 0
+    for (const userId of await GoodreadsQuery.readersSeekingCovers()) {
+      const record = await GoodreadsQuery.lastImport(userId)
+      if (record && (await enqueueCoverLink(record, 0, now)) === 'enqueued') started += 1
+    }
+    return started
+  }
+
+  /** The last import, for the settings page. A reader looking at an import
+   *  whose covers still wait restarts its chain should a failure have ended it:
+   *  a chain still running is left alone, its next link has the same name. */
+  export const lastImport = async (userId: UserId): Promise<GoodreadsImport | undefined> => {
+    const record = await GoodreadsQuery.lastImport(userId)
+    if (record) await startCoverChain(record)
+    return record
+  }
+}
+
+/** Queue the next link of a reader's cover chain. Named after the import and
+ *  how many covers it still waits for, so two asks for the same point of the
+ *  same import (a retried link, the settings page, the import itself) make one
+ *  task, and each link's successor has a new name. */
+const enqueueCoverLink = (record: GoodreadsImport, delaySeconds: number, now = new Date()) =>
+  enqueue({
+    name: taskNameOf(
+      'goodreads-covers',
+      record.userId,
+      record.importedAt.toISOString(),
+      String(record.pendingCovers.length),
+    ),
+    path: COVER_PASS_PATH,
+    body: { userId: record.userId },
+    delaySeconds,
+    now,
+  })
+
+/** Start a reader's cover chain when covers wait. A queue that refuses is
+ *  logged and stepped over: the books are in, and the app's own passes, while
+ *  its import screen is open, seek the covers just the same. */
+const startCoverChain = async (record: GoodreadsImport, now = new Date()) => {
+  if (record.pendingCovers.length === 0) return
+  try {
+    await enqueueCoverLink(record, 0, now)
+  } catch (error) {
+    logger.warn('cover chain not started', { error, userId: record.userId })
+  }
 }
 
 /** A book that would still draw the app's stand-in: no cover of any kind, and

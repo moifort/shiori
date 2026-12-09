@@ -1,10 +1,19 @@
 import { GoodreadsUseCase } from '~/domain/goodreads/use-case'
+import { UserId } from '~/domain/shared/primitives'
 
-/** The Goodreads cover pass, called by Cloud Scheduler every quarter of an
- *  hour: the covers of an imported library keep coming once the app is closed.
+/** A link of a reader's Goodreads cover chain, called by the Cloud Tasks queue
+ *  `goodreads-covers` with `{ userId }`: the import queues the first, each link
+ *  the next while covers remain, so the covers keep coming once the app is
+ *  closed and nothing runs when nobody imported.
  *
- *  Admin-token gated like every `/admin/` route, and idempotent: a book whose
- *  cover was sought has left the list, so a retried run picks up where the last
- *  one stopped. Always answers 200 with the counts; one reader's failure is
- *  logged and stepped over. */
-export default defineEventHandler(async () => GoodreadsUseCase.seekEveryReadersCovers())
+ *  Called with no reader, it restarts the chain of every reader whose covers
+ *  still wait (what a chain a failure ended needs once the cause is fixed).
+ *
+ *  Admin-token gated like every `/admin/` route: the queue adds the bearer.
+ *  Idempotent: a book whose cover was sought has left the list. A failure
+ *  answers an error, so the queue retries the link with backoff. */
+export default defineEventHandler(async (event) => {
+  const body = (await readBody<{ userId?: string } | undefined>(event)) ?? {}
+  if (!body.userId) return { resumed: await GoodreadsUseCase.resumeEveryReadersCovers() }
+  return GoodreadsUseCase.seekCoversInTheBackground(UserId(body.userId))
+})

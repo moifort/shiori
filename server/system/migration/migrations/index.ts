@@ -49,6 +49,7 @@ import { awaitedScansTakeTheirCoverLanguage } from '~/system/migration/migration
 import { awaitedDatesRestored } from '~/system/migration/migrations/052-awaited-dates-restored'
 import { sagaVolumesTakeTheirOwnIsbn } from '~/system/migration/migrations/053-saga-volumes-take-their-own-isbn'
 import { incompleteBooksAwaitCatalogue } from '~/system/migration/migrations/054-incomplete-books-await-catalogue'
+import { goodreadsCoverChainsStarted } from '~/system/migration/migrations/055-goodreads-cover-chains-started'
 import type { Migration } from '~/system/migration/types'
 
 // Forward-only, sequential, no rollback. Adding a new optional field or a new
@@ -110,4 +111,5 @@ export const migrations: Migration[] = [
   awaitedDatesRestored,
   sagaVolumesTakeTheirOwnIsbn,
   incompleteBooksAwaitCatalogue,
+  goodreadsCoverChainsStarted,
 ]

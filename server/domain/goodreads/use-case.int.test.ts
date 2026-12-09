@@ -12,6 +12,21 @@ import { holdsWholeLibrary } from '~/test/library-reads'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 
+/** The task queue, as Cloud Tasks keeps it: a name asked for twice is one task. */
+type QueuedTask = { name: string; path: string; body: unknown; delaySeconds?: number }
+let queued: QueuedTask[] = []
+let queueRefuses = false
+const { taskNameOf } = await import('~/system/cloud-tasks')
+mock.module('~/system/cloud-tasks', () => ({
+  taskNameOf,
+  enqueue: async (task: QueuedTask) => {
+    if (queueRefuses) throw new Error('Cloud Tasks answered 503')
+    if (queued.some((held) => held.name === task.name)) return 'already-enqueued'
+    queued.push(task)
+    return 'enqueued'
+  },
+}))
+
 const { GoodreadsUseCase } = await import('~/domain/goodreads/use-case')
 const { BookCommand } = await import('~/domain/book/command')
 const { BookQuery } = await import('~/domain/book/query')
@@ -25,6 +40,8 @@ let fake: FakeFirestore
 
 beforeEach(() => {
   fake = resetFakeFirestore()
+  queued = []
+  queueRefuses = false
 })
 
 const allKeys = async () => {
@@ -221,40 +238,111 @@ describe('seeking the covers after an import', () => {
   })
 })
 
-describe('the scheduled cover pass', () => {
-  test('seeks every waiting cover with the app closed, then finds no one left', async () => {
-    const cover = 'https://covers.example/any.jpg' as CoverUrl
-    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => cover)
-    await importAll()
-
-    expect(await GoodreadsUseCase.seekEveryReadersCovers(60_000, Date.now(), now)).toEqual({
-      synced: 1,
-      failed: 0,
-      deferred: 0,
-    })
-    startFakeRequest()
-    expect((await GoodreadsUseCase.lastImport(reader))?.pendingCovers).toEqual([])
-    expect((await byTitle('Le Nom du vent'))?.publishedCoverUrl).toBe(cover)
-
-    startFakeRequest()
-    const before = { docs: fake.docReads, queries: fake.queryReads }
-    const idle = await GoodreadsUseCase.seekEveryReadersCovers(60_000, Date.now(), now)
-    expect(idle).toEqual({ synced: 0, failed: 0, deferred: 0 })
-    expect(fake.queryReads - before.queries).toBe(1)
-    expect(fake.docReads - before.docs).toBe(0)
-    lookup.mockRestore()
-  })
-
-  test('leaves every reader for the next run once the time is spent', async () => {
+describe('the cover chain', () => {
+  test('an import queues one link for its reader, and none when no cover waits', async () => {
     const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
     await importAll()
 
-    lookup.mockClear()
-    const run = await GoodreadsUseCase.seekEveryReadersCovers(0, Date.now() - 1, now)
+    expect(queued).toEqual([
+      expect.objectContaining({ path: '/admin/seek-goodreads-covers', body: { userId: reader } }),
+    ])
 
-    expect(run).toEqual({ synced: 0, failed: 0, deferred: 1 })
+    await GoodreadsUseCase.seekCovers(reader, now)
+    queued = []
+    await importAll()
+    expect(queued).toEqual([])
+    lookup.mockRestore()
+  })
+
+  test('an import whose queue refuses still answers, the books in', async () => {
+    queueRefuses = true
+    const outcome = await importAll()
+
+    expect(outcome).toMatchObject({ imported: 4, pendingCovers: 4 })
     expect((await GoodreadsUseCase.lastImport(reader))?.pendingCovers.length).toBe(4)
-    expect(lookup).not.toHaveBeenCalled()
+  })
+
+  test('a link seeks every waiting cover, then queues nothing', async () => {
+    const cover = 'https://covers.example/any.jpg' as CoverUrl
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => cover)
+    await importAll()
+    queued = []
+
+    const link = await GoodreadsUseCase.seekCoversInTheBackground(reader, 60_000, Date.now(), now)
+
+    expect(link).toEqual({ remaining: 0, found: 4, passes: 1 })
+    expect(queued).toEqual([])
+    expect((await byTitle('Le Nom du vent'))?.publishedCoverUrl).toBe(cover)
+    lookup.mockRestore()
+  })
+
+  test('a link out of time queues the next, under a new name', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
+    await importAll()
+    const first = queued[0]?.name
+    const { COVERS_PER_PASS } = await import('~/domain/goodreads/use-case')
+    const record = await GoodreadsUseCase.lastImport(reader)
+    if (!record) throw new Error('no import')
+    // More covers than one pass seeks, so one remains after it.
+    const { GoodreadsCommand } = await import('~/domain/goodreads/command')
+    await GoodreadsCommand.recordImport({
+      ...record,
+      pendingCovers: Array.from({ length: COVERS_PER_PASS + 1 }, () => record.pendingCovers[0]),
+    })
+
+    const link = await GoodreadsUseCase.seekCoversInTheBackground(reader, 0, Date.now() - 1, now)
+
+    expect(link.remaining).toBe(1)
+    expect(link.passes).toBe(1)
+    expect(queued).toHaveLength(2)
+    expect(queued[1]).toMatchObject({ body: { userId: reader }, delaySeconds: 5 })
+    expect(queued[1]?.name).not.toBe(first)
+    lookup.mockRestore()
+  })
+
+  test('a link that cannot queue the next fails, for the queue to retry it', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
+    await importAll()
+    const record = await GoodreadsUseCase.lastImport(reader)
+    if (!record) throw new Error('no import')
+    const { COVERS_PER_PASS } = await import('~/domain/goodreads/use-case')
+    const { GoodreadsCommand } = await import('~/domain/goodreads/command')
+    await GoodreadsCommand.recordImport({
+      ...record,
+      pendingCovers: Array.from({ length: COVERS_PER_PASS + 1 }, () => record.pendingCovers[0]),
+    })
+    queueRefuses = true
+
+    await expect(
+      GoodreadsUseCase.seekCoversInTheBackground(reader, 0, Date.now() - 1, now),
+    ).rejects.toThrow('Cloud Tasks')
+    lookup.mockRestore()
+  })
+
+  test('the settings page and the restart make no second chain for the same import', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
+    await importAll()
+
+    await GoodreadsUseCase.lastImport(reader)
+    expect(await GoodreadsUseCase.resumeEveryReadersCovers(now)).toBe(0)
+    expect(queued).toHaveLength(1)
+    lookup.mockRestore()
+  })
+
+  test('the restart starts the chain a failure ended, and reads nothing when none waits', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
+    await importAll()
+    queued = []
+
+    expect(await GoodreadsUseCase.resumeEveryReadersCovers(now)).toBe(1)
+    expect(queued).toEqual([expect.objectContaining({ body: { userId: reader } })])
+
+    await GoodreadsUseCase.seekCovers(reader, now)
+    startFakeRequest()
+    const before = { docs: fake.docReads, queries: fake.queryReads }
+    expect(await GoodreadsUseCase.resumeEveryReadersCovers(now)).toBe(0)
+    expect(fake.queryReads - before.queries).toBe(1)
+    expect(fake.docReads - before.docs).toBe(0)
     lookup.mockRestore()
   })
 })
