@@ -8,26 +8,25 @@ enum ShelfChecklistAction {
     case addTicked
 }
 
-/// Every book of the photo as covers, ticked unless the reader owns it already
-/// or its title could not be read: a strip of the covers along the top, then
-/// one plain row per book, no box around them, the tick on the right. Adding
-/// costs nothing, so the button only counts the books.
+/// Every book of the photo, one plain row each, no box around them, the tick on
+/// the right: the books read first, ticked unless the reader owns them already,
+/// then the spines the model could not read, each drawn as its cut of the photo
+/// in the cover's place. The order is the server's. Adding costs nothing, so the
+/// button only counts the books.
 ///
-/// A cover in the strip and the tick of a row both tick; the rest of a row
-/// opens the correction sheet, so a tap meant to tick never opens a sheet.
+/// The tick of a row ticks; the rest of a row opens the correction sheet, so a
+/// tap meant to tick never opens a sheet.
 struct ShelfChecklistPage: View {
     let photo: UIImage?
     let books: [DetectedBook]
     let ticked: Set<Int>
-    /// The book's spine cut out of the photo, when it could be: what the
-    /// correction sheet shows beside the typed title.
+    /// The book's spine cut out of the photo, when it could be: what an
+    /// unreadable spine's row and the correction sheet show.
     let crop: (DetectedBook) -> UIImage?
     let onAction: (ShelfChecklistAction) -> Void
 
     @State private var highlighted: Int?
     @State private var correcting: DetectedBook?
-
-    private var named: [DetectedBook] { books.filter(\.isNamed) }
 
     var body: some View {
         // On an unfolded iPhone Duo the photo keeps a page to itself, whole,
@@ -52,7 +51,6 @@ struct ShelfChecklistPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                if !named.isEmpty { coverStrip }
                 LazyVStack(spacing: 0) {
                     ForEach(books) { book in
                         row(book)
@@ -69,39 +67,10 @@ struct ShelfChecklistPage: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("\(books.count) livres trouvés")
-                .font(.largeTitle.bold())
-            Text("Touchez une couverture pour la retirer.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 16)
-    }
-
-    /// The covers along the top: the shelf as it will look in the library.
-    private var coverStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(named) { book in
-                    let isTicked = ticked.contains(book.id)
-                    Button {
-                        withAnimation(.snappy) { onAction(.toggle(book.id)) }
-                    } label: {
-                        BookCover(book: book.asCoverBook, width: 64)
-                            .opacity(isTicked ? 1 : 0.35)
-                            .scaleEffect(isTicked ? 1 : 0.94)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(book.title ?? ""))
-                    .accessibilityValue(Text(isTicked ? "Coché" : "Décoché"))
-                    .accessibilityIdentifier("shelf-cover-\(book.id)")
-                }
-            }
+        Text("\(books.count) livres trouvés")
+            .font(.largeTitle.bold())
             .padding(.horizontal, 20)
-        }
-        .scrollClipDisabled()
+        .padding(.bottom, 16)
     }
 
     private func row(_ book: DetectedBook) -> some View {
@@ -111,9 +80,7 @@ struct ShelfChecklistPage: View {
                 if book.isNamed {
                     BookCover(book: book.asCoverBook, width: 40, showsPlaceholderAuthor: false)
                 } else {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(Color(.secondarySystemFill))
-                        .frame(width: 40, height: 60)
+                    SpineCrop(image: crop(book))
                 }
             }
             .opacity(isTicked || !book.isNamed ? 1 : 0.5)
@@ -206,7 +173,7 @@ struct ShelfChecklistPage: View {
             photo: ShelfImportFixtures.photo,
             books: ShelfImportFixtures.books,
             ticked: ShelfImportFixtures.ticked,
-            crop: { _ in nil }
+            crop: ShelfImportFixtures.crop(of:)
         ) { _ in }
     }
     .environment(\.horizontalSizeClass, .regular)
@@ -218,7 +185,7 @@ struct ShelfChecklistPage: View {
             photo: ShelfImportFixtures.photo,
             books: ShelfImportFixtures.books,
             ticked: ShelfImportFixtures.ticked,
-            crop: { _ in nil }
+            crop: ShelfImportFixtures.crop(of:)
         ) { _ in }
     }
     .preferredColorScheme(.dark)

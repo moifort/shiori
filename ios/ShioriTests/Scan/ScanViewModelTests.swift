@@ -344,8 +344,8 @@ struct ShelfImportViewModelTests {
         await viewModel.detect(Data([1]))
 
         #expect(viewModel.step == .checklist)
-        // Fondation is owned and the fourth spine unread: both left unticked.
-        #expect(viewModel.ticked == [0, 1, 4])
+        // Fondation is owned and the last two spines unread: all left unticked.
+        #expect(viewModel.ticked == [0, 1, 3])
     }
 
     @Test func nothingFoundSaysNoResult() async {
@@ -375,6 +375,21 @@ struct ShelfImportViewModelTests {
         await viewModel.detect(Data([1]))
 
         #expect(viewModel.step == .checklist)
-        #expect(viewModel.ticked == [0, 1, 4])
+        #expect(viewModel.ticked == [0, 1, 3])
+    }
+
+    // An unreadable spine shows its cut of the photo in the cover's place.
+    @Test func everyUnreadableSpineHasItsCrop() async throws {
+        let viewModel = ShelfImportViewModel(client: .preview)
+        let jpeg = try #require(ShelfImportFixtures.photo.jpegData(compressionQuality: 0.8))
+
+        await viewModel.detect(jpeg)
+
+        let unread = viewModel.books.filter { !$0.isNamed }
+        #expect(unread.map(\.id) == [4, 5])
+        for book in unread {
+            let crop = try #require(viewModel.crop(of: book))
+            #expect(crop.size.height > crop.size.width)
+        }
     }
 }

@@ -5529,22 +5529,6 @@
         }
       }
     },
-    "Coché" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selected"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coché"
-          }
-        }
-      }
-    },
     "Coller l'adresse d'une image" : {
       "localizations" : {
         "en" : {
@@ -7141,22 +7125,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Décocher"
-          }
-        }
-      }
-    },
-    "Décoché" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not selected"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Décoché"
           }
         }
       }
@@ -11349,22 +11317,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Livres sur Kindle"
-          }
-        }
-      }
-    },
-    "Livres sur étagère" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Books on a shelf"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Livres sur étagère"
           }
         }
       }
@@ -17817,22 +17769,6 @@
         }
       }
     },
-    "Touchez une couverture pour la retirer." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap a cover to remove it."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touchez une couverture pour la retirer."
-          }
-        }
-      }
-    },
     "Touchez « Export Library »" : {
       "localizations" : {
         "en" : {
@@ -18137,18 +18073,18 @@
         }
       }
     },
-    "Tranches bien lisibles, ou couvertures posées à plat. Jusqu'à 30 livres." : {
+    "Tranches bien lisibles, ou couvertures posées à plat." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clearly readable spines, or covers laid flat. Up to 30 books."
+            "value" : "Spines clearly readable, or covers laid flat."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tranches bien lisibles, ou couvertures posées à plat. Jusqu'à 30 livres."
+            "value" : "Tranches bien lisibles, ou couvertures posées à plat."
           }
         }
       }

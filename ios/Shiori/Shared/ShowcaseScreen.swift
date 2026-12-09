@@ -705,7 +705,7 @@ struct ShowcaseScreen: View {
             NavigationStack {
                 ShelfChecklistPage(
                     photo: ShelfImportFixtures.photo, books: ShelfImportFixtures.books,
-                    ticked: ShelfImportFixtures.ticked, crop: { _ in nil }
+                    ticked: ShelfImportFixtures.ticked, crop: ShelfImportFixtures.crop(of:)
                 ) { _ in }
             }
             .preferredColorScheme(.dark)

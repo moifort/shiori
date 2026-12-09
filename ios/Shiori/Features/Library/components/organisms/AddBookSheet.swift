@@ -33,7 +33,6 @@ struct AddBookSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(SubscriptionStore.self) private var subscriptions
     @State private var recentPhotos = RecentPhotos()
     @State private var loadingPhotoId: String?
     @State private var title = ""
@@ -171,28 +170,21 @@ struct AddBookSheet: View {
         .accessibilityIdentifier("add-book-camera")
     }
 
-    /// A shelf in one photo. Shown to everyone, badged for a free reader,
-    /// whose tap opens the offer rather than the camera. Offered without a
-    /// camera too: its own screen can pick a photo from the library.
+    /// A shelf in one photo. No badge: the app is paid, there is no free plan
+    /// to set it apart from (2026-11-25); a lapsed reader's tap opens the
+    /// offer. Offered without a camera too: its own screen can pick a photo
+    /// from the library.
     private var shelfTile: some View {
         Button { onChoose(.shelf) } label: {
             tileBackground {
                 VStack(spacing: 6) {
                     Image(systemName: "books.vertical")
                         .font(.title2)
-                    Text("Livres sur étagère")
+                    Text("Scanner une étagère")
                         .font(.footnote)
                         .lineLimit(2)
                         .minimumScaleFactor(0.7)
                         .multilineTextAlignment(.center)
-                    if subscriptions.isPremium == false {
-                        Text("Premium")
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.purple.opacity(0.15), in: .capsule)
-                            .foregroundStyle(.purple)
-                    }
                 }
                 .padding(8)
                 .foregroundStyle(.primary)

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A shelf in one photo: the camera or a picked photo, the books found, the
 /// checklist, then the run that adds them. Beside `ScanScreen` rather than
-/// inside it: one book reviewed field by field and thirty ticked in a list
+/// inside it: one book reviewed field by field and a whole shelf ticked in a list
 /// share a camera and nothing else.
 struct ShelfImportScreen: View {
     enum Start {
@@ -103,8 +103,8 @@ struct ShelfImportScreen: View {
             viewfinder
         } second: {
             CameraControlsPage(
-                title: "Livres sur étagère",
-                hint: "Tranches bien lisibles, ou couvertures posées à plat. Jusqu'à 30 livres.",
+                title: "Scanner une étagère",
+                hint: "Tranches bien lisibles, ou couvertures posées à plat.",
                 shutterLabel: "Photographier les livres",
                 shutterIdentifier: "shelf-shutter"
             ) {
@@ -116,7 +116,7 @@ struct ShelfImportScreen: View {
             singlePageCamera
         }
         .background(.black)
-        .navigationTitle("Livres sur étagère")
+        .navigationTitle("Scanner une étagère")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
     }
@@ -150,7 +150,7 @@ struct ShelfImportScreen: View {
 
             VStack(spacing: 16) {
                 Spacer()
-                Text("Tranches bien lisibles, ou couvertures posées à plat. Jusqu'à 30 livres.")
+                Text("Tranches bien lisibles, ou couvertures posées à plat.")
                     .font(.footnote)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)

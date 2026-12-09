@@ -68,6 +68,6 @@ struct DetectedBookSheet: View {
 
 #if DEBUG
 #Preview {
-    DetectedBookSheet(book: ShelfImportFixtures.books[3], crop: nil) { _, _ in }
+    DetectedBookSheet(book: ShelfImportFixtures.books[4], crop: ShelfImportFixtures.crop(of: ShelfImportFixtures.books[4])) { _, _ in }
 }
 #endif
