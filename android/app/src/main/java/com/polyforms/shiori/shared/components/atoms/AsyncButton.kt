@@ -3,7 +3,6 @@ package com.polyforms.shiori.shared.components.atoms
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +35,8 @@ import com.polyforms.shiori.PreviewSurface
 import androidx.compose.material3.Text
 
 /**
- * A button whose action is a request: it shows a spinner in place of its label until the
- * request ends, and ignores taps meanwhile. `content` receives the tap and draws the button.
+ * A button whose action is a request: it ignores taps until the request ends and, past 300 ms,
+ * shows the [WorkingRing] in place of its label. `content` receives the tap and draws the button.
  */
 @Composable
 fun AsyncAction(
@@ -58,17 +57,16 @@ fun AsyncAction(
             }
         }
     }
+    val shown = rememberWorkingShown(inProgress)
     content(onClick, inProgress) { inner ->
-        Box(contentAlignment = Alignment.Center) {
-            Box(Modifier.graphicsLayer { alpha = if (inProgress) 0f else 1f }) { inner() }
-            if (inProgress) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        }
+        androidx.compose.runtime.CompositionLocalProvider(LocalActionWorking provides shown) { WorkingLabel { inner() } }
     }
 }
 
 /**
- * An action button whose call takes time on the network: a spinner in place of its label from the
- * tap until the call settles, a second tap refused meanwhile, the label keeping its width. A call
+ * An action button whose call takes time on the network: from the tap until the call settles it
+ * refuses a second tap and, past 300 ms, shows the shared working state — a capsule contracts
+ * round around the [WorkingRing], nothing greys. A call
  * that says how it went is answered too: a success tap once done, the caller's own state taking
  * over from there; a shake and an error tap once refused, the label back as it was.
  */
@@ -114,13 +112,11 @@ fun AsyncActionButton(
         size = size,
         height = height,
         spansWidth = spansWidth,
-        enabled = enabled && !inProgress,
+        enabled = enabled,
         contentDescription = contentDescription,
+        working = inProgress,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Row(Modifier.graphicsLayer { alpha = if (inProgress) 0f else 1f }, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { content() }
-            if (inProgress) CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
-        }
+        content()
     }
 }
 

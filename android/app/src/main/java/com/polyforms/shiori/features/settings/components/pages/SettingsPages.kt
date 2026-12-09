@@ -40,6 +40,8 @@ import com.polyforms.shiori.features.settings.NotificationSettings
 import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.FeedbackKind
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.components.atoms.WorkingRing
+import com.polyforms.shiori.shared.components.atoms.WorkingAccessory
 import com.polyforms.shiori.shared.account.AccountAvatar
 import com.polyforms.shiori.shared.components.atoms.AccountAvatarView
 import com.polyforms.shiori.shared.components.atoms.PremiumAvatar
@@ -194,8 +196,8 @@ fun ProfileSettingsPage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                AccountAvatarView(avatar, firstName, 96.dp, Modifier.graphicsLayer { alpha = if (isSavingAvatar) 0.5f else 1f })
-                if (isSavingAvatar) CircularProgressIndicator()
+                AccountAvatarView(avatar, firstName, 96.dp)
+                if (isSavingAvatar) WorkingRing(size = 28.dp)
             }
             Text(L("Modifier"), style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = colors.accent)
         }
@@ -216,12 +218,9 @@ fun ProfileSettingsPage(
                 Text(L("Se déconnecter"), style = Shiori.type.body, color = colors.red, modifier = Modifier.padding(start = 12.dp))
             }
             FormRow(divider = false, onClick = if (isDeletingAccount) null else ({ confirmDelete = true })) {
-                if (isDeletingAccount) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(Symbol("trash"), null, Modifier.size(18.dp), tint = colors.red)
-                    Text(L("Supprimer mon compte"), style = Shiori.type.body, color = colors.red, modifier = Modifier.padding(start = 12.dp))
-                }
+                Icon(Symbol("trash"), null, Modifier.size(18.dp), tint = colors.red)
+                Text(L("Supprimer mon compte"), style = Shiori.type.body, color = colors.red, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                WorkingAccessory(isDeletingAccount)
             }
         }
     }

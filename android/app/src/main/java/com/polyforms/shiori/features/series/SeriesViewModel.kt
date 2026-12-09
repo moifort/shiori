@@ -95,7 +95,10 @@ class SeriesViewModel(
 
     /** The edition's language as the id names it after its `~`. */
     private val idLanguage: BookLanguage? get() = seriesId.substringAfterLast('~', "").takeIf { it.isNotEmpty() }?.let { BookLanguage.of(it) }
-    val isFavorite: Boolean get() = opinion?.favorite == true
+    val isFavorite: Boolean get() = favoriteAhead ?: (opinion?.favorite == true)
+
+    /** The heart as tapped, drawn before the server answers; dropped once it did, the opinion then saying the same, or what it was if refused. */
+    private var favoriteAhead by mutableStateOf<Boolean?>(null)
     val isFollowed: Boolean get() = followedAhead ?: opinion?.follows(language) ?: true
     val takenFormat: BookFormat get() = owned.firstOrNull()?.format ?: if (series?.isAudio == true) BookFormat.AUDIOBOOK else BookFormat.BOOK
     val highestOwnedVolume: Int get() = owned.mapNotNull { it.series?.volume }.maxOrNull() ?: 0
@@ -206,7 +209,17 @@ class SeriesViewModel(
         }
     }
 
-    suspend fun setFavorite(favorite: Boolean) = changeOpinion { client.setFavorite(seriesId, favorite) }
+    suspend fun setFavorite(favorite: Boolean) {
+        favoriteAhead = favorite
+        try {
+            opinion = client.setFavorite(seriesId, favorite)
+            keepSnapshot()
+        } catch (error: Exception) {
+            errorMessage = reportError(error)
+        } finally {
+            favoriteAhead = null
+        }
+    }
 
     private suspend fun changeOpinion(change: suspend () -> SeriesOpinion) {
         isSaving = true

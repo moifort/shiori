@@ -108,13 +108,13 @@ fun SeriesScreen(seriesId: String, proposal: SeriesProposal? = null, friend: Ser
         if (viewModel.isSaving) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         ScreenBar(title = if (viewModel.series == null) viewModel.name.ifEmpty { L("Série") } else null) {
             if (viewModel.friend == null) {
-                AsyncToolbarButton(if (viewModel.isFavorite) L("Retirer des favoris") else L("Ajouter aux favoris"), if (viewModel.isFavorite) "heart.fill" else "heart", Modifier.iconGesture(IconGesture.BEAT, viewModel.isFavorite)) {
+                AsyncToolbarButton(if (viewModel.isFavorite) L("Retirer des favoris") else L("Ajouter aux favoris"), if (viewModel.isFavorite) "heart.fill" else "heart", Modifier.iconGesture(IconGesture.BEAT, viewModel.isFavorite), showsRing = false) {
                     viewModel.setFavorite(!viewModel.isFavorite)
                 }
                 val series = viewModel.series
                 val first = viewModel.firstVolume
                 if (viewModel.owned.isEmpty() && series != null && first != null) {
-                    AsyncToolbarButton(L("Ajouter à mes séries"), "plus", enabled = viewModel.addingTitle == null) { viewModel.add(first, series.author) }
+                    AsyncToolbarButton(L("Ajouter à mes séries"), "plus", enabled = viewModel.addingTitle == null, showsRing = false) { viewModel.add(first, series.author) }
                 }
                 if (viewModel.owned.isNotEmpty()) {
                     SeriesActionsMenu(viewModel.series?.isProvisional == true, viewModel.owned.size) { action ->

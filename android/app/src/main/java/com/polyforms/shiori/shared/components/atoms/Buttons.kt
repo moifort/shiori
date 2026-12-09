@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -70,7 +69,12 @@ fun ToolbarIconButton(
     ) {
         // Dimmed through the icon's colour, never a layer: a sheet's confirm button turned
         // from 0.4 to full alpha by a graphics layer stopped drawing at all on a Pixel 8.
-        Icon(Symbol(symbol), title, Modifier.size(size * 0.48f), tint = if (enabled) tint else tint.copy(alpha = tint.alpha * 0.4f))
+        // The ring in the icon's place while the caller's working state says the action waits.
+        if (LocalActionWorking.current) {
+            WorkingRing(size = size * 0.41f, color = tint)
+        } else {
+            Icon(Symbol(symbol), title, Modifier.size(size * 0.48f), tint = if (enabled) tint else tint.copy(alpha = tint.alpha * 0.4f))
+        }
     }
 }
 
@@ -93,7 +97,12 @@ fun ToolbarIconGroup(items: List<ToolbarIconItem>, modifier: Modifier = Modifier
     }
 }
 
-/** A toolbar button whose action is a request: a spinner until it ends. */
+/**
+ * A toolbar button whose action is a request: a second tap is refused until it ends and, past
+ * 300 ms, its icon turns into the [WorkingRing], the round keeping its size. [showsRing] false for
+ * an action that needs nothing back (a heart, a saga added): its effect is drawn at once by the
+ * caller and the call goes out behind, so the icon never turns into the ring.
+ */
 @Composable
 fun AsyncToolbarButton(
     title: String,
@@ -102,16 +111,14 @@ fun AsyncToolbarButton(
     prominent: Boolean = false,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    showsRing: Boolean = true,
     action: suspend () -> Unit,
 ) {
     var inProgress by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    if (inProgress) {
-        Box(modifier.size(44.dp).clip(CircleShape).glass(CircleShape), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-        }
-    } else {
+    ActionWorking(inProgress && showsRing) {
         ToolbarIconButton(title, symbol, modifier, prominent, destructive, enabled) {
+            if (inProgress) return@ToolbarIconButton
             inProgress = true
             scope.launch {
                 try {

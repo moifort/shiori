@@ -38,6 +38,7 @@ import com.polyforms.shiori.features.import.ImportSource
 import com.polyforms.shiori.features.import.SyncOutcome
 import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.components.atoms.WorkingAccessory
 import com.polyforms.shiori.shared.grouped
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.components.atoms.AsyncActionButton
@@ -92,7 +93,7 @@ fun ImportConnectPage(source: ImportSource, marketplace: AmazonMarketplace, onMa
         FormSection(footer = if (audible) L("La page de connexion est celle d'Amazon : votre mot de passe ne passe jamais par Boukin. L'import ne consomme aucun scan.") else null) {
             FormRow(divider = false, onClick = if (isWorking) null else onConnect) {
                 Text(L("Connecter mon compte Amazon"), style = Shiori.type.body, color = colors.accent, modifier = Modifier.weight(1f))
-                if (isWorking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                WorkingAccessory(isWorking)
             }
         }
     }
@@ -147,7 +148,7 @@ fun ImportSourcePage(
             })
             FormRow(divider = false, onClick = if (isSyncing) null else onSyncNow) {
                 Text(L("Synchroniser maintenant"), style = Shiori.type.body, color = colors.accent, modifier = Modifier.weight(1f))
-                if (isSyncing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                WorkingAccessory(isSyncing)
             }
         }
         FormSection(
@@ -160,7 +161,7 @@ fun ImportSourcePage(
             } else {
                 FormRow {
                     Text(if (audible) L("Lecture de votre bibliothèque Audible...") else L("Lecture de votre bibliothèque Kindle..."), style = Shiori.type.body, color = colors.secondaryLabel, modifier = Modifier.weight(1f))
-                    if (isLoading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    WorkingAccessory(isLoading)
                 }
             }
             FormRow(divider = false, onClick = if ((totalCount ?: 0) == 0) null else onPickBooks) {
@@ -243,7 +244,7 @@ fun <Item : ImportItem> ImportLibraryPage(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            AsyncActionButton({ onImport(); null }, Modifier.fillMaxWidth(), height = 48.dp, spansWidth = true, enabled = canImport) {
+            AsyncActionButton({ onImport(); null }, Modifier.fillMaxWidth(), height = 48.dp, spansWidth = true, enabled = canImport || isImporting) {
                 Text(
                     if (selectedCount == 0) L("Sélectionnez des livres") else L("Importer %lld livre(s)", selectedCount),
                     style = actionLabelStyle(48.dp),

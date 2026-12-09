@@ -161,8 +161,8 @@ class DiscoveryChoices {
     /** The choices made here; a null value is one taken back, over what the server listed. */
     private val marks = mutableStateMapOf<String, Optional<DiscoveryMark>>()
 
-    /** The button whose choice the server is answering, with its spinner. */
-    val working = mutableStateMapOf<String, DiscoveryButton>()
+    /** The discoveries whose choice is on its way: a second tap waits. */
+    val sending = mutableStateMapOf<String, Boolean>()
 
     /** Bumped each time the server refused a choice: the buttons shake. */
     val refusals = mutableStateMapOf<String, Int>()
@@ -177,8 +177,10 @@ class DiscoveryChoices {
     fun isTurnedDown(item: Discovery): Boolean = mark(item) == DiscoveryMark.NotInterested
 
     /**
-     * Sends a choice and sets the mark it leaves once the server took it, and not before the menu
-     * has closed: drawn while it folds back into the button, the mark went unseen.
+     * Sets the mark a choice leaves at once, as if the server had taken it, and sends it behind:
+     * nothing here needs the server's answer, so no button turns. From the "+", the mark waits for
+     * the menu to fold back into the button (drawn while it folds, it went unseen). Refused, the
+     * mark goes back to what it was and the buttons shake.
      */
     fun <Item : Discovery> choose(
         scope: CoroutineScope,
@@ -188,14 +190,20 @@ class DiscoveryChoices {
         mark: DiscoveryMark?,
         ask: suspend (Item, DiscoveryChoice) -> Boolean,
     ) {
-        if (working[item.id] != null) return
-        working[item.id] = button
+        val id = item.id
+        if (sending[id] == true) return
+        sending[id] = true
+        val before = marks[id]
         scope.launch {
-            val folded = async { delay(450) }
-            val accepted = ask(item, choice)
-            folded.await()
-            working.remove(item.id)
-            if (accepted) marks[item.id] = Optional.ofNullable(mark) else refusals[item.id] = (refusals[item.id] ?: 0) + 1
+            val accepted = async { ask(item, choice) }
+            if (button == DiscoveryButton.ADD) delay(450)
+            marks[id] = Optional.ofNullable(mark)
+            val taken = accepted.await()
+            sending.remove(id)
+            if (!taken) {
+                if (before == null) marks.remove(id) else marks[id] = before
+                refusals[id] = (refusals[id] ?: 0) + 1
+            }
         }
     }
 }
@@ -242,7 +250,7 @@ fun <Item : Discovery> RowScope.DiscoveryButtons(
 ) {
     val scope = rememberCoroutineScope()
     val mark = choices.mark(item)
-    val working = choices.working[item.id]
+    val isSending = choices.sending[item.id] == true
     val isTurnedDown = mark == DiscoveryMark.NotInterested
     fun choose(choice: DiscoveryChoice, button: DiscoveryButton, leaving: DiscoveryMark?) {
         choices.choose(scope, choice, item, button, leaving, onChoice)
@@ -254,7 +262,6 @@ fun <Item : Discovery> RowScope.DiscoveryButtons(
         done = mark?.taken,
         isTurnedDown = isTurnedDown,
         onReconsider = { choose(DiscoveryChoice.Reconsider, DiscoveryButton.ADD, null) },
-        isWorking = working == DiscoveryButton.ADD,
         refusals = choices.refusals[item.id] ?: 0,
         onUndo = { mark?.undo?.let { choose(it, DiscoveryButton.ADD, null) } },
     )
@@ -264,8 +271,8 @@ fun <Item : Discovery> RowScope.DiscoveryButtons(
         NotInterestedToggle(isOn = isTurnedDown, size = AddMenuSize.PAGE) { turnDown ->
             choose(if (turnDown) DiscoveryChoice.NotInterested else DiscoveryChoice.Reconsider, DiscoveryButton.EYE, if (turnDown) DiscoveryMark.NotInterested else null)
         }
-        // Disabled while the server answers or once something else was chosen: the taps stop here.
-        if (working != null || taken) {
+        // Waits while a choice is on its way, without greying, and once something else was chosen: the taps stop here.
+        if (isSending || taken) {
             Box(Modifier.matchParentSize().clickable(remember { MutableInteractionSource() }, null) {})
         }
     }

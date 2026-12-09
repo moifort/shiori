@@ -96,7 +96,7 @@ fun ReadingProgressSheet(
             SheetBar(
                 L("Où en êtes-vous ?"),
                 leading = { ToolbarIconButton(L("Annuler"), "xmark") { dismiss() } },
-                trailing = { AsyncToolbarButton(L("Enregistrer"), "checkmark", prominent = true, enabled = edited != null && !saving) { save(null) } },
+                trailing = { AsyncToolbarButton(L("Enregistrer"), "checkmark", prominent = true, enabled = edited != null) { save(null) } },
             )
             Column(Modifier.fillMaxWidth().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {

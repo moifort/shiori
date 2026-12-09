@@ -1,6 +1,5 @@
 package com.polyforms.shiori.features.scan.components.pages
 
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +58,8 @@ import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.BookMedium
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.components.atoms.WorkingRing
+import com.polyforms.shiori.shared.components.atoms.rememberWorkingShown
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.SeriesMembership
 import com.polyforms.shiori.shared.SeriesStripItem
@@ -480,13 +481,13 @@ internal fun firstVolume(draft: BookDraft, renamed: Boolean, sagaVolumes: List<S
     )
 }
 
-/** "Ajouter" and its chevron, its symbol giving way to a spinner while its work is under way. */
+/** "Ajouter" and its chevron, its symbol giving way to the working ring while its work is under way. */
 @Composable
 private fun AddLabel(isWorking: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            if (isWorking) {
-                CircularProgressIndicator(Modifier.size(16.dp), color = Color.Black, strokeWidth = 2.dp)
+            if (rememberWorkingShown(isWorking)) {
+                WorkingRing(size = 18.dp, color = Color.Black)
             } else {
                 Icon(Symbol("plus"), null, Modifier.size(18.dp), tint = Color.Black)
             }

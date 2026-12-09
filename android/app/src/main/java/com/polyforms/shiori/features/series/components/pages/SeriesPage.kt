@@ -380,12 +380,12 @@ private fun PosterView(
             PosterCover(
                 Book(id = volume.id, title = title, authors = listOf(series.author), format = if (series.isAudio) BookFormat.AUDIOBOOK else BookFormat.BOOK, coverURL = coverURL, status = ReadingStatus.TO_READ),
                 day ?: caption(volume),
-                Modifier.graphicsLayer { alpha = if (day == null) 0.45f else 1f },
+                // One being added lights up at once, as held, while the call goes out behind.
+                Modifier.graphicsLayer { alpha = if (day == null && addingTitle != volume.title) 0.45f else 1f },
                 showsEditionTags = false,
                 dimming = if (day == null) 0.12 else 0.5,
             )
         }
-        if (addingTitle == volume.title) CircularProgressIndicator(Modifier.align(Alignment.Center))
         if (adds) {
             MenuEntries(
                 takenFormat.takenAs.flatMap { format ->

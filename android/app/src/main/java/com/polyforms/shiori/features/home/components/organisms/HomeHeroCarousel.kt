@@ -12,6 +12,8 @@ import com.polyforms.shiori.features.friends.CopiedStatus
 import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.shared.components.atoms.AccountAvatarView
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.polyforms.shiori.shared.components.styles.ShioriTheme
 import androidx.compose.animation.Crossfade
@@ -290,8 +292,8 @@ fun HomeHeroCarousel(
     // buttons say so until they leave the line. A choice taken back is kept as null, so the
     // server's "in the wish list" no longer shows.
     val takenRecommendations = remember { mutableStateMapOf<String, TakenState?>() }
-    // The recommendations whose choice the server is answering, and how often each was refused:
-    // the button spins, then shakes.
+    // The recommendations whose choice is on its way (a second tap waits), and how often each was
+    // refused: the button shakes.
     val scope = rememberCoroutineScope()
     val workingRecommendations = remember { mutableStateMapOf<String, Boolean>() }
     val refusedRecommendations = remember { mutableStateMapOf<String, Int>() }
@@ -308,16 +310,25 @@ fun HomeHeroCarousel(
     // Only a choice made from here is taken back from here: the server's own "in the wish list"
     // names no wish to remove.
     fun canUndo(recommendation: ReceivedRecommendation) = takenRecommendations[recommendation.id] != null
-    // A choice from the menu, or null to take the last one back: the button spins while the server
-    // answers, then says it, or shakes when refused.
+    // A choice from the menu, or null to take the last one back: the button says it at once, once
+    // the menu has folded, and the call goes out behind it without a ring; refused, it goes back
+    // and shakes.
     fun take(recommendation: ReceivedRecommendation, choice: RecommendationTake?) {
         val id = recommendation.id
+        if (workingRecommendations[id] == true) return
+        workingRecommendations[id] = true
+        val had = id in takenRecommendations
+        val before = takenRecommendations[id]
         scope.launch {
-            workingRecommendations[id] = true
-            val accepted = onTakeRecommendation(recommendation, choice)
+            val accepted = async { onTakeRecommendation(recommendation, choice) }
+            // Drawn while the menu folds back into the button, it went unseen.
+            if (choice != null) delay(450)
+            takenRecommendations[id] = choice?.taken
+            if (!accepted.await()) {
+                if (had) takenRecommendations[id] = before else takenRecommendations.remove(id)
+                refusedRecommendations[id] = (refusedRecommendations[id] ?: 0) + 1
+            }
             workingRecommendations.remove(id)
-            if (accepted) takenRecommendations[id] = choice?.taken
-            else refusedRecommendations[id] = (refusedRecommendations[id] ?: 0) + 1
         }
     }
     // The eye, or the greyed "+ Ajouter": turned down, or taken back.
@@ -395,7 +406,6 @@ fun HomeHeroCarousel(
                                     done = done,
                                     isTurnedDown = isDismissed,
                                     onReconsider = { turnDown(recommendation, false) },
-                                    isWorking = workingRecommendations[recommendation.id] == true,
                                     refusals = refusedRecommendations[recommendation.id] ?: 0,
                                     onUndo = if (canUndo(recommendation)) ({ take(recommendation, null) }) else null,
                                 )

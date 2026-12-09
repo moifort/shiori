@@ -63,7 +63,7 @@ fun RecommendationSheet(current: BookRecommendation?, onDismiss: () -> Unit, onS
         SheetBar(
             L("Conseillé par un ami"),
             leading = { ToolbarIconButton(L("Annuler"), "xmark") { dismiss() } },
-            trailing = { AsyncToolbarButton(L("Enregistrer"), "checkmark", prominent = true, enabled = edited != current && !saving) { save(edited) } },
+            trailing = { AsyncToolbarButton(L("Enregistrer"), "checkmark", prominent = true, enabled = edited != current) { save(edited) } },
         )
         Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             FormSection {

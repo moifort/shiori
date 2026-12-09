@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -96,14 +95,12 @@ fun LibraryStepPage(
             }
         }
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionButton(onPrimary, Modifier.fillMaxWidth(), size = ActionSize.LARGE, spansWidth = true, enabled = !isWorking) {
-                Box(contentAlignment = Alignment.Center) {
-                    Box(Modifier.graphicsLayer { alpha = if (isWorking) 0f else 1f }) { ActionLabel(primary, null, ActionSize.LARGE.side) }
-                    if (isWorking) CircularProgressIndicator(Modifier.size(20.dp), color = Color.Black, strokeWidth = 2.dp)
-                }
+            ActionButton(onPrimary, Modifier.fillMaxWidth(), size = ActionSize.LARGE, spansWidth = true, working = isWorking) {
+                ActionLabel(primary, null, ActionSize.LARGE.side)
             }
             if (secondary != null) {
-                ActionButton(onSecondary, Modifier.fillMaxWidth(), fill = ActionFill.GLASS, size = ActionSize.LARGE, spansWidth = true, enabled = !isWorking) {
+                // Ignores taps while the first works, without greying.
+                ActionButton(onSecondary, Modifier.fillMaxWidth(), fill = ActionFill.GLASS, size = ActionSize.LARGE, spansWidth = true, inert = isWorking) {
                     ActionLabel(secondary, null, ActionSize.LARGE.side)
                 }
             }

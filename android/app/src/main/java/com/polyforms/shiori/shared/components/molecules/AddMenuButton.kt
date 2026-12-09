@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -121,8 +120,8 @@ enum class AddMenuSize(val height: Dp) { CARD(28.dp), PAGE(50.dp) }
  * chosen; a second tap asks first, then undoes it and gives "+ Ajouter" back.
  *
  * Turned down (the closed eye beside it), the button greys but stays live: a tap takes the
- * refusal back rather than opening the menu. While the server answers, a spinner holds its place;
- * refused, it shakes.
+ * refusal back rather than opening the menu. Nothing it sends needs an answer: the caller says the
+ * choice at once and sends it behind, without a ring; refused, the button goes back and shakes.
  */
 @Composable
 fun AddMenuButton(
@@ -134,7 +133,6 @@ fun AddMenuButton(
     isDisabled: Boolean = false,
     isTurnedDown: Boolean = false,
     onReconsider: () -> Unit = {},
-    isWorking: Boolean = false,
     refusals: Int = 0,
     onUndo: (() -> Unit)? = null,
 ) {
@@ -158,16 +156,13 @@ fun AddMenuButton(
                     onClick = { confirmsUndo = true },
                     fill = ActionFill.GLASS,
                     height = height,
-                    enabled = !isWorking,
                     inert = onUndo == null,
                     contentDescription = taken.accessibilityTitle,
                 ) {
-                    Working(isWorking) {
-                        var shown by remember { mutableIntStateOf(0) }
-                        LaunchedEffect(Unit) { shown += 1 }
-                        Icon(Symbol(taken.symbol), null, Modifier.size(if (size == AddMenuSize.CARD) 13.dp else 20.dp).iconGesture(taken.gesture, shown), tint = LocalContentColor.current)
-                        Text(taken.title, style = actionLabelStyle(height), color = LocalContentColor.current, maxLines = 1)
-                    }
+                    var shown by remember { mutableIntStateOf(0) }
+                    LaunchedEffect(Unit) { shown += 1 }
+                    Icon(Symbol(taken.symbol), null, Modifier.size(if (size == AddMenuSize.CARD) 13.dp else 20.dp).iconGesture(taken.gesture, shown), tint = LocalContentColor.current)
+                    Text(taken.title, style = actionLabelStyle(height), color = LocalContentColor.current, maxLines = 1)
                 }
             } else {
                 ActionButton(
@@ -177,13 +172,11 @@ fun AddMenuButton(
                     shape = if (isRound) ActionShape.CIRCLE else ActionShape.CAPSULE,
                     height = height,
                     isRaised = !isRound && size == AddMenuSize.PAGE,
-                    enabled = !isWorking && (isTurnedDown || !isDisabled),
+                    enabled = isTurnedDown || !isDisabled,
                     contentDescription = L("Ajouter"),
                 ) {
-                    Working(isWorking) {
-                        Icon(Symbol("plus"), null, Modifier.size(if (size == AddMenuSize.CARD) 13.dp else 20.dp), tint = LocalContentColor.current)
-                        if (!isRound) Text(L("Ajouter"), style = actionLabelStyle(height), color = LocalContentColor.current, maxLines = 1)
-                    }
+                    Icon(Symbol("plus"), null, Modifier.size(if (size == AddMenuSize.CARD) 13.dp else 20.dp), tint = LocalContentColor.current)
+                    if (!isRound) Text(L("Ajouter"), style = actionLabelStyle(height), color = LocalContentColor.current, maxLines = 1)
                 }
             }
         }
@@ -191,19 +184,6 @@ fun AddMenuButton(
     }
     if (confirmsUndo && done != null) {
         ConfirmationSheet(done.undoQuestion, listOf(ConfirmationChoice(done.undoAction, destructive = true) { onUndo?.invoke() })) { confirmsUndo = false }
-    }
-}
-
-/** The label, or a spinner holding its place while the server answers. */
-@Composable
-private fun Working(isWorking: Boolean, label: @Composable () -> Unit) {
-    Box(contentAlignment = Alignment.Center) {
-        androidx.compose.foundation.layout.Row(
-            Modifier.graphicsLayer { alpha = if (isWorking) 0f else 1f },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) { label() }
-        if (isWorking) CircularProgressIndicator(Modifier.size(16.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
     }
 }
 

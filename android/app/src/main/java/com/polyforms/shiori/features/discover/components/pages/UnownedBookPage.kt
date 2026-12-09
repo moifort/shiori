@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -70,6 +69,7 @@ import com.polyforms.shiori.shared.components.styles.iconGesture
 import com.polyforms.shiori.shared.components.styles.refusalShake
 import com.polyforms.shiori.shared.platform.MenuEntry
 import com.polyforms.shiori.shared.platform.ScreenBar
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Where a book the reader does not hold is ordered: the recording on Audible, the printed edition on Amazon. */
@@ -156,12 +156,19 @@ fun UnownedBookPage(
     recommendedBy: String? = null,
 ) {
     val scope = rememberCoroutineScope()
-    var adding by remember { mutableStateOf(false) }
+    // What the "+" says while its choice is on its way: drawn at once, as if the server had said
+    // yes, and dropped once it answered, the caller's own state then saying the same (or, refused,
+    // what was before, with a shake). An empty Optional is a choice taken back.
+    var shownTaken by remember { mutableStateOf<java.util.Optional<TakenState>?>(null) }
+    // "Ajouté" drawn at once, the same way.
+    var shownAdded by remember { mutableStateOf<Boolean?>(null) }
+    // A choice is on its way: a second tap does nothing until it settled.
+    var isSending by remember { mutableStateOf(false) }
     var rings by remember { mutableIntStateOf(0) }
     // To come, unless its store says it is out: an edition out may carry no date, or only its year.
     val isUpcoming = isOut?.let { !it } ?: (releaseDate?.let { ReleaseDateText.isUpcoming(it) } ?: true)
     // The "+", once the book is out: whether it is on the pile already.
-    val offeredAddition = if (isUpcoming) null else isAdded
+    val offeredAddition = if (isUpcoming) null else (shownAdded ?: isAdded)
 
     // The row's first button, white with its label and icon: the store, else the "+", else the bell; none when the row is empty.
     // Nothing left to alert on once it is out, and no bell on a wish: it is taken off the list from the "…".
@@ -173,11 +180,30 @@ fun UnownedBookPage(
         else -> null
     }
 
-    fun add(addition: UnownedBookAddition) {
-        adding = true
+    // A choice that needs nothing back from the server: the button says it at once, once the menu
+    // has folded (drawn while it folds, it went unseen), and the call goes out behind it without a
+    // ring. Refused, the caller's state never changed: the button goes back to it and shakes.
+    fun send(taken: java.util.Optional<TakenState>? = null, added: Boolean? = null, call: suspend () -> Unit) {
+        if (isSending) return
+        isSending = true
         scope.launch {
-            onAdd(addition)
-            adding = false
+            val sent = launch { call() }
+            delay(450)
+            shownTaken = taken
+            shownAdded = added
+            sent.join()
+            shownTaken = null
+            shownAdded = null
+            isSending = false
+        }
+    }
+
+    fun add(addition: UnownedBookAddition) {
+        val audio = book.format == BookFormat.AUDIOBOOK
+        when (addition) {
+            UnownedBookAddition.PILE -> send(java.util.Optional.of<TakenState>(TakenState.ToRead(audio)), added = true) { onAdd(addition) }
+            UnownedBookAddition.READ -> send(java.util.Optional.of<TakenState>(TakenState.Read(audio)), added = true) { onAdd(addition) }
+            UnownedBookAddition.WISHLIST -> send(java.util.Optional.of<TakenState>(TakenState.Wished)) { onAdd(addition) }
         }
     }
 
@@ -203,11 +229,7 @@ fun UnownedBookPage(
     } else {
         listOf(MenuEntry.Divider) + awaitable.map { format ->
             MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
-                adding = true
-                scope.launch {
-                    onAwait(format)
-                    adding = false
-                }
+                send(java.util.Optional.of<TakenState>(TakenState.Awaited(format))) { onAwait(format) }
             }
         }
     }
@@ -231,33 +253,28 @@ fun UnownedBookPage(
                         // the wish list, and its capsule says the choice made; a second tap undoes it.
                         AddMenuButton(
                             entries = additionEntries(withWish = false) + MenuEntry.Divider +
-                                MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { scope.launch { onToggleWish() } } +
+                                MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { send(java.util.Optional.of<TakenState>(TakenState.Wished)) { onToggleWish() } } +
                                 awaitEntries(),
                             size = AddMenuSize.PAGE,
                             isRound = store != null,
-                            done = taken ?: if (isWished) TakenState.Wished else null,
-                            isWorking = adding,
+                            done = shownTaken?.let { it.orElse(null) } ?: (taken ?: if (isWished) TakenState.Wished else null),
                             onUndo = {
                                 if (taken == null && isWished) {
-                                    scope.launch { onToggleWish() }
+                                    send(java.util.Optional.empty<TakenState>()) { onToggleWish() }
                                 } else {
-                                    adding = true
-                                    scope.launch {
-                                        onUndo()
-                                        adding = false
-                                    }
+                                    send(java.util.Optional.empty<TakenState>()) { onUndo() }
                                 }
                             },
                         )
                     } else if (offeredAddition != null && additions.size > 1) {
-                        AddMenu(offeredAddition, lead == Lead.ADD, adding, additionEntries(withWish = true) + awaitEntries())
+                        AddMenu(offeredAddition, lead == Lead.ADD, isSending, additionEntries(withWish = true) + awaitEntries())
                     } else if (offeredAddition != null) {
-                        AsyncRoundButton(
+                        HeroAddButton(
                             title = if (offeredAddition) L("Ajouté") else L("Ajouter"),
                             symbol = if (offeredAddition) "checkmark" else "plus",
                             isPrimary = lead == Lead.ADD,
                             enabled = !offeredAddition,
-                        ) { onAdd(UnownedBookAddition.PILE) }
+                        ) { add(UnownedBookAddition.PILE) }
                     }
                     if (showsBell) Bell(isAlerted, isAlone = lead == Lead.BELL, rings = rings) { ring() }
                 }
@@ -320,7 +337,7 @@ private fun StoreButton(store: UnownedBookStore, isUpcoming: Boolean) {
 
 /** The suggestion's "+": on the pile, read already, or on the wishlist; a tick once added. */
 @Composable
-private fun AddMenu(isAdded: Boolean, isPrimary: Boolean, adding: Boolean, entries: List<MenuEntry>) {
+private fun AddMenu(isAdded: Boolean, isPrimary: Boolean, isSending: Boolean, entries: List<MenuEntry>) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         ActionButton(
@@ -329,14 +346,11 @@ private fun AddMenu(isAdded: Boolean, isPrimary: Boolean, adding: Boolean, entri
             shape = if (isPrimary) ActionShape.CAPSULE else ActionShape.CIRCLE,
             height = ButtonHeight,
             isRaised = isPrimary,
-            enabled = !isAdded && !adding,
+            enabled = !isAdded,
+            inert = isSending,
             contentDescription = if (isAdded) L("Ajouté") else L("Ajouter"),
         ) {
-            if (adding) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
-            } else {
-                Icon(Symbol(if (isAdded) "checkmark" else "plus"), null, Modifier.size(20.dp), tint = LocalContentColor.current)
-            }
+            Icon(Symbol(if (isAdded) "checkmark" else "plus"), null, Modifier.size(20.dp), tint = LocalContentColor.current)
             if (isPrimary) Text(if (isAdded) L("Ajouté") else L("Ajouter"), style = actionLabelStyle(ButtonHeight), color = LocalContentColor.current, maxLines = 1)
         }
         com.polyforms.shiori.shared.platform.MenuEntries(entries, expanded) { expanded = false }
@@ -366,29 +380,19 @@ private fun Bell(isAlerted: Boolean, isAlone: Boolean, rings: Int, onClick: () -
 }
 
 /**
- * A round glass button that waits for its action, a spinner in its place meanwhile; first in the
- * row, white with its label beside its icon. A slashed symbol loses its slash for a frame on the
- * tap, so the tap draws it again.
+ * The hero's "+" when it holds one choice only: white and worded first in the row, else round on
+ * glass. Its call needs nothing back, so it shows no ring: the page says "Ajouté" at once.
  */
 @Composable
-private fun AsyncRoundButton(
+private fun HeroAddButton(
     title: String,
     symbol: String,
     isPrimary: Boolean = false,
     enabled: Boolean = true,
-    action: suspend () -> Unit,
+    action: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    var inProgress by remember { mutableStateOf(false) }
-    fun run() {
-        inProgress = true
-        scope.launch {
-            action()
-            inProgress = false
-        }
-    }
     ActionButton(
-        onClick = { if (!inProgress) run() },
+        onClick = action,
         fill = if (isPrimary) ActionFill.WHITE else ActionFill.GLASS,
         shape = if (isPrimary) ActionShape.CAPSULE else ActionShape.CIRCLE,
         height = ButtonHeight,
@@ -396,11 +400,7 @@ private fun AsyncRoundButton(
         enabled = enabled,
         contentDescription = title,
     ) {
-        if (inProgress) {
-            CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
-        } else {
-            Icon(Symbol(symbol), if (isPrimary) null else title, Modifier.size(20.dp), tint = LocalContentColor.current)
-        }
+        Icon(Symbol(symbol), if (isPrimary) null else title, Modifier.size(20.dp), tint = LocalContentColor.current)
         if (isPrimary) Text(title, style = actionLabelStyle(ButtonHeight), color = LocalContentColor.current, maxLines = 1)
     }
 }

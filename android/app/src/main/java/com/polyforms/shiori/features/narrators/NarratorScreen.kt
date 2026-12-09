@@ -71,6 +71,7 @@ fun NarratorScreen(key: String, name: String, client: NarratorsClient = Narrator
                     if (viewModel.isFavorite) L("Retirer des préférés") else L("Préféré"),
                     if (viewModel.isFavorite) "heart.fill" else "heart",
                     Modifier.iconGesture(IconGesture.BEAT, viewModel.isFavorite),
+                    showsRing = false,
                 ) { viewModel.toggleFavorite() }
                 if (page.bookCount > 0) {
                     PersonActionsMenu { action ->
