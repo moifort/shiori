@@ -238,36 +238,3 @@ resource "google_cloud_scheduler_job" "generate_discoveries" {
 
   depends_on = [google_project_service.apis]
 }
-
-# The catalogue pass: Kindle ebooks imported without an ISBN looked up in the
-# free catalogues (BnF, Open Library), about two dozen a run at one a second.
-# A Firestore query on the `awaitingCatalogue` flag, which only a book still to
-# be looked up carries: a few thousand reads a month, inside the free tier. No
-# model call, nothing billed.
-#
-# Answers 200 with the counts, and is idempotent: a book looked up has left the
-# list, so a retry picks up where the last run stopped.
-resource "google_cloud_scheduler_job" "complete_from_catalogues" {
-  project   = google_project.this.project_id
-  region    = var.region
-  name      = "complete-from-catalogues"
-  schedule  = "*/15 * * * *"
-  time_zone = "Europe/Paris"
-
-  # The run stops on its own after two minutes of the function's 180s ceiling.
-  attempt_deadline = "180s"
-
-  retry_config {
-    retry_count = 1
-  }
-
-  http_target {
-    http_method = "POST"
-    uri         = "${google_cloudfunctions2_function.server.service_config[0].uri}/admin/complete-from-catalogues"
-    headers = {
-      Authorization = "Bearer ${local.admin_token_value}"
-    }
-  }
-
-  depends_on = [google_project_service.apis]
-}

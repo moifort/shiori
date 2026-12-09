@@ -310,9 +310,7 @@ export const importableFrom = (
 
 /** The record an import writes: a book held on a screen, under the cover Amazon
  *  shows for it. Nothing is guessed beyond what the list carries and the title
- *  tells: the list names no ISBN, so the book is flagged for the catalogue pass
- *  (`awaitingCatalogue`), which asks the free catalogues for the edition's
- *  ISBN, pages, publisher and blurb. No genre: no free source knows one. */
+ *  tells: the list names no ISBN, pages or genre. */
 export const bookFrom = (importable: ImportableKindleBook): NewBook => ({
   origin: { kind: 'kindle' },
   title: importable.title,
@@ -326,7 +324,6 @@ export const bookFrom = (importable: ImportableKindleBook): NewBook => ({
   finishedAt: importable.finishedAt,
   addedAt: importable.addedAt,
   kindleAsin: importable.asin,
-  awaitingCatalogue: true,
 })
 
 /** The Kindle books filed as prose that a reading newly names as drawn. Asked

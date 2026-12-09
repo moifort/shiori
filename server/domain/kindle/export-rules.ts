@@ -132,6 +132,4 @@ export const bookFrom = (importable: ExportedKindleBook): NewBook => ({
   format: 'book',
   media: ['digital'],
   status: 'to-read',
-  // The export names no ISBN either: the catalogue pass looks the edition up.
-  awaitingCatalogue: true,
 })

@@ -327,12 +327,6 @@ export type Book = {
    *  opening describes it, free — the scan was spent on adding it — and clears
    *  the flag. Present only when true. */
   awaitingDescription?: true
-  /** A Kindle ebook still to be looked up in the free catalogues — the BnF,
-   *  Open Library — for the ISBN, pages, publisher and blurb Amazon's list does
-   *  not give. The quarter-hourly pass (`completeFromCatalogues`) clears it
-   *  whether or not a catalogue confirmed an edition: a book is asked once.
-   *  Present only when true; never shown to the app. */
-  awaitingCatalogue?: true
   /** When a cover was last sought for this book and none of the free sources
    *  had one: its page does not seek again at every opening, only once this is
    *  old (`coverWorthSeeking`). Absent once a cover is found; never shown. */

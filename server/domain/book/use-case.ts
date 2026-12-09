@@ -18,7 +18,6 @@ import {
   publishedCoverOf,
   shelfCoverOf,
 } from '~/domain/book/infrastructure/published-cover'
-import { PageCount as PageCountOf } from '~/domain/book/primitives'
 import { BookQuery } from '~/domain/book/query'
 import type {
   Book,
@@ -28,7 +27,6 @@ import type {
   BookMedium,
   ChosenCover,
   CoverChoice,
-  Isbn13 as Isbn13Type,
   PageCount,
   Publisher,
   ReadingNote,
@@ -43,7 +41,7 @@ import { QuotaQuery } from '~/domain/quota/query'
 import { releaseKeyOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
 import { ScanCommand } from '~/domain/scan/command'
-import type { LibraryEdition, ScanResult } from '~/domain/scan/types'
+import type { ScanResult } from '~/domain/scan/types'
 import { logRefusal, ScanUseCase } from '~/domain/scan/use-case'
 import { numberInCatalogue } from '~/domain/series/business-rules'
 import { seriesKeyOf } from '~/domain/series/primitives'
@@ -53,8 +51,6 @@ import type { Language } from '~/domain/shared/language'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import { objectStore } from '~/system/object-store'
-import { optionally as optional } from '~/utils/input'
-import { NIGHTLY_BUDGET_MS } from '~/utils/nightly-pass'
 import { slugify } from '~/utils/slug'
 
 const logger = createLogger('book')
@@ -78,26 +74,6 @@ export type ShelfPick = {
   volume?: VolumeNumber
 }
 
-/** How many flagged books one query reads: a run looks up about two dozen in
- *  its two minutes, so a page is rarely read twice. */
-const CATALOGUE_PAGE = 30
-
-/** The pause between two lookups of the pass: the BnF and Open Library are
- *  free services, asked one book at a time and never in a burst. */
-const CATALOGUE_PAUSE_MS = 1000
-
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/** What one run of the catalogue pass did. */
-export type CataloguePassRun = {
-  /** Books asked of the catalogues, flag cleared. */
-  looked: number
-  /** Of those, books that gained at least one fact. */
-  completed: number
-  /** Lookups that threw, left flagged for the next run. */
-  failed: number
-}
-
 /** The ISBNs of the reader's other volumes of a saga, which a free catalogue
  *  searched by a title the volumes share answers for this one: volume 1 for
  *  volume 2. A volume is its kind and number; unnumbered, its title, as the
@@ -117,68 +93,6 @@ const otherVolumesIsbnsOf = async (
   return new Set(
     held.flatMap((other) => (other.isbn13 && !sameVolume(other) ? [other.isbn13] : [])),
   )
-}
-
-/** The edition an ISBN the book already holds is filed under on Open Library,
- *  when it is a printed one: its pages and publisher, never another title. */
-const editionOfOwnIsbn = async (isbn13: Isbn13Type): Promise<LibraryEdition | undefined> => {
-  const record = await BookQuery.editionOfIsbn(isbn13)
-  if (!record?.printed) return undefined
-  const pageCount = optional(record.pageCount, PageCountOf)
-  return {
-    isbn13,
-    ...(record.title ? { title: record.title } : {}),
-    ...(record.publisher ? { publisher: record.publisher } : {}),
-    ...(pageCount ? { pageCount } : {}),
-  }
-}
-
-/** What the free catalogues confirm of a book and it still lacks — never the
- *  ISBN of another volume of its saga the reader holds. A book with an ISBN is
- *  read by it; one without is matched by title, author and language. */
-const catalogueFactsOf = async (book: Book) => {
-  const edition = book.isbn13
-    ? await editionOfOwnIsbn(book.isbn13)
-    : await ScanCommand.confirmedEditionOf(
-        {
-          title: book.title,
-          authors: book.authors,
-          format: book.format,
-          language: book.language ?? DEFAULT_BOOK_LANGUAGE,
-          volume: book.series?.volume,
-        },
-        { taken: await otherVolumesIsbnsOf(book.userId, book) },
-      )
-  const filled = completedByCatalogue(
-    {
-      title: book.title,
-      authors: book.authors,
-      isbn13: book.isbn13,
-      pageCount: book.pageCount,
-      publisher: book.publisher,
-      synopsis: book.synopsis,
-    },
-    edition,
-  )
-  const coverless =
-    !book.publishedCoverUrl && !book.kindleCoverUrl && !book.coverPath && !book.chosenCover
-  const publishedCoverUrl =
-    coverless && filled.isbn13
-      ? await BookQuery.coverOfBook({
-          isbn13: filled.isbn13,
-          title: book.title,
-          author: book.authors[0],
-          volume: book.series?.volume,
-          language: book.language ?? DEFAULT_BOOK_LANGUAGE,
-        })
-      : undefined
-  return {
-    ...(filled.isbn13 && !book.isbn13 ? { isbn13: filled.isbn13 } : {}),
-    ...(filled.pageCount && !book.pageCount ? { pageCount: filled.pageCount } : {}),
-    ...(filled.publisher && !book.publisher ? { publisher: filled.publisher } : {}),
-    ...(filled.synopsis && !book.synopsis ? { synopsis: filled.synopsis } : {}),
-    ...(publishedCoverUrl ? { publishedCoverUrl } : {}),
-  }
 }
 
 /** Every change a reader makes to their library, kept in step with the analytics
@@ -289,53 +203,6 @@ export namespace BookUseCase {
       setTimeout(() => resolve(book), COVER_ON_OPENING_MS).unref?.(),
     )
     return Promise.race([search, late])
-  }
-
-  /** The quarter-hourly pass over the books still to be looked up
-   *  (`awaitingCatalogue`): the Kindle ebooks an import flags, and the older
-   *  records migration 054 flagged. A book with an ISBN is read by it on Open
-   *  Library; one without is asked of the free catalogues — the BnF for
-   *  a French edition, Open Library — by title, author and language, and given
-   *  the ISBN, pages, publisher and blurb of the edition they confirm
-   *  (`ScanCommand.confirmedEditionOf`), never in place of what the record
-   *  holds. A book is asked once: the flag clears whether or not an edition was
-   *  confirmed. The Kindle cover stays first (`coverSourcesOf`); a book with no
-   *  cover of any kind takes the one its ISBN leads to.
-   *
-   *  One book at a time, a pause between two, to be a polite caller of two free
-   *  services; stopped by the time budget, and resumed by the next run, since a
-   *  book looked up has left the list. No model call, nothing billed. */
-  export const completeFromCatalogues = async (
-    budgetMs = NIGHTLY_BUDGET_MS,
-    startedAt = Date.now(),
-    pauseMs = CATALOGUE_PAUSE_MS,
-  ): Promise<CataloguePassRun> => {
-    const run: CataloguePassRun = { looked: 0, completed: 0, failed: 0 }
-    const timeLeft = () => Date.now() - startedAt < budgetMs
-    while (timeLeft()) {
-      const page = await BookQuery.awaitingCatalogue(CATALOGUE_PAGE)
-      if (page.length === 0) break
-      for (const book of page) {
-        if (!timeLeft()) break
-        if (run.looked + run.failed > 0) await pause(pauseMs)
-        try {
-          const filled = await catalogueFactsOf(book)
-          await AnalyticsUseCase.whileStale(book.userId, () =>
-            BookCommand.fillFromCatalogue(book.userId, book.id, filled),
-          )
-          run.looked++
-          if (Object.keys(filled).length > 0) run.completed++
-        } catch (error) {
-          // Left flagged: the next run asks again. Counted so a run that only
-          // fails stops here rather than spinning on the same page.
-          run.failed++
-          logger.warn('catalogue lookup failed', { error, bookId: book.id })
-        }
-      }
-      if (run.failed > 0 && run.looked === 0) break
-    }
-    logger.info('catalogue pass done', { ...run })
-    return run
   }
 
   /** The saga is named as its catalogue names it, when it has one.

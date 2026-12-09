@@ -108,8 +108,6 @@ export type NewBook = {
   /** A book saved before anything described it: a shelf pick, or a book added
    *  from the app without a genre (`addFromApp`). Its first opening describes it. */
   awaitingDescription?: true
-  /** A Kindle ebook to be looked up in the free catalogues once saved. */
-  awaitingCatalogue?: true
   status?: ReadingStatus
   hidden?: boolean
   /** Who put the book in the reader's hands — a friend whose shelf it was
@@ -167,7 +165,6 @@ export type BookEdit = Partial<
     | 'publishedCoverUrl'
     | 'chosenCover'
     | 'awaitingDescription'
-    | 'awaitingCatalogue'
     | 'coverSoughtAt'
     | 'addedAt'
     | 'startedAt'
@@ -228,7 +225,6 @@ const recordOf = (userId: UserId, input: NewBook, now: Date): Book => {
     publishedCoverUrl: input.publishedCoverUrl,
     chosenCover: input.chosenCover,
     awaitingDescription: input.awaitingDescription,
-    awaitingCatalogue: input.awaitingCatalogue,
     // A book lands on the "to read" pile unless the reader says otherwise. It is
     // the only status that is true of every book the moment it is catalogued.
     status: input.status ?? 'to-read',
@@ -293,17 +289,6 @@ const advisedByFriend = async (userId: UserId, book: Book): Promise<Book> => {
 }
 
 export namespace BookCommand {
-  /** What a free catalogue confirmed of a Kindle ebook, written only where the
-   *  record still lacks it, and the lookup flag cleared — found or not, a book
-   *  is asked once. Undefined when the book is gone. */
-  export const fillFromCatalogue = (
-    userId: UserId,
-    bookId: BookId,
-    facts: Partial<
-      Pick<Book, 'isbn13' | 'pageCount' | 'publisher' | 'synopsis' | 'publishedCoverUrl'>
-    >,
-  ): Promise<Book | undefined> => repository.fillFromCatalogue(userId, bookId, facts)
-
   export const add = async (
     userId: UserId,
     input: NewBook,

@@ -390,8 +390,6 @@ describe('bookFrom', () => {
       kindleAsin: 'B0TESTAAA1',
       language: 'fr',
       kindleCoverUrl: 'https://m.media-amazon.com/images/I/91cover.jpg',
-      // Amazon's list names no ISBN: the catalogue pass looks the edition up.
-      awaitingCatalogue: true,
     })
     expect(bookFrom(importable).publishedCoverUrl).toBeUndefined()
   })

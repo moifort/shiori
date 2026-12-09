@@ -67,11 +67,6 @@ const shownStatusesOf = (view: { status?: ReadingStatus }): readonly ReadingStat
   view.status ? [view.status] : SHELF_STATUSES
 
 export namespace BookQuery {
-  /** The Kindle ebooks still to be looked up in the free catalogues, every
-   *  reader's, at most `limit` of them. */
-  export const awaitingCatalogue = (limit: number): Promise<Book[]> =>
-    repository.findAwaitingCatalogue(limit)
-
   /** The titles of one library the reader deleted from Shiori, which its sync
    *  leaves out until it has news of them. */
   export const syncRemovals = (userId: UserId, source: SyncSource): Promise<SyncedBookRemoval[]> =>
