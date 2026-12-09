@@ -33,7 +33,10 @@ name: Pages auteur et narrateur depuis une fiche
 - tapOn: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Livres audio"
-- tapOn: "E2E Fondation Empire.*"
+- runFlow: common/open-first-cover.yaml
+- extendedWaitUntil:
+    visible: "E2E Fondation Empire"
+    timeout: 15000
 - extendedWaitUntil:
     visible: "Lu par Pierre Forest"
     timeout: 15000

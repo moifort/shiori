@@ -19,7 +19,10 @@ onFlowComplete:
 - tapOn: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Livres audio"
-- tapOn: "E2E Fondation Empire.*"
+- runFlow: common/open-first-cover.yaml
+- extendedWaitUntil:
+    visible: "E2E Fondation Empire"
+    timeout: 15000
 - extendedWaitUntil:
     visible: "Plus d'actions"
     timeout: 15000
@@ -47,8 +50,12 @@ onFlowComplete:
     element: "Livres"
     direction: DOWN
 - tapOn: "Livres"
+# The mosaic's covers carry no title (reported): among A's recordings, the newest one B sees is
+# 22/11/63, taken from B tonight, not the hidden recording the edit flow made after it.
+- tapOn: "Livres audio"
+- runFlow: common/open-first-cover.yaml
 - extendedWaitUntil:
-    visible: "The Unselected Journals.*"
+    visible: "22/11/63.*"
     timeout: 15000
 - assertNotVisible: "E2E Fondation Empire.*"
 - takeScreenshot: screens/b-voit-a-sans-livre-cache
@@ -175,7 +182,10 @@ onFlowComplete:
 - tapOn: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Livres audio"
-- tapOn: "E2E Fondation Empire.*"
+- runFlow: common/open-first-cover.yaml
+- extendedWaitUntil:
+    visible: "E2E Fondation Empire"
+    timeout: 15000
 - extendedWaitUntil:
     visible: "Plus d'actions"
     timeout: 15000

@@ -57,10 +57,14 @@ name: Pile et filtres de la bibliothèque
     above: "Séries"
 - tapOn: "Livres audio"
 - extendedWaitUntil:
-    visible: "E2E Fondation Empire.*"
+    visible: "\\S+ 20\\d\\d"
     timeout: 15000
-- assertNotVisible: "E2E Notre Dame.*"
 - takeScreenshot: screens/livres-audio-filtre
+- runFlow: common/open-first-cover.yaml
+- extendedWaitUntil:
+    visible: "E2E Fondation Empire"
+    timeout: 15000
+- back
 - back
 # The books' status menu: the books being read.
 - tapOn:

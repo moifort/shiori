@@ -1,7 +1,7 @@
 # A reading's life on A, on two books typed in by hand (no AI call): the first started, its page
 # recorded on the keypad, then finished from the same sheet; the second started then given up.
 # The home's "Lus en" figure and the Statistics hero count one more book read this year, the Library's
-# "Terminés" and "Abandonnés" shelves list each, and both books are deleted at the end so the
+# books filtered "Abandonné" and "Lu" hold each, and both books are deleted at the end so the
 # later flows find the home as they expect it.
 appId: ${APP_ID}
 name: Lecture suivie, terminée, abandonnée
@@ -162,12 +162,19 @@ name: Lecture suivie, terminée, abandonnée
 - tapOn:
     text: "Abandonné"
     below: "Tous"
+# The mosaic's covers carry no title (reported), and Open Library gives these books a cover at
+# once: the only cover under the month heading is opened and its page names the book.
 - extendedWaitUntil:
-    visible: "E2E Le Rouge.*"
+    visible: "Les livres arrêtés en cours de route.*"
     timeout: 15000
-- assertNotVisible: "E2E Notre Dame.*"
+- assertVisible: "\\S+ 20\\d\\d"
 - takeScreenshot: screens/livres-abandonnes
-- tapOn: "E2E Le Rouge.*"
+- tapOn:
+    below: "\\S+ 20\\d\\d"
+- extendedWaitUntil:
+    visible: "E2E Le Rouge"
+    timeout: 15000
+- assertNotVisible: "E2E Notre Dame"
 - runFlow: common/delete-open-book.yaml
 - launchApp:
     stopApp: true
@@ -178,9 +185,12 @@ name: Lecture suivie, terminée, abandonnée
     text: "Lu"
     below: "Tous"
 - extendedWaitUntil:
-    visible: "E2E Notre Dame.*"
+    visible: "\\S+ 20\\d\\d"
     timeout: 15000
-- assertNotVisible: "E2E Le Rouge.*"
 - takeScreenshot: screens/livres-lus
-- tapOn: "E2E Notre Dame.*"
+- tapOn:
+    below: "\\S+ 20\\d\\d"
+- extendedWaitUntil:
+    visible: "E2E Notre Dame"
+    timeout: 15000
 - runFlow: common/delete-open-book.yaml
