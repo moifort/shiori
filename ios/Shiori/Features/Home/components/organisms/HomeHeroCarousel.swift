@@ -514,9 +514,9 @@ struct HomeHeroCarousel: View {
             // moving tap on a row over a neighbouring button.
             HStack(spacing: 12) {
                 Button { onOpen(suggestion) } label: {
+                    // At its own width: a full-width button weighed on the page.
                     Label("Découvrir", systemImage: "sparkles")
                         .font(.headline)
-                        .frame(maxWidth: .infinity)
                 }
                 // Not .glassProminent: its interactive glass swells under the
                 // finger pressing a row of a menu lying over it, whatever
@@ -524,6 +524,8 @@ struct HomeHeroCarousel: View {
                 .buttonStyle(.heroProminent)
                 DiscoveryButtons(item: suggestion, choices: choices, onChoice: onChoice)
             }
+            // The row keeps to the left edge, as on a friend's recommendation.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .controlSize(.large)
         }
     }
