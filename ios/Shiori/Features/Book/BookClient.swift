@@ -5,7 +5,6 @@ import Foundation
 /// and a test builds the one it needs inline.
 struct BookClient: Sendable {
     var book: @Sendable (_ id: String) async throws -> Book?
-    var add: @Sendable (BookDraft) async throws -> Book
     var setStatus: @Sendable (_ id: String, ReadingStatus) async throws -> Book
     /// The page the reader says they reached: opens a book on the pile.
     var recordPage: @Sendable (_ id: String, _ page: Int) async throws -> Book = { _, _ in .preview }
@@ -51,7 +50,6 @@ struct BookClient: Sendable {
 extension BookClient {
     static let live = BookClient(
         book: { try await BookAPI.book(id: $0) },
-        add: { try await BookAPI.add($0) },
         setStatus: { try await BookAPI.setStatus(id: $0, status: $1) },
         recordPage: { try await BookAPI.recordPage(id: $0, page: $1) },
         rate: { try await BookAPI.rate(id: $0, stars: $1) },
@@ -80,7 +78,6 @@ extension BookClient {
     /// Answers with `Book.preview`, the write applied, and accepts every call.
     static let preview = BookClient(
         book: { _ in .preview },
-        add: { _ in .preview },
         setStatus: { _, status in
             var book = Book.preview
             book.status = status

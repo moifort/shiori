@@ -11,14 +11,13 @@ enum AddBookSource {
     case photo(Data)
     case library
     case title(String)
-    case manual
 }
 
 /// The sheet behind the tab bar's scan button, laid out as Vinarium's file
 /// sheet: the camera and the last photos in one strip, ready to tap — a cover
 /// shot a minute ago is one tap away instead of a trip through the picker —
-/// then the two ways in that need no photo: a title typed as remembered, which
-/// the AI looks up, and a record typed by hand.
+/// then the way in that needs no photo: a title typed as remembered, which the
+/// AI looks up.
 ///
 /// A typed title is searched here before the sheet closes: a title that means
 /// several books lists them under the field for the reader to pick, so the
@@ -26,6 +25,9 @@ enum AddBookSource {
 struct AddBookSheet: View {
     /// The books a typed title may name, asked before the sheet closes.
     let searchTitle: (String) async throws -> [TitleCandidate]
+    /// Opens on the title field, keyboard up: a scan that recognized nothing
+    /// sent the reader here to type the title instead.
+    var focusesTitle = false
     /// The way in the reader chose.
     let onChoose: (AddBookSource) -> Void
 
@@ -59,7 +61,7 @@ struct AddBookSheet: View {
     /// The sheet asks for exactly what it lays out, so nothing is clipped at a
     /// larger text size. The last term is the home indicator's own room.
     private var sheetHeight: CGFloat {
-        padding + closeSide + padding + tileSide + padding + rowHeight + 12 + rowHeight + padding + 34
+        padding + closeSide + padding + tileSide + padding + rowHeight + padding + 34
     }
 
     /// A list of books does not fit the compact sheet, so while one is shown the
@@ -84,7 +86,6 @@ struct AddBookSheet: View {
                 strip
                 titleRow
                 searchOutcome
-                manualRow
             }
         }
         .padding(padding)
@@ -92,6 +93,7 @@ struct AddBookSheet: View {
         .presentationDetents(detents)
         .presentationDragIndicator(.visible)
         .task { await recentPhotos.load() }
+        .onAppear { if focusesTitle { titleFocused = true } }
         // Editing the title makes the answer to the previous one stale.
         .onChange(of: title) { _, _ in
             if search != .searching { search = .idle }
@@ -391,25 +393,6 @@ struct AddBookSheet: View {
             .accessibilityIdentifier("add-book-title-message")
     }
 
-    private var manualRow: some View {
-        Button { onChoose(.manual) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "square.and.pencil")
-                    .font(.title3)
-                Text("Ajouter à la main")
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: rowHeight)
-            .background(Color(.secondarySystemBackground))
-            .clipShape(.rect(cornerRadius: 18))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("add-book-manual")
-    }
 
     private var trimmedTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)

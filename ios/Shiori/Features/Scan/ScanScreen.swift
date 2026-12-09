@@ -39,6 +39,9 @@ struct ScanScreen: View {
 
     var start: Start = .camera
     var onDismiss: () -> Void
+    /// Nothing was recognized and the reader would rather type the title: the
+    /// scan closes and the add sheet opens on its title field.
+    var onTypeTitle: () -> Void
     /// The review asked to await the book rather than add it: once the scan
     /// has said so over the review, it closes and the caller sends the
     /// request, which may take a web search, behind it.
@@ -63,6 +66,7 @@ struct ScanScreen: View {
     init(
         start: Start = .camera,
         onDismiss: @escaping () -> Void,
+        onTypeTitle: @escaping () -> Void = {},
         onAwait: @escaping (BookDraft, ReleaseFormat) -> Void,
         onAdded: @escaping (Book) -> Void,
         onAddedSeries: ((String) -> Void)? = nil,
@@ -72,6 +76,7 @@ struct ScanScreen: View {
     ) {
         self.start = start
         self.onDismiss = onDismiss
+        self.onTypeTitle = onTypeTitle
         self.onAwait = onAwait
         self.onAdded = onAdded
         self.onAddedSeries = onAddedSeries ?? { _ in }
@@ -178,7 +183,7 @@ struct ScanScreen: View {
                 }
             }
         case .noResult:
-            ScanNoResultPage(onRetake: viewModel.retake, onDismiss: onDismiss)
+            ScanNoResultPage(onRetake: viewModel.retake, onTypeTitle: onTypeTitle)
         case .failed:
             ScanFailedPage(
                 reason: viewModel.failure,

@@ -7,7 +7,9 @@ struct ScanNoResultPage: View {
     /// How to frame the next shot: a cover, or a whole shelf.
     var hint: LocalizedStringKey = "Cadrez la couverture entière, bien éclairée et sans reflet. Ce scan n'a pas été décompté."
     let onRetake: () -> Void
-    let onDismiss: () -> Void
+    /// The way out that is not another photo: the title typed, which the AI
+    /// looks up.
+    let onTypeTitle: () -> Void
 
     var body: some View {
         ContentUnavailableView {
@@ -17,12 +19,13 @@ struct ScanNoResultPage: View {
         } actions: {
             Button("Reprendre une photo", action: onRetake)
                 .buttonStyle(.actionPrimary)
-            Button("Ajouter à la main", action: onDismiss)
+            Button("Saisir le titre", action: onTypeTitle)
+                .accessibilityIdentifier("scan-no-result-type-title")
         }
         .navigationBarBackButtonHidden()
     }
 }
 
 #Preview {
-    ScanNoResultPage(onRetake: {}, onDismiss: {})
+    ScanNoResultPage(onRetake: {}, onTypeTitle: {})
 }

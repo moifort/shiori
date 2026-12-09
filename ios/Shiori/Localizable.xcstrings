@@ -2537,22 +2537,6 @@
         }
       }
     },
-    "Ajouter à la main" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add manually"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter à la main"
-          }
-        }
-      }
-    },
     "Ajouter à ma pile" : {
       "localizations" : {
         "en" : {
@@ -4053,22 +4037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auteur"
-          }
-        }
-      }
-    },
-    "Auteur (facultatif)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Author (optional)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auteur (facultatif)"
           }
         }
       }
@@ -9357,22 +9325,6 @@
         }
       }
     },
-    "Impossible d'ajouter ce livre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t add this book"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impossible d'ajouter ce livre"
-          }
-        }
-      }
-    },
     "Impossible d'enregistrer" : {
       "localizations" : {
         "en" : {
@@ -10585,22 +10537,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le prochain tome de vos séries, dès que sa date est connue."
-          }
-        }
-      }
-    },
-    "Le résumé, la série et les autres informations ne sont renseignés que par un scan." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The summary, the series and the other details are only filled in by a scan."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le résumé, la série et les autres informations ne sont renseignés que par un scan."
           }
         }
       }
@@ -16021,6 +15957,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisie"
+          }
+        }
+      }
+    },
+    "Saisir le titre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the title"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisir le titre"
           }
         }
       }

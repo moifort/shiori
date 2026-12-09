@@ -15,7 +15,7 @@ struct ShowcaseScreen: View {
         "premium", "libraries", "libraries-all", "goodreads-same-book", "goodreads-progress",
         "goodreads-not-goodreads", "goodreads-empty", "player-sleep", "settings", "preparation", "kindle", "audible",
         "kindle-library", "audible-library", "kindle-source", "audible-source", "review",
-        "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "notifications-blocked", "settings-free", "premium-spent",
+        "add-sheet", "scan-no-result", "scan-failed", "shelf-checklist", "settings-blocked", "notifications-blocked", "settings-free", "premium-spent",
         "premium-member", "premium-member-store",
         "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress", "reading-progress-saving",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
@@ -329,7 +329,7 @@ struct ShowcaseScreen: View {
     /// Pages whose screen is always drawn dark, whatever the phone is set to.
     private static let drawnDark: Set<String> = [
         "kindle", "audible", "kindle-library", "audible-library", "kindle-source", "audible-source",
-        "review", "scan-no-result", "scan-failed", "shelf-checklist",
+        "review", "add-sheet", "scan-no-result", "scan-failed", "shelf-checklist",
     ]
 
     /// The review's saga, after `-showcase-review cataloguing|held|held-edition|later`:
@@ -692,8 +692,13 @@ struct ShowcaseScreen: View {
                     return nil
                 }
             }
+        // The add sheet behind the tab bar's scan button, over a black page.
+        case "add-sheet":
+            Color.black.ignoresSafeArea().sheet(isPresented: .constant(true)) {
+                AddBookSheet(searchTitle: { _ in [] }) { _ in }
+            }
         case "scan-no-result":
-            ScanNoResultPage(onRetake: {}, onDismiss: {})
+            ScanNoResultPage(onRetake: {}, onTypeTitle: {})
         case "scan-failed":
             ScanFailedPage(reason: "La requête a expiré.", onRetry: {}, onRetake: {})
         case "shelf-checklist":

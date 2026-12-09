@@ -55,10 +55,16 @@ struct ContentView: View {
     /// The friend a Découvrir pill asked for, handed to the Amis tab.
     @State private var friendRequest: String?
     /// The add sheet, behind the tab bar's scan button: the camera, the last
-    /// photos, a title and a record typed by hand, from every tab.
+    /// photos and a title for the AI to look up, from every tab.
     @State private var showAddSheet = false
+    /// The add sheet opens on its title field: a scan that recognized nothing
+    /// hands the reader to the typed title.
+    @State private var addSheetTypesTitle = false
+    /// Set by a scan that recognized nothing and was asked for the title: once
+    /// its cover has gone, the add sheet opens on the title field.
+    @State private var typesTitleAfterScan = false
     /// What the add sheet chose, acted on once it has closed: the scanner and
-    /// the form are presentations of their own and would fight the sheet on
+    /// the picker are presentations of their own and would fight the sheet on
     /// its way out.
     @State private var pendingSource: AddBookSource?
     @State private var scanStart: ScanStart?
@@ -68,7 +74,6 @@ struct ContentView: View {
     @Environment(SubscriptionStore.self) private var subscriptions
     @State private var showPhotoPicker = false
     @State private var pickedPhoto: PhotosPickerItem?
-    @State private var showManualAdd = false
     /// A page shared into Shiori from elsewhere on the phone, picked up when the
     /// app comes to the front. Nil the rest of the time.
     @State private var sharedStart: ScanScreen.Start?
@@ -117,12 +122,20 @@ struct ContentView: View {
     var body: some View {
         root
             .sheet(isPresented: $showAddSheet, onDismiss: actOnPendingSource) {
-                AddBookSheet(searchTitle: ScanClient.live.searchTitle, onChoose: choose)
+                AddBookSheet(
+                    searchTitle: ScanClient.live.searchTitle,
+                    focusesTitle: addSheetTypesTitle,
+                    onChoose: choose
+                )
             }
-            .fullScreenCover(item: $scanStart) { boxed in
+            .fullScreenCover(item: $scanStart, onDismiss: openTitleAfterScan) { boxed in
                 ScanScreen(
                     start: boxed.start,
                     onDismiss: { scanStart = nil },
+                    onTypeTitle: {
+                        typesTitleAfterScan = true
+                        scanStart = nil
+                    },
                     onAwait: { draft, format in
                         scanStart = nil
                         showAwaited(draft, format)
@@ -141,8 +154,15 @@ struct ContentView: View {
                     }
                 )
             }
-            .fullScreenCover(item: $shelfStart) { boxed in
-                ShelfImportScreen(start: boxed.start, onDismiss: { shelfStart = nil })
+            .fullScreenCover(item: $shelfStart, onDismiss: openTitleAfterScan) { boxed in
+                ShelfImportScreen(
+                    start: boxed.start,
+                    onDismiss: { shelfStart = nil },
+                    onTypeTitle: {
+                        typesTitleAfterScan = true
+                        shelfStart = nil
+                    }
+                )
             }
             .sheet(isPresented: $shelfPaywall) {
                 PremiumSheet(trigger: .shelfImport)
@@ -156,20 +176,19 @@ struct ContentView: View {
                     scanStart = ScanStart(start: .photo(data))
                 }
             }
-            // Every list redraws itself on the data-change notice the mutation
-            // posts, so the form only has to close.
-            .sheet(isPresented: $showManualAdd) {
-                ManualAddScreen(onAdded: { _ in showManualAdd = false })
-            }
             // A page shared from Safari or a bookshop app: the extension left it
             // in the container both halves see, and this is where it is picked
             // up. On every return to the front, because the extension cannot
             // bring the app forward itself — the reader shares, then opens
             // Shiori, and the book is waiting for them.
-            .fullScreenCover(item: $sharedStart) { start in
+            .fullScreenCover(item: $sharedStart, onDismiss: openTitleAfterScan) { start in
                 ScanScreen(
                     start: start,
                     onDismiss: { sharedStart = nil },
+                    onTypeTitle: {
+                        typesTitleAfterScan = true
+                        sharedStart = nil
+                    },
                     onAwait: { draft, format in
                         sharedStart = nil
                         showAwaited(draft, format)
@@ -532,6 +551,16 @@ struct ContentView: View {
         Task { @MainActor in selectedTab = .library }
     }
 
+    /// A scan's cover has gone: when it was left for the typed title, the add
+    /// sheet opens on its field. After the cover, never during, or the two
+    /// presentations fight.
+    private func openTitleAfterScan() {
+        guard typesTitleAfterScan else { return }
+        typesTitleAfterScan = false
+        addSheetTypesTitle = true
+        showAddSheet = true
+    }
+
     private func choose(_ source: AddBookSource) {
         pendingSource = source
         showAddSheet = false
@@ -539,6 +568,7 @@ struct ContentView: View {
 
     /// The sheet is gone: open what it chose.
     private func actOnPendingSource() {
+        addSheetTypesTitle = false
         guard let source = pendingSource else { return }
         pendingSource = nil
         switch source {
@@ -554,7 +584,6 @@ struct ContentView: View {
         case let .photo(data): scanStart = ScanStart(start: .photo(data))
         case .library: showPhotoPicker = true
         case let .title(title): scanStart = ScanStart(start: .title(title))
-        case .manual: showManualAdd = true
         }
     }
 }

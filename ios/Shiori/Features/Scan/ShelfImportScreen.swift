@@ -13,14 +13,23 @@ struct ShelfImportScreen: View {
 
     var start: Start = .camera
     var onDismiss: () -> Void
+    /// Nothing was recognized and the reader would rather type a title: the
+    /// import closes and the add sheet opens on its title field.
+    var onTypeTitle: () -> Void
 
     @State private var viewModel: ShelfImportViewModel
     @State private var shouldCapture = false
     @State private var pickedPhoto: PhotosPickerItem?
 
-    init(start: Start = .camera, onDismiss: @escaping () -> Void, client: ScanClient = .live) {
+    init(
+        start: Start = .camera,
+        onDismiss: @escaping () -> Void,
+        onTypeTitle: @escaping () -> Void = {},
+        client: ScanClient = .live
+    ) {
         self.start = start
         self.onDismiss = onDismiss
+        self.onTypeTitle = onTypeTitle
         _viewModel = State(initialValue: ShelfImportViewModel(client: client))
     }
 
@@ -76,7 +85,7 @@ struct ShelfImportScreen: View {
             ScanNoResultPage(
                 hint: "Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent.",
                 onRetake: viewModel.retake,
-                onDismiss: onDismiss
+                onTypeTitle: onTypeTitle
             )
         case .failed:
             ScanFailedPage(
