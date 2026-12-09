@@ -21,16 +21,16 @@ enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Where one book came onto the list, in a word or two: what a cover's
-    /// foot in the "Livres" mosaic says. The one place
-    /// a way in is worded for a single book, wishes and editions alike.
-    func caption(friend: String? = nil, award: String? = nil, authors: [String] = []) -> String {
+    /// Where one book came onto the list, in a word or two: what VoiceOver
+    /// reads beside a cover of the "Livres" mosaic, whose foot may say the
+    /// genre instead, and what a wish's page says it came from.
+    func caption(award: String? = nil) -> String {
         switch self {
         case .library: String(localized: "Bibliothèque")
-        case .friend: friend.map { String(localized: "Par \(PileSection.firstName($0))") } ?? String(localized: "Un ami")
+        case .friend: String(localized: "Un ami")
         case .discovery: String(localized: "Découverte")
         case .award: award ?? String(localized: "Primé")
-        case .author: authors.first.map(PileSection.surname) ?? String(localized: "Auteur")
+        case .author: String(localized: "Auteur")
         case .scan: String(localized: "Scanné")
         case .goodreads: "Goodreads"
         }
@@ -40,11 +40,7 @@ enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
 extension Wish {
     /// Where it came onto the list, as its source words it for one book.
     var sourceCaption: String {
-        origin.source.caption(
-            friend: origin == .friend ? originLabel : nil,
-            award: origin == .award ? originLabel : nil,
-            authors: authors
-        )
+        origin.source.caption(award: origin == .award ? originLabel : nil)
     }
 }
 
@@ -92,8 +88,9 @@ extension WishlistEntry {
         }
     }
 
-    /// At its foot in one rail of the list: what that rail wants to know of
-    /// it, the header saying the rest. An edition announced says its release
+    /// At its foot in one rail of the list, and in the "Livres" mosaic under
+    /// its own way in: what that way in wants to know of it — the friend, the
+    /// award, the author, else the genre —, the header saying the rest. An edition announced says its release
     /// day everywhere, after the calendar, so it never reads as a day added;
     /// one not to be had yet says what its neighbours say, the grey telling
     /// the rest.
@@ -104,11 +101,10 @@ extension WishlistEntry {
         let listedDay = listedAt.map { $0.formatted(.dateTime.day().month(.abbreviated)) } ?? ""
         let text: String = switch rail {
         case .recent: addedAt.map { PosterLabel.added($0, now: now, calendar: calendar) } ?? listedDay
-        case .source(.library): listedDay
         case .source(.friend): friendName.map(PileSection.firstName) ?? listedDay
         case .source(.award): awardName ?? listedDay
         case .source(.author): authors.first.map { NewsPersonTile.shortName($0) } ?? listedDay
-        case .source(.discovery), .source(.scan), .source(.goodreads): genre?.shortLabel ?? listedDay
+        case .source(.library), .source(.discovery), .source(.scan), .source(.goodreads): genre?.shortLabel ?? listedDay
         }
         return WishlistFoot(text: text)
     }
@@ -144,14 +140,9 @@ extension WishlistEntry {
         }
     }
 
-    /// At its foot in the "Livres" mosaic: where it came from, or the day
-    /// an edition announced comes.
-    var mosaicCaption: String {
-        switch self {
-        case let .wish(wish): wish.sourceCaption
-        case let .edition(edition): edition.mosaicCaption
-        }
-    }
+    /// At its foot in the "Livres" mosaic: what the rail of its own way in
+    /// says, whatever the page is narrowed to — one rule for both.
+    var mosaicFoot: WishlistFoot { foot(in: .source(source)) }
 
     /// An edition awaited with no day to come out on: drawn greyed, as a
     /// volume a series still lacks. One dated stays bright under its day.
@@ -200,17 +191,6 @@ extension AwaitedEdition {
     var wishlistCaption: String? {
         guard state != .available else { return nil }
         return announcedDate.map(ReleaseDateText.short) ?? String(localized: "Indisponible")
-    }
-
-    /// Where it was awaited from, as its source words it for one book.
-    var sourceCaption: String { source.caption(friend: recommendedBy, authors: authors) }
-
-    /// At its foot in the "Livres" mosaic: the day it comes while it is
-    /// announced, else — out, or not to be had, the grey says so — the way it
-    /// came onto the list, as every other cover there.
-    var mosaicCaption: String {
-        if state != .available, let announcedDate { return ReleaseDateText.short(announcedDate) }
-        return sourceCaption
     }
 }
 

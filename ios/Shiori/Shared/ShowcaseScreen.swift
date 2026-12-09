@@ -229,7 +229,7 @@ struct ShowcaseScreen: View {
             "rama": .scienceFiction, "ender": .scienceFiction, "one-piece-114": .adventure,
             "frieren-15": .fantasy, "golden-son": .scienceFiction, "morning-star": .scienceFiction,
             "mort-immortelle": .scienceFiction, "dcc-06": .fantasy, "projet-derniere-chance": .scienceFiction,
-            "station-eleven": .literaryFiction,
+            "station-eleven": .literaryFiction, "silo": .scienceFiction,
         ]
         func wish(
             _ slug: String, _ title: String, _ author: String, _ origin: Wish.Origin,
@@ -273,6 +273,7 @@ struct ShowcaseScreen: View {
                 wish("fondation", local("Fondation", "Foundation"), "Isaac Asimov", .scan, days: 9),
                 wish("rama", local("Rendez-vous avec Rama", "Rendezvous with Rama"), "Arthur C. Clarke", .scan, days: 10),
                 wish("ender", local("La Stratégie Ender", "Ender's Game"), "Orson Scott Card", .scan, days: 11),
+                wish("silo", "Silo", "Hugh Howey", .goodreads, days: 12),
             ],
             awaited: [
                 awaited("one-piece-114", local("One Piece, tome 114", "One Piece, Vol. 114"), "Eiichiro Oda", .book, .announced, dayFromNow(9)),

@@ -12,8 +12,8 @@ enum WishlistBooksAction {
 }
 
 /// The wishlist's "Livres", as the library's: the covers alone, five by row,
-/// edge to edge, under the month each came onto the list. Every cover says
-/// where it came from at its foot, an edition announced its day instead; one
+/// edge to edge, under the month each came onto the list. Every cover says at
+/// its foot what the rail of its way in says, an edition announced its day; one
 /// not to be had yet is greyed. The pills narrow it to a genre; the toolbar's
 /// menu to a way in and to what is not to be had yet. A saga's own page draws
 /// it bare, without either.
@@ -77,7 +77,7 @@ struct WishlistBooksPage: View {
         }
     }
 
-    /// One cover, as the library's mosaic draws it, where it came from at its
+    /// One cover, as the library's mosaic draws it, its way in's word at its
     /// foot; an edition not to be had yet in black and white and dimmed, as a
     /// volume a series lacks.
     private func cell(_ entry: WishlistEntry) -> some View {
@@ -88,17 +88,19 @@ struct WishlistBooksPage: View {
         }
         .aspectRatio(2 / 3, contentMode: .fit)
         .overlay(alignment: .bottom) {
-            MosaicFoot(text: entry.mosaicCaption)
+            MosaicFoot(foot: entry.mosaicFoot)
         }
         .clipped()
         .contentShape(.rect)
     }
 
     private func accessibilityLabel(of entry: WishlistEntry) -> String {
-        // The grey is read out too: "Indisponible", then where it came from.
+        // The grey is read out too: "Indisponible", then what the foot says,
+        // then where it came from, which a genre at the foot leaves unsaid.
         var parts = [entry.cover.title]
         if case let .edition(edition) = entry, let state = edition.wishlistCaption { parts.append(state) }
-        if !parts.contains(entry.mosaicCaption) { parts.append(entry.mosaicCaption) }
+        let source: String = if case let .wish(wish) = entry { wish.sourceCaption } else { entry.source.caption() }
+        for part in [entry.mosaicFoot.text, source] where !parts.contains(part) { parts.append(part) }
         return parts.joined(separator: ", ")
     }
 
@@ -150,12 +152,16 @@ struct WishlistBooksPage: View {
 }
 
 /// A line at a cover's foot, in white on a blur of the cover, as the library's
-/// mosaic draws its stars: where the book came from, the day an edition comes.
+/// mosaic draws its stars: what the book's way in says of it, or the day an
+/// edition comes, after the calendar as in the rails.
 private struct MosaicFoot: View {
-    let text: String
+    let foot: WishlistFoot
 
     var body: some View {
-        Text(text)
+        HStack(spacing: 3) {
+            if foot.isReleaseDay { Image(systemName: "calendar").font(.system(size: 9, weight: .semibold)) }
+            Text(foot.text)
+        }
             .font(.system(size: 10, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)

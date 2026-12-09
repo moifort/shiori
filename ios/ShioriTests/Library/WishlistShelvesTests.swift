@@ -49,6 +49,10 @@ struct WishlistShelvesTests {
         #expect(out.wishlistCaption == nil)
         let fromFriend = edition("friend", state: .available, date: "2026-12-04", recommendedBy: "Marie Curie")
         #expect(WishlistEntry.edition(fromFriend).foot(in: .source(.friend)) == WishlistFoot(text: "Marie"))
+        var fantasy = out
+        fantasy.release.genre = .fantasy
+        #expect(WishlistEntry.edition(fantasy).foot(in: .source(.library)) == WishlistFoot(text: BookGenre.fantasy.shortLabel))
+        // No genre kept: the day it was awaited, never an empty foot.
         let awaitedAt = Date(timeIntervalSince1970: 1_000)
         #expect(
             WishlistEntry.edition(out).foot(in: .source(.library))
@@ -89,8 +93,8 @@ struct WishlistShelvesTests {
         #expect(wish(.author).foot(in: .source(.author)).text == "F. Herbert")
     }
 
-    @Test func discoveriesScansAndGoodreadsSayTheGenre() {
-        for source in [WishlistSource.discovery, .scan, .goodreads] {
+    @Test func theLibraryDiscoveriesScansAndGoodreadsSayTheGenre() {
+        for source in [WishlistSource.library, .discovery, .scan, .goodreads] {
             #expect(wish(.scan, genre: .scienceFiction).foot(in: .source(source)).text == String(localized: "SF"))
         }
         let day = Date(timeIntervalSince1970: 1_000).formatted(.dateTime.day().month(.abbreviated))
@@ -110,23 +114,39 @@ struct WishlistShelvesTests {
         #expect(greyed.foot(in: .source(.friend)).text != String(localized: "Indisponible"))
     }
 
-    @Test func theMosaicSaysWhereAnEditionNotToBeHadCameFrom() {
-        #expect(edition("mine", state: .unannounced).mosaicCaption == String(localized: "Bibliothèque"))
-        #expect(edition("scan", state: .unannounced, bookId: nil).mosaicCaption == String(localized: "Scanné"))
-        #expect(edition("friend", state: .unannounced, recommendedBy: "Léa Martin").mosaicCaption == String(localized: "Par \("Léa")"))
-        #expect(edition("dated", state: .announced, date: "2099-02-12").mosaicCaption == ReleaseDateText.short("2099-02-12"))
-        #expect(edition("out", state: .available, date: "2026-12-04").mosaicCaption == String(localized: "Bibliothèque"))
+    // MARK: - A cover's foot in the "Livres" mosaic
+
+    @Test func theMosaicSaysWhatTheRailOfItsWayInSays() {
+        #expect(wish(.friend, label: "Léa Martin").mosaicFoot == WishlistFoot(text: "Léa"))
+        #expect(wish(.award, label: "Hugo 2027").mosaicFoot == WishlistFoot(text: "Hugo 2027"))
+        #expect(wish(.award, label: LiteraryAward.hugo.name).mosaicFoot == WishlistFoot(text: "Hugo"))
+        #expect(wish(.author).mosaicFoot == WishlistFoot(text: "F. Herbert"))
+        for origin in [Wish.Origin.discovery, .scan, .goodreads] {
+            #expect(wish(origin, genre: .scienceFiction).mosaicFoot == WishlistFoot(text: BookGenre.scienceFiction.shortLabel))
+        }
+        var mine = edition("mine", state: .unannounced)
+        mine.release.genre = .fantasy
+        #expect(WishlistEntry.edition(mine).mosaicFoot == WishlistFoot(text: BookGenre.fantasy.shortLabel))
+        let friend = edition("friend", state: .unannounced, recommendedBy: "Léa Martin")
+        #expect(WishlistEntry.edition(friend).mosaicFoot == WishlistFoot(text: "Léa"))
     }
 
-    @Test func everyCoverOfTheMosaicSaysWhereItCameFrom() {
-        let wish = Wish(
-            id: "w", title: "Dune", authors: ["Frank Herbert"], format: .book, language: nil,
-            seriesName: nil, volume: nil, coverURL: nil, isbn13: nil, origin: .discovery,
-            originLabel: nil, friendId: nil, wishedAt: Date(timeIntervalSince1970: 1_000)
-        )
-        #expect(WishlistEntry.wish(wish).mosaicCaption == String(localized: "Découverte"))
-        let friendOut = edition("friend", state: .available, recommendedBy: "Léa Martin")
-        #expect(WishlistEntry.edition(friendOut).mosaicCaption == String(localized: "Par \("Léa")"))
+    @Test func theMosaicSaysAnAnnouncedEditionsDayAfterTheCalendar() {
+        let dated = WishlistEntry.edition(edition("dated", state: .announced, date: "2099-02-12"))
+        #expect(dated.mosaicFoot == WishlistFoot(text: ReleaseDateText.short("2099-02-12"), isReleaseDay: true))
+    }
+
+    @Test func theMosaicNeverLeavesAFootEmpty() {
+        let day = Date(timeIntervalSince1970: 1_000).formatted(.dateTime.day().month(.abbreviated))
+        #expect(wish(.discovery).mosaicFoot.text == day)
+        #expect(wish(.friend).mosaicFoot.text == day)
+        // An edition awaited from an award: the server keeps no prize name.
+        var awarded = edition("awarded", state: .unannounced)
+        awarded.origin = .award
+        #expect(WishlistEntry.edition(awarded).mosaicFoot.text == day)
+        var byAuthor = edition("author", state: .unannounced)
+        byAuthor.origin = .author
+        #expect(WishlistEntry.edition(byAuthor).mosaicFoot.text == "Author")
     }
 
     @Test func aRailHoldsEverythingWhatCanBeHadFirst() {
@@ -178,21 +198,7 @@ struct WishlistShelvesTests {
             .goodreads: "Goodreads",
         ]
         for source in WishlistSource.allCases { #expect(source.caption() == words[source]) }
-        #expect(WishlistSource.friend.caption(friend: "Léa Martin") == String(localized: "Par \("Léa")"))
         #expect(WishlistSource.award.caption(award: "Prix Hugo") == "Prix Hugo")
-        #expect(WishlistSource.author.caption(authors: ["Brandon Sanderson"]) == "Sanderson")
-    }
-
-    @Test func anEditionAwaitedFromDiscoverSaysSoAtItsFoot() {
-        var discovered = edition("discovered", state: .unannounced)
-        discovered.origin = .discovery
-        #expect(discovered.mosaicCaption == String(localized: "Découverte"))
-        var awarded = edition("awarded", state: .unannounced)
-        awarded.origin = .award
-        #expect(awarded.mosaicCaption == String(localized: "Primé"))
-        var byAuthor = edition("author", state: .unannounced)
-        byAuthor.origin = .author
-        #expect(byAuthor.mosaicCaption == "Author")
     }
 
     @Test func anEditionComesBackUpWhenTheWatchSeesItAgain() {
