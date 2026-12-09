@@ -32,7 +32,7 @@ mock.module('~/domain/book/infrastructure/epagine-cover', () => ({
 }))
 let premiumUserIds: string[] = []
 mock.module('~/system/config', () => ({
-  config: () => ({ googleApiKey: 'test-key', premiumUserIds }),
+  config: () => ({ googleApiKey: 'test-key', premiumUserIds, testUserEmails: [] }),
 }))
 
 let answers: unknown[] = []

@@ -13,6 +13,10 @@ export const isSignInAllowed = ({
   testUserEmails: string[]
 }): boolean => {
   if (provider !== 'password') return true
-  if (!email) return false
-  return testUserEmails.includes(email.trim().toLowerCase())
+  return isTestReader(email, testUserEmails)
 }
+
+/** Whether this sign-in email is one of the end-to-end runs' test readers
+ *  (`NITRO_TEST_USER_EMAILS`), compared trimmed and lower-cased. */
+export const isTestReader = (email: string | undefined, testUserEmails: string[]): boolean =>
+  email !== undefined && testUserEmails.includes(email.trim().toLowerCase())

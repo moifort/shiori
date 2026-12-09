@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { isSignInAllowed } from './password-sign-in'
+import { isSignInAllowed, isTestReader } from './password-sign-in'
 
 const testUserEmails = ['shiori.e2e.a@gmail.com', 'shiori.e2e.b@gmail.com']
 
@@ -34,5 +34,16 @@ describe('isSignInAllowed', () => {
         testUserEmails: [],
       }),
     ).toBe(false)
+  })
+})
+
+describe('isTestReader', () => {
+  test('knows a test reader by its email, trimmed and lower-cased', () => {
+    expect(isTestReader(' Shiori.E2E.A@gmail.com', testUserEmails)).toBe(true)
+  })
+
+  test('takes no other reader, nor a sign-in without an email, for one', () => {
+    expect(isTestReader('reader@gmail.com', testUserEmails)).toBe(false)
+    expect(isTestReader(undefined, testUserEmails)).toBe(false)
   })
 })

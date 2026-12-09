@@ -515,6 +515,20 @@ describe('a book added from a shelf photo', () => {
     })
   })
 
+  test('is never looked up for a test reader: the flag clears, nothing else changes', async () => {
+    const book = await shelved()
+    answers = [description]
+
+    await BookUseCase.describe(reader, book.id, 'fr', { testReader: true })
+
+    const stored = fake.data('books', book.id)
+    expect(stored).not.toHaveProperty('awaitingDescription')
+    expect(stored).not.toHaveProperty('synopsis')
+    expect(stored).not.toHaveProperty('genre')
+    expect(answers).toEqual([description])
+    expect(spent()).toBe(0)
+  })
+
   test('stays flagged, untouched, when the lookup fails', async () => {
     const book = await shelved()
     answers = [new Error('model unavailable')]
