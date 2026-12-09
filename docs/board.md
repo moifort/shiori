@@ -246,7 +246,10 @@ word, 2026-12-07).
 The services' logos are files, never redrawn: `project/logos/audible.svg` and
 `project/logos/kindle.svg` on the board, the same SVGs as the iOS asset catalogue's
 `audible-logo` and `kindle-logo` ([ios-guide.md](ios-guide.md#design-conventions)). An
-artboard inlines their paths in white, at the size the screen draws them.
+artboard inlines their paths in white, at the size the screen draws them. Amazon has no SVG:
+`project/logos/amazon.png` is the same image as the iOS asset `amazon-logo`, drawn in the box
+the screen gives it. A mark is sized by its drawn glyph, as `ServiceLogo` does on iOS, never by
+the padded box of its file.
 
 ## File budget
 
