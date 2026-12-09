@@ -92,12 +92,12 @@ describe('wishing for a book', () => {
     ])
   })
 
-  test('answers a second wish for the same story with the first', async () => {
+  test('turns the one wish of a story to the format wished again, keeping where it came from', async () => {
     await wishBook(bob, piranesi, 'DISCOVERY')
     const again = await wishBook(bob, { ...piranesi, format: 'AUDIOBOOK' }, 'AWARD', 'Hugo')
 
     expect(again.data).toEqual({
-      wishBook: expect.objectContaining({ origin: 'DISCOVERY', format: 'BOOK' }),
+      wishBook: expect.objectContaining({ origin: 'DISCOVERY', format: 'AUDIOBOOK' }),
     })
     expect((await wishlist(bob)).wishes).toHaveLength(1)
   })
