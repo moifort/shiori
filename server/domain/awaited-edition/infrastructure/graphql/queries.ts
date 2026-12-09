@@ -53,6 +53,24 @@ builder.queryFields((t) => ({
         await languageOfReader(context),
       ),
   }),
+  draftWishableFormats: t.field({
+    type: [ReleaseFormatEnum],
+    description:
+      'The formats a book not added yet — the one a scan proposes — may be wished for in: ' +
+      'the book, and its recording in the app’s language once the release watch found it. ' +
+      'Reads what the watch stored; never looks anything up.',
+    args: {
+      title: t.arg({ type: 'BookTitle', required: true }),
+      author: t.arg({ type: 'AuthorName', required: true }),
+      language: t.arg({ type: BookLanguageEnum, required: true }),
+      format: t.arg({ type: BookFormatEnum, required: true }),
+    },
+    resolve: async (_root, { title, author, language, format }, context) =>
+      AwaitedEditionUseCase.wishableFormatsForDraft(
+        { title, authors: [author], language, format: heldAs(format).format ?? 'book' },
+        await languageOfReader(context),
+      ),
+  }),
   draftEditionFormats: t.field({
     type: [ReleaseFormatEnum],
     description:

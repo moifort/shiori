@@ -916,6 +916,11 @@ type AwardWinner {
 
   """Whether the web was ever searched for its edition."""
   watched: Boolean!
+
+  """
+  The formats it may be wished for in from its "+ Ajouter", each in its own section: the book always, its recording once found in the app’s language, out or to come.
+  """
+  wishableFormats: [ReleaseFormat!]!
 }
 
 """An award winner’s edition in one format."""
@@ -4085,6 +4090,11 @@ type Mutation {
   wishFriendBook(
     bookId: BookId!
 
+    """
+    The format wished for, from that format’s section of the "+ Ajouter": the recording, or the book whatever the friend holds. Absent: the friend’s format.
+    """
+    format: ReleaseFormat
+
     """The friend"""
     userId: UserId!
   ): Wish!
@@ -4526,6 +4536,11 @@ type Query {
   What the page of a book nobody here holds — a volume a saga lacks, a wish — offers to await in the app’s language, and the editions of it the reader awaits already. Never looks anything up: awaiting it does.
   """
   draftEditionOffer(book: ScannedBookInput!): EditionOffer!
+
+  """
+  The formats a book not added yet — the one a scan proposes — may be wished for in: the book, and its recording in the app’s language once the release watch found it. Reads what the watch stored; never looks anything up.
+  """
+  draftWishableFormats(author: AuthorName!, format: BookFormat!, language: BookLanguage!, title: BookTitle!): [ReleaseFormat!]!
 
   """
   What the account is entitled to today, and the account token to start a purchase with. The app reads this before showing the subscription sheet.
@@ -5871,6 +5886,11 @@ type Suggestion {
   """
   title: BookTitle! @deprecated(reason: "Read `release`, which the list and the page draw alike.")
   watched: Boolean!
+
+  """
+  The formats it may be wished for in from its "+ Ajouter", each in its own section: the book always, its recording once found in the app’s language, out or to come.
+  """
+  wishableFormats: [ReleaseFormat!]!
 }
 
 """What a suggested book is, as the model named it."""

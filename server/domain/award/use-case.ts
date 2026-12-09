@@ -1,4 +1,8 @@
-import { awaitableFormatsOf, stateOf } from '~/domain/awaited-edition/business-rules'
+import {
+  awaitableFormatsOf,
+  stateOf,
+  wishableFormatsOf,
+} from '~/domain/awaited-edition/business-rules'
 import { AwaitedEditionQuery } from '~/domain/awaited-edition/query'
 import type { AwaitedEditionId } from '~/domain/awaited-edition/types'
 import {
@@ -291,6 +295,9 @@ const viewOf = (
     state: winnerStateOf(work, format, language, watch?.found, today),
     awaitable: awaitableFormats.includes(format),
     awaitableFormats,
+    wishableFormats: wishableFormatsOf(
+      watchOf(editions.releases.get(watchKeyOf(work, 'audiobook', language)))?.found,
+    ),
     ...(awaitedId ? { awaitedId } : {}),
   }
 }

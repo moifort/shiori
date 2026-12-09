@@ -2,6 +2,7 @@ import {
   awaitableFormatsOf,
   editionWatchKeyOf,
   stateOf,
+  wishableFormatsOf,
 } from '~/domain/awaited-edition/business-rules'
 import { AwaitedEditionQuery } from '~/domain/awaited-edition/query'
 import type { AwaitedEditionId } from '~/domain/awaited-edition/types'
@@ -430,6 +431,9 @@ const viewsOf = async (
           stateOf(watchAt(key)?.found, candidate, today) !== 'available' && !awaitedByKey.has(key)
         )
       }),
+      wishableFormats: wishableFormatsOf(
+        watchAt(watchKeyOf(suggestion, 'audiobook', appLanguage))?.found,
+      ),
       ...(awaitedId ? { awaitedId } : {}),
       references: (referencesBySuggestion.get(suggestion.key) ?? []).map((reference) => {
         const coverUrl = covers.get(reference.bookId)

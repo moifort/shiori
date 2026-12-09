@@ -1131,3 +1131,39 @@ describe('a book nobody here holds', () => {
     expect(theirs.awaited).toEqual([])
   })
 })
+
+const { releaseKeyOf } = await import('~/domain/release/business-rules')
+
+describe('the formats a scanned book may be wished for in', () => {
+  const draft = {
+    title: BookTitle('La Compagnie noire'),
+    authors: [AuthorName('Glen Cook')],
+    language: 'fr' as const,
+    format: 'book' as const,
+  }
+
+  test('is the book alone while the watch found no recording', async () => {
+    expect(await AwaitedEditionUseCase.wishableFormatsForDraft(draft, 'fr')).toEqual(['book'])
+  })
+
+  test('takes in the recording the watch found, in one read', async () => {
+    const key = releaseKeyOf('La Compagnie noire', 'Glen Cook', 'audiobook', 'fr')
+    fake.seed('releases', key, {
+      key,
+      title: 'La Compagnie noire',
+      author: 'Glen Cook',
+      format: 'audiobook',
+      language: 'fr',
+      checkedAt: new Date('2026-12-01'),
+      found: { title: 'La Compagnie noire', date: '2024-12-12' },
+    })
+    startFakeRequest()
+    const before = fake.docReads
+
+    expect(await AwaitedEditionUseCase.wishableFormatsForDraft(draft, 'fr')).toEqual([
+      'book',
+      'audiobook',
+    ])
+    expect(fake.docReads - before).toBe(1)
+  })
+})

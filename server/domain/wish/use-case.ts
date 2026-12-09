@@ -11,6 +11,7 @@ import {
   newestFirst,
   releaseIdentityOf,
   releaseShownOf,
+  rewishedOf,
   wishIdOf,
 } from '~/domain/wish/business-rules'
 import { WishCommand } from '~/domain/wish/command'
@@ -21,7 +22,8 @@ export type WishOutcome = Wish | 'in-library' | 'too-many'
 
 export namespace WishUseCase {
   /** Wish for a book the reader came across — a friend's, a discovery, a
-   *  scan. Wishing for it twice answers the first wish, from wherever it came.
+   *  scan. Wishing for it twice answers the first wish, from wherever it came
+   *  — switched to the format wished for the second time, if it differs.
    *  A story the library holds already is not wished for. */
   export const wish = async (
     userId: UserId,
@@ -36,7 +38,10 @@ export namespace WishUseCase {
     if (isHeld(book, shelfKeys)) return 'in-library'
     const id = wishIdOf(userId, book)
     const known = all.find((wish) => wish.id === id)
-    if (known) return known
+    if (known) {
+      const rewished = rewishedOf(known, book)
+      return rewished ? WishCommand.save(rewished) : known
+    }
     if (all.length >= MAX_WISHES) return 'too-many'
     return WishCommand.save({ ...book, id, userId, origin, wishedAt: now })
   }

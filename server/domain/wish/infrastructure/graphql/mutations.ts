@@ -7,10 +7,12 @@ import {
   heldAs,
 } from '~/domain/book/infrastructure/graphql/enums'
 import { SeriesPlacementInput } from '~/domain/book/infrastructure/graphql/inputs'
+import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
 import { FriendshipUseCase } from '~/domain/friendship/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
 import { badUserInput, domainError, notFound } from '~/domain/shared/graphql/errors'
 import { UserQuery } from '~/domain/user/query'
+import { isHeldFormat, wishedFormatOf } from '~/domain/wish/business-rules'
 import { WishOriginEnum, WishType } from '~/domain/wish/infrastructure/graphql/types'
 import { type WishOutcome, WishUseCase } from '~/domain/wish/use-case'
 
@@ -95,6 +97,13 @@ builder.mutationFields((t) => ({
     args: {
       userId: t.arg({ type: 'UserId', required: true, description: 'The friend' }),
       bookId: t.arg({ type: 'BookId', required: true }),
+      format: t.arg({
+        type: ReleaseFormatEnum,
+        required: false,
+        description:
+          'The format wished for, from that format’s section of the "+ Ajouter": the ' +
+          'recording, or the book whatever the friend holds. Absent: the friend’s format.',
+      }),
     },
     resolve: async (_root, args, context) => {
       const [book, names] = await Promise.all([
@@ -110,7 +119,7 @@ builder.mutationFields((t) => ({
           {
             title: book.title,
             authors: book.authors,
-            format: book.format,
+            format: wishedFormatOf(book.format, args.format ?? undefined),
             ...(book.language ? { language: book.language } : {}),
             ...(book.series
               ? {
@@ -121,7 +130,9 @@ builder.mutationFields((t) => ({
                 }
               : {}),
             ...(cover ? { coverUrl: cover } : {}),
-            ...(book.isbn13 ? { isbn13: book.isbn13 } : {}),
+            ...(book.isbn13 && isHeldFormat(book.format, args.format ?? undefined)
+              ? { isbn13: book.isbn13 }
+              : {}),
             ...(book.genre ? { genre: book.genre } : {}),
           },
           { kind: 'friend', friendId: args.userId, ...(name ? { label: name } : {}) },

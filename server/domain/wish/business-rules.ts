@@ -1,6 +1,7 @@
 import { shelfKeyOf } from '~/domain/book/business-rules'
-import type { BookLanguage } from '~/domain/book/types'
+import type { BookFormat, BookLanguage } from '~/domain/book/types'
 import { releaseFormatOf } from '~/domain/discovery/business-rules'
+import type { ReleaseFormat } from '~/domain/discovery/types'
 import { releaseKeyOf } from '~/domain/release/business-rules'
 import type { ReleaseIdentity, ReleaseShown } from '~/domain/release/types'
 import type { Language } from '~/domain/shared/language'
@@ -15,6 +16,32 @@ export const MAX_WISHES = 500
  *  is one wish, whatever the format. */
 export const wishIdOf = (userId: UserId, book: Pick<WishedBook, 'title' | 'authors'>) =>
   WishId(`${userId}--${shelfKeyOf(book.title, book.authors[0])}`)
+
+/** Whether a book is wished for in the format it is held in: nothing asked,
+ *  or the section of the "+ Ajouter" it was wished from is its own. */
+export const isHeldFormat = (held: BookFormat, asked?: ReleaseFormat): boolean =>
+  asked === undefined || releaseFormatOf(held) === asked
+
+/** The format a book is wished for in: the one it is held in, unless the
+ *  other section of the "+ Ajouter" was chosen — the recording of a printed
+ *  book, the book of a recording. */
+export const wishedFormatOf = (held: BookFormat, asked?: ReleaseFormat): BookFormat =>
+  isHeldFormat(held, asked) ? held : asked === 'audiobook' ? 'audiobook' : 'book'
+
+/** The wish a story wished for again turns into: the first one, unless it is
+ *  now wished for in the other format — the recording after the book, or
+ *  back — which it then takes, with that wish's edition facts, keeping where
+ *  and when it was first wished. Nothing when it stays as it was. */
+export const rewishedOf = (known: Wish, book: WishedBook): Wish | undefined => {
+  if (releaseFormatOf(known.format) === releaseFormatOf(book.format)) return undefined
+  const { isbn13: _isbn13, ...rest } = known
+  return {
+    ...rest,
+    format: book.format,
+    ...(book.isbn13 ? { isbn13: book.isbn13 } : {}),
+    ...(book.coverUrl ? { coverUrl: book.coverUrl } : {}),
+  }
+}
 
 /** Whether the library holds the story wished for. */
 export const isHeld = (wish: Pick<Wish, 'title' | 'authors'>, shelfKeys: ReadonlySet<string>) =>

@@ -62,6 +62,13 @@ export const awaitableFormatsOf = (
   return book.format === 'audiobook' ? [] : ['audiobook']
 }
 
+/** The formats a book may be wished for in from its "+ Ajouter": the book
+ *  always, as before; its recording once the release watch found it in the
+ *  app's language, out or still to come — a recording nobody announced is
+ *  awaited, not wished for. Reads only what the watch stored. */
+export const wishableFormatsOf = (recording: FoundEdition | undefined): ReleaseFormat[] =>
+  recording ? ['book', 'audiobook'] : ['book']
+
 /** Where an edition stands on a day: out once its date is past, announced
  *  before, or with no date. A recording past its date is out even when
  *  Audible's catalogue did not confirm its ASIN: that catalogue misses French

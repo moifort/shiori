@@ -18,6 +18,7 @@ import {
   seenAtOf,
   stateOf,
   storeUrlOf,
+  wishableFormatsOf,
 } from '~/domain/awaited-edition/business-rules'
 import { editionPrompt } from '~/domain/awaited-edition/prompts'
 import type {
@@ -584,5 +585,18 @@ describe('the edition prompt', () => {
 
     expect(prompt).toContain('découpe parfois un tome en plusieurs')
     expect(prompt).toContain('donne le premier')
+  })
+})
+
+describe('wishableFormatsOf', () => {
+  test('offers the book alone while no recording was found', () => {
+    expect(wishableFormatsOf(undefined)).toEqual(['book'])
+  })
+
+  test('offers the recording too once found, out or still to come', () => {
+    expect(wishableFormatsOf({ title: 'La Compagnie noire' as BookTitle })).toEqual([
+      'book',
+      'audiobook',
+    ])
   })
 })

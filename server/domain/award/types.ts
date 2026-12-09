@@ -60,6 +60,8 @@ export type AwardedWorkView = {
    *  the format shown: the ones the edition can be awaited in — see
    *  `awaitableFormatsOf` — not out and not awaited already in that format. */
   awaitableFormats: ReleaseFormat[]
+  /** The formats it may be wished for in: see `wishableFormatsOf`. */
+  wishableFormats: ReleaseFormat[]
   /** The edition the reader awaits already, when they do. */
   awaitedId?: AwaitedEditionId
   /** Whether the reader holds the novel in any format: a winner shown in

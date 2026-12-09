@@ -22,6 +22,7 @@ import {
   releaseIdentityOf,
   releaseShownOf,
   viewOf,
+  wishableFormatsOf,
 } from '~/domain/awaited-edition/business-rules'
 import { AwaitedEditionCommand } from '~/domain/awaited-edition/command'
 import { editionFrom } from '~/domain/awaited-edition/parsing'
@@ -48,7 +49,7 @@ import { DiscoveryUseCase } from '~/domain/discovery/use-case'
 import { EntitlementQuery } from '~/domain/entitlement/query'
 import { NotificationUseCase } from '~/domain/notification/use-case'
 import { QuotaCommand } from '~/domain/quota/command'
-import { correctedOriginalLanguage } from '~/domain/release/business-rules'
+import { correctedOriginalLanguage, watchOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
 import type { Release, ReleaseView, TranslatedEdition } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
@@ -93,6 +94,22 @@ export namespace AwaitedEditionUseCase {
     draft: Pick<BookView, 'language' | 'format'>,
     appLanguage: Language,
   ): ReleaseFormat[] => awaitableFormatsOf(draft, appLanguage)
+
+  /** The formats a book not added yet — the one a scan proposes — may be
+   *  wished for in: the book, and its recording in the app's language once
+   *  the release watch found it, or when the book is that recording. One
+   *  read of what the watch stored; never looks anything up. */
+  export const wishableFormatsForDraft = async (
+    draft: Pick<ScannedBook, 'title' | 'authors' | 'language' | 'format'>,
+    appLanguage: Language,
+  ): Promise<ReleaseFormat[]> => {
+    if (draft.format === 'audiobook' && (draft.language ?? appLanguage) === appLanguage) {
+      return ['book', 'audiobook']
+    }
+    const key = editionWatchKeyOf(draft, 'audiobook', appLanguage)
+    const releases = await ReleaseQuery.byKeys([key])
+    return wishableFormatsOf(watchOf(releases.get(key))?.found)
+  }
 
   /** What the page of a book nobody here holds offers — a volume a saga
    *  lacks, a wish —: the formats its edition in the app's language may be

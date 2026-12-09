@@ -188,6 +188,13 @@ export const SuggestionType = builder.objectRef<SuggestionView>('Suggestion').im
         'The formats its edition may be awaited in from its page, with `awaitScannedEdition`.',
       resolve: (view) => view.awaitableFormats,
     }),
+    wishableFormats: t.field({
+      type: [ReleaseFormatEnum],
+      description:
+        'The formats it may be wished for in from its "+ Ajouter", each in its own section: ' +
+        'the book always, its recording once found in the app’s language, out or to come.',
+      resolve: (view) => view.wishableFormats,
+    }),
     awaitedEditionId: t.field({
       type: 'AwaitedEditionId',
       nullable: true,

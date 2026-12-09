@@ -51,6 +51,27 @@ describe('the wishlist', () => {
   })
 })
 
+describe('a story wished for again in the other format', () => {
+  test('switches the one wish to that format', async () => {
+    await wish('Piranesi', new Date('2026-11-01'))
+    await WishUseCase.wish(
+      bob,
+      {
+        title: BookTitle('Piranesi'),
+        authors: [AuthorName('Susanna Clarke')],
+        format: 'audiobook',
+      },
+      { kind: 'friend', friendId: 'alice' as UserId },
+      new Date('2026-11-02'),
+    )
+
+    const wishes = await WishUseCase.wishes(bob, 'fr')
+
+    expect(wishes.map((one) => one.format)).toEqual(['audiobook'])
+    expect(wishes[0]?.origin).toEqual({ kind: 'discovery' })
+  })
+})
+
 describe('a story the library comes to hold', () => {
   const clarke = [AuthorName('Susanna Clarke')]
 
