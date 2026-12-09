@@ -20,7 +20,7 @@ struct ShowcaseScreen: View {
         "book", "book-awaiting", "demo-book", "demo-series", "demo-sync", "demo-sync-done", "demo-scan", "friend-book", "friend-book-unowned", "author-work", "reading-progress", "reading-progress-saving",
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended", "book-friend-comments", "friend-book-comments",
-                "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile",
+                "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile", "pile-books", "pile-series",
         "books", "books-pile", "share-lists", "share-lists-empty",
         "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "announced-volume-out-audio", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
@@ -889,6 +889,11 @@ struct ShowcaseScreen: View {
             inTab(.home) { NavigationStack {
                 StatisticsPage(dashboard: .firstBook, years: []) { _ in }
             } }
+        // The pile's two lists, opened from its rows.
+        case "pile-books":
+            inTab(.library) { NavigationStack { PileBooksScreen(view: ShelvesView(), client: .preview) } }
+        case "pile-series":
+            inTab(.library) { NavigationStack { PileSeriesScreen(client: .preview) } }
         case "pile":
             let pile = Showcase.pile(view: ShelvesView())
             inTab(.library) { NavigationStack {

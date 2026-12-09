@@ -9,6 +9,7 @@ struct LibraryLinkRows: View {
     var showsSeries = true
     var showsAuthors = true
     var showsNarrators = true
+    var showsPile = true
     let onAction: (LibraryShelvesAction) -> Void
 
     var body: some View {
@@ -33,6 +34,12 @@ struct LibraryLinkRows: View {
                 LibraryLinkRow(symbol: "music.mic", title: String(localized: "Narrateurs")) {
                     onAction(.openNarrators)
                 }
+            }
+            if showsPile {
+                LibraryLinkRow(symbol: "books.vertical", title: BookShelf.toRead.title) {
+                    onAction(.openShelf(.toRead))
+                }
+                .accessibilityIdentifier("library-pile")
             }
             // Always offered: an empty wishlist says how to fill it.
             LibraryLinkRow(symbol: "bookmark", title: String(localized: "Liste d'envies")) {

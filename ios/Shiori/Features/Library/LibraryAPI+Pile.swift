@@ -2,17 +2,19 @@ import Foundation
 
 extension LibraryAPI {
     /// The pile in sections in a view: one request, one scan of the library.
-    /// A section a newer server adds is skipped.
-    static func pile(_ view: ShelvesView) async throws -> Pile {
+    /// A section a newer server adds is skipped. `complete` asks every book
+    /// of each section rather than a rail's worth, for the pile's "Livres".
+    static func pile(_ view: ShelvesView, complete: Bool = false) async throws -> Pile {
         #if DEBUG
-        if Showcase.isOn { return Showcase.pile(view: view) }
+        if Showcase.isOn { return Showcase.pile(view: view, complete: complete) }
         #endif
         let data = try await GraphQLHelpers.fetch(
             GraphQLClient.shared.apollo,
             query: ShioriGraphQL.PileQuery(
                 format: GraphQLHelpers.graphQLNullable(view.format.map(graphQLFormat)),
                 genre: GraphQLHelpers.graphQLNullable(view.genre.map(graphQLGenre)),
-                subgenre: GraphQLHelpers.graphQLNullable(view.subgenre)
+                subgenre: GraphQLHelpers.graphQLNullable(view.subgenre),
+                complete: .some(complete)
             )
         )
         return Pile(
@@ -26,6 +28,9 @@ extension LibraryAPI {
                     book.startedAt = pick.book.startedAt.flatMap(GraphQLHelpers.parseISO8601)
                     book.recommendation = pick.book.recommendation.map {
                         BookRecommendation(recommenderName: $0.recommenderName)
+                    }
+                    book.origin = pick.book.origin.flatMap { origin in
+                        origin.kind.value.map { BookOrigin($0.asDomain, friendName: origin.friendName) }
                     }
                     return PilePick(
                         book: book,

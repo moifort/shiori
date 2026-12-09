@@ -12,6 +12,13 @@ struct PileScreen: View {
     @State private var destination: LibraryDestination?
     @State private var quick: BookQuickRequest?
     @State private var volume: DiscoveryVolume?
+    @State private var list: PileList?
+
+    /// The lists the rows at the top open.
+    private enum PileList: String, Identifiable {
+        case books, series
+        var id: String { rawValue }
+    }
 
     init(view: ShelvesView = ShelvesView(), client: LibraryClient = .live, seriesClient: SeriesClient = .live) {
         self.client = client
@@ -33,12 +40,26 @@ struct PileScreen: View {
         .pushesDetail(item: $destination) { LibraryDestinationScreen(destination: $0, client: client) }
         .performsBookQuickActions($quick, client: client) { destination = $0 }
         .pushesDetail(item: $volume) { AnnouncedVolumeScreen(saga: $0.saga, volume: $0.volume) }
+        .pushesDetail(item: $list) { list in
+            // The genre picked on the pile follows into its lists.
+            switch list {
+            case .books: PileBooksScreen(view: openedView, genre: viewModel.view.genre, client: client)
+            case .series: PileSeriesScreen(view: openedView, genre: viewModel.view.genre)
+            }
+        }
         .task { await viewModel.loadOnAppear() }
         .task { await series.loadOnAppear() }
         .onReceive(NotificationCenter.default.publisher(for: .shioriDataDidChange)) { _ in
             Task { await viewModel.load() }
             Task { await series.load() }
         }
+    }
+
+    /// The view the pile was opened in, its genre pill left to the lists.
+    private var openedView: ShelvesView {
+        var view = viewModel.view
+        if !viewModel.shownGenres.isEmpty { view.genre = nil }
+        return view
     }
 
     private func handle(_ action: PileAction) {
@@ -48,6 +69,8 @@ struct PileScreen: View {
         case let .openVolume(volume): self.volume = volume
         case let .selectGenre(genre): Task { await viewModel.select(genre: genre) }
         case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
+        case .openBooks: list = .books
+        case .openSeriesShelf: list = .series
         case .openRecentlyAdded:
             destination = .shelf(.all, viewModel.view, status: .toRead)
         case .refresh:

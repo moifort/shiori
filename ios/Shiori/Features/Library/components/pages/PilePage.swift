@@ -11,10 +11,15 @@ enum PileAction {
     /// The chevron of "Récemment ajoutés": "Livres" narrowed to the pile,
     /// the latest added first.
     case openRecentlyAdded
+    /// The rows at the top: every book of the pile, the sagas to continue.
+    case openBooks
+    case openSeriesShelf
     case refresh
 }
 
-/// "Pile à lire", for choosing the next book: a rail per reason to read one —
+/// "Pile à lire", for choosing the next book, as the wish list is laid out:
+/// the rows "Livres" and "Séries" at the top, the genre pills, then a rail
+/// per reason to read one —
 /// what was begun, the next volume of each saga in progress as the series
 /// screen's "Séries à continuer" draws it, what was added last, what someone recommended, the favourite
 /// authors and narrators, the award winners, the authors never read. The pills narrow every rail to a genre.
@@ -32,6 +37,7 @@ struct PilePage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
+                linkRows
                 pills
                 if sections.isEmpty, upNext.isEmpty {
                     empty
@@ -60,6 +66,27 @@ struct PilePage: View {
     @ViewBuilder private var followOn: some View {
         if !upNext.isEmpty {
             SeriesUpNextRail(upNext: upNext) { onAction(.open($0)) }
+        }
+    }
+
+    /// "Livres" and "Séries", as the wish list opens its lists: "Séries" only
+    /// while a saga is to continue.
+    @ViewBuilder private var linkRows: some View {
+        if !sections.isEmpty || !upNext.isEmpty || selectedGenre != nil {
+            VStack(spacing: 0) {
+                LibraryLinkRow(symbol: "book.pages", title: String(localized: "Livres")) {
+                    onAction(.openBooks)
+                }
+                .accessibilityIdentifier("pile-books")
+                if !upNext.isEmpty {
+                    LibraryLinkRow(symbol: "square.stack", title: String(localized: "Séries")) {
+                        onAction(.openSeriesShelf)
+                    }
+                    .accessibilityIdentifier("pile-series")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, -12)
         }
     }
 

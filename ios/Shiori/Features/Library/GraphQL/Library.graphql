@@ -137,11 +137,12 @@ query LovedSeries($format: BookFormat, $genre: Genre, $subgenre: Subgenre) {
 # The pile cut into the reasons to read its books, in one request and one scan
 # of the library: the format and genre pills and the sections, each a rail.
 # Narrowed to a format pill, a genre pill, or the genre page it was opened from.
-query Pile($format: BookFormat, $genre: Genre, $subgenre: Subgenre) {
+# `complete` asks every book of each section, for the pile's "Livres" page.
+query Pile($format: BookFormat, $genre: Genre, $subgenre: Subgenre, $complete: Boolean = false) {
   pile(format: $format, genre: $genre, subgenre: $subgenre) {
     formats
     genres
-    sections {
+    sections(complete: $complete) {
       kind
       picks {
         award {
@@ -155,6 +156,11 @@ query Pile($format: BookFormat, $genre: Genre, $subgenre: Subgenre) {
           startedAt
           recommendation {
             recommenderName
+          }
+          # What a cover says at its foot in the pile's "Livres": where it came from.
+          origin {
+            kind
+            friendName
           }
         }
       }

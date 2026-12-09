@@ -3913,6 +3913,22 @@
         }
       }
     },
+    "Aucune série à continuer ne correspond à ces filtres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No series to continue matches these filters."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune série à continuer ne correspond à ces filtres."
+          }
+        }
+      }
+    },
     "Audible" : {
       "localizations" : {
         "en" : {
@@ -14169,6 +14185,22 @@
         }
       }
     },
+    "Pourquoi la lire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why read it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pourquoi la lire"
+          }
+        }
+      }
+    },
     "Poésie" : {
       "localizations" : {
         "en" : {
@@ -17721,6 +17753,38 @@
         }
       }
     },
+    "Tome %lld à ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume %lld to add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tome %lld à ajouter"
+          }
+        }
+      }
+    },
+    "Tome %lld à lire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume %lld to read"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tome %lld à lire"
+          }
+        }
+      }
+    },
     "Tomes" : {
       "localizations" : {
         "en" : {
@@ -20533,6 +20597,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "« À lire » est souvent une liste d'envies sur Goodreads. Si vous possédez ces livres, choisissez Pile à lire."
+          }
+        }
+      }
+    },
+    "À ajouter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To add"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À ajouter"
           }
         }
       }

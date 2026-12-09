@@ -36,6 +36,12 @@ struct LibraryShelves: Codable, Sendable {
 
     /// Nothing at all in the view: the empty library.
     var isEmpty: Bool { recent.isEmpty }
+
+    /// Whether the pile has something to offer — a book to read, or one in
+    /// progress among the latest — and so its row at the top.
+    var offersPile: Bool {
+        !toRead.isEmpty || recent.contains { $0.status == .reading }
+    }
 }
 
 /// A genre of the library, as a tile of "Par genre" draws it.

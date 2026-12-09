@@ -19,10 +19,10 @@ enum LibraryShelvesAction {
 }
 
 /// The Library tab's entry screen, as the TV app lays out its library: the
-/// bar's title, the rows of the books, the series, the authors and the
-/// narrators, the format pills that narrow them and everything under them,
-/// then rails in a fixed order — what moved last, the pile, the favourites,
-/// the genres.
+/// bar's title, the rows of the books, the series, the authors, the
+/// narrators, the pile and the wish list, the format pills that narrow them and everything under them,
+/// then rails in a fixed order — what moved last, the favourites, the
+/// genres. The pile has its row among the lists.
 /// A rail with nothing in it is not drawn, and no header counts.
 ///
 /// A genre page is the same screen narrowed to a genre: its subgenres take
@@ -78,6 +78,7 @@ struct LibraryShelvesPage: View {
                     showsSeries: !shelves.series.isEmpty,
                     showsAuthors: !shelves.authors.isEmpty,
                     showsNarrators: !shelves.narrators.isEmpty,
+                    showsPile: shelves.offersPile,
                     onAction: onAction
                 )
             }
@@ -100,8 +101,8 @@ struct LibraryShelvesPage: View {
     @ViewBuilder private var entryRails: some View {
         // "Récemment" is the head of "Livres", both newest shelved first: its
         // header opens the whole list, as the wish list's do.
+        // The pile is a row at the top, not a rail.
         bookRail(.recent, shelves.recent, context: .recent, opens: .all)
-        bookRail(.toRead, shelves.toRead, context: .pile)
         bookRail(.loved, shelves.favorites, context: .lovedByYear)
         if !shelves.genres.isEmpty {
             VStack(alignment: .leading, spacing: 12) {

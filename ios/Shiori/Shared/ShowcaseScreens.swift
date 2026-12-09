@@ -55,7 +55,7 @@ extension Showcase {
     /// The pile in sections, cut as the server cuts it: the history judges,
     /// the view narrows what is offered. No award winner, the showcase keeping
     /// no palmarès.
-    static func pile(view: ShelvesView) -> Pile {
+    static func pile(view: ShelvesView, complete: Bool = false) -> Pile {
         let inGenre = shelved.filter { view.genre == nil || $0.genre == view.genre }
         let offered = inGenre.filter { view.format == nil || $0.format == view.format }
         let pile = offered.filter { $0.status == .toRead }
@@ -92,7 +92,7 @@ extension Showcase {
                 }
             },
             sections: sections.compactMap { kind, books in
-                books.isEmpty ? nil : PileSection(kind: kind, picks: books.prefix(15).map { PilePick(book: $0) })
+                books.isEmpty ? nil : PileSection(kind: kind, picks: books.prefix(complete ? books.count : 15).map { PilePick(book: $0) })
             }
         )
     }

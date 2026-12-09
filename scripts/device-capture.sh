@@ -21,7 +21,7 @@
 #              onboarding steps: onboarding-audible | onboarding-kindle | onboarding-goodreads
 #              | onboarding-audible-connected | onboarding-audible-failed | onboarding-amazon
 #              site extras: site-book | series | shelf | scan-review | player | wishlist | wishlist-books
-#              | pile | agenda | news-full | suggestion | awaited-series | series-undated
+#              | pile | pile-books | pile-series | agenda | news-full | suggestion | awaited-series | series-undated
 #              | announced-volume-out | announced-volume-out-audio
 #              | statistics | statistics-first | friend-statistics | friends-one | friends-empty | friends-many
 #              | friends-five | friends-nine | friends-ten
@@ -76,7 +76,7 @@ case "$SCREEN" in
     | premium-spent | premium-member | premium-member-store | book | friend-book | friend-book-unowned | author-work | reading-progress | reading-progress-saving \
     | onboarding-audible | onboarding-kindle | onboarding-goodreads | onboarding-audible-connected \
     | onboarding-audible-failed | onboarding-amazon \
-    | site-book | series | shelf | scan-review | player | wishlist | wishlist-books | pile | agenda | news-full | suggestion \
+    | site-book | series | shelf | scan-review | player | wishlist | wishlist-books | pile | pile-books | pile-series | agenda | news-full | suggestion \
     | awaited-series | series-not-heard | series-undated | announced-volume-out | announced-volume-out-audio | statistics | statistics-first | friend-statistics | friends-one | friends-empty | friends-many | friends-five | friends-nine | friends-ten \
     | recommend-book | recommend-book-sent | recommend-sheet | recommend-sent | recommend-finished \
     | friend-book-recommended | book-friend-comments | friend-book-comments | books | books-pile \
