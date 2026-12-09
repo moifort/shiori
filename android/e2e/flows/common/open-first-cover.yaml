@@ -1,0 +1,9 @@
+# Open the first cover of a "Livres" mosaic: the one under its top month heading. The mosaic's
+# covers carry no title (reported), so the book is named once its page is open.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "\\S+ 20\\d\\d"
+    timeout: 15000
+- tapOn:
+    below: "\\S+ 20\\d\\d"
