@@ -57,6 +57,11 @@ class ShareMessageTest {
     }
 
     @Test
+    fun `one book ends with the site link, like the lists`() {
+        assertEquals("Hyperion — Dan Simmons$footer", ShareMessage.book(book("Hyperion")).text)
+    }
+
+    @Test
     fun `an empty list says so`() {
         assertTrue(ShareMessage.loved(emptyList(), emptyList()).isEmpty)
         assertTrue(ShareMessage.wishlist(Wishlist()).isEmpty)
