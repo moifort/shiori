@@ -13849,6 +13849,22 @@
         }
       }
     },
+    "Photographiez une étagère, ou un seul livre : Boukin suit vos séries et vous prévient dès que la suite sort." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photograph a shelf, or a single book: Boukin follows your series and tells you as soon as the next one is out."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photographiez une étagère, ou un seul livre : Boukin suit vos séries et vous prévient dès que la suite sort."
+          }
+        }
+      }
+    },
     "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Boukin Premium." : {
       "localizations" : {
         "en" : {
@@ -16105,6 +16121,22 @@
         }
       }
     },
+    "Scanner une étagère" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan a shelf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanner une étagère"
+          }
+        }
+      }
+    },
     "Scannez la couverture d'un livre pour commencer." : {
       "localizations" : {
         "en" : {
@@ -16133,22 +16165,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scannez la couverture d'un livre pour commencer. Chaque rangée ci-dessous se remplira avec vos lectures."
-          }
-        }
-      }
-    },
-    "Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan a book: Boukin follows its series and tells you as soon as the next one is out."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort."
           }
         }
       }

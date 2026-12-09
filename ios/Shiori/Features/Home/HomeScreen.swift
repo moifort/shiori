@@ -14,6 +14,8 @@ struct HomeScreen: View {
     /// the rated books, the favourites, the dropped ones, the whole shelf.
     let onShowLibrary: (LibraryRequest) -> Void
     let onScan: () -> Void
+    /// The empty library's shelf photo, which opens straight on the shelf scan.
+    let onScanShelf: () -> Void
     /// Where the "Lisez avec vos amis" card's invitation comes from.
     private let friendsClient: FriendsClient
     /// The invitation the card asked for, sent through the share sheet the
@@ -71,12 +73,14 @@ struct HomeScreen: View {
         onShowSeries: @escaping (SeriesRequest) -> Void,
         onShowLibrary: @escaping (LibraryRequest) -> Void,
         onScan: @escaping () -> Void,
+        onScanShelf: @escaping () -> Void,
         client: HomeClient = .live,
         friendsClient: FriendsClient = .live
     ) {
         self.onShowSeries = onShowSeries
         self.onShowLibrary = onShowLibrary
         self.onScan = onScan
+        self.onScanShelf = onScanShelf
         self.friendsClient = friendsClient
         _viewModel = State(initialValue: HomeViewModel(client: client))
     }
@@ -385,6 +389,7 @@ struct HomeScreen: View {
                     case let .listen(book, state): player?.press(state, on: book)
                     case let .recordProgress(book): progressBook = book
                     case .scan: onScan()
+                    case .scanShelf: onScanShelf()
                     case let .connectSource(source): openSource = source
                     case .importGoodreads: importingGoodreads = true
                     case let .openRelease(.volume(volume)): detail = .release(volume)

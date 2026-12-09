@@ -2,14 +2,16 @@ import SwiftUI
 
 /// A phone's home screen before the first book, the reader's first look at the
 /// app: a wall of bold covers, sharp under the status bar and melting below
-/// into their own colours, the promise over it, the scan that keeps it, and
-/// the three libraries a reader can bring in at once. It fills the screen; the
+/// into their own colours, the promise over it, the two scans that keep it —
+/// a whole shelf first, it fills the library in one photo, then a single
+/// book — and the three libraries a reader can bring in at once. It fills the screen; the
 /// shelves come with the first book.
 ///
 /// The wall is one image baked by `scripts/bake-empty-wall.swift`, blur
 /// included, so the page never runs a live blur.
 struct HomeEmptyHero: View {
     let onScan: () -> Void
+    let onScanShelf: () -> Void
     let onConnect: (ImportSource) -> Void
     let onGoodreads: () -> Void
 
@@ -41,7 +43,10 @@ struct HomeEmptyHero: View {
         }
     }
 
-    /// What the app does for the reader, and the one gesture that starts it.
+    /// The two scan buttons share one width, wide enough for the longer label.
+    private static let buttonWidth: CGFloat = 200
+
+    /// What the app does for the reader, and the two gestures that start it.
     private var promise: some View {
         VStack(spacing: 0) {
             Text("Bienvenue dans Boukin")
@@ -52,22 +57,32 @@ struct HomeEmptyHero: View {
             Text("Ne ratez plus jamais le prochain tome")
                 .font(.title.weight(.heavy))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
-            Text("Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort.")
+            Text("Photographiez une étagère, ou un seul livre : Boukin suit vos séries et vous prévient dès que la suite sort.")
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.88))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
-            Button(action: onScan) {
-                Label("Scanner un livre", systemImage: "camera.fill")
-                    .font(.headline)
-                    .frame(width: 200)
+            VStack(spacing: 10) {
+                Button(action: onScanShelf) {
+                    Label("Scanner une étagère", systemImage: "books.vertical.fill")
+                        .font(.headline)
+                        .frame(width: Self.buttonWidth)
+                }
+                .buttonStyle(.actionPrimary)
+                .accessibilityIdentifier("home-scan-shelf")
+                Button(action: onScan) {
+                    Label("Scanner un livre", systemImage: "camera.fill")
+                        .font(.headline)
+                        .frame(width: Self.buttonWidth)
+                }
+                .buttonStyle(.actionGlass)
+                .accessibilityIdentifier("home-scan")
             }
-            .buttonStyle(.actionPrimary)
             .controlSize(.extraLarge)
             .padding(.top, 20)
-            .accessibilityIdentifier("home-scan")
         }
         .shadow(color: .black.opacity(0.25), radius: 12, y: 1)
         .padding(.horizontal, 26)
@@ -179,7 +194,7 @@ private struct ImportCard: View {
 
 #Preview {
     ScrollView {
-        HomeEmptyHero(onScan: {}, onConnect: { _ in }, onGoodreads: {})
+        HomeEmptyHero(onScan: {}, onScanShelf: {}, onConnect: { _ in }, onGoodreads: {})
     }
     .background(Color(.systemGroupedBackground))
 }

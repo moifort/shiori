@@ -424,7 +424,8 @@ struct ContentView: View {
                         libraryMode = request
                         selectedTab = .library
                     },
-                    onScan: { showAddSheet = true }
+                    onScan: { showAddSheet = true },
+                    onScanShelf: openShelf
                 )
                 .environment(\.hostTab, .home)
             }
@@ -566,6 +567,16 @@ struct ContentView: View {
         showAddSheet = false
     }
 
+    /// A shelf in one photo, from the add sheet or the empty home. A free
+    /// reader meets the offer that explains it rather than the camera.
+    private func openShelf() {
+        if subscriptions.isPremium == false {
+            shelfPaywall = true
+        } else {
+            shelfStart = ShelfStart(start: .camera)
+        }
+    }
+
     /// The sheet is gone: open what it chose.
     private func actOnPendingSource() {
         addSheetTypesTitle = false
@@ -575,12 +586,7 @@ struct ContentView: View {
         case .camera: scanStart = ScanStart(start: .camera)
         // Unknown until the store has loaded: the flow opens, and the server's
         // PREMIUM_REQUIRED brings the offer up for a free reader all the same.
-        case .shelf:
-            if subscriptions.isPremium == false {
-                shelfPaywall = true
-            } else {
-                shelfStart = ShelfStart(start: .camera)
-            }
+        case .shelf: openShelf()
         case let .photo(data): scanStart = ScanStart(start: .photo(data))
         case .library: showPhotoPicker = true
         case let .title(title): scanStart = ScanStart(start: .title(title))

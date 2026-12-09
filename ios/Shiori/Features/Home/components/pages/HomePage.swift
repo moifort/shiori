@@ -24,6 +24,8 @@ enum HomeAction {
     case listen(Book, ListeningButtonState)
     /// The prompt that leads an empty library.
     case scan
+    /// An empty library's first page: a whole shelf in one photo.
+    case scanShelf
     /// An empty library's imports: Audible or Kindle to connect.
     case connectSource(ImportSource)
     /// An empty library's Goodreads import.
@@ -154,6 +156,7 @@ struct HomePage: View {
                 } else if dashboard.libraryIsEmpty, opensOnHero {
                     HomeEmptyHero(
                         onScan: { onAction(.scan) },
+                        onScanShelf: { onAction(.scanShelf) },
                         onConnect: { onAction(.connectSource($0)) },
                         onGoodreads: { onAction(.importGoodreads) }
                     )
