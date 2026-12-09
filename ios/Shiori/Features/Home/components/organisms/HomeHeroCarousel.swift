@@ -505,7 +505,8 @@ struct HomeHeroCarousel: View {
             badge: MonthlyDiscoveries.badge(month: discoveryMonth),
             title: suggestion.title,
             meta: suggestion.authors.joined(separator: ", "),
-            reason: suggestion.reason,
+            reason: nil,
+            whyChosen: suggestion,
             isTurnedDown: choices.isTurnedDown(suggestion),
             onOpen: { onOpen(suggestion) }
         ) {
@@ -640,6 +641,7 @@ struct HomeHeroCarousel: View {
         title: String,
         meta: String,
         reason: String?,
+        whyChosen: Suggestion? = nil,
         countdown: String? = nil,
         leafDate: String? = nil,
         isTurnedDown: Bool = false,
@@ -682,6 +684,13 @@ struct HomeHeroCarousel: View {
                             .foregroundStyle(.white.opacity(0.7))
                             .lineSpacing(2)
                             .padding(.top, 8)
+                    }
+                    // A discovery says why at a glance — the reader's own
+                    // books — within the cover's height; the full sentence
+                    // stays on its page.
+                    if let whyChosen {
+                        SuggestionWhyLine(suggestion: whyChosen)
+                            .padding(.top, 10)
                     }
                     // A recording, a foreign edition and the days left, in
                     // outlined tags at the foot of the text, as the book page

@@ -327,6 +327,8 @@ extension Showcase {
         let short: String
         let reason: String
         let reference: SuggestionReference
+        /// The other books of the reader's the reason draws on.
+        var others: [SuggestionReference] = []
         let publisher: String
         let year: Int
         let pages: Int
@@ -351,13 +353,19 @@ extension Showcase {
             original: "Children of Time", authors: ["Adrian Tchaikovsky"],
             short: local("comme Projet Dernière Chance", "like Project Hail Mary"),
             reason: local(
-                "Un premier contact vertigineux, raconté du côté des araignées : l'émerveillement scientifique de Projet Dernière Chance, à l'échelle de millénaires.",
-                "A dizzying first contact, told from the spiders' side: the scientific wonder of Project Hail Mary, across millennia."
+                "Un premier contact vertigineux, raconté du côté des araignées : l'émerveillement scientifique de Projet Dernière Chance et le vertige du Problème à trois corps, à l'échelle de millénaires.",
+                "A dizzying first contact, told from the spiders' side: the scientific wonder of Project Hail Mary and the vertigo of The Three-Body Problem, across millennia."
             ),
             reference: reference(
                 "projet-derniere-chance", local("Projet Dernière Chance", "Project Hail Mary"),
                 cover: "projet-derniere-chance", rating: 5, favorite: true
             ),
+            others: [
+                reference(
+                    "trois-corps", local("Le Problème à trois corps", "The Three-Body Problem"),
+                    cover: "trois-corps", rating: 4.5
+                ),
+            ],
             publisher: local("Denoël", "Orbit"), year: 2015, pages: local(576, 600),
             subgenre: local("Premier contact", "First contact"),
             synopsis: local(
@@ -473,7 +481,7 @@ extension Showcase {
                 Suggestion(
                     id: pick.slug, format: .book, title: pick.title, originalTitle: pick.original,
                     originalLanguage: .en, authors: pick.authors, reason: pick.reason, short: pick.short,
-                    references: [pick.reference], state: .available, watched: false, date: nil,
+                    references: [pick.reference] + pick.others, state: .available, watched: false, date: nil,
                     coverURL: cover(pick.slug), storeURL: nil,
                     awaitableFormats: index == 0 ? [] : [.audiobook],
                     wishable: index == 0 ? [.book, .audiobook] : [.book],

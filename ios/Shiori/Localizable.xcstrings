@@ -257,6 +257,22 @@
         }
       }
     },
+    "%@ et %@ +%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@ +%3$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ et %2$@ +%3$lld"
+          }
+        }
+      }
+    },
     "%@ et %lld autres" : {
       "localizations" : {
         "en" : {
@@ -13397,6 +13413,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Par nom"
+          }
+        }
+      }
+    },
+    "Parce que vous avez aimé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Because you loved"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parce que vous avez aimé"
           }
         }
       }
