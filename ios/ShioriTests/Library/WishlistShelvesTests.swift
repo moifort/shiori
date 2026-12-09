@@ -72,6 +72,34 @@ struct WishlistShelvesTests {
         #expect(WishlistEntry.edition(friendOut).mosaicCaption == String(localized: "Par \("Léa")"))
     }
 
+    @Test func aRailHoldsEverythingWhatCanBeHadFirst() {
+        func at(_ seconds: TimeInterval) -> Date { Date(timeIntervalSince1970: seconds) }
+        let wish = Wish(
+            id: "wish", title: "Dune", authors: ["Frank Herbert"], format: .book, language: nil,
+            seriesName: nil, volume: nil, coverURL: nil, isbn13: nil, origin: .friend,
+            originLabel: "Léa Martin", friendId: nil, wishedAt: at(1_000)
+        )
+        let list = Wishlist(wishes: [wish], awaited: [
+            edition("none-new", state: .unannounced, awaitedAt: at(5_000), recommendedBy: "Léa"),
+            edition("dated", state: .announced, date: "2099-02-12", awaitedAt: at(4_000), recommendedBy: "Léa"),
+            edition("out", state: .available, awaitedAt: at(3_000), recommendedBy: "Léa"),
+            edition("none-old", state: .unannounced, awaitedAt: at(2_000), recommendedBy: "Léa"),
+        ])
+        let rail = list.narrowed(source: .friend).entries.availableFirst.map(\.id)
+        #expect(rail == ["edition-out", "wish-wish", "edition-dated", "edition-none-new", "edition-none-old"])
+        // "Livres", opened from that rail, keeps the same order within a month.
+        #expect(list.narrowed(source: .friend).months().flatMap { $0.entries.map(\.id) } == rail)
+    }
+
+    @Test func aWayInWithNothingToBeHadYetStillHasItsBooks() {
+        let list = Wishlist(awaited: [
+            edition("scan-a", state: .unannounced, bookId: nil),
+            edition("scan-b", state: .unannounced, bookId: nil),
+        ])
+        #expect(list.sources == [.scan])
+        #expect(list.narrowed(source: .scan).entries.availableFirst.count == 2)
+    }
+
     @Test func theUnavailableFilterKeepsOnlyWhatCannotBeHad() {
         let list = Wishlist(awaited: [
             edition("none", state: .unannounced),

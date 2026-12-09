@@ -10,8 +10,6 @@ enum WishlistAction {
     case selectGenre(BookGenre?)
     /// "Livres", narrowed to one way in when a rail's header asked.
     case openBooks(WishlistSource?)
-    /// "Livres", narrowed to what is not to be had yet: the last rail's header.
-    case openUnavailable
     case openSeries
     case refresh
 }
@@ -21,11 +19,11 @@ enum WishlistAction {
 /// then a rail per way a book came onto the list: the reader's own shelf, a
 /// friend's, the discoveries, the award winners, a followed author's, the
 /// scans, the Goodreads import. An edition awaited sits in the rail of the
-/// page it was awaited from, under its day; those not to be had yet leave
-/// their rail for the last one, "Non disponibles", every way in together,
-/// greyed, each saying where it came from. The pills narrow every rail to a
-/// genre; a book with none shows under "Tout" alone. A section with nothing
-/// in it is not drawn.
+/// page it was awaited from: what can be had first, then what is announced
+/// under its day, then — greyed — what is not to be had yet, so a way in
+/// whose books are all still to come is drawn too. The pills narrow every
+/// rail to a genre; a book with none shows under "Tout" alone. A section
+/// with nothing in it is not drawn.
 struct WishlistPage: View {
     let wishlist: Wishlist
     var genres: [BookGenre] = []
@@ -73,7 +71,6 @@ struct WishlistPage: View {
                 rail("De vos auteurs", items(of: .author), id: "authors", opens: .openBooks(.author))
                 rail("Scannés", items(of: .scan), id: "scanned", opens: .openBooks(.scan))
                 rail("Importés de Goodreads", items(of: .goodreads), id: "goodreads", opens: .openBooks(.goodreads))
-                rail("Non disponibles", unavailableItems, id: "unavailable", opens: .openUnavailable)
             }
             // Full width even with every section empty, so the empty state
             // laid over the page is not squeezed into a zero-wide column.
@@ -89,18 +86,11 @@ struct WishlistPage: View {
         .overlay { emptyState }
     }
 
-    /// One way in's rail: its books and editions to be had, as they came,
-    /// the latest first.
+    /// One way in's rail: all its books and editions, what can be had first,
+    /// then what is announced, then what is not to be had yet; the latest
+    /// added first within each.
     private func items(of source: WishlistSource) -> [PosterRow.Item] {
-        wishlist.narrowed(source: source).entries.filter { !$0.isUnavailable }.map(sourceItem)
-    }
-
-    /// The last rail: every edition not to be had yet, whatever its way in,
-    /// greyed, saying where it came from as its foot in "Livres" does.
-    private var unavailableItems: [PosterRow.Item] {
-        wishlist.narrowed(unavailable: true).awaited
-            .sorted { ($0.addedAt ?? .distantPast) > ($1.addedAt ?? .distantPast) }
-            .map { edition($0, caption: $0.mosaicCaption) }
+        wishlist.narrowed(source: source).entries.availableFirst.map(sourceItem)
     }
 
     /// Under a cover in a way in's rail: where it came from for a book

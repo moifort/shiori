@@ -12441,22 +12441,6 @@
         }
       }
     },
-    "Non disponibles" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non disponibles"
-          }
-        }
-      }
-    },
     "Non partagé" : {
       "localizations" : {
         "en" : {

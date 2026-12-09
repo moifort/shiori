@@ -118,6 +118,24 @@ extension WishlistEntry {
         if case let .edition(edition) = self { return edition.isUnavailable }
         return false
     }
+
+    /// Where it falls in a rail: to be had now — a wish, an edition out —,
+    /// then announced for a day, then not to be had yet.
+    fileprivate var availabilityRank: Int {
+        guard case let .edition(edition) = self, edition.state != .available else { return 0 }
+        return edition.announcedDate == nil ? 2 : 1
+    }
+}
+
+extension Array where Element == WishlistEntry {
+    /// What can be had first, then what is announced, then what is not to be
+    /// had yet; each group keeps its own order. One rule for a rail and the
+    /// "Livres" page its header opens.
+    var availableFirst: [WishlistEntry] {
+        enumerated()
+            .sorted { ($0.element.availabilityRank, $0.offset) < ($1.element.availabilityRank, $1.offset) }
+            .map(\.element)
+    }
 }
 
 extension AwaitedEdition {
@@ -239,7 +257,12 @@ extension Wishlist {
     }
 
     /// The covers by month added, the latest first; those with no date last.
+    /// Within a month, what can be had comes first, as in a rail.
     func months(calendar: Calendar = .current) -> [WishlistMonth] {
+        cutByMonth().map { WishlistMonth(title: $0.title, entries: $0.entries.availableFirst) }
+    }
+
+    private func cutByMonth() -> [WishlistMonth] {
         var months: [WishlistMonth] = []
         for entry in entries {
             let title = entry.addedAt.map {

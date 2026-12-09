@@ -18,19 +18,17 @@ struct WishlistBooksScreen: View {
 
     @State private var genre: BookGenre?
     @State private var source: WishlistSource?
-    @State private var unavailable: Bool
+    @State private var unavailable = false
 
-    /// A rail's header opens it narrowed to that rail's way in — or, from the
-    /// "Non disponibles" rail, to what is not to be had yet —, and to the
+    /// A rail's header opens it narrowed to that rail's way in, and to the
     /// genre the list's pills hold.
     init(
         viewModel: WishlistViewModel, series: String? = nil, source: WishlistSource? = nil,
-        unavailable: Bool = false, genre: BookGenre? = nil
+        genre: BookGenre? = nil
     ) {
         self.viewModel = viewModel
         self.series = series
         _source = State(initialValue: source)
-        _unavailable = State(initialValue: unavailable)
         _genre = State(initialValue: series == nil ? genre : nil)
     }
     @State private var openedEdition: AwaitedEdition?
