@@ -89,7 +89,7 @@ struct AddMenuSections: View {
         let format = section.format
         let isAudio = format == .audiobook
         if section.taken != nil {
-            row(.take, section, isAudio ? String(localized: "À écouter") : String(localized: "À lire"), isAudio ? "headphones" : "bookmark.fill")
+            row(.take, section, isAudio ? String(localized: "À écouter") : String(localized: "À lire"), isAudio ? "headphones" : "book")
             if offersReading, !isAudio {
                 row(.reading, section, String(localized: "En cours"), ReadingStatus.reading.symbol)
             }
