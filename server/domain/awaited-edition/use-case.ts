@@ -3,6 +3,7 @@ import {
   alertIsDue,
   alertMayStillBeDue,
   alertOf,
+  audibleTitlesOf,
   awaitableFormatsOf,
   awaitedIdOf,
   dueWatchesOf,
@@ -10,6 +11,7 @@ import {
   foundAtOf,
   inShelfOrder,
   isNoLongerAwaited,
+  isOutUnconfirmed,
   lookupDeferredUntilOf,
   MAX_AWAITED,
   PASS_CLOCK_MARGIN_MS,
@@ -34,6 +36,7 @@ import type {
   EditionOffer,
   EditionPassState,
   EditionWatch,
+  FoundEdition,
   ScannedBook,
 } from '~/domain/awaited-edition/types'
 import { coverSourcesOf, drawnFormatOf } from '~/domain/book/business-rules'
@@ -47,7 +50,7 @@ import { NotificationUseCase } from '~/domain/notification/use-case'
 import { QuotaCommand } from '~/domain/quota/command'
 import { correctedOriginalLanguage } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
-import type { ReleaseView } from '~/domain/release/types'
+import type { Release, ReleaseView, TranslatedEdition } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
 import { ScanUseCase } from '~/domain/scan/use-case'
 import type { Language } from '~/domain/shared/language'
@@ -248,11 +251,13 @@ export namespace AwaitedEditionUseCase {
     // runs before the web is searched, whose prompt names the language the
     // book was written in, which the catalogue may correct.
     await ReleaseUseCase.translate([releaseIdentityOf(saved)], now)
-    const [awaited = saved] = await inCatalogueLanguage([saved])
+    const releases = await ReleaseQuery.byKeys([watchKey])
+    const [awaited = saved] = await correctedLanguages([saved], releases)
     let watch = watches.get(watchKey)
     if (!watch && (lookup?.mode === 'free' || lookup?.mode === 'metered'))
       try {
-        watch = await lookUp(seedOf(awaited), undefined, now)
+        const translated = releases.get(watchKey)?.translation?.edition
+        watch = await lookUp(seedOf(awaited), undefined, now, translated)
         if (lookup.mode === 'metered') await QuotaCommand.record(userId, lookup.plan)
       } catch (error) {
         logger.warn('edition lookup failed', { error, watchKey })
@@ -268,25 +273,11 @@ export namespace AwaitedEditionUseCase {
    *  saved when corrected. Run once its release's translation was looked up. */
   export const inCatalogueLanguage = async (
     editions: readonly AwaitedEdition[],
-  ): Promise<AwaitedEdition[]> => {
-    const releases = await ReleaseQuery.byKeys(editions.map((awaited) => awaited.watchKey))
-    return Promise.all(
-      editions.map(async (awaited) => {
-        const language = correctedOriginalLanguage(
-          releaseIdentityOf(awaited),
-          releases.get(awaited.watchKey)?.translation,
-        )
-        if (!language) return awaited
-        logger.info('awaited source language corrected', {
-          id: awaited.id,
-          from: awaited.source.language,
-          to: language,
-        })
-        return AwaitedEditionCommand.save({ ...awaited, source: { ...awaited.source, language } })
-      }),
+  ): Promise<AwaitedEdition[]> =>
+    correctedLanguages(
+      editions,
+      await ReleaseQuery.byKeys(editions.map((awaited) => awaited.watchKey)),
     )
-  }
-
   /** Stop awaiting an edition. False when the reader awaits nothing by that id. */
   export const stopAwaiting = async (userId: UserId, id: AwaitedEditionId): Promise<boolean> => {
     const awaited = await AwaitedEditionQuery.byUser(userId)
@@ -606,12 +597,44 @@ const seedOf = ({ watchKey, source, format, language }: AwaitedEdition): WatchSe
 
 /** Look one edition up on the web and keep what was found, confirmed by the
  *  store that sells it. A week that finds nothing keeps what an earlier one
- *  found: the web forgets an announcement more often than it retracts one. */
+ *  found: the web forgets an announcement more often than it retracts one.
+ *  A recording the web missed, or named without an ASIN Audible knows, is
+ *  then sought in Audible's own catalogue by its title, for free. A recording
+ *  already out that Audible never confirmed is sought there alone: a web
+ *  search, paid, cannot bring what only Audible's catalogue holds. */
 const lookUp = async (
   seed: WatchSeed,
   previous: EditionWatch | undefined,
   now: Date,
+  translated = previous?.translation?.edition,
 ): Promise<EditionWatch> => {
+  const audio = seed.format === 'audiobook'
+  const searched =
+    previous && isOutUnconfirmed(previous, todayOf(now))
+      ? previous.found
+      : await searchedOnTheWeb(seed, previous, now)
+  const found =
+    audio && !searched?.asin
+      ? ((await onAudibleByTitle(seed, searched, translated)) ?? searched)
+      : searched
+  const foundAt = foundAtOf(previous, found, now)
+  const watch: EditionWatch = {
+    ...seed,
+    checkedAt: now,
+    ...(found ? { found } : {}),
+    ...(foundAt ? { foundAt } : {}),
+  }
+  await AwaitedEditionCommand.saveWatch(watch)
+  return watch
+}
+
+/** What one grounded call finds of the edition, confirmed by its store; what
+ *  an earlier look found when it finds nothing. */
+const searchedOnTheWeb = async (
+  seed: WatchSeed,
+  previous: EditionWatch | undefined,
+  now: Date,
+): Promise<FoundEdition | undefined> => {
   const { value, usage } = await generate<EditionOutput>({
     step: 'awaited-edition',
     parts: [{ text: editionPrompt(seed, todayOf(now)) }],
@@ -625,18 +648,60 @@ const lookUp = async (
       logger.warn('edition usage not recorded', { error })
     }
   const raw = editionFrom(value)
-  const found = raw
-    ? seed.format === 'audiobook'
-      ? await DiscoveryUseCase.confirmedRecording(raw, previous?.found, seed.language)
-      : await DiscoveryUseCase.confirmedPrinting(raw, previous?.found, seed.language)
-    : previous?.found
-  const foundAt = foundAtOf(previous, found, now)
-  const watch: EditionWatch = {
-    ...seed,
-    checkedAt: now,
-    ...(found ? { found } : {}),
-    ...(foundAt ? { foundAt } : {}),
-  }
-  await AwaitedEditionCommand.saveWatch(watch)
-  return watch
+  if (!raw) return previous?.found
+  return seed.format === 'audiobook'
+    ? DiscoveryUseCase.confirmedRecording(raw, previous?.found, seed.language)
+    : DiscoveryUseCase.confirmedPrinting(raw, previous?.found, seed.language)
 }
+
+/** The recording Audible's catalogue sells under one of the titles it may
+ *  carry, as found: its ASIN, Audible's release day and cover over what the
+ *  web said. Nothing when Audible sells none under them, or the book names
+ *  no author to tell it from a namesake. */
+const onAudibleByTitle = async (
+  seed: WatchSeed,
+  found: FoundEdition | undefined,
+  translated: TranslatedEdition | undefined,
+): Promise<FoundEdition | undefined> => {
+  if (!seed.author) return undefined
+  for (const title of audibleTitlesOf(seed, found, translated)) {
+    const recording = await DiscoveryUseCase.recordingTitled(title, seed.author, seed.language)
+    if (recording === 'unreachable') return undefined
+    if (recording === 'unknown') continue
+    logger.info('recording found on Audible by its title', { key: seed.key, title })
+    return {
+      ...found,
+      title: found?.title ?? recording.title,
+      asin: recording.asin,
+      ...((recording.releaseDate ?? found?.date)
+        ? { date: recording.releaseDate ?? found?.date }
+        : {}),
+      ...((recording.coverUrl ?? found?.coverUrl)
+        ? { coverUrl: recording.coverUrl ?? found?.coverUrl }
+        : {}),
+    }
+  }
+  return undefined
+}
+
+/** These awaited editions with their language corrected by their releases'
+ *  translations, as read: see `inCatalogueLanguage`. */
+const correctedLanguages = (
+  editions: readonly AwaitedEdition[],
+  releases: ReadonlyMap<string, Release>,
+): Promise<AwaitedEdition[]> =>
+  Promise.all(
+    editions.map(async (awaited) => {
+      const language = correctedOriginalLanguage(
+        releaseIdentityOf(awaited),
+        releases.get(awaited.watchKey)?.translation,
+      )
+      if (!language) return awaited
+      logger.info('awaited source language corrected', {
+        id: awaited.id,
+        from: awaited.source.language,
+        to: language,
+      })
+      return AwaitedEditionCommand.save({ ...awaited, source: { ...awaited.source, language } })
+    }),
+  )

@@ -78,9 +78,16 @@ mock.module('~/system/gemini', () => ({
   },
 }))
 
+/** What Audible's catalogue sells by title, and every title it was asked. */
+let titled: Record<string, unknown> = {}
+const titledAsked: string[] = []
 /** Audible confirms one recording, under the ASIN its French store sells it. */
 mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
   audibleEditionOf: async () => 'unknown',
+  audibleProductTitled: async (title: string) => {
+    titledAsked.push(title)
+    return titled[title] ?? 'unknown'
+  },
   audibleProductOf: async (asin: string) =>
     asin === 'B0DM67WR2V'
       ? { asin: 'B0FRSTORE1', releaseDate: '2026-09-25', coverUrl: 'https://audible/cover.jpg' }
@@ -109,6 +116,7 @@ const { BookQuery } = await import('~/domain/book/query')
 const { AwaitedEditionQuery } = await import('~/domain/awaited-edition/query')
 const { BookCommand } = await import('~/domain/book/command')
 const { CoverUrl } = await import('~/domain/book/primitives')
+const { ReleaseDate } = await import('~/domain/series/primitives')
 const { releaseShownOf } = await import('~/domain/awaited-edition/business-rules')
 const { releaseViewOf } = await import('~/domain/release/business-rules')
 const { ReleaseQuery } = await import('~/domain/release/query')
@@ -146,6 +154,8 @@ beforeEach(() => {
   asked.length = 0
   pushed.length = 0
   answers = {}
+  titled = {}
+  titledAsked.length = 0
   capped = false
   freeSearches = true
   catalogueAsked.length = 0
@@ -457,10 +467,15 @@ describe('a recording Audible confirms late', () => {
     const [stored] = [...fake.snapshot('awaited-editions').values()]
     expect(stored?.notifiedAt).toBeUndefined()
 
-    // Two weeks on, Audible confirms it: released 2026-09-25, inside the grace.
-    answers = { 'Wind and Truth': { ...recorded } }
+    // Two weeks on, Audible's catalogue sells it under its title, released
+    // 2026-09-25, inside the grace: found there, the web not asked again.
+    titled = {
+      'Vent et vérité': { asin: 'B0FRSTORE1', title: 'Vent et vérité', releaseDate: '2026-09-25' },
+    }
+    asked.length = 0
     const confirmed = new Date('2026-10-10T08:00:00Z')
     await AwaitedEditionUseCase.watchDue(confirmed)
+    expect(asked).toEqual([])
     await AwaitedEditionUseCase.sendAlerts(confirmed)
     await AwaitedEditionUseCase.sendAlerts(confirmed)
     expect(pushed).toEqual(['« Vent et vérité » de Brandon Sanderson est sorti en livre audio.'])
@@ -484,6 +499,92 @@ describe('a recording Audible confirms late', () => {
     expect(pushed).toEqual([])
     const [stored] = [...fake.snapshot('awaited-editions').values()]
     expect(stored?.notifiedAt).toBeDefined()
+  })
+})
+
+describe('a recording the web search misses', () => {
+  test('named without its ASIN, takes it from Audible’s catalogue by its title', async () => {
+    const { asin: _, ...unconfirmed } = recorded
+    answers = { 'Wind and Truth': unconfirmed }
+    titled = {
+      'Vent et vérité': {
+        asin: 'B0FRSTORE1',
+        title: 'Vent et vérité',
+        releaseDate: '2026-09-25',
+        coverUrl: 'https://audible/cover.jpg',
+      },
+    }
+
+    const view = await AwaitedEditionUseCase.awaitOwnBook(
+      reader,
+      await stock(reader),
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    expect(view).toMatchObject({
+      state: 'available',
+      found: { title: 'Vent et vérité', asin: 'B0FRSTORE1', coverUrl: 'https://audible/cover.jpg' },
+    })
+  })
+
+  test('not found at all, is found on Audible under its translation’s title', async () => {
+    const book = await BookUseCase.add(reader, {
+      title: BookTitle('Snow Crash'),
+      authors: [AuthorName('Neal Stephenson')],
+      status: 'to-read',
+      language: 'en',
+      format: 'book',
+    })
+    titled = {
+      'Le samouraï virtuel': {
+        asin: 'B0SAMOURAI',
+        title: 'Le Samouraï virtuel',
+        releaseDate: '2024-05-02',
+      },
+    }
+
+    const view = await AwaitedEditionUseCase.awaitOwnBook(reader, book.id, 'audiobook', 'fr', now)
+
+    expect(asked).toEqual(['Snow Crash (audio)'])
+    expect(view).toMatchObject({
+      state: 'available',
+      found: { title: 'Le Samouraï virtuel', asin: 'B0SAMOURAI' },
+    })
+    expect(typeof view === 'object' ? view.found?.date : undefined).toBe(ReleaseDate('2024-05-02'))
+  })
+
+  test('stays unannounced when Audible sells nothing under its titles either', async () => {
+    const view = await AwaitedEditionUseCase.awaitOwnBook(
+      reader,
+      await stock(reader),
+      'audiobook',
+      'fr',
+      now,
+    )
+
+    expect(view).toMatchObject({ state: 'unannounced', watched: true })
+  })
+
+  test('out and still unconfirmed, is sought on Audible alone, never on the web again', async () => {
+    const { asin: _, ...unconfirmed } = recorded
+    answers = { 'Wind and Truth': unconfirmed }
+    await AwaitedEditionUseCase.awaitOwnBook(reader, await stock(reader), 'audiobook', 'fr', now)
+    asked.length = 0
+    titledAsked.length = 0
+
+    await AwaitedEditionUseCase.watchDue(new Date('2026-10-11T08:00:00Z'))
+    await AwaitedEditionUseCase.watchDue(new Date('2026-10-26T08:00:00Z'))
+
+    expect(asked).toEqual([])
+    expect(titledAsked).toEqual(['Vent et vérité', 'Vent et vérité'])
+  })
+
+  test('looks nothing up on Audible for a printed edition', async () => {
+    await AwaitedEditionUseCase.awaitOwnBook(reader, await stock(reader), 'book', 'fr', now)
+
+    expect(titledAsked).toEqual([])
   })
 })
 

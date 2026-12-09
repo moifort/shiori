@@ -35,5 +35,7 @@ Renseigne found : true si une source confirme cette édition (éditeur, libraire
       : ''
   }
 
+Une traduction change souvent le titre, le nom de la série et sa numérotation, et découpe parfois un tome en plusieurs : cherche aussi la série telle qu'elle est publiée en ${language} et le tome qui contient ce livre. S'il est découpé en plusieurs tomes en ${language}, donne le premier.
+
 Ne confonds pas avec une autre édition dans la langue originale, un résumé, une étude ou un autre livre de l'auteur. N'invente rien.`
 }

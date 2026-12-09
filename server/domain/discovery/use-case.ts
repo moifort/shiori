@@ -65,6 +65,7 @@ import {
 import { DiscoveryCommand } from '~/domain/discovery/command'
 import {
   audibleEditionOf,
+  audibleProductTitled,
   audibleRecordingOf,
 } from '~/domain/discovery/infrastructure/audible-catalogue'
 import { DiscoveryQuery } from '~/domain/discovery/query'
@@ -150,6 +151,14 @@ export namespace DiscoveryUseCase {
     language: BookLanguage,
   ): Promise<AudibleRecording | 'unknown' | 'unreachable'> =>
     audibleEditionOf(title, author, language)
+
+  /** The recording Audible sells of a book in its language, found by its
+   *  title and an author, with its ASIN, release day and cover: free, and
+   *  what confirms a recording the web search missed or named without its
+   *  ASIN. `unknown` when there is none, `unreachable` when Audible could not
+   *  be asked. */
+  export const recordingTitled = (title: string, author: string, language: BookLanguage) =>
+    audibleProductTitled(title, author, language)
 
   /** A recording the web named, kept as the release watches keep theirs: its
    *  ASIN only once Audible's catalogue answers for it, with Audible's release

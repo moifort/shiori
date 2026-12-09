@@ -3,6 +3,7 @@ import {
   alertIsDue,
   alertMayStillBeDue,
   alertOf,
+  audibleTitlesOf,
   awaitableFormatsOf,
   dueWatchesOf,
   editionWatchKeyOf,
@@ -10,6 +11,7 @@ import {
   inShelfOrder,
   isConfirmed,
   isHeld,
+  isOutUnconfirmed,
   lookupDeferredUntilOf,
   passStateUnchanged,
   releaseShownOf,
@@ -17,6 +19,7 @@ import {
   stateOf,
   storeUrlOf,
 } from '~/domain/awaited-edition/business-rules'
+import { editionPrompt } from '~/domain/awaited-edition/prompts'
 import type {
   AwaitedEdition,
   AwaitedEditionView,
@@ -27,7 +30,7 @@ import type {
 import type { Book } from '~/domain/book/types'
 import { describedFromOf, releaseViewOf } from '~/domain/release/business-rules'
 import type { ReleaseDate } from '~/domain/series/types'
-import type { UserId } from '~/domain/shared/types'
+import type { BookTitle, UserId } from '~/domain/shared/types'
 
 const today = '2026-09-28'
 const found = (fields: Partial<FoundEdition> = {}) =>
@@ -484,5 +487,102 @@ describe('seenAtOf', () => {
 
   test('nothing found was never seen', () => {
     expect(seenAtOf(undefined, foundAt, 'unannounced')).toBeUndefined()
+  })
+})
+
+describe('a recording sought on Audible by its title', () => {
+  const title = (value: string) => value as BookTitle
+  const english = {
+    title: title('Klara and the Sun'),
+    originalLanguage: 'en' as const,
+    language: 'fr' as const,
+  }
+
+  test('is sought as the web found it, then as its translation is published', () => {
+    expect(
+      audibleTitlesOf(
+        english,
+        { title: title('Klara et le Soleil') },
+        { title: title('Klara et le soleil') },
+      ),
+    ).toEqual([title('Klara et le Soleil')])
+    expect(audibleTitlesOf(english, undefined, { title: title('Klara et le soleil') })).toEqual([
+      title('Klara et le soleil'),
+    ])
+  })
+
+  test('never under its translation’s title when it is a saga’s volume', () => {
+    // Fool's Fate is split in two in French; the catalogue names the volume before.
+    const sagaVolume = {
+      ...english,
+      title: title("Fool's Fate"),
+      series: { name: 'The Tawny Man' as never, volume: 3 as never },
+    }
+
+    expect(
+      audibleTitlesOf(sagaVolume, undefined, { title: title('Le dragon des glaces') }),
+    ).toEqual([])
+  })
+
+  test('under its own title when it is written in the language awaited', () => {
+    expect(
+      audibleTitlesOf(
+        { title: title('Indian Creek'), originalLanguage: 'fr', language: 'fr' },
+        undefined,
+        undefined,
+      ),
+    ).toEqual([title('Indian Creek')])
+  })
+})
+
+describe('a recording out that Audible never confirmed', () => {
+  const today = '2026-12-09'
+
+  test('is out and unconfirmed while it has no ASIN', () => {
+    expect(
+      isOutUnconfirmed(
+        {
+          format: 'audiobook',
+          found: { title: 'La Panthère' as BookTitle, date: '2019-11-08' as ReleaseDate },
+        },
+        today,
+      ),
+    ).toBe(true)
+  })
+
+  test('is not, once confirmed, still to come, or printed', () => {
+    const found = { title: 'La Panthère' as BookTitle, date: '2019-11-08' as ReleaseDate }
+    expect(
+      isOutUnconfirmed(
+        { format: 'audiobook', found: { ...found, asin: 'B0FRSTORE1' as never } },
+        today,
+      ),
+    ).toBe(false)
+    expect(
+      isOutUnconfirmed(
+        { format: 'audiobook', found: { ...found, date: '2027-01-02' as ReleaseDate } },
+        today,
+      ),
+    ).toBe(false)
+    expect(isOutUnconfirmed({ format: 'book', found }, today)).toBe(false)
+  })
+})
+
+describe('the edition prompt', () => {
+  test('warns that a translation may rename, renumber and split a saga’s volume', () => {
+    const prompt = editionPrompt(
+      {
+        title: "Fool's Fate" as BookTitle,
+        author: 'Robin Hobb' as never,
+        originalLanguage: 'en',
+        series: { name: 'The Tawny Man' as never, volume: 3 as never },
+        format: 'audiobook',
+        language: 'fr',
+      },
+      '2026-12-09',
+    )
+
+    expect(prompt).toContain('découpe parfois un tome en plusieurs')
+    expect(prompt).toContain('donne le premier')
   })
 })

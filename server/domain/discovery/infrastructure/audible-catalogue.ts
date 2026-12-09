@@ -13,6 +13,7 @@ import { ReleaseDate, VolumeNumber } from '~/domain/series/primitives'
 import type { ReleaseDate as ReleaseDateType } from '~/domain/series/types'
 import { plainTextOf } from '~/domain/shared/plain-text'
 import { AudibleAsin, AuthorName, BookTitle } from '~/domain/shared/primitives'
+import type { BookTitle as BookTitleType } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import { isPresent, optionally } from '~/utils/input'
 import { slugify } from '~/utils/slug'
@@ -118,6 +119,52 @@ export const audibleEditionOf = async (
         (!wanted.author || recording.authors.some((name) => slugify(name) === wanted.author)),
     )
   return found ?? 'unknown'
+}
+
+/** The recording Audible sells of a book in that language, found by its title
+ *  and an author, with the ASIN, release day and cover a release keeps: what
+ *  confirms a recording the web search missed, or named without its ASIN.
+ *  Kept only on the same title and an author of the same name, folded as the
+ *  shelf keys fold them; of several readings, the first out. `unknown` when
+ *  Audible sells none, `unreachable` when it could not be asked. */
+export const audibleProductTitled = async (
+  title: string,
+  author: string,
+  language: BookLanguage,
+): Promise<(AudibleProduct & { title: BookTitleType }) | 'unknown' | 'unreachable'> => {
+  const keywords = encodeURIComponent(`${title} ${author}`)
+  const answer = await askAudible<{ products?: Product[] }>(
+    language,
+    `products?keywords=${keywords}&num_results=20&${PRODUCT_GROUPS}`,
+  )
+  if (answer === 'unreachable') return answer
+  const expected = AUDIBLE_LANGUAGES[language]
+  const [first] = (answer.products ?? [])
+    .filter(
+      (product) =>
+        (!expected || product.language === expected) &&
+        slugify(product.title ?? '') === slugify(title) &&
+        (product.authors ?? []).some(
+          (contributor) => slugify(contributor.name ?? '') === slugify(author),
+        ),
+    )
+    .flatMap((product) => {
+      const asin = optionally(product.asin, AudibleAsin)
+      const named = optionally(product.title, BookTitle)
+      if (!asin || !named) return []
+      const releaseDate = optionally(product.release_date, ReleaseDate)
+      const coverUrl = optionally(product.product_images?.['500'], CoverUrl)
+      return [
+        {
+          asin,
+          title: named,
+          ...(releaseDate ? { releaseDate } : {}),
+          ...(coverUrl ? { coverUrl } : {}),
+        },
+      ]
+    })
+    .sort((left, right) => (left.releaseDate ?? '9999').localeCompare(right.releaseDate ?? '9999'))
+  return first ?? 'unknown'
 }
 
 /** A product described as a recording, when it has a title and is recorded in

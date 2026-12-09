@@ -17,10 +17,16 @@ import { lastDayOf, releaseFormatOf } from '~/domain/discovery/business-rules'
 import type { ReleaseFormat } from '~/domain/discovery/types'
 import { monthOf, renewsOn } from '~/domain/quota/business-rules'
 import { releaseKeyOf } from '~/domain/release/business-rules'
-import type { Release, ReleaseIdentity, ReleaseShown } from '~/domain/release/types'
+import type {
+  Release,
+  ReleaseIdentity,
+  ReleaseShown,
+  TranslatedEdition,
+} from '~/domain/release/types'
 import { AMAZON_STORES } from '~/domain/shared/amazon-stores'
 import type { Language } from '~/domain/shared/language'
-import type { UserId } from '~/domain/shared/types'
+import type { BookTitle, UserId } from '~/domain/shared/types'
+import { slugify } from '~/utils/slug'
 
 /** How often the web is searched again for an edition awaited and not yet out
  *  or confirmed: every two weeks, as the saga watch did until 2026-10-20. */
@@ -78,6 +84,44 @@ export const stateOf = (
  *  edition out but not confirmed is still looked up, and never alerted. */
 export const isConfirmed = (found: FoundEdition | undefined, format: ReleaseFormat): boolean =>
   format !== 'audiobook' || found?.asin !== undefined
+
+/** Whether a recording is out on its date but Audible never confirmed it:
+ *  the web named no ASIN, or one Audible does not know. Nothing a web search
+ *  says of it can change where it stands; only Audible's catalogue can bring
+ *  its ASIN, and its alert with it. */
+export const isOutUnconfirmed = (
+  watch: Pick<EditionWatch, 'found' | 'format'>,
+  today: string,
+): boolean =>
+  watch.format === 'audiobook' &&
+  stateOf(watch.found, watch.format, today) === 'available' &&
+  !isConfirmed(watch.found, watch.format)
+
+/** The titles a recording is sought under in Audible's catalogue when the web
+ *  brought no ASIN for it: the edition the web found, the translation the
+ *  free catalogue lists, the book's own title when it is in the language
+ *  awaited — each once. A translation is left out for a saga's volume: one
+ *  volume is often split into two in translation, and the catalogue then
+ *  names a neighbour (Fool's Fate listed as « Le dragon des glaces », the
+ *  volume before it). */
+export const audibleTitlesOf = (
+  watch: Pick<EditionWatch, 'title' | 'originalLanguage' | 'language' | 'series'>,
+  found: Pick<FoundEdition, 'title'> | undefined,
+  translated: Pick<TranslatedEdition, 'title'> | undefined,
+): BookTitle[] => {
+  const titles = [
+    found?.title,
+    watch.series ? undefined : translated?.title,
+    watch.originalLanguage === watch.language ? watch.title : undefined,
+  ].filter((title): title is BookTitle => title !== undefined)
+  const seen = new Set<string>()
+  return titles.filter((title) => {
+    const key = slugify(title)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
 
 /** An awaited edition as it stands, read off its release: where the web
  *  found it, and what its page described. A release only described was never
