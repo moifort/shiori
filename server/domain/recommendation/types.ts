@@ -1,5 +1,6 @@
 import type { Brand } from 'ts-brand'
 import type { SharedFavorite } from '~/domain/analytics/types'
+import type { ReleaseFormat } from '~/domain/discovery/types'
 import type { UserId } from '~/domain/shared/types'
 import type { Avatar } from '~/domain/user/types'
 
@@ -30,4 +31,7 @@ export type ReceivedRecommendation = Recommendation & {
   from: { userId: UserId; firstName?: string; avatar?: Avatar }
   inLibrary: boolean
   wished: boolean
+  /** The formats it may be wished for in, once worked out for the home: see
+   *  `AwaitedEditionUseCase.wishableFormatsForBooks`. */
+  wishableFormats?: ReleaseFormat[]
 }

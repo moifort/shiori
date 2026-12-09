@@ -32,6 +32,10 @@ struct FeedEvent: Identifiable, Hashable, Codable, Sendable {
     /// On a recommendation: whether it still leads the headlines — not
     /// taken up, not turned down, sent lately. The server decides.
     var putForward = false
+    /// The formats it may be wished for in: its recording only once that
+    /// recording exists, out or announced — the server's rule. Nil from a
+    /// page cached before the server said it: the book alone.
+    var wishableFormats: [ReleaseFormat]?
 
     var avatar: AccountAvatar {
         if let avatarHero { return .hero(avatarHero) }

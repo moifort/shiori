@@ -2,6 +2,7 @@ import { awaitableFormatsOf } from '~/domain/awaited-edition/business-rules'
 import { BookFormatEnum, BookLanguageEnum } from '~/domain/book/infrastructure/graphql/enums'
 import { BookQuery } from '~/domain/book/query'
 import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
+import type { ReleaseFormat } from '~/domain/discovery/types'
 import type { ReceivedRecommendation } from '~/domain/recommendation/types'
 import { builder } from '~/domain/shared/graphql/builder'
 import { languageOfReader } from '~/domain/shared/graphql/reader-language'
@@ -77,6 +78,14 @@ export const ReceivedRecommendationType = builder
           'book offers them.',
         resolve: async (item, _args, context) =>
           awaitableFormatsOf(item.book, await languageOfReader(context)),
+      }),
+      wishableFormats: t.field({
+        type: [ReleaseFormatEnum],
+        description:
+          'The formats it may be wished for in from the home’s "+ Ajouter": the book, and ' +
+          'its recording in the app’s language once that recording exists, out or announced. ' +
+          'A recording nobody announced is awaited, not wished for.',
+        resolve: (item): ReleaseFormat[] => item.wishableFormats ?? ['book'],
       }),
     }),
   })

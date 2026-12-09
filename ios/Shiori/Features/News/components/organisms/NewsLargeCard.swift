@@ -236,15 +236,16 @@ struct NewsCardButtons: View {
         }
     }
 
-    /// The formats the book may be wished for in: a discovery's and a
-    /// prize's as the server found them, a book to come's own, otherwise the
-    /// formats it may be taken in.
+    /// The formats the book may be wished for in, as the server found them
+    /// for a discovery, a prize and a friend's book: a recording only once it
+    /// exists. A book to come and one just out, in their own format.
     private var wishable: [ReleaseFormat] {
         switch card {
         case let .suggestion(suggestion): suggestion.wishableFormats
         case let .award(winner): winner.wishableFormats
         case .upcoming: [card.cover.format == .audiobook ? .audiobook : .book]
-        default: formats.map { $0 == .audiobook ? .audiobook : .book }
+        case let .friend(move): move.lead.wishableFormats ?? [.book]
+        case .released: [card.cover.format == .audiobook ? .audiobook : .book]
         }
     }
 

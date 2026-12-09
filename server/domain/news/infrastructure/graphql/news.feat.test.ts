@@ -59,7 +59,7 @@ describe('newsFeed', () => {
     const { data, errors } = await ask(`{
       newsFeed(limit: 10) {
         nextCursor
-        events { kind friendFirstName friendAvatarHero friendAvatarColor title rating inLibrary alsoStartedBy coverUrl }
+        events { kind friendFirstName friendAvatarHero friendAvatarColor title rating inLibrary alsoStartedBy coverUrl wishableFormats }
       }
     }`)
     expect(errors).toBeUndefined()
@@ -72,6 +72,8 @@ describe('newsFeed', () => {
       friendAvatarHero: 'HOLMES',
       friendAvatarColor: null,
       rating: 5,
+      // No recording of it was ever found: it is wished for as a book alone.
+      wishableFormats: ['BOOK'],
     })
   })
 })

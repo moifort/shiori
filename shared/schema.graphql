@@ -1777,6 +1777,11 @@ type FeedEvent {
   """Their stars, when they gave any."""
   rating: StarRating
   title: BookTitle!
+
+  """
+  The formats it may be wished for in from the card’s "+ Ajouter": the book, and its recording in the app’s language once that recording exists, out or announced.
+  """
+  wishableFormats: [ReleaseFormat!]!
 }
 
 """What a friend did to a book that the news feed tells."""
@@ -5254,6 +5259,11 @@ type ReceivedRecommendation {
   seriesName: SeriesName
   title: BookTitle!
   volume: VolumeNumber
+
+  """
+  The formats it may be wished for in from the home’s "+ Ajouter": the book, and its recording in the app’s language once that recording exists, out or announced. A recording nobody announced is awaited, not wished for.
+  """
+  wishableFormats: [ReleaseFormat!]!
 
   """Whether the reader wishes for the story."""
   wished: Boolean!

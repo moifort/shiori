@@ -19,6 +19,7 @@ import {
   stateOf,
   storeUrlOf,
   wishableFormatsOf,
+  wishableFormatsOfBook,
 } from '~/domain/awaited-edition/business-rules'
 import { editionPrompt } from '~/domain/awaited-edition/prompts'
 import type {
@@ -598,5 +599,33 @@ describe('wishableFormatsOf', () => {
       'book',
       'audiobook',
     ])
+  })
+})
+
+describe('wishableFormatsOfBook', () => {
+  test('a printed book whose recording nobody announced is wished for as a book alone', () => {
+    expect(wishableFormatsOfBook({ language: 'fr', format: 'book' }, 'fr', undefined)).toEqual([
+      'book',
+    ])
+  })
+
+  test('a printed book whose recording was found may be wished for heard too', () => {
+    expect(
+      wishableFormatsOfBook({ language: 'fr', format: 'book' }, 'fr', {
+        title: 'La Compagnie noire' as BookTitle,
+      }),
+    ).toEqual(['book', 'audiobook'])
+  })
+
+  test('a recording in the app’s language proves itself', () => {
+    expect(wishableFormatsOfBook({ language: 'fr', format: 'audiobook' }, 'fr', undefined)).toEqual(
+      ['book', 'audiobook'],
+    )
+  })
+
+  test('a recording in another language proves nothing of the one in the app’s', () => {
+    expect(wishableFormatsOfBook({ language: 'en', format: 'audiobook' }, 'fr', undefined)).toEqual(
+      ['book'],
+    )
   })
 })

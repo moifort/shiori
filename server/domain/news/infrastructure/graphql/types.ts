@@ -1,5 +1,7 @@
 import { BookFormatEnum, BookLanguageEnum } from '~/domain/book/infrastructure/graphql/enums'
 import { BookQuery } from '~/domain/book/query'
+import { ReleaseFormatEnum } from '~/domain/discovery/infrastructure/graphql/types'
+import type { ReleaseFormat } from '~/domain/discovery/types'
 import { FeedEventKindEnum, ReleaseSourceEnum } from '~/domain/news/infrastructure/graphql/enums'
 import type { FeedEvent, FeedPage, NarratorNews, UpcomingRelease } from '~/domain/news/types'
 import { releaseCoverUrlOf } from '~/domain/release/infrastructure/graphql/types'
@@ -70,6 +72,13 @@ export const FeedEventType = builder.objectRef<FeedEvent>('FeedEvent').implement
     inLibrary: t.boolean({
       description: 'Whether the reader already holds the story, on any shelf.',
       resolve: (event) => event.inLibrary,
+    }),
+    wishableFormats: t.field({
+      type: [ReleaseFormatEnum],
+      description:
+        'The formats it may be wished for in from the card’s "+ Ajouter": the book, and its ' +
+        'recording in the app’s language once that recording exists, out or announced.',
+      resolve: (event): ReleaseFormat[] => event.wishableFormats ?? ['book'],
     }),
   }),
 })

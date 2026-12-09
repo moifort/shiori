@@ -22,7 +22,7 @@ import {
   releaseIdentityOf,
   releaseShownOf,
   viewOf,
-  wishableFormatsOf,
+  wishableFormatsOfBook,
 } from '~/domain/awaited-edition/business-rules'
 import { AwaitedEditionCommand } from '~/domain/awaited-edition/command'
 import { editionFrom } from '~/domain/awaited-edition/parsing'
@@ -96,19 +96,27 @@ export namespace AwaitedEditionUseCase {
   ): ReleaseFormat[] => awaitableFormatsOf(draft, appLanguage)
 
   /** The formats a book not added yet — the one a scan proposes — may be
-   *  wished for in: the book, and its recording in the app's language once
-   *  the release watch found it, or when the book is that recording. One
-   *  read of what the watch stored; never looks anything up. */
+   *  wished for in: see `wishableFormatsForBooks`. */
   export const wishableFormatsForDraft = async (
     draft: Pick<ScannedBook, 'title' | 'authors' | 'language' | 'format'>,
     appLanguage: Language,
-  ): Promise<ReleaseFormat[]> => {
-    if (draft.format === 'audiobook' && (draft.language ?? appLanguage) === appLanguage) {
-      return ['book', 'audiobook']
-    }
-    const key = editionWatchKeyOf(draft, 'audiobook', appLanguage)
-    const releases = await ReleaseQuery.byKeys([key])
-    return wishableFormatsOf(watchOf(releases.get(key))?.found)
+  ): Promise<ReleaseFormat[]> =>
+    (await wishableFormatsForBooks([draft], appLanguage))[0] ?? ['book']
+
+  /** The formats books the reader does not hold — a scan's, a friend's
+   *  recommendations — may be wished for in, in order: the book, and its
+   *  recording in the app's language once the release watch found it, or when
+   *  the book is that recording. One read of what the watch stored for them
+   *  all; never looks anything up. */
+  export const wishableFormatsForBooks = async (
+    books: Pick<ScannedBook, 'title' | 'authors' | 'language' | 'format'>[],
+    appLanguage: Language,
+  ): Promise<ReleaseFormat[][]> => {
+    const keys = books.map((book) => editionWatchKeyOf(book, 'audiobook', appLanguage))
+    const releases = keys.length ? await ReleaseQuery.byKeys([...new Set(keys)]) : new Map()
+    return books.map((book, index) =>
+      wishableFormatsOfBook(book, appLanguage, watchOf(releases.get(keys[index]))?.found),
+    )
   }
 
   /** What the page of a book nobody here holds offers — a volume a saga

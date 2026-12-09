@@ -69,7 +69,7 @@ const recommend = (bookId: string, friendIds: string[], userId = marc) =>
   )
 
 const RECEIVED =
-  '{ receivedRecommendations { id friendFirstName friendAvatarHero title authors coverUrl inLibrary wished awaitableFormats } }'
+  '{ receivedRecommendations { id friendFirstName friendAvatarHero title authors coverUrl inLibrary wished awaitableFormats wishableFormats } }'
 
 describe('recommending a book to a friend', () => {
   test('reaches the friend, once, with the catalogue facts only', async () => {
@@ -92,6 +92,7 @@ describe('recommending a book to a friend', () => {
           wished: false,
           // Printed in French, read in French: its recording may be awaited.
           awaitableFormats: ['AUDIOBOOK'],
+          wishableFormats: ['BOOK'],
         },
       ],
     })

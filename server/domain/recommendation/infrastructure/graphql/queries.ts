@@ -1,6 +1,8 @@
+import { AwaitedEditionUseCase } from '~/domain/awaited-edition/use-case'
 import { ReceivedRecommendationType } from '~/domain/recommendation/infrastructure/graphql/types'
 import { RecommendationUseCase } from '~/domain/recommendation/use-case'
 import { builder } from '~/domain/shared/graphql/builder'
+import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 
 builder.queryFields((t) => ({
   receivedRecommendations: t.field({
@@ -9,8 +11,17 @@ builder.queryFields((t) => ({
       'The books friends recommended to the reader that the home screen leads with, the ' +
       'latest first: sent within thirty days, neither added, wished for nor turned down. ' +
       'Every one, whatever became of it, is also in `newsFeed` as a `RECOMMENDED` event.',
-    resolve: (_root, _args, context) =>
-      RecommendationUseCase.received(context.userId, { putForward: true }),
+    resolve: async (_root, _args, context) => {
+      const [items, language] = await Promise.all([
+        RecommendationUseCase.received(context.userId, { putForward: true }),
+        languageOfReader(context),
+      ])
+      const wishable = await AwaitedEditionUseCase.wishableFormatsForBooks(
+        items.map((item) => item.book),
+        language,
+      )
+      return items.map((item, index) => ({ ...item, wishableFormats: wishable[index] }))
+    },
   }),
   bookRecommendedTo: t.field({
     type: ['UserId'],

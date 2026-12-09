@@ -430,7 +430,8 @@ struct HomeHeroCarousel: View {
                         awaitable: recommendation.awaitableFormats,
                         onAdd: { status, format in take(recommendation, .add(status, format)) },
                         onAwait: { format in take(recommendation, .awaitEdition(format)) },
-                        onWish: { format in take(recommendation, .wish(format)) }
+                        onWish: { format in take(recommendation, .wish(format)) },
+                        wishable: recommendation.wishableFormats
                     )
                 }
                 .accessibilityIdentifier("home-recommendation-add")

@@ -25,6 +25,9 @@ struct ReceivedRecommendation: Identifiable, Hashable, Codable, Sendable {
     /// The formats its edition in the app's language may be awaited in, as
     /// the page of the friend's book offers them: the server's rule.
     var awaitableFormats: [ReleaseFormat] = []
+    /// The formats it may be wished for in: its recording only once that
+    /// recording exists, out or announced — the server's rule.
+    var wishableFormats: [ReleaseFormat] = [.book]
 
     var avatar: AccountAvatar {
         if let avatarHero { return .hero(avatarHero) }
@@ -122,6 +125,13 @@ extension ReceivedRecommendation {
                 case .audiobook: return .audiobook
                 case nil: return nil
                 }
+            },
+            wishableFormats: row.wishableFormats.compactMap { format -> ReleaseFormat? in
+                switch format.value {
+                case .book: return .book
+                case .audiobook: return .audiobook
+                case nil: return nil
+                }
             }
         )
     }
@@ -141,3 +151,4 @@ extension ReceivedRecommendation {
         awaitableFormats: [.audiobook]
     )
 }
+

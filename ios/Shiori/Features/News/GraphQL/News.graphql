@@ -53,6 +53,7 @@ fragment NewsFeedPage on FeedPage {
     alsoStartedBy
     inLibrary
     putForward
+    wishableFormats
   }
 }
 

@@ -34,6 +34,7 @@ fragment ReceivedRecommendationFields on ReceivedRecommendation {
   inLibrary
   wished
   awaitableFormats
+  wishableFormats
 }
 
 # Turned down from the home screen's eye, or taken back.

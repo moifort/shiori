@@ -69,6 +69,19 @@ export const awaitableFormatsOf = (
 export const wishableFormatsOf = (recording: FoundEdition | undefined): ReleaseFormat[] =>
   recording ? ['book', 'audiobook'] : ['book']
 
+/** The formats a book not held may be wished for in, whatever brought it — a
+ *  scan, a friend's recommendation: a recording in the app's language is its
+ *  own proof that the recording exists; otherwise `wishableFormatsOf` what the
+ *  release watch found of it. */
+export const wishableFormatsOfBook = (
+  book: { language?: BookLanguage; format: BookFormat },
+  appLanguage: Language,
+  recording: FoundEdition | undefined,
+): ReleaseFormat[] =>
+  book.format === 'audiobook' && (book.language ?? appLanguage) === appLanguage
+    ? ['book', 'audiobook']
+    : wishableFormatsOf(recording)
+
 /** Where an edition stands on a day: out once its date is past, announced
  *  before, or with no date. A recording past its date is out even when
  *  Audible's catalogue did not confirm its ASIN: that catalogue misses French

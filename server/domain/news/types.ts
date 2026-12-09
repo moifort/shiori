@@ -1,6 +1,7 @@
 import type { SharedFavorite } from '~/domain/analytics/types'
 import type { AuthorKey, PortraitUrl } from '~/domain/author/types'
 import type { BookFormat, BookLanguage, CoverUrl, NarratorName } from '~/domain/book/types'
+import type { ReleaseFormat } from '~/domain/discovery/types'
 import type { NarratorKey } from '~/domain/narrator/types'
 import type { ReleaseShown, ReleaseView } from '~/domain/release/types'
 import type { ReleaseDate, SeriesName, VolumeNumber } from '~/domain/series/types'
@@ -32,6 +33,9 @@ export type FeedEvent = {
   /** On a recommendation: whether it still leads the headlines — not taken
    *  up, not turned down, sent lately. */
   putForward?: boolean
+  /** The formats it may be wished for in, once worked out for the page: see
+   *  `AwaitedEditionUseCase.wishableFormatsForBooks`. */
+  wishableFormats?: ReleaseFormat[]
 }
 
 export type FeedPage = {

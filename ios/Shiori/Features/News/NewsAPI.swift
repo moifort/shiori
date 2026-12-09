@@ -59,7 +59,14 @@ enum NewsAPI {
                 rating: row.rating,
                 alsoStartedBy: row.alsoStartedBy,
                 inLibrary: row.inLibrary,
-                putForward: row.putForward
+                putForward: row.putForward,
+                wishableFormats: row.wishableFormats.compactMap { format -> ReleaseFormat? in
+                    switch format.value {
+                    case .book: return .book
+                    case .audiobook: return .audiobook
+                    case nil: return nil
+                    }
+                }
             )
         }
         return CursorPage(items: events, hasMore: page.nextCursor != nil, endCursor: page.nextCursor)

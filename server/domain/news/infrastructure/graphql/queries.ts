@@ -1,3 +1,4 @@
+import { AwaitedEditionUseCase } from '~/domain/awaited-edition/use-case'
 import { BookFormatEnum } from '~/domain/book/infrastructure/graphql/enums'
 import {
   FeedPageType,
@@ -21,12 +22,27 @@ builder.queryFields((t) => ({
         description: 'Cursor: `nextCursor` of the previous page',
       }),
     },
-    resolve: (_root, args, context) =>
-      NewsUseCase.feed(
-        context.userId,
-        Math.max(1, Math.min(args.limit ?? 20, 50)),
-        args.after ?? undefined,
-      ),
+    resolve: async (_root, args, context) => {
+      const [page, language] = await Promise.all([
+        NewsUseCase.feed(
+          context.userId,
+          Math.max(1, Math.min(args.limit ?? 20, 50)),
+          args.after ?? undefined,
+        ),
+        languageOfReader(context),
+      ])
+      const wishable = await AwaitedEditionUseCase.wishableFormatsForBooks(
+        page.events.map((event) => event.book),
+        language,
+      )
+      return {
+        ...page,
+        events: page.events.map((event, index) => ({
+          ...event,
+          wishableFormats: wishable[index],
+        })),
+      }
+    },
   }),
 
   narratorNews: t.field({
