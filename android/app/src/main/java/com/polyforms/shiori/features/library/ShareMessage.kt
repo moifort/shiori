@@ -83,8 +83,7 @@ data class ShareMessage(
         /** One book from its menu: its title and authors, then the same closing lines as a list, so a friend without the app can get it. */
         fun book(book: Book): ShareMessage {
             val line = book.authors.ifEmpty { null }?.joinToString(", ")?.let { "${book.title} — $it" } ?: book.title
-            return ShareMessage((listOf(line) + footer(L("Télécharge Boukin pour suivre tes lectures :"))).joinToString("
-"), 1, 0)
+            return ShareMessage((listOf(line) + footer(L("Télécharge Boukin pour suivre tes lectures :"))).joinToString("\n"), 1, 0)
         }
 
         /** "Coups de cœur": the hearted books, and the sagas hearted whole. */
