@@ -16,14 +16,16 @@ struct PileBooksScreen: View {
     @State private var destination: LibraryDestination?
     @State private var quick: BookQuickRequest?
 
-    /// Opened from the pile, narrowed to the genre its pills hold.
-    init(view: ShelvesView, genre: BookGenre? = nil, client: LibraryClient = .live) {
+    /// Opened from the pile, narrowed to the genre its pills hold and, from a
+    /// rail's chevron, to that rail's reason.
+    init(view: ShelvesView, genre: BookGenre? = nil, reason: PileSectionKind? = nil, client: LibraryClient = .live) {
         var asked = view
         let opened = view.genre
         asked.genre = opened
         self.view = asked
         self.client = client
         _genre = State(initialValue: opened == nil ? genre : nil)
+        _reason = State(initialValue: reason)
     }
 
     /// The pills: the genres left once the reason is picked; none on a genre page.

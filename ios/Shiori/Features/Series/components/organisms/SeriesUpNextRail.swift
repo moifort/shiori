@@ -4,11 +4,23 @@ import SwiftUI
 /// series screen and the pile both draw it. A cover opens its volume.
 struct SeriesUpNextRail: View {
     let upNext: [(series: FollowedSeries, volume: FollowedSeries.NextVolume)]
+    /// The header's chevron, where a page lists these sagas: the pile's "Séries".
+    var onOpenAll: (() -> Void)? = nil
     let onOpen: (FollowedSeries.UpNextTarget) -> Void
+
+    init(
+        upNext: [(series: FollowedSeries, volume: FollowedSeries.NextVolume)],
+        onOpenAll: (() -> Void)? = nil,
+        onOpen: @escaping (FollowedSeries.UpNextTarget) -> Void
+    ) {
+        self.upNext = upNext
+        self.onOpenAll = onOpenAll
+        self.onOpen = onOpen
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            RowHeader(title: "Séries à continuer", style: .inline).padding(.horizontal, 20)
+            RowHeader(title: "Séries à continuer", style: .inline, action: onOpenAll).padding(.horizontal, 20)
             PosterRow(items: upNext.map(item)) { _ in }
                 .contentMargins(.horizontal, 20, for: .scrollContent)
         }

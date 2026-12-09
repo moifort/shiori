@@ -8,11 +8,11 @@ enum PileAction {
     case openVolume(DiscoveryVolume)
     case selectGenre(BookGenre?)
     case menu(Book, BookQuickAction)
-    /// The chevron of "Récemment ajoutés": "Livres" narrowed to the pile,
-    /// the latest added first.
-    case openRecentlyAdded
-    /// The rows at the top: every book of the pile, the sagas to continue.
-    case openBooks
+    /// The pile's "Livres": from its row or "Récemment ajoutés" whole (nil),
+    /// from a rail's chevron narrowed to its reason, as the wish list's rails
+    /// open its "Livres".
+    case openBooks(PileSectionKind?)
+    /// The pile's "Séries": from its row or the chevron of "Séries à continuer".
     case openSeriesShelf
     case refresh
 }
@@ -65,7 +65,7 @@ struct PilePage: View {
     /// "Récemment ajoutés" follows it.
     @ViewBuilder private var followOn: some View {
         if !upNext.isEmpty {
-            SeriesUpNextRail(upNext: upNext) { onAction(.open($0)) }
+            SeriesUpNextRail(upNext: upNext, onOpenAll: { onAction(.openSeriesShelf) }) { onAction(.open($0)) }
         }
     }
 
@@ -75,7 +75,7 @@ struct PilePage: View {
         if !sections.isEmpty || !upNext.isEmpty || selectedGenre != nil {
             VStack(spacing: 0) {
                 LibraryLinkRow(symbol: "book.pages", title: String(localized: "Livres")) {
-                    onAction(.openBooks)
+                    onAction(.openBooks(nil))
                 }
                 .accessibilityIdentifier("pile-books")
                 if !upNext.isEmpty {
@@ -104,7 +104,7 @@ struct PilePage: View {
             RowHeader(
                 title: LocalizedStringKey(section.kind.title),
                 style: .inline,
-                action: section.kind == .recentlyAdded ? { onAction(.openRecentlyAdded) } : nil
+                action: { onAction(.openBooks(section.kind == .recentlyAdded ? nil : section.kind)) }
             )
             .padding(.horizontal, 20)
             PosterRow(

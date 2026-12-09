@@ -14,10 +14,10 @@ struct PileScreen: View {
     @State private var volume: DiscoveryVolume?
     @State private var list: PileList?
 
-    /// The lists the rows at the top open.
-    private enum PileList: String, Identifiable {
-        case books, series
-        var id: String { rawValue }
+    /// The lists the rows at the top and the rails' chevrons open.
+    private enum PileList: Hashable, Identifiable {
+        case books(PileSectionKind?), series
+        var id: Self { self }
     }
 
     init(view: ShelvesView = ShelvesView(), client: LibraryClient = .live, seriesClient: SeriesClient = .live) {
@@ -43,7 +43,8 @@ struct PileScreen: View {
         .pushesDetail(item: $list) { list in
             // The genre picked on the pile follows into its lists.
             switch list {
-            case .books: PileBooksScreen(view: openedView, genre: viewModel.view.genre, client: client)
+            case let .books(reason):
+                PileBooksScreen(view: openedView, genre: viewModel.view.genre, reason: reason, client: client)
             case .series: PileSeriesScreen(view: openedView, genre: viewModel.view.genre)
             }
         }
@@ -69,10 +70,8 @@ struct PileScreen: View {
         case let .openVolume(volume): self.volume = volume
         case let .selectGenre(genre): Task { await viewModel.select(genre: genre) }
         case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
-        case .openBooks: list = .books
+        case let .openBooks(reason): list = .books(reason)
         case .openSeriesShelf: list = .series
-        case .openRecentlyAdded:
-            destination = .shelf(.all, viewModel.view, status: .toRead)
         case .refresh:
             Task { await viewModel.load() }
             Task { await series.load() }
