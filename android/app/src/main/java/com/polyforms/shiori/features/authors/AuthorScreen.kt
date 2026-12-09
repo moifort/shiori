@@ -70,7 +70,8 @@ fun AuthorScreen(
                 is AuthorAction.OpenWork -> navigator.push {
                     val author = viewModel.page?.author?.name ?: viewModel.name
                     AuthorWorkPage(action.work, author, viewModel.adding == action.work.id) {
-                        viewModel.add(action.work, author, AuthorShelfFormat.PRINT)
+                        // Nothing to wait for: the page closes at once and the book goes onto the pile behind it.
+                        scope.launch { viewModel.add(action.work, author, AuthorShelfFormat.PRINT) }
                         navigator.pop()
                     }
                 }
@@ -86,6 +87,7 @@ fun AuthorScreen(
                     if (viewModel.isFavorite) L("Retirer des préférés") else L("Préféré"),
                     if (viewModel.isFavorite) "heart.fill" else "heart",
                     Modifier.iconGesture(IconGesture.BEAT, viewModel.isFavorite),
+                    showsRing = false,
                 ) { viewModel.toggleFavorite() }
                 if (page.author.bookCount > 0) {
                     PersonActionsMenu { action ->

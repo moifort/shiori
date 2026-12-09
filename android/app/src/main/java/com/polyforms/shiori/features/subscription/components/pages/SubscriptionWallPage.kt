@@ -80,13 +80,8 @@ fun SubscriptionWallPage(
     val trial = kind == SubscriptionWallKind.TRIAL
     val buyable = if (trial) yearly else selected
     val buy: @Composable () -> Unit = {
-        ActionButton({ buyable?.let { scope.launch { onBuy(it) } } }, Modifier.fillMaxWidth(), size = ActionSize.LARGE, spansWidth = true, enabled = !isPurchasing && buyable != null) {
-            Box(contentAlignment = Alignment.Center) {
-                Row(Modifier.graphicsLayer { alpha = if (isPurchasing) 0f else 1f }) {
-                    ActionLabel(if (trial) L("Commencer le mois offert") else L("S’abonner"), null, ActionSize.LARGE.side)
-                }
-                if (isPurchasing) CircularProgressIndicator(Modifier.size(20.dp), color = Color.Black, strokeWidth = 2.dp)
-            }
+        ActionButton({ buyable?.let { scope.launch { onBuy(it) } } }, Modifier.fillMaxWidth(), size = ActionSize.LARGE, spansWidth = true, enabled = buyable != null, working = isPurchasing) {
+            ActionLabel(if (trial) L("Commencer le mois offert") else L("S’abonner"), null, ActionSize.LARGE.side)
         }
         if (trial) monthly?.let { offer ->
             Text(

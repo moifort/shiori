@@ -396,15 +396,10 @@ private fun LibrariesOfferPage(
         Spacer(Modifier.weight(1f))
         Entrance(160) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionButton(onConnect, Modifier.fillMaxWidth(), size = ActionSize.LARGE, spansWidth = true, enabled = !isWorking && (audible || kindle || goodreads)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Row(Modifier.graphicsLayer { alpha = if (isWorking) 0f else 1f }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            ActionLabel(L("Continuer"), null, ActionSize.LARGE.side)
-                        }
-                        if (isWorking) CircularProgressIndicator(Modifier.size(20.dp), color = Color.Black, strokeWidth = 2.dp)
-                    }
+                ActionButton(onConnect, Modifier.fillMaxWidth(), size = ActionSize.LARGE, spansWidth = true, enabled = audible || kindle || goodreads, working = isWorking) {
+                    ActionLabel(L("Continuer"), null, ActionSize.LARGE.side)
                 }
-                ActionButton(onSkip, Modifier.fillMaxWidth(), fill = ActionFill.GLASS, size = ActionSize.LARGE, spansWidth = true, enabled = !isWorking) {
+                ActionButton(onSkip, Modifier.fillMaxWidth(), fill = ActionFill.GLASS, size = ActionSize.LARGE, spansWidth = true, inert = isWorking) {
                     ActionLabel(L("Plus tard"), null, ActionSize.LARGE.side)
                 }
             }

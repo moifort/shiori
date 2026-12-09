@@ -88,8 +88,8 @@ private fun GoodreadsLogo(size: Dp, tile: Dp? = null, corner: Dp = 16.dp) {
 
 /** A wide white or glass button, as the iOS `.actionWide` and `.actionGlass` draw. */
 @Composable
-private fun WideButton(title: String, glass: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    ActionButton(onClick, Modifier.fillMaxWidth(), fill = if (glass) ActionFill.GLASS else ActionFill.WHITE, height = 50.dp, spansWidth = true, enabled = enabled) {
+private fun WideButton(title: String, glass: Boolean = false, enabled: Boolean = true, working: Boolean = false, onClick: () -> Unit) {
+    ActionButton(onClick, Modifier.fillMaxWidth(), fill = if (glass) ActionFill.GLASS else ActionFill.WHITE, height = 50.dp, spansWidth = true, enabled = enabled, working = working) {
         Text(title, style = actionLabelStyle(50.dp), color = if (glass) Color.White else Color.Black, maxLines = 1)
     }
 }
@@ -312,7 +312,7 @@ fun GoodreadsPreviewPage(preview: GoodreadsPreview, choices: GoodreadsChoices, i
         }
         BottomButtons {
             val count = choices.importedCount(preview)
-            WideButton(if (count == 0) L("Compléter vos livres") else L("Importer %lld livres", count), enabled = !isImporting && choices.keys.isNotEmpty()) { onAction(GoodreadsPreviewAction.Import) }
+            WideButton(if (count == 0) L("Compléter vos livres") else L("Importer %lld livres", count), enabled = choices.keys.isNotEmpty(), working = isImporting) { onAction(GoodreadsPreviewAction.Import) }
         }
     }
 }

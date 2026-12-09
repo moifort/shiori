@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +39,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.polyforms.shiori.BuildConfig
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.components.atoms.WorkingRing
+import com.polyforms.shiori.shared.components.atoms.rememberWorkingShown
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.plainClickable
 import com.polyforms.shiori.shared.shell.CoverVeil
@@ -112,8 +113,8 @@ fun LoginPage(isSigningIn: Boolean, error: String?, onSignIn: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isSigningIn) {
-                    CircularProgressIndicator(Modifier.size(22.dp), color = Color.Black, strokeWidth = 2.dp)
+                if (rememberWorkingShown(isSigningIn)) {
+                    WorkingRing(size = 22.dp, color = Color.Black)
                 } else {
                     Text("G", style = Shiori.type.title3.copy(fontWeight = FontWeight.Bold), color = Color(0xFF4285F4))
                     Text(L("Continuer avec Google"), style = Shiori.type.headline, color = Color.Black)

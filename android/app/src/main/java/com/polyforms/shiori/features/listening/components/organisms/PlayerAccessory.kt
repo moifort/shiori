@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import com.polyforms.shiori.features.listening.ListeningText
 import com.polyforms.shiori.features.listening.ListeningTitlePreview
 import com.polyforms.shiori.features.listening.preview
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.components.atoms.WorkingRing
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.glass
@@ -156,7 +156,7 @@ fun PlayerAccessory(
             contentAlignment = Alignment.Center,
         ) {
             if (item.isLoading) {
-                CircularProgressIndicator(Modifier.size(20.dp), color = colors.secondaryLabel, strokeWidth = 2.dp)
+                WorkingRing(size = 20.dp, color = colors.secondaryLabel)
             } else {
                 Icon(
                     Symbol(if (item.isPlaying) "pause.fill" else "play.fill"),

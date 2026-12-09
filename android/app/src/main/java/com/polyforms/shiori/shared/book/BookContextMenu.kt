@@ -83,7 +83,7 @@ fun BookContextMenuBox(
                 val key = book.authorKeys?.firstOrNull()
                 if (author != null && key != null) add(MenuEntry.Item(L("Voir l'auteur"), "author") { onAction(BookQuickAction.OpenAuthor(key, author)) })
                 add(MenuEntry.Item(L("Partager"), "square.and.arrow.up") {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${book.title} — ${book.authorLine}")
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, com.polyforms.shiori.features.library.ShareMessage.book(book).text)
                     context.startActivity(Intent.createChooser(send, null))
                 })
                 add(MenuEntry.Divider)

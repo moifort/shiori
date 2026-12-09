@@ -99,6 +99,7 @@ import com.polyforms.shiori.shared.CoverEffect
 import com.polyforms.shiori.shared.CoverEffectImage
 import com.polyforms.shiori.shared.components.styles.Motion
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.components.atoms.WorkingRing
 import com.polyforms.shiori.shared.components.molecules.EmptyState
 import com.polyforms.shiori.shared.components.molecules.Pill
 import com.polyforms.shiori.shared.components.styles.ActionButton
@@ -534,7 +535,7 @@ private fun Controls(item: PlayerPageItem, onAction: (PlayerAction) -> Unit) {
             Crossfade(if (item.isLoading) null else item.isPlaying, animationSpec = tween(300), label = "playButton") { playing ->
                 Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
                     if (playing == null) {
-                        CircularProgressIndicator(Modifier.size(36.dp), color = Color.White, strokeWidth = 3.dp)
+                        WorkingRing(size = 44.dp, color = Color.White)
                     } else {
                         Icon(Symbol(if (playing) "pause.fill" else "play.fill"), null, Modifier.size(64.dp), tint = Color.White)
                     }

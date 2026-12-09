@@ -38,6 +38,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
+import androidx.compose.animation.animateContentSize
+import com.polyforms.shiori.shared.components.atoms.LocalActionWorking
+import com.polyforms.shiori.shared.components.atoms.LocalWorkingRingSize
+import com.polyforms.shiori.shared.components.atoms.WorkingRing
+import com.polyforms.shiori.shared.components.atoms.rememberWorkingShown
 import com.polyforms.shiori.PreviewSurface
 
 /*
@@ -137,6 +142,14 @@ fun ActionButton(
     /** Takes no tap but keeps its full colour: nothing is disabled, there is just nothing to do. */
     inert: Boolean = false,
     contentDescription: String? = null,
+    /**
+     * Waiting on the server: a tap does nothing but nothing greys and, past 300 ms, a capsule
+     * contracts into a circle of its own height holding the [WorkingRing]; a round button only
+     * swaps its icon for the ring.
+     */
+    working: Boolean = false,
+    /** The working state as shown, for previews and captures; by default [rememberWorkingShown]'s timing. */
+    workingShown: Boolean? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -151,24 +164,32 @@ fun ActionButton(
         else -> 20.dp
     }
     val foreground by animateColorAsState(if (fill == ActionFill.WHITE) Color.Black else Color.White, tween(250), label = "actionForeground")
+    val shown = workingShown ?: rememberWorkingShown(working)
+    val ringShown = shown && !isBare
+    // Working, a capsule contracts into a circle of its own height: its fill morphs, the ring takes the label's place.
+    val contracts = ringShown && drawn == ActionShape.CAPSULE
     Row(
         modifier
+            .animateContentSize(spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
             .pressEffect(pressed && enabled, if (spansWidth) 0.96f else 0.92f)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .then(
                 when {
                     isBare -> Modifier
                     drawn == ActionShape.CIRCLE -> Modifier.defaultMinSize(side, side)
+                    contracts -> Modifier.size(side)
                     else -> Modifier.defaultMinSize(minHeight = side)
                 },
             )
             .actionFill(fill, outline, isRaised)
-            .clickable(interaction, null, enabled = enabled && !inert, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = contentDescription, onClick = onClick)
-            .then(if (isBare || drawn == ActionShape.CIRCLE) Modifier else Modifier.padding(horizontal = padding)),
+            .clickable(interaction, null, enabled = enabled && !inert, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = contentDescription) { if (!working) onClick() }
+            .then(if (isBare || drawn == ActionShape.CIRCLE || contracts) Modifier else Modifier.padding(horizontal = padding)),
         horizontalArrangement = Arrangement.spacedBy(if (side >= 46.dp) 8.dp else 5.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompositionLocalProvider(LocalContentColor provides foreground) { content() }
+        CompositionLocalProvider(LocalContentColor provides foreground, LocalActionWorking provides shown, LocalWorkingRingSize provides (side * 0.44f)) {
+            if (ringShown) WorkingRing() else content()
+        }
     }
 }
 

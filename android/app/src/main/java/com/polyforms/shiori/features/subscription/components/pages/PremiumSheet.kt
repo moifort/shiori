@@ -41,6 +41,7 @@ import com.polyforms.shiori.features.subscription.components.molecules.PremiumPr
 import com.polyforms.shiori.features.subscription.components.organisms.PremiumMembership
 import com.polyforms.shiori.shared.AnalyticsEvent
 import com.polyforms.shiori.shared.L
+import com.polyforms.shiori.shared.components.atoms.WorkingRing
 import com.polyforms.shiori.shared.Showcase
 import com.polyforms.shiori.shared.ShowcaseData
 import com.polyforms.shiori.shared.components.atoms.ToolbarIconButton
@@ -295,7 +296,7 @@ private fun OfferButton(offer: PremiumOffer, savings: Double?, isPurchasing: Boo
             offer.trial?.let { Text(it, style = Shiori.type.caption, color = colors.secondaryLabel) }
         }
         Spacer(Modifier.width(8.dp))
-        if (buying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(offer.billedPrice, style = Shiori.type.headline, color = colors.label)
+        if (buying) WorkingRing(size = 20.dp, color = colors.label) else Text(offer.billedPrice, style = Shiori.type.headline, color = colors.label)
     }
 }
 

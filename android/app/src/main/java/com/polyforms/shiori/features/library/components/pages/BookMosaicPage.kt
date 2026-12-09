@@ -205,24 +205,20 @@ fun BookMosaicPage(
 
 /**
  * The status menu over "Livres", in the bar's corner: every book, or one reading status, in the
- * order a book lives through them, then the "Coups de cœur" toggle and, while it is on, the share.
- * A friend's "Livres" carries the statuses alone ([favorite] null).
+ * order a book lives through them, then the "Coups de cœur" toggle. A friend's "Livres" carries the
+ * statuses alone ([favorite] null). "Partager" is a button of its own beside it.
  */
 @Composable
 fun MosaicStatusMenu(
     selected: ReadingStatus?,
     favorite: Boolean? = null,
-    /** False while the share gathers every page, or with nothing to share. */
-    canShare: Boolean = false,
     onFavorite: (Boolean) -> Unit = {},
-    onShare: () -> Unit = {},
     onSelect: (ReadingStatus?) -> Unit,
 ) {
     val favorites = if (favorite == null) {
         emptyList()
     } else {
-        listOf(MenuEntry.Divider, MenuEntry.Item(L("Coups de cœur"), "heart.fill", checked = favorite) { onFavorite(!favorite) }) +
-            if (favorite && canShare) listOf(MenuEntry.Divider, MenuEntry.Item(L("Partager vos coups de cœur"), "square.and.arrow.up", action = onShare)) else emptyList()
+        listOf(MenuEntry.Divider, MenuEntry.Item(L("Coups de cœur"), "heart.fill", checked = favorite) { onFavorite(!favorite) })
     }
     // The favourites wear the heart beside the status: the title already says "Coups de cœur".
     ToolbarFilterMenu(
