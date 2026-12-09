@@ -65,8 +65,8 @@ const hasCover = (book: Book): boolean => {
   return Boolean(sources.coverPath || sources.publishedCoverUrl)
 }
 
-/** The most books a section of the pile offers: a rail a few screens wide.
- *  The rest of the pile is on "Toute la pile". */
+/** The most books a section of the pile offers in a rail: a few screens wide.
+ *  The pile's "Livres" page asks for every book instead. */
 export const PILE_SECTION_LIMIT = 15
 
 /** The fewest stars that make an author or a narrator a favourite: a heart
@@ -83,13 +83,15 @@ const startedOf = (book: Book): number =>
 /** The sections of the pile, from the whole library: the history decides
  *  (what was read, rated, begun), the view narrows what is offered. A section
  *  left empty is left out, and a book may sit in several, each giving its own
- *  reason to read it. Nothing here calls anything: the award winners are the
- *  list Découvrir already keeps. */
+ *  reason to read it. Each is cut to `limit` books, a rail's worth unless the
+ *  pile's "Livres" page asks for every one. Nothing here calls anything: the
+ *  award winners are the list Découvrir already keeps. */
 export const pileSectionsOf = <T extends Book>(
   books: readonly T[],
   works: readonly AwardedWork[],
   view: ShelvesView,
   heartedNarrators: ReadonlySet<NarratorKey> = new Set(),
+  limit: number = PILE_SECTION_LIMIT,
 ): PileSection<T>[] => {
   const offered = books.filter((book) => inLibraryView(book, view))
   const pile = shelvedOf(offered.filter((book) => book.status === 'to-read'))
@@ -119,7 +121,7 @@ export const pileSectionsOf = <T extends Book>(
     { kind: 'new-authors', picks: picks(byNewAuthors(pile, read)) },
   ]
   return sections
-    .map((section) => ({ ...section, picks: section.picks.slice(0, PILE_SECTION_LIMIT) }))
+    .map((section) => ({ ...section, picks: section.picks.slice(0, limit) }))
     .filter((section) => section.picks.length > 0)
 }
 

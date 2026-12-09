@@ -209,7 +209,8 @@ const PilePickType = builder.objectRef<PilePick<BookView>>('PilePick').implement
 })
 
 const PileSectionType = builder.objectRef<PileSection<BookView>>('PileSection').implement({
-  description: 'One section of the pile: never empty, fifteen books at most.',
+  description:
+    'One section of the pile: never empty, fifteen books at most unless `complete` was asked.',
   fields: (t) => ({
     kind: t.field({ type: PileSectionKindEnum, resolve: (section) => section.kind }),
     picks: t.field({
@@ -245,7 +246,17 @@ const PileType = builder.objectRef<PileRequest>('Pile').implement({
       description:
         'The sections in the view, in the order of `PileSectionKind`, the empty ones left ' +
         'out. A book may sit in several. The whole pile is `libraryPage(status: TO_READ)`.',
-      resolve: (pile) => LibraryUseCase.pileSections(pile.userId, pile.view),
+      args: {
+        complete: t.arg.boolean({
+          required: false,
+          defaultValue: false,
+          description:
+            'Every book of each section rather than a rail of fifteen: the pile\'s "Livres" ' +
+            'page, which narrows the whole pile to one reason.',
+        }),
+      },
+      resolve: (pile, { complete }) =>
+        LibraryUseCase.pileSections(pile.userId, pile.view, complete ?? false),
     }),
   }),
 })

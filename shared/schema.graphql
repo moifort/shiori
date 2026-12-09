@@ -4282,7 +4282,12 @@ type Pile {
   """
   The sections in the view, in the order of `PileSectionKind`, the empty ones left out. A book may sit in several. The whole pile is `libraryPage(status: TO_READ)`.
   """
-  sections: [PileSection!]!
+  sections(
+    """
+    Every book of each section rather than a rail of fifteen: the pile's "Livres" page, which narrows the whole pile to one reason.
+    """
+    complete: Boolean = false
+  ): [PileSection!]!
 }
 
 """A book a section of the pile offers."""
@@ -4294,7 +4299,9 @@ type PilePick {
   book: Book!
 }
 
-"""One section of the pile: never empty, fifteen books at most."""
+"""
+One section of the pile: never empty, fifteen books at most unless `complete` was asked.
+"""
 type PileSection {
   kind: PileSectionKind!
 

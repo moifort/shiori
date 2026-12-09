@@ -189,6 +189,15 @@ describe('the pile sections', () => {
     expect(section(books, 'new-authors')).toHaveLength(PILE_SECTION_LIMIT)
   })
 
+  test('keeps every book when the whole pile is asked', () => {
+    const books = Array.from({ length: PILE_SECTION_LIMIT + 5 }, (_, i) =>
+      book({ title: `Livre ${i}`, author: `Auteur ${i}`, days: i }),
+    )
+    const sections = pileSectionsOf(books, [], {}, new Set(), Number.POSITIVE_INFINITY)
+    const newAuthors = sections.find((s) => s.kind === 'new-authors')
+    expect(newAuthors?.picks).toHaveLength(PILE_SECTION_LIMIT + 5)
+  })
+
   test('narrows what is offered to the view, never the history it is judged by', () => {
     const books = [
       book({

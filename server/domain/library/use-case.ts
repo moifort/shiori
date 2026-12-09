@@ -15,6 +15,7 @@ import type { Book, BookFormat, BookLanguage, BookView, Genre, Subgenre } from '
 import {
   formatsOf,
   genreShelvesOf,
+  PILE_SECTION_LIMIT,
   pileFormatsOf,
   pileGenresOf,
   pileSectionsOf,
@@ -163,10 +164,12 @@ export namespace LibraryUseCase {
 
   /** The pile's sections in a view: one scan of the library and the award
    *  winners Découvrir keeps, the covers of the books offered signed once
-   *  however many sections hold them. */
+   *  however many sections hold them. A rail's worth each, or every book when
+   *  `complete`, for the pile's "Livres" page. */
   export const pileSections = async (
     userId: UserId,
     view: ShelvesView,
+    complete = false,
   ): Promise<PileSection<BookView>[]> => {
     const [books, found, hearted] = await Promise.all([
       BookQuery.shelf(userId),
@@ -178,6 +181,7 @@ export namespace LibraryUseCase {
       worksOf(AWARDS, (award) => winnersOf(award, found)),
       view,
       hearted,
+      complete ? Number.POSITIVE_INFINITY : PILE_SECTION_LIMIT,
     )
     const offered = [
       ...new Map(sections.flatMap((s) => s.picks.map((p) => [p.book.id, p.book]))).values(),
