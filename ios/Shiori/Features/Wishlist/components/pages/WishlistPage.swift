@@ -63,7 +63,7 @@ struct WishlistPage: View {
                 }
                 // Each header opens "Livres", the latest added first: the
                 // whole list from the newest rail, else its own way in.
-                rail("Récemment ajoutés", wishlist.recentlyAdded(now: now).map(recentItem), id: "recent", opens: .openBooks(nil))
+                rail("Récemment ajoutés", wishlist.recentlyAdded(now: now).map { item($0, in: .recent) }, id: "recent", opens: .openBooks(nil))
                 rail("De votre bibliothèque", items(of: .library), id: "library", opens: .openBooks(.library))
                 rail("Conseillés par vos amis", items(of: .friend), id: "friends", opens: .openBooks(.friend))
                 rail("Découvertes", items(of: .discovery), id: "discovered", opens: .openBooks(.discovery))
@@ -90,56 +90,36 @@ struct WishlistPage: View {
     /// then what is announced, then what is not to be had yet; the latest
     /// added first within each.
     private func items(of source: WishlistSource) -> [PosterRow.Item] {
-        wishlist.narrowed(source: source).entries.availableFirst.map(sourceItem)
+        wishlist.narrowed(source: source).entries.availableFirst.map { item($0, in: .source(source)) }
     }
 
-    /// Under a cover in a way in's rail: where it came from for a book
-    /// wished for — the friend, the award, the author, the day it was
-    /// scanned —, where it stands for an edition awaited not out yet.
-    private func sourceItem(_ entry: WishlistEntry) -> PosterRow.Item {
+    /// A cover with what its rail wants at its foot: the time since it was
+    /// added, the friend, the award, the author, the genre — or an edition's
+    /// release day after the calendar. One not to be had yet is greyed, and
+    /// VoiceOver says so.
+    private func item(_ entry: WishlistEntry, in rail: WishlistRail) -> PosterRow.Item {
+        let foot = entry.foot(in: rail, now: now)
+        let symbol = foot.isReleaseDay ? "calendar" : nil
         switch entry {
         case let .wish(wish):
-            let caption = switch wish.origin {
-            case .scan, .goodreads: dated(wish.wishedAt)
-            default: entry.originCaption
-            }
-            return self.wish(wish, caption: caption)
+            return PosterRow.Item(
+                book: wish.cover,
+                caption: foot.text,
+                captionSymbol: symbol,
+                open: { onAction(.openWish(wish)) },
+                dropWished: { onAction(.dropWish(wish)) }
+            )
         case let .edition(edition):
-            return self.edition(edition, caption: entry.originCaption)
+            return PosterRow.Item(
+                book: edition.cover,
+                caption: foot.text,
+                captionSymbol: symbol,
+                greyed: edition.isUnavailable,
+                spokenState: edition.isUnavailable ? String(localized: "Indisponible") : nil,
+                open: { onAction(.openEdition(edition)) },
+                dropWished: { onAction(.dropEdition(edition)) }
+            )
         }
-    }
-
-    private func recentItem(_ entry: WishlistEntry) -> PosterRow.Item {
-        switch entry {
-        case let .wish(wish): self.wish(wish, caption: entry.addedAt.map(dated) ?? "")
-        // An edition still to come says where it stands rather than the day
-        // it came up; one out is dated as a wish is.
-        case let .edition(edition):
-            self.edition(edition, caption: edition.wishlistCaption ?? entry.addedAt.map(dated) ?? "")
-        }
-    }
-
-    private func wish(_ wish: Wish, caption: String) -> PosterRow.Item {
-        PosterRow.Item(
-            book: wish.cover,
-            caption: caption,
-            open: { onAction(.openWish(wish)) },
-            dropWished: { onAction(.dropWish(wish)) }
-        )
-    }
-
-    private func edition(_ edition: AwaitedEdition, caption: String) -> PosterRow.Item {
-        PosterRow.Item(
-            book: edition.cover,
-            caption: caption,
-            greyed: edition.isUnavailable,
-            open: { onAction(.openEdition(edition)) },
-            dropWished: { onAction(.dropEdition(edition)) }
-        )
-    }
-
-    private func dated(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated))
     }
 
     @ViewBuilder

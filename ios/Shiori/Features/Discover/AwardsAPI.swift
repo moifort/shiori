@@ -6,7 +6,7 @@ import SwiftUI
 /// A literary award whose novel winners Découvrir lists. Its raw value is the
 /// one the server spells it with, so a new award the server adds is skipped
 /// rather than misread.
-enum LiteraryAward: String, Sendable, Hashable, Identifiable, Codable {
+enum LiteraryAward: String, Sendable, Hashable, Identifiable, Codable, CaseIterable {
     case hugo = "HUGO"
     case nebula = "NEBULA"
     case locusScienceFiction = "LOCUS_SF"

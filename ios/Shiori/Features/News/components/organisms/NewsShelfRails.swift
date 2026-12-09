@@ -148,9 +148,11 @@ struct NewsPersonTile: View {
     /// "Martha Wells" → "M. Wells", so the name holds in the pill; a single
     /// name stays whole.
     nonisolated static func shortName(_ name: String?) -> String {
-        let words = (name ?? "").split(separator: " ")
-        guard words.count > 1, let first = words.first?.first, let last = words.last else { return name ?? "" }
-        return "\(first). \(last)"
+        guard let name else { return "" }
+        let words = name.split(separator: " ")
+        guard words.count > 1, let first = words.first?.first else { return name }
+        // The surname keeps its particles: "Ursula K. Le Guin" is "U. Le Guin".
+        return "\(first). \(PileSection.surname(name))"
     }
 }
 

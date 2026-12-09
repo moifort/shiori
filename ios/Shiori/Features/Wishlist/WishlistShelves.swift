@@ -22,7 +22,7 @@ enum WishlistSource: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Where one book came onto the list, in a word or two: what a cover's
-    /// foot in the "Livres" mosaic and its line in a rail say. The one place
+    /// foot in the "Livres" mosaic says. The one place
     /// a way in is worded for a single book, wishes and editions alike.
     func caption(friend: String? = nil, award: String? = nil, authors: [String] = []) -> String {
         switch self {
@@ -92,14 +92,55 @@ extension WishlistEntry {
         }
     }
 
-    /// Under its cover in a rail: where it came from — the friend,
-    /// "Découverte", the award, the author — or, for an edition awaited not
-    /// out yet, where it stands. One out is a wish like its neighbours: the
-    /// friend it came from, else the day it was awaited.
-    var originCaption: String {
+    /// At its foot in one rail of the list: what that rail wants to know of
+    /// it, the header saying the rest. An edition announced says its release
+    /// day everywhere, after the calendar, so it never reads as a day added;
+    /// one not to be had yet says what its neighbours say, the grey telling
+    /// the rest.
+    func foot(in rail: WishlistRail, now: Date = .now, calendar: Calendar = .current) -> WishlistFoot {
+        if case let .edition(edition) = self, let date = edition.announcedDate {
+            return WishlistFoot(text: ReleaseDateText.short(date), isReleaseDay: true)
+        }
+        let listedDay = listedAt.map { $0.formatted(.dateTime.day().month(.abbreviated)) } ?? ""
+        let text: String = switch rail {
+        case .recent: addedAt.map { PosterLabel.added($0, now: now, calendar: calendar) } ?? listedDay
+        case .source(.library): listedDay
+        case .source(.friend): friendName.map(PileSection.firstName) ?? listedDay
+        case .source(.award): awardName ?? listedDay
+        case .source(.author): authors.first.map { NewsPersonTile.shortName($0) } ?? listedDay
+        case .source(.discovery), .source(.scan), .source(.goodreads): genre?.shortLabel ?? listedDay
+        }
+        return WishlistFoot(text: text)
+    }
+
+    /// The day it went on the list: wished for, or awaited.
+    private var listedAt: Date? {
         switch self {
-        case let .wish(wish): wish.sourceCaption
-        case let .edition(edition): edition.wishlistCaption ?? edition.originCaption
+        case let .wish(wish): wish.wishedAt
+        case let .edition(edition): edition.awaitedAt
+        }
+    }
+
+    /// The friend it came from, whole name.
+    private var friendName: String? {
+        switch self {
+        case let .wish(wish): wish.origin == .friend ? wish.originLabel : nil
+        case let .edition(edition): edition.recommendedBy
+        }
+    }
+
+    /// The award it won, as "Hugo 2022": kept for a wish only. A wish made
+    /// before the year was kept holds the award's whole name, "Prix Hugo",
+    /// shortened to "Hugo" to fit the foot.
+    private var awardName: String? {
+        guard case let .wish(wish) = self, wish.origin == .award, let label = wish.originLabel else { return nil }
+        return LiteraryAward.allCases.first { $0.name == label }?.shortName ?? label
+    }
+
+    private var authors: [String] {
+        switch self {
+        case let .wish(wish): wish.authors
+        case let .edition(edition): edition.authors
         }
     }
 
@@ -152,19 +193,13 @@ extension AwaitedEdition {
     /// Not out and not dated: nothing to get, no day to wait for.
     var isUnavailable: Bool { state != .available && announcedDate == nil }
 
-    /// Under its cover on the wishlist, while it is not out: the day it
-    /// comes, or that it cannot be had — never the language it is awaited
-    /// in. Out, nothing: being out is what a wish normally is.
+    /// Where it stands while it is not out, as VoiceOver reads it beside a
+    /// cover: the day it comes, or that it cannot be had — never the
+    /// language it is awaited in. Out, nothing: being out is what a wish
+    /// normally is.
     var wishlistCaption: String? {
         guard state != .available else { return nil }
         return announcedDate.map(ReleaseDateText.short) ?? String(localized: "Indisponible")
-    }
-
-    /// Under an edition out, as under a wish of its rail: the friend it came
-    /// from, else the day it was awaited.
-    var originCaption: String {
-        if source == .friend { return sourceCaption }
-        return awaitedAt?.formatted(.dateTime.day().month(.abbreviated)) ?? ""
     }
 
     /// Where it was awaited from, as its source words it for one book.
@@ -177,6 +212,21 @@ extension AwaitedEdition {
         if state != .available, let announcedDate { return ReleaseDateText.short(announcedDate) }
         return sourceCaption
     }
+}
+
+/// A rail of the wishlist page, which decides what a cover's foot says.
+enum WishlistRail: Hashable, Sendable {
+    /// "Récemment ajoutés".
+    case recent
+    /// One way in's rail.
+    case source(WishlistSource)
+}
+
+/// What a cover of the wishlist says at its foot.
+struct WishlistFoot: Hashable, Sendable {
+    let text: String
+    /// A release day: drawn after the calendar.
+    var isReleaseDay = false
 }
 
 /// A saga of the wishlist: the books wished for or awaited in it.

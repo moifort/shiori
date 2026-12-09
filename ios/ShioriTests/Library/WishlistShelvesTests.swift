@@ -48,9 +48,66 @@ struct WishlistShelvesTests {
         #expect(!out.isUnavailable)
         #expect(out.wishlistCaption == nil)
         let fromFriend = edition("friend", state: .available, date: "2026-12-04", recommendedBy: "Marie Curie")
-        #expect(WishlistEntry.edition(fromFriend).originCaption == String(localized: "Par \("Marie")"))
+        #expect(WishlistEntry.edition(fromFriend).foot(in: .source(.friend)) == WishlistFoot(text: "Marie"))
         let awaitedAt = Date(timeIntervalSince1970: 1_000)
-        #expect(WishlistEntry.edition(out).originCaption == awaitedAt.formatted(.dateTime.day().month(.abbreviated)))
+        #expect(
+            WishlistEntry.edition(out).foot(in: .source(.library))
+                == WishlistFoot(text: awaitedAt.formatted(.dateTime.day().month(.abbreviated)))
+        )
+    }
+
+    // MARK: - A cover's foot, rail by rail
+
+    private func wish(
+        _ origin: Wish.Origin, label: String? = nil, genre: BookGenre? = nil, wishedAt: Date = Date(timeIntervalSince1970: 1_000)
+    ) -> WishlistEntry {
+        .wish(Wish(
+            id: "w", title: "Dune", authors: ["Frank Herbert"], format: .book, language: nil,
+            seriesName: nil, volume: nil, coverURL: nil, isbn13: nil, genre: genre, origin: origin,
+            originLabel: label, friendId: nil, wishedAt: wishedAt
+        ))
+    }
+
+    @Test func recentlyAddedSaysHowLongAgo() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let sixDaysAgo = now.addingTimeInterval(-6 * 86_400)
+        #expect(wish(.discovery, wishedAt: sixDaysAgo).foot(in: .recent, now: now).text == String(localized: "Il y a \(6)j"))
+        #expect(wish(.discovery, wishedAt: now).foot(in: .recent, now: now).text == String(localized: "Ajouté"))
+    }
+
+    @Test func aFriendsRailSaysTheFirstNameAlone() {
+        #expect(wish(.friend, label: "Marie-Christine Dupont").foot(in: .source(.friend)).text == "Marie-Christine")
+    }
+
+    @Test func anAwardsRailSaysTheAward() {
+        #expect(wish(.award, label: "Hugo 2022").foot(in: .source(.award)).text == "Hugo 2022")
+        // Wished before the year was kept: the award's name, short.
+        #expect(wish(.award, label: LiteraryAward.hugo.name).foot(in: .source(.award)).text == "Hugo")
+    }
+
+    @Test func anAuthorsRailSaysTheInitialAndSurname() {
+        #expect(wish(.author).foot(in: .source(.author)).text == "F. Herbert")
+    }
+
+    @Test func discoveriesScansAndGoodreadsSayTheGenre() {
+        for source in [WishlistSource.discovery, .scan, .goodreads] {
+            #expect(wish(.scan, genre: .scienceFiction).foot(in: .source(source)).text == String(localized: "SF"))
+        }
+        let day = Date(timeIntervalSince1970: 1_000).formatted(.dateTime.day().month(.abbreviated))
+        #expect(wish(.scan).foot(in: .source(.scan)).text == day)
+    }
+
+    @Test func anAnnouncedEditionSaysItsReleaseDayInEveryRail() {
+        let dated = WishlistEntry.edition(edition("dated", state: .announced, date: "2099-02-12", recommendedBy: "Léa"))
+        let release = WishlistFoot(text: ReleaseDateText.short("2099-02-12"), isReleaseDay: true)
+        #expect(dated.foot(in: .recent) == release)
+        #expect(dated.foot(in: .source(.friend)) == release)
+    }
+
+    @Test func anEditionNotToBeHadSaysWhatItsRailSays() {
+        let greyed = WishlistEntry.edition(edition("none", state: .unannounced, recommendedBy: "Léa Martin"))
+        #expect(greyed.foot(in: .source(.friend)) == WishlistFoot(text: "Léa"))
+        #expect(greyed.foot(in: .source(.friend)).text != String(localized: "Indisponible"))
     }
 
     @Test func theMosaicSaysWhereAnEditionNotToBeHadCameFrom() {

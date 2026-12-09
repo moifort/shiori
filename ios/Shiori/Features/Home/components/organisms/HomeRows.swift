@@ -189,17 +189,24 @@ struct PosterRow: View {
 
         /// `greyed` draws it in black and white and dimmed, as a volume a
         /// series still lacks: on the wishlist, an edition not to be had yet.
+        /// `captionSymbol` is drawn before the line, `spokenState` read out
+        /// after it.
         init(
             book: Book,
             caption: String,
+            captionSymbol: String? = nil,
             greyed: Bool = false,
+            spokenState: String? = nil,
             open: (() -> Void)? = nil,
             dropWished: (() -> Void)? = nil
         ) {
             self.book = book
-            label = greyed
+            var label = greyed
                 ? PosterLabel(caption: caption, dimming: PosterLabel.setAsideDimming, isGreyed: true)
                 : PosterLabel(caption: caption)
+            label.captionSymbol = captionSymbol
+            label.spokenState = spokenState
+            self.label = label
             self.open = open
             self.dropWished = dropWished
         }
@@ -249,7 +256,7 @@ struct PosterRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text([item.book.title, item.caption, item.label.cornerTag].compactMap { $0 }.joined(separator: ", ")))
+            .accessibilityLabel(Text([item.book.title, item.label.spokenState, item.caption, item.label.cornerTag].compactMap { $0 }.joined(separator: ", ")))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("book-tile")
             .bookContextMenu(item.book, onAction: onMenu.map { menu in { menu(item.book, $0) } })

@@ -30,6 +30,8 @@ struct PosterCover: View {
     /// An outlined word drawn in the corner in place of "Audio": a
     /// release's date.
     var cornerTag: String?
+    /// A symbol before the line: the calendar before a release day.
+    var captionSymbol: String?
     /// The corners' radius: square inside a card whose own corners round it.
     var corner: CGFloat = PosterCover.cornerRadius
     /// Stretched to a card's whole height rather than its 2:3 shape, as the
@@ -96,11 +98,14 @@ struct PosterCover: View {
                             .foregroundStyle(captionColor)
                             .accessibilityLabel(caption)
                     } else {
-                        Text(caption)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(captionColor)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                        HStack(spacing: 4) {
+                            if let captionSymbol { Image(systemName: captionSymbol) }
+                            Text(caption)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(captionColor)
                     }
                 }
                 .shadow(color: .black.opacity(0.5), radius: 4)
@@ -140,6 +145,7 @@ struct PosterCover: View {
         rating = label.rating
         isGreyed = label.isGreyed
         cornerTag = label.cornerTag
+        captionSymbol = label.captionSymbol
     }
 
     init(

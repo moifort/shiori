@@ -254,6 +254,7 @@ struct NewsAgendaTests {
         #expect(NewsPersonTile.shortName("Martha Wells") == "M. Wells")
         #expect(NewsPersonTile.shortName("Adrian Tchaikovsky") == "A. Tchaikovsky")
         #expect(NewsPersonTile.shortName("Moebius") == "Moebius")
+        #expect(NewsPersonTile.shortName("Ursula K. Le Guin") == "U. Le Guin")
     }
 
     @Test func nothingAtAllIsEmpty() {
