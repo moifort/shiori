@@ -246,14 +246,6 @@ extension ReleaseFormat {
         }
     }
 
-    /// Awaiting a saga's first volume in this edition, from a later volume.
-    var seriesAwaitLabel: String {
-        switch self {
-        case .book: String(localized: "Guetter la série en français")
-        case .audiobook: String(localized: "Guetter la série en audio")
-        }
-    }
-
     /// The format an edition is awaited in, over its title on a book's page.
     var awaitedTitle: String {
         switch self {

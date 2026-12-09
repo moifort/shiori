@@ -22,9 +22,8 @@ import SwiftUI
 /// the app's language may be awaited, translated or recorded, awaiting it
 /// instead. The last two close the scan at once, the server told behind it: a
 /// reader who scanned it in a shop only wants to know when it comes out.
-/// A volume past the first also offers the saga awaited in those editions:
-/// its first volume, watched as any awaited book. Adding the book files its
-/// saga already, so there is no second button for it. The "+" of the bar
+/// Adding the book files its saga already, so there is no second button for
+/// it. The "+" of the bar
 /// offers the same menu, within reach once the hero has scrolled away. What may be
 /// awaited follows the language and the format as they are corrected.
 /// Everything the review can ask for.
@@ -220,37 +219,6 @@ struct ScanReviewPage: View {
             .accessibilityIdentifier("review-save-read")
     }
 
-    /// The saga's first volume as this edition lists it, to await the saga in
-    /// the editions the book may be awaited in. Offered past the first volume
-    /// only: on the first, awaiting the book is awaiting the saga.
-    private var firstVolume: BookDraft? {
-        guard renamedSeries == nil, let series = draft.series, let number = series.volume, number > 1 else { return nil }
-        let first = sagaVolumes.lazy.compactMap { item -> (title: String, cover: URL?)? in
-            switch item {
-            case let .owned(held):
-                held.series?.kind == .main && held.series?.volume == 1 ? (held.title, held.coverURL) : nil
-            case let .missing(_, number, title, _, _, coverURL):
-                number == 1 ? (title, coverURL) : nil
-            }
-        }.first
-        guard let first else { return nil }
-        var volume = BookDraft(title: first.title, authors: draft.authors, format: draft.format)
-        volume.media = draft.media
-        volume.language = draft.language
-        volume.coverURL = first.cover
-        volume.series = SeriesMembership(id: series.id, name: series.name, volume: 1, kind: .main)
-        return volume
-    }
-
-    @ViewBuilder private func seriesAwaitChoices(_ first: BookDraft) -> some View {
-        ForEach(awaitable) { format in
-            Button(format.seriesAwaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
-                run(.book, .awaitEdition(first, format))
-            }
-            .accessibilityIdentifier("review-await-series-\(format.rawValue)")
-        }
-    }
-
     @ViewBuilder private var awaitChoices: some View {
         ForEach(awaitable) { format in
             Button(format.awaitLabel, systemImage: format == .audiobook ? "headphones" : "binoculars") {
@@ -261,7 +229,7 @@ struct ScanReviewPage: View {
     }
 
     /// Every way in, under "Ajouter" and under the bar's "+": the shelf,
-    /// the wishlist, the editions that may be awaited, then the saga in them.
+    /// the wishlist, then the editions that may be awaited.
     @ViewBuilder private var addChoices: some View {
         shelfChoices
         Section {
@@ -271,9 +239,6 @@ struct ScanReviewPage: View {
         }
         if !awaitable.isEmpty {
             Section { awaitChoices }
-            if let firstVolume {
-                Section { seriesAwaitChoices(firstVolume) }
-            }
         }
     }
 

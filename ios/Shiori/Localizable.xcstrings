@@ -8393,38 +8393,6 @@
         }
       }
     },
-    "Guetter la série en audio" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch for the series audiobook"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guetter la série en audio"
-          }
-        }
-      }
-    },
-    "Guetter la série en français" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch for the series in English"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guetter la série en français"
-          }
-        }
-      }
-    },
     "Guetté" : {
       "localizations" : {
         "en" : {
