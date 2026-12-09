@@ -76,7 +76,9 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    cut, and only then.
 4. **Only the parent pushes, by itself, at every lull; nobody else pushes without the user's
    "push".** Since 2026-12-07 the user no longer has to remember it (« histoire que je n'oublie
-   pas »): the parent pushes `main` when commits wait on it, no standby is working, the tree is
+   pas »): the parent pushes `main` when commits wait on it, **no ticket is open** (none being worked,
+   none awaiting the user's validation or a merge: one push per batch of tickets, user's word of
+   2026-12-09, never a deploy per ticket while others are still open), the tree is
    clean and every commit on it was validated (a merge into `main` is that validation), and at
    the latest at the end of a day of work. Before the push a standby reruns the checks of rule 1
    on `main`; after it, a standby follows CI to the end by `headSha`, checks the migrations in
