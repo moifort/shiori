@@ -13417,18 +13417,18 @@
         }
       }
     },
-    "Parce que vous avez aimé" : {
+    "Parce que vous avez aimé %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Because you loved"
+            "value" : "Because you loved %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parce que vous avez aimé"
+            "value" : "Parce que vous avez aimé %@"
           }
         }
       }

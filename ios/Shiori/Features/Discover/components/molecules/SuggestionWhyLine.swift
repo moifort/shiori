@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// Why a suggestion was chosen, at a glance, under its title in the home's
-/// hero: "Parce que vous avez aimé" over the reader's own covers, small and
-/// stacked as the page's "Pourquoi ce livre" card sets them, and the names of
-/// the books it draws on. It stays within the cover's height, so the
-/// discovery page is no taller than the hero's other pages.
+/// hero: the reader's own covers, small and stacked as the page's "Pourquoi
+/// ce livre" card sets them, and beside them one sentence, "Parce que vous
+/// avez aimé" and the names of the books it draws on, centred against the
+/// covers. It stays within the cover's height, so the discovery page is no
+/// taller than the hero's other pages.
 ///
 /// With no reference matched back to the library, its "comme …" line stands
 /// in; with neither, the reason, cut to three lines.
@@ -23,20 +24,13 @@ struct SuggestionWhyLine: View {
                 .lineLimit(3)
                 .accessibilityIdentifier("home-discovery-why")
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Parce que vous avez aimé")
+            HStack(alignment: .center, spacing: 10) {
+                if !covers.isEmpty { coverStack }
+                Text("Parce que vous avez aimé \(names)")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.7))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                HStack(spacing: 10) {
-                    if !covers.isEmpty { coverStack }
-                    names
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.95))
-                        .lineLimit(3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                    .lineLimit(4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("home-discovery-why")
@@ -50,18 +44,27 @@ struct SuggestionWhyLine: View {
         Array(references.filter { $0.coverURL != nil }.prefix(2))
     }
 
-    /// Two titles at most, named in semibold; the others counted.
+    /// Two titles at most, named in semibold and brighter than the sentence
+    /// around them; the others counted.
     private var names: Text {
-        let titles = references.prefix(2).map { Text($0.title).fontWeight(.semibold) }
-        let others = references.count - titles.count
-        switch (titles.count, others) {
+        let named = Self.named(references.map(\.title))
+        let titles = named.titles.map {
+            Text($0).fontWeight(.semibold).foregroundStyle(.white.opacity(0.95))
+        }
+        switch (titles.count, named.others) {
         case (1, _):
             return titles[0]
         case (_, 0):
             return Text("\(titles[0]) et \(titles[1])")
         default:
-            return Text("\(titles[0]) et \(titles[1]) +\(others)")
+            return Text("\(titles[0]) et \(titles[1]) +\(named.others)")
         }
+    }
+
+    /// The titles the sentence names, two at most, and how many it only counts.
+    static func named(_ titles: [String]) -> (titles: [String], others: Int) {
+        let shown = Array(titles.prefix(2))
+        return (shown, titles.count - shown.count)
     }
 
     private var fallback: String { Self.fallback(short: suggestion.short, reason: suggestion.reason) }
