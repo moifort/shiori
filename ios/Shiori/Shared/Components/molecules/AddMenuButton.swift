@@ -108,6 +108,12 @@ struct AddMenuButton<MenuItems: View>: View {
     /// keeps the white, or on the home's hero beside "Découvrir". Its
     /// capsule keeps its words once a choice was made.
     var isRound = false
+    /// "+ Ajouter" in words on glass rather than white: beside a white call
+    /// to action it does not lead, as on the home's hero beside "Découvrir".
+    var isGlass = false
+    /// Once a choice was made, its icon alone on a round glass button, its
+    /// words left to VoiceOver: where the row has no room to say them.
+    var saysDoneByIcon = false
     /// What the reader made of the book; nil while nothing was chosen.
     var done: TakenState? = nil
     /// Greyed out and inert: the book cannot be taken from here.
@@ -160,9 +166,9 @@ struct AddMenuButton<MenuItems: View>: View {
     private var font: Font { size == .card ? .caption.weight(.semibold) : .headline }
 
     private var addStyle: ActionButtonStyle {
-        isRound
-            ? ActionButtonStyle(fill: .glass, shape: .circle, height: height)
-            : ActionButtonStyle(fill: .white, height: height, isRaised: size == .page)
+        if isRound { return ActionButtonStyle(fill: .glass, shape: .circle, height: height) }
+        if isGlass { return ActionButtonStyle(fill: .glass, shape: .capsule, height: height) }
+        return ActionButtonStyle(fill: .white, height: height, isRaised: size == .page)
     }
 
     private var addLabel: some View {
@@ -186,16 +192,22 @@ struct AddMenuButton<MenuItems: View>: View {
     /// before undoing it.
     private func capsule(_ done: TakenState) -> some View {
         Button { confirmsUndo = true } label: {
-            HStack(spacing: size == .card ? 5 : 8) {
+            if saysDoneByIcon {
                 Image(systemName: done.symbol)
+                    .font(size == .card ? .caption.weight(.semibold) : .title3.weight(.medium))
                     .iconGesture(done.gesture, trigger: capsuleShown)
-                Text(done.title)
+            } else {
+                HStack(spacing: size == .card ? 5 : 8) {
+                    Image(systemName: done.symbol)
+                        .iconGesture(done.gesture, trigger: capsuleShown)
+                    Text(done.title)
+                }
+                .lineLimit(1)
+                .fixedSize()
+                .font(font)
             }
-            .lineLimit(1)
-            .fixedSize()
-            .font(font)
         }
-        .buttonStyle(ActionButtonStyle(fill: .glass, shape: .capsule, height: height))
+        .buttonStyle(ActionButtonStyle(fill: .glass, shape: saysDoneByIcon ? .circle : .capsule, height: height))
         .allowsHitTesting(onUndo != nil)
         .onAppear { capsuleShown += 1 }
         .accessibilityLabel(Text(done.accessibilityTitle))
@@ -244,6 +256,8 @@ struct NotInterestedToggle: View {
         AddMenuButton(size: .page, done: .toRead(isAudio: true), onUndo: {}) { Button("À lire") {} }
         AddMenuButton(size: .page, done: .awaited(.book), onUndo: {}) { Button("À lire") {} }
         AddMenuButton(size: .page, isTurnedDown: true) { Button("À lire") {} }
+        AddMenuButton(size: .page, isGlass: true) { Button("À lire") {} }
+        AddMenuButton(size: .page, saysDoneByIcon: true, done: .wished, onUndo: {}) { Button("À lire") {} }
         AddMenuButton(done: .owned) { EmptyView() }
     }
     .padding()

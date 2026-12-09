@@ -510,23 +510,35 @@ struct HomeHeroCarousel: View {
             isTurnedDown: choices.isTurnedDown(suggestion),
             onOpen: { onOpen(suggestion) }
         ) {
-            // No GlassEffectContainer: a menu opened from inside one loses a
-            // moving tap on a row over a neighbouring button.
-            HStack(spacing: 12) {
-                Button { onOpen(suggestion) } label: {
-                    // At its own width: a full-width button weighed on the page.
-                    Label("Découvrir", systemImage: "sparkles")
-                        .font(.headline)
-                }
-                // Not .glassProminent: its interactive glass swells under the
-                // finger pressing a row of a menu lying over it, whatever
-                // takes the touch.
-                .buttonStyle(.heroProminent)
-                DiscoveryButtons(item: suggestion, choices: choices, onChoice: onChoice)
+            // "+ Ajouter" in words where the row holds it, the round "+" where
+            // it does not: a 375-pt iPhone in French, a larger text size.
+            ViewThatFits(in: .horizontal) {
+                discoveryButtons(suggestion, look: .hero)
+                discoveryButtons(suggestion, look: .round)
             }
             // The row keeps to the left edge, as on a friend's recommendation.
             .frame(maxWidth: .infinity, alignment: .leading)
             .controlSize(.large)
+        }
+    }
+
+    /// "Découvrir", white, then the discovery's own buttons on glass.
+    private func discoveryButtons(_ suggestion: Suggestion, look: DiscoveryButtons<Suggestion>.Look) -> some View {
+        // No GlassEffectContainer: a menu opened from inside one loses a
+        // moving tap on a row over a neighbouring button.
+        HStack(spacing: 12) {
+            Button { onOpen(suggestion) } label: {
+                // At its own width: a full-width button weighed on the page.
+                Label("Découvrir", systemImage: "sparkles")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            // Not .glassProminent: its interactive glass swells under the
+            // finger pressing a row of a menu lying over it, whatever
+            // takes the touch.
+            .buttonStyle(.heroProminent)
+            DiscoveryButtons(item: suggestion, choices: choices, onChoice: onChoice, look: look)
         }
     }
 

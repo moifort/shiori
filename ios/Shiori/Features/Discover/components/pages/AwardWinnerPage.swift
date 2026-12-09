@@ -92,7 +92,7 @@ struct AwardWinnerPage: View {
                 if winner.inLibrary == true, choices.mark(of: winner) == nil {
                     OwnedCapsule(size: .page)
                 } else {
-                    DiscoveryButtons(item: winner, choices: choices, onChoice: onChoice, addsInFull: true)
+                    DiscoveryButtons(item: winner, choices: choices, onChoice: onChoice, look: .full)
                 }
             }
             .controlSize(.large)

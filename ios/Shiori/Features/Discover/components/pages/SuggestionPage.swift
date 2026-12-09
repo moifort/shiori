@@ -88,7 +88,7 @@ struct SuggestionPage: View {
             isSetAside: choices.isTurnedDown(suggestion)
         ) {
             HStack(spacing: 12) {
-                DiscoveryButtons(item: suggestion, choices: choices, onChoice: onChoice, addsInFull: true)
+                DiscoveryButtons(item: suggestion, choices: choices, onChoice: onChoice, look: .full)
             }
             .controlSize(.large)
         }
