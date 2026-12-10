@@ -6,7 +6,6 @@ import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.book.BookVocabulary
 import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.ReleaseFormat
-import com.polyforms.shiori.features.subscription.SubscriptionApi
 import com.polyforms.shiori.features.wishlist.Wish
 import com.polyforms.shiori.features.wishlist.WishlistApi
 import com.polyforms.shiori.shared.Book
@@ -29,7 +28,6 @@ interface ScanClient {
     suspend fun subgenres(): List<String>
     suspend fun detectShelf(jpeg: ByteArray): List<DetectedBook>
     suspend fun addDetected(book: DetectedBook): Book
-    suspend fun remainingScans(): Int?
     suspend fun wish(draft: BookDraft)
     /** The volumes of the scanned book's saga, held or lacking, for the row the review draws as a book's page does. */
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem> = emptyList()
@@ -51,7 +49,6 @@ interface ScanClient {
             override suspend fun subgenres() = BookApi.subgenres()
             override suspend fun detectShelf(jpeg: ByteArray) = ScanApi.detect(jpeg)
             override suspend fun addDetected(book: DetectedBook) = ScanApi.addDetected(book)
-            override suspend fun remainingScans() = runCatching { SubscriptionApi.quota().totalRemaining }.getOrNull()
             override suspend fun wish(draft: BookDraft) {
                 WishlistApi.wish(draft, Wish.Origin.SCAN)
             }
