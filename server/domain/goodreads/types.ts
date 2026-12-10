@@ -99,6 +99,9 @@ export type GoodreadsImport = {
   pendingCovers: BookId[]
   /** Books whose cover no source had: they keep the app's stand-in. */
   withoutCover: number
+  /** When the reader's cover chain last showed it was alive: a link starting,
+   *  or a link queued. What tells a running chain from one a failure ended. */
+  coverChainActiveAt?: Date
 }
 
 export type GoodreadsImportOutcome = {
