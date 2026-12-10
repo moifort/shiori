@@ -18,3 +18,17 @@ export const eachWithAtMostInFlight = async <T>(
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, lane))
 }
+
+// `eachWithAtMostInFlight` that keeps what `work` answers, in the order of
+// `items` whatever order they finish in: a bounded `Promise.all`.
+export const mapWithAtMostInFlight = async <T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<R>,
+): Promise<R[]> => {
+  const results = new Array<R>(items.length)
+  await eachWithAtMostInFlight([...items.keys()], limit, async (index) => {
+    results[index] = await work(items[index] as T)
+  })
+  return results
+}

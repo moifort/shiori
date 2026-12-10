@@ -25,9 +25,15 @@ import { freeSearchesLeft } from '~/system/gemini/free-searches'
 import { isSpendCapReached } from '~/system/gemini/spend-cap'
 import { createLogger } from '~/system/logger'
 import { isSubscriptionRequired } from '~/system/subscriber-gate'
+import { mapWithAtMostInFlight } from '~/utils/concurrency'
 import { slugify } from '~/utils/slug'
 
 const logger = createLogger('scan')
+
+/** How many books of a shelf photo have their cover looked up side by side.
+ *  Each is up to two Open Library searches, which throttles a burst from one
+ *  client; three keep a shelf of thirty within seconds. */
+const SHELF_COVERS_IN_FLIGHT = 3
 
 /** Why the model gave no answer: out of credit — our bill, nothing the reader
  *  can act on but wait —, refused because the caller holds no Premium (a path the
@@ -256,27 +262,26 @@ export namespace ScanUseCase {
           logger.warn('AI usage not recorded', { error }),
         )
       // Each named book with the cover the free catalogues find for it, for the checklist to
-      // show covers rather than spines: Open Library and the cover sources, all at once,
-      // nothing billed. A cover not found is a placeholder there, never a failure.
-      return Promise.all(
-        books.map(async (book) => {
-          const author = book.authors[0]
-          const coverUrl =
-            book.title && author
-              ? await BookQuery.coverOfBook({
-                  title: book.title,
-                  author,
-                  volume: book.volume,
-                  language: book.language ?? language,
-                })
-              : undefined
-          return {
-            ...book,
-            ...(coverUrl ? { coverUrl } : {}),
-            owned: book.title !== undefined && keepsStory(owned, { title: book.title, author }),
-          }
-        }),
-      )
+      // show covers rather than spines: Open Library and the cover sources, nothing billed. A
+      // cover not found is a placeholder there, never a failure. A few books at a time: a
+      // shelf asked all at once is a burst Open Library answers with 429 (SHIORI-NODE-1W).
+      return mapWithAtMostInFlight(books, SHELF_COVERS_IN_FLIGHT, async (book) => {
+        const author = book.authors[0]
+        const coverUrl =
+          book.title && author
+            ? await BookQuery.coverOfBook({
+                title: book.title,
+                author,
+                volume: book.volume,
+                language: book.language ?? language,
+              })
+            : undefined
+        return {
+          ...book,
+          ...(coverUrl ? { coverUrl } : {}),
+          owned: book.title !== undefined && keepsStory(owned, { title: book.title, author }),
+        }
+      })
     } catch (error) {
       reportFailure('shelf detection failed', error, userId)
       return failureOf(error, 'Detection failed')
