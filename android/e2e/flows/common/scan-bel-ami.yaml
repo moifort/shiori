@@ -1,0 +1,31 @@
+# Add Bel-Ami to A's library from the free cover scan, with the status ${STATUS} (default "À
+# lire") picked in the review's "Ajouter" menu. The manual form left the app with cd9aabb6
+# (ported by 49cadcde), and a typed title is looked up by the AI, uncached: paid. The scan is
+# free: run.sh pushes the same cover every night and the server answers from its scan cache. The
+# picker shows the owner's photos: the newest is the cover, and no screenshot is taken there.
+# A must not hold Bel-Ami yet: every flow that adds it deletes it before it ends. Ends on the
+# review, the book added.
+appId: ${APP_ID}
+env:
+  STATUS: "À lire"
+---
+- tapOn: "Scanner"
+- takeScreenshot: screens/ajout-feuille
+- tapOn: "Choisir une photo"
+- tapOn:
+    text: "Photo prise le .*"
+    index: 0
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "Bel-Ami"
+    timeout: 90000
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: "Déjà lu"
+    timeout: 10000
+- tapOn:
+    text: ${STATUS}
+    index: 0
+- extendedWaitUntil:
+    visible: "Ajouté.*"
+    timeout: 20000

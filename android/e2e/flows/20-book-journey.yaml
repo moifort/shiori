@@ -1,24 +1,20 @@
-# A book's whole life on A: typed in by hand (no AI call), started, rated, reviewed, made a
-# favourite, edited, found in the Library, then deleted.
+# A book's whole life on A: Bel-Ami added from the free cover scan (common/scan-bel-ami.yaml: no
+# manual form since 49cadcde, and a typed title is a paid AI lookup), started, rated, reviewed,
+# made a favourite, renamed "Bel-Ami E2E", found in the Library, then deleted, so the later flows
+# can scan it again.
 appId: ${APP_ID}
 name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 ---
 - launchApp:
     stopApp: true
-- tapOn: "Scanner"
-- takeScreenshot: screens/ajout-feuille
-- tapOn: "Ajouter à la main"
-- inputText: "E2E Dune"
-- tapOn:
-    point: "50%,57%"
-- inputText: "Frank Herbert"
-- takeScreenshot: screens/ajout-manuel
-- tapOn: "Ajouter"
+- runFlow: common/scan-bel-ami.yaml
+- launchApp:
+    stopApp: true
 - extendedWaitUntil:
-    visible: "E2E Dune, .*"
+    visible: "Bel-Ami, .*"
     timeout: 20000
 - takeScreenshot: screens/accueil-pile
-- tapOn: "E2E Dune, .*"
+- tapOn: "Bel-Ami, .*"
 - extendedWaitUntil:
     visible: "Commencer"
     timeout: 15000
@@ -27,7 +23,7 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 - extendedWaitUntil:
     visible: "Progression"
     timeout: 10000
-- assertVisible: "commencé aujourd'hui"
+- assertVisible: "commencé aujourd'hui.*"
 - takeScreenshot: screens/fiche-en-cours
 # Rating: the stars carry no accessibility label yet, so the fourth is tapped by position.
 - tapOn: "Noter"
@@ -60,20 +56,20 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
 - tapOn:
     point: "92%,17%"
 - eraseText: 40
-- inputText: "E2E Dune Messie"
+- inputText: "Bel-Ami E2E"
 - takeScreenshot: screens/fiche-modifier
 - tapOn: "Enregistrer"
 - extendedWaitUntil:
-    visible: "E2E Dune Messie"
+    visible: "Bel-Ami E2E"
     timeout: 10000
-- assertNotVisible: "E2E Dune Messie.+"
+- assertNotVisible: "Bel-Ami E2E.+"
 - tapOn: "Retour"
 - tapOn: "Bibliothèque"
 - extendedWaitUntil:
-    visible: "E2E Dune Messie.*"
+    visible: "Bel-Ami E2E.*"
     timeout: 15000
 - takeScreenshot: screens/bibliotheque
-- tapOn: "E2E Dune Messie.*"
+- tapOn: "Bel-Ami E2E.*"
 - tapOn: "Plus d'actions"
 - tapOn: "Supprimer"
 - runFlow:
@@ -82,5 +78,5 @@ name: Livre ajouté, lu, noté, commenté, modifié, supprimé
     commands:
       - tapOn: "Supprimer"
 - extendedWaitUntil:
-    notVisible: "E2E Dune Messie.*"
+    notVisible: "Bel-Ami E2E.*"
     timeout: 15000

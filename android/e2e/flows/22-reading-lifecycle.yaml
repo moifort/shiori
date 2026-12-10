@@ -1,8 +1,11 @@
-# A reading's life on A, on two books typed in by hand (no AI call): the first started, its page
-# recorded on the keypad, then finished from the same sheet; the second started then given up.
-# The home's "Lus en" figure and the Statistics hero count one more book read this year, the Library's
-# books filtered "Abandonné" and "Lu" hold each, and both books are deleted at the end so the
-# later flows find the home as they expect it.
+# A reading's life on A, twice on Bel-Ami from the free cover scan (common/scan-bel-ami.yaml: no
+# manual form since 49cadcde, a typed title is a paid AI lookup): first started, its page recorded
+# on the keypad, then finished from the same sheet; the home's "Lus en" figure and the Statistics
+# hero count one more book read this year, and the Library's books filtered "Lu" hold it. It is
+# deleted, scanned again, started then given up, found under "Abandonné" and deleted, so the later
+# flows find the home as they expect it and can scan it again. Runs after the Goodreads import:
+# a Library holding only a given-up book shows itself empty, with no "Livres" row; the export
+# holds no book read in December nor given up, so each filter's top month holds Bel-Ami alone.
 appId: ${APP_ID}
 name: Lecture suivie, terminée, abandonnée
 ---
@@ -12,7 +15,7 @@ name: Lecture suivie, terminée, abandonnée
     visible: "Accueil"
     timeout: 20000
 # The year's figure before, read off the home's figures line. An empty library's home has no
-# figures (0f6db25a): A holds nothing at this point of the night, so none means zero.
+# figures (0f6db25a): none means zero.
 - evalScript: ${output.readBefore = 0}
 - extendedWaitUntil:
     visible: "LUS EN .*"
@@ -27,22 +30,18 @@ name: Lecture suivie, terminée, abandonnée
           above: "LUS EN .*"
       - evalScript: ${output.readBefore = parseInt(maestro.copiedText)}
 
-# The first book: started, page 150 typed on the keypad, then finished.
-- tapOn: "Scanner"
-- tapOn: "Ajouter à la main"
-- inputText: "E2E Notre Dame"
-- tapOn:
-    point: "50%,57%"
-- inputText: "Victor Hugo"
-- tapOn: "Ajouter"
+# The first reading: started, page 150 typed on the keypad, then finished.
+- runFlow: common/scan-bel-ami.yaml
+- launchApp:
+    stopApp: true
 - extendedWaitUntil:
-    visible: "E2E Notre Dame, .*"
+    visible: "Bel-Ami, .*"
     timeout: 20000
 - scrollUntilVisible:
-    element: "E2E Notre Dame, .*"
+    element: "Bel-Ami, .*"
     direction: DOWN
     centerElement: true
-- tapOn: "E2E Notre Dame, .*"
+- tapOn: "Bel-Ami, .*"
 - extendedWaitUntil:
     visible: "Commencer"
     timeout: 15000
@@ -88,26 +87,70 @@ name: Lecture suivie, terminée, abandonnée
     timeout: 10000
 - assertVisible: "Lu"
 - takeScreenshot: screens/fiche-terminee
-- back
 
-# The second book: started, then given up from its menu.
+# The figures: one more book read this year.
 - launchApp:
     stopApp: true
-- tapOn: "Scanner"
-- tapOn: "Ajouter à la main"
-- inputText: "E2E Le Rouge"
-- tapOn:
-    point: "50%,57%"
-- inputText: "Stendhal"
-- tapOn: "Ajouter"
 - extendedWaitUntil:
-    visible: "E2E Le Rouge, .*"
+    visible: "LUS EN .*"
+    timeout: 20000
+- evalScript: ${output.readAfter = String(output.readBefore + 1)}
+- assertVisible:
+    text: ${output.readAfter}
+    above: "LUS EN .*"
+# The Statistics hero counts the same year, the finished book among the year's covers.
+- tapOn: "LUS EN .*"
+- extendedWaitUntil:
+    visible: "STATISTIQUES"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "livres? lus? en .*"
+    timeout: 15000
+- assertVisible:
+    text: ${output.readAfter}
+    leftOf: "livres? lus? en .*"
+- scrollUntilVisible:
+    element: "Bel-Ami.*"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: screens/statistiques
+
+# The Library's books filtered "Lu" hold it; the mosaic's covers carry no title (reported), so
+# the only cover under the month heading is opened and its page names the book. Deleted there.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- tapOn: "Tous"
+- takeScreenshot: screens/livres-statuts
+- tapOn:
+    text: "Lu"
+    below: "Tous"
+- extendedWaitUntil:
+    visible: "\\S+ 20\\d\\d"
+    timeout: 15000
+- takeScreenshot: screens/livres-lus
+- tapOn:
+    below: "\\S+ 20\\d\\d"
+- extendedWaitUntil:
+    visible: "Bel-Ami"
+    timeout: 15000
+- runFlow: common/delete-open-book.yaml
+
+# The second reading: scanned again, started, then given up from its menu.
+- launchApp:
+    stopApp: true
+- runFlow: common/scan-bel-ami.yaml
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Bel-Ami, .*"
     timeout: 20000
 - scrollUntilVisible:
-    element: "E2E Le Rouge, .*"
+    element: "Bel-Ami, .*"
     direction: DOWN
     centerElement: true
-- tapOn: "E2E Le Rouge, .*"
+- tapOn: "Bel-Ami, .*"
 - extendedWaitUntil:
     visible: "Commencer"
     timeout: 15000
@@ -122,48 +165,15 @@ name: Lecture suivie, terminée, abandonnée
     timeout: 10000
 - takeScreenshot: screens/fiche-abandonnee
 
-# The figures: one more book read this year.
-- launchApp:
-    stopApp: true
-- extendedWaitUntil:
-    visible: "LUS EN .*"
-    timeout: 20000
-- evalScript: ${output.readAfter = String(output.readBefore + 1)}
-- assertVisible:
-    text: ${output.readAfter}
-    above: "LUS EN .*"
-# The Statistics hero counts the same year, the finished book among the year's covers (a book
-# without a cover is named by its title).
-- tapOn: "LUS EN .*"
-- extendedWaitUntil:
-    visible: "STATISTIQUES"
-    timeout: 15000
-- extendedWaitUntil:
-    visible: "livres? lus? en .*"
-    timeout: 15000
-- assertVisible:
-    text: ${output.readAfter}
-    leftOf: "livres? lus? en .*"
-- scrollUntilVisible:
-    element: "E2E Notre Dame"
-    direction: DOWN
-    timeout: 20000
-- takeScreenshot: screens/statistiques
-
-# The shelves: the Library's books filtered by status, the given-up book under "Abandonné", the
-# finished one under "Lu". Each is deleted from there, the given-up one first: the Library holds
-# nothing else yet, and an empty Library has no "Livres" row to come back to.
+# Filtered "Abandonné", the Library's books hold it alone; deleted from there.
 - launchApp:
     stopApp: true
 - tapOn: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Tous"
-- takeScreenshot: screens/livres-statuts
 - tapOn:
     text: "Abandonné"
     below: "Tous"
-# The mosaic's covers carry no title (reported), and Open Library gives these books a cover at
-# once: the only cover under the month heading is opened and its page names the book.
 - extendedWaitUntil:
     visible: "Les livres arrêtés en cours de route.*"
     timeout: 15000
@@ -172,25 +182,6 @@ name: Lecture suivie, terminée, abandonnée
 - tapOn:
     below: "\\S+ 20\\d\\d"
 - extendedWaitUntil:
-    visible: "E2E Le Rouge"
-    timeout: 15000
-- assertNotVisible: "E2E Notre Dame"
-- runFlow: common/delete-open-book.yaml
-- launchApp:
-    stopApp: true
-- tapOn: "Bibliothèque"
-- tapOn: "Livres"
-- tapOn: "Tous"
-- tapOn:
-    text: "Lu"
-    below: "Tous"
-- extendedWaitUntil:
-    visible: "\\S+ 20\\d\\d"
-    timeout: 15000
-- takeScreenshot: screens/livres-lus
-- tapOn:
-    below: "\\S+ 20\\d\\d"
-- extendedWaitUntil:
-    visible: "E2E Notre Dame"
+    visible: "Bel-Ami"
     timeout: 15000
 - runFlow: common/delete-open-book.yaml
