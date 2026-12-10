@@ -95,6 +95,9 @@ sealed interface HomeAction {
     /** The play button of an Audible audiobook's card, in the state it showed. */
     data class Listen(val book: Book, val state: ListeningButtonState) : HomeAction
     data object Scan : HomeAction
+
+    /** An empty library's first page: a whole shelf in one photo. */
+    data object ScanShelf : HomeAction
     data class ConnectSource(val source: ImportSource) : HomeAction
     /** An empty library's Goodreads import. */
     data object ImportGoodreads : HomeAction
@@ -273,6 +276,7 @@ fun HomePage(
                     )
                     dashboard.libraryIsEmpty -> HomeEmptyHero(
                         onScan = { onAction(HomeAction.Scan) },
+                        onScanShelf = { onAction(HomeAction.ScanShelf) },
                         onConnect = { onAction(HomeAction.ConnectSource(it)) },
                         onGoodreads = { onAction(HomeAction.ImportGoodreads) },
                     )

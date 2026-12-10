@@ -151,6 +151,7 @@ fun HomeScreen(
                     is HomeAction.FinishBook -> sheet = HomeSheet.Finished(action.book)
                     is HomeAction.RecordProgress -> sheet = HomeSheet.Progress(action.book)
                     HomeAction.Scan -> router.showAddSheet = true
+                    HomeAction.ScanShelf -> router.opensShelf = true
                     is HomeAction.ConnectSource -> connect(action.source)
                     HomeAction.ImportGoodreads -> importingGoodreads = true
                     is HomeAction.Listen -> player?.press(action.state, action.book)

@@ -54,6 +54,7 @@ import com.polyforms.shiori.R
 import com.polyforms.shiori.features.import.ImportSource
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.components.styles.ActionButton
+import com.polyforms.shiori.shared.components.styles.ActionFill
 import com.polyforms.shiori.shared.components.styles.ActionLabel
 import com.polyforms.shiori.shared.components.styles.ActionSize
 import com.polyforms.shiori.shared.components.styles.Shiori
@@ -68,14 +69,15 @@ private val FADE_HEIGHT = 140.dp
 /**
  * A phone's home screen before the first book, the reader's first look at the app: a wall of bold
  * covers, sharp under the status bar and melting below into their own colours, the promise over
- * it, the scan that keeps it, and the three libraries a reader can bring in at once. It fills the
+ * it, the two scans that keep it — a whole shelf first, it fills the library in one photo, then a
+ * single book — and the three libraries a reader can bring in at once. It fills the
  * screen; the shelves come with the first book.
  *
  * The wall is one image baked by `scripts/bake-empty-wall.swift`, blur included, so the page never
  * runs a live blur.
  */
 @Composable
-fun HomeEmptyHero(onScan: () -> Unit, onConnect: (ImportSource) -> Unit, onGoodreads: () -> Unit) {
+fun HomeEmptyHero(onScan: () -> Unit, onScanShelf: () -> Unit, onConnect: (ImportSource) -> Unit, onGoodreads: () -> Unit) {
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
     val shown by animateFloatAsState(if (appeared) 1f else 0f, tween(600, delayMillis = 100), label = "emptyHero")
@@ -107,7 +109,7 @@ fun HomeEmptyHero(onScan: () -> Unit, onConnect: (ImportSource) -> Unit, onGoodr
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(150.dp))
-                Promise(onScan, Modifier.graphicsLayer {
+                Promise(onScan, onScanShelf, Modifier.graphicsLayer {
                     alpha = shown
                     translationY = (1 - shown) * 12.dp.toPx()
                 })
@@ -121,9 +123,12 @@ fun HomeEmptyHero(onScan: () -> Unit, onConnect: (ImportSource) -> Unit, onGoodr
     }
 }
 
-/** What the app does for the reader, and the one gesture that starts it. */
+/** The two scan buttons share one width, wide enough for the longer label. */
+private val SCAN_BUTTON_WIDTH = 200.dp
+
+/** What the app does for the reader, and the two gestures that start it. */
 @Composable
-private fun Promise(onScan: () -> Unit, modifier: Modifier) {
+private fun Promise(onScan: () -> Unit, onScanShelf: () -> Unit, modifier: Modifier) {
     Column(modifier.padding(horizontal = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             L("Bienvenue dans Boukin").uppercase(),
@@ -138,14 +143,19 @@ private fun Promise(onScan: () -> Unit, modifier: Modifier) {
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            L("Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort."),
+            L("Photographiez une étagère, ou un seul livre : Boukin suit vos séries et vous prévient dès que la suite sort."),
             style = Shiori.type.subheadline,
             color = Color.White.copy(alpha = 0.88f),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
-        ActionButton(onScan, Modifier.padding(top = 20.dp).width(200.dp), size = ActionSize.EXTRA_LARGE) {
-            ActionLabel(L("Scanner un livre"), "camera.fill", ActionSize.LARGE.side)
+        Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ActionButton(onScanShelf, Modifier.width(SCAN_BUTTON_WIDTH), size = ActionSize.EXTRA_LARGE) {
+                ActionLabel(L("Scanner une étagère"), "books.vertical.fill", ActionSize.LARGE.side)
+            }
+            ActionButton(onScan, Modifier.width(SCAN_BUTTON_WIDTH), size = ActionSize.EXTRA_LARGE, fill = ActionFill.GLASS) {
+                ActionLabel(L("Scanner un livre"), "camera.fill", ActionSize.LARGE.side)
+            }
         }
     }
 }
@@ -202,6 +212,6 @@ private fun Modifier.risingAbove(rise: androidx.compose.ui.unit.Dp): Modifier = 
 @Composable
 private fun HomeEmptyHeroPreview() = PreviewSurface {
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        HomeEmptyHero(onScan = {}, onConnect = {}, onGoodreads = {})
+        HomeEmptyHero(onScan = {}, onScanShelf = {}, onConnect = {}, onGoodreads = {})
     }
 }

@@ -77,6 +77,16 @@ fun AddBookFlow(router: AppRouter) {
             }
         }
     }
+    // A shelf in one photo, from the add sheet or the empty home. A free reader meets the offer that explains it rather than the camera.
+    fun openShelf() {
+        flow = if (store.isPremium == false) AddFlow.ShelfPaywall else AddFlow.Shelf
+    }
+    LaunchedEffect(router.opensShelf) {
+        if (router.opensShelf) {
+            router.opensShelf = false
+            openShelf()
+        }
+    }
     if (router.showAddSheet) {
         AddBookSheet(
             store.isPremium,
@@ -91,7 +101,7 @@ fun AddBookFlow(router: AppRouter) {
             focusesTitle = false
             when (source) {
                 AddBookSource.Camera -> flow = AddFlow.Scan(ScanStart.Camera)
-                AddBookSource.Shelf -> flow = if (store.isPremium == false) AddFlow.ShelfPaywall else AddFlow.Shelf
+                AddBookSource.Shelf -> openShelf()
                 AddBookSource.Library -> picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 is AddBookSource.Title -> flow = AddFlow.Scan(ScanStart.Title(source.query))
             }
