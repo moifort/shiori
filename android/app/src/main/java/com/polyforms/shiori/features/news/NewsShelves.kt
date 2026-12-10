@@ -298,9 +298,11 @@ data class NewsShelves(
 
         /** "Martha Wells" → "M. Wells", so the name holds in the pill; a single name stays whole. */
         fun shortName(name: String?): String {
-            val words = (name ?: "").split(" ").filter { it.isNotEmpty() }
-            if (words.size < 2) return name ?: ""
-            return "${words.first().first()}. ${words.last()}"
+            name ?: return ""
+            val words = name.split(" ").filter { it.isNotEmpty() }
+            if (words.size < 2) return name
+            // The surname keeps its particles: "Ursula K. Le Guin" is "U. Le Guin".
+            return "${words.first().first()}. ${com.polyforms.shiori.features.library.PileSection.surname(name)}"
         }
     }
 }

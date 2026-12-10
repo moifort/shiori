@@ -34,14 +34,14 @@ import com.polyforms.shiori.features.wishlist.WishlistFixtures
 import com.polyforms.shiori.features.wishlist.WishlistSource
 import com.polyforms.shiori.features.wishlist.entries
 import com.polyforms.shiori.features.wishlist.isUnavailable
+import com.polyforms.shiori.features.wishlist.WishlistRail
+import com.polyforms.shiori.features.wishlist.availableFirst
+import com.polyforms.shiori.features.wishlist.foot
 import com.polyforms.shiori.features.wishlist.narrowed
-import com.polyforms.shiori.features.wishlist.mosaicCaption
 import com.polyforms.shiori.features.wishlist.addedAt
-import com.polyforms.shiori.features.wishlist.originCaption
 import com.polyforms.shiori.features.wishlist.wishlistCaption
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookGenre
-import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.book.PosterLabel
 import com.polyforms.shiori.shared.components.molecules.EmptyState
@@ -68,8 +68,6 @@ sealed interface WishlistAction {
     /** "Livres", narrowed to one way in when a rail's header asked. */
     data class OpenBooks(val source: WishlistSource?) : WishlistAction
 
-    /** "Livres", narrowed to what is not to be had yet: the last rail's header. */
-    data object OpenUnavailable : WishlistAction
     data object OpenSeries : WishlistAction
     data object Refresh : WishlistAction
 }
@@ -78,9 +76,11 @@ sealed interface WishlistAction {
  * "Liste d'envies", cut as the pile is: what came on last — an edition awaited coming back up the
  * day the watch sees it announced, dated or out — then a rail per way a book came onto the list:
  * the reader's own shelf, a friend's, the discoveries, the award winners, a followed author's, the
- * scans, the Goodreads import. An edition awaited sits in the rail of the page it was awaited from,
- * under its day; those not to be had yet leave their rail for the last one, "Non disponibles", every
- * way in together, greyed, each saying where it came from. The pills narrow every rail to a genre;
+ * scans, the Goodreads import. An edition awaited sits in the rail of the page it was awaited from:
+ * what can be had first, then what is announced under its day, then — greyed — what is not to be had
+ * yet, so a way in whose books are all still to come is drawn too. Each cover's foot says what its
+ * rail leaves out: the time since it was added, the friend, the award, the author, the genre, or an
+ * edition's release day after the calendar. The pills narrow every rail to a genre;
  * a book with none shows under "Tout" alone. A section with nothing in it is not drawn. The screen's bar draws the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,36 +102,36 @@ fun WishlistPage(
     }
     var refreshing by remember { mutableStateOf(false) }
 
-    fun wish(wish: Wish, caption: String) =
-        PosterRowItem(wish.cover, caption, dropWished = { send(WishlistAction.DropWish(wish)) }, open = { send(WishlistAction.OpenWish(wish)) })
-    // An edition not to be had yet is drawn in black and white and dimmed, as a volume a series still lacks.
-    fun edition(edition: AwaitedEdition, caption: String) = PosterRowItem(
-        edition.cover,
-        if (edition.isUnavailable) PosterLabel(caption, dimming = PosterLabel.SET_ASIDE_DIMMING, isGreyed = true) else PosterLabel(caption),
-        dropWished = { send(WishlistAction.DropEdition(edition)) },
-        open = { send(WishlistAction.OpenEdition(edition)) },
-    )
-    fun dated(instant: Instant) = DateText.dayMonthShort(DateText.local(instant))
-    fun recentItem(entry: WishlistEntry): PosterRowItem = when (entry) {
-        is WishlistEntry.OfWish -> wish(entry.wish, entry.addedAt?.let(::dated) ?: "")
-        // An edition still to come says where it stands rather than the day it came up; one out is dated as a wish is.
-        is WishlistEntry.OfEdition -> edition(entry.edition, entry.edition.wishlistCaption ?: entry.addedAt?.let(::dated) ?: "")
+    // A cover with what its rail wants at its foot; one not to be had yet is greyed, and TalkBack says so.
+    fun item(entry: WishlistEntry, rail: WishlistRail): PosterRowItem {
+        val foot = entry.foot(rail, now)
+        val symbol = if (foot.isReleaseDay) "calendar" else null
+        return when (entry) {
+            is WishlistEntry.OfWish -> PosterRowItem(
+                entry.wish.cover,
+                PosterLabel(foot.text, captionSymbol = symbol),
+                dropWished = { send(WishlistAction.DropWish(entry.wish)) },
+                open = { send(WishlistAction.OpenWish(entry.wish)) },
+            )
+            is WishlistEntry.OfEdition -> {
+                val greyed = entry.edition.isUnavailable
+                PosterRowItem(
+                    entry.edition.cover,
+                    if (greyed) {
+                        PosterLabel(foot.text, dimming = PosterLabel.SET_ASIDE_DIMMING, isGreyed = true, captionSymbol = symbol, spokenState = L("Indisponible"))
+                    } else {
+                        PosterLabel(foot.text, captionSymbol = symbol)
+                    },
+                    dropWished = { send(WishlistAction.DropEdition(entry.edition)) },
+                    open = { send(WishlistAction.OpenEdition(entry.edition)) },
+                )
+            }
+        }
     }
-    // Under a cover in a way in's rail: where it came from for a book wished for — the friend, the award, the author, the day it
-    // was scanned —, where it stands for an edition awaited not out yet.
-    fun sourceItem(entry: WishlistEntry): PosterRowItem = when (entry) {
-        is WishlistEntry.OfWish -> wish(
-            entry.wish,
-            if (entry.wish.origin == Wish.Origin.SCAN || entry.wish.origin == Wish.Origin.GOODREADS) dated(entry.wish.wishedAt) else entry.originCaption,
-        )
-        is WishlistEntry.OfEdition -> edition(entry.edition, entry.originCaption)
-    }
-    // One way in's rail: its books and editions to be had, as they came, the latest first.
-    fun items(source: WishlistSource): List<PosterRowItem> = wishlist.narrowed(source).entries.filter { !it.isUnavailable }.map(::sourceItem)
-    // The last rail: every edition not to be had yet, whatever its way in, greyed, saying where it came from as its foot in "Livres" does.
-    fun unavailableItems(): List<PosterRowItem> = wishlist.narrowed(unavailable = true).awaited
-        .sortedByDescending { it.addedAt ?: Instant.MIN }
-        .map { edition(it, it.mosaicCaption) }
+    // One way in's rail: all its books and editions, what can be had first, then what is announced,
+    // then what is not to be had yet; the latest added first within each.
+    fun items(source: WishlistSource): List<PosterRowItem> =
+        wishlist.narrowed(source).entries.availableFirst.map { item(it, WishlistRail.Source(source)) }
 
     @Composable
     fun Rail(title: String, items: List<PosterRowItem>, opens: WishlistAction) {
@@ -164,7 +164,7 @@ fun WishlistPage(
                 FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id -> send(WishlistAction.SelectGenre(id?.let { BookGenre.valueOf(it) })) })
             }
             // Each header opens "Livres", the latest added first: the whole list from the newest rail, else its own way in.
-            Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map(::recentItem), opens = WishlistAction.OpenBooks(null))
+            Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map { item(it, WishlistRail.Recent) }, opens = WishlistAction.OpenBooks(null))
             Rail(L("De votre bibliothèque"), items(WishlistSource.LIBRARY), opens = WishlistAction.OpenBooks(WishlistSource.LIBRARY))
             Rail(L("Conseillés par vos amis"), items(WishlistSource.FRIEND), opens = WishlistAction.OpenBooks(WishlistSource.FRIEND))
             Rail(L("Découvertes"), items(WishlistSource.DISCOVERY), opens = WishlistAction.OpenBooks(WishlistSource.DISCOVERY))
@@ -172,7 +172,6 @@ fun WishlistPage(
             Rail(L("De vos auteurs"), items(WishlistSource.AUTHOR), opens = WishlistAction.OpenBooks(WishlistSource.AUTHOR))
             Rail(L("Scannés"), items(WishlistSource.SCAN), opens = WishlistAction.OpenBooks(WishlistSource.SCAN))
             Rail(L("Importés de Goodreads"), items(WishlistSource.GOODREADS), opens = WishlistAction.OpenBooks(WishlistSource.GOODREADS))
-            Rail(L("Non disponibles"), unavailableItems(), opens = WishlistAction.OpenUnavailable)
         }
         if (wishlist.isEmpty) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

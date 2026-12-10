@@ -2,7 +2,9 @@ package com.polyforms.shiori.features.wishlist
 
 import com.polyforms.shiori.features.discover.AwaitedEdition
 import com.polyforms.shiori.features.discover.AwaitedState
+import com.polyforms.shiori.features.discover.LiteraryAward
 import com.polyforms.shiori.features.home.Dashboard
+import com.polyforms.shiori.features.news.NewsShelves
 import com.polyforms.shiori.features.library.PileSection
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
@@ -10,6 +12,7 @@ import com.polyforms.shiori.shared.BookGenre
 import com.polyforms.shiori.shared.DateText
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.ReleaseDateText
+import com.polyforms.shiori.shared.book.PosterLabel
 import java.time.Instant
 import java.util.Locale
 
@@ -33,16 +36,15 @@ enum class WishlistSource {
         }
 
     /**
-     * Where one book came onto the list, in a word or two: what a cover's foot in the "Livres"
-     * mosaic and its line in a rail say. The one place a way in is worded for a single book, wishes
-     * and editions alike.
+     * Where one book came onto the list, in a word or two: what TalkBack reads beside a cover of the
+     * "Livres" mosaic, whose foot may say the genre instead, and what a wish's page says it came from.
      */
-    fun caption(friend: String? = null, award: String? = null, authors: List<String> = emptyList()): String = when (this) {
+    fun caption(award: String? = null): String = when (this) {
         LIBRARY -> L("Bibliothèque")
-        FRIEND -> friend?.let { L("Par %@", PileSection.firstName(it)) } ?: L("Un ami")
+        FRIEND -> L("Un ami")
         DISCOVERY -> L("Découverte")
         AWARD -> award ?: L("Primé")
-        AUTHOR -> authors.firstOrNull()?.let(PileSection::surname) ?: L("Auteur")
+        AUTHOR -> L("Auteur")
         SCAN -> L("Scanné")
         GOODREADS -> "Goodreads"
     }
@@ -50,11 +52,7 @@ enum class WishlistSource {
 
 /** Where a wish came onto the list, as its source words it for one book. */
 val Wish.sourceCaption: String
-    get() = origin.source.caption(
-        friend = if (origin == Wish.Origin.FRIEND) originLabel else null,
-        award = if (origin == Wish.Origin.AWARD) originLabel else null,
-        authors = authors,
-    )
+    get() = origin.source.caption(award = if (origin == Wish.Origin.AWARD) originLabel else null)
 
 val Wish.Origin.source: WishlistSource
     get() = when (this) {
@@ -93,26 +91,81 @@ val WishlistEntry.seriesName: String?
     }
 
 /**
- * Under its cover in a rail: where it came from — the friend, "Découverte", the award, the author —
- * or, for an edition awaited not out yet, where it stands. One out is a wish like its neighbours:
- * the friend it came from, else the day it was awaited.
+ * At its foot in one rail of the list, and in the "Livres" mosaic under its own way in: what that
+ * way in wants to know of it — the time since it was added, the friend, the award, the author, else
+ * the genre —, the header saying the rest. An edition announced says its release day everywhere,
+ * after the calendar, so it never reads as a day added; one not to be had yet says what its
+ * neighbours say, the grey telling the rest.
  */
-val WishlistEntry.originCaption: String
+fun WishlistEntry.foot(rail: WishlistRail, now: Instant = Instant.now()): WishlistFoot {
+    val date = (this as? WishlistEntry.OfEdition)?.edition?.announcedDate
+    if (date != null) return WishlistFoot(ReleaseDateText.short(date), isReleaseDay = true)
+    val listedDay = listedAt?.let { DateText.dayMonthShort(DateText.local(it)) } ?: ""
+    val text = when (rail) {
+        WishlistRail.Recent -> addedAt?.let { PosterLabel.added(it, now) } ?: listedDay
+        is WishlistRail.Source -> when (rail.source) {
+            WishlistSource.FRIEND -> friendName?.let(PileSection::firstName) ?: listedDay
+            WishlistSource.AWARD -> awardName ?: listedDay
+            WishlistSource.AUTHOR -> footAuthors.firstOrNull()?.let { NewsShelves.shortName(it) } ?: listedDay
+            WishlistSource.LIBRARY, WishlistSource.DISCOVERY, WishlistSource.SCAN, WishlistSource.GOODREADS -> genre?.shortLabel ?: listedDay
+        }
+    }
+    return WishlistFoot(text)
+}
+
+/** At its foot in the "Livres" mosaic: what the rail of its own way in says, whatever the page is narrowed to — one rule for both. */
+val WishlistEntry.mosaicFoot: WishlistFoot get() = foot(WishlistRail.Source(source))
+
+/** The day it went on the list: wished for, or awaited. */
+private val WishlistEntry.listedAt: Instant?
     get() = when (this) {
-        is WishlistEntry.OfWish -> wish.sourceCaption
-        is WishlistEntry.OfEdition -> edition.wishlistCaption ?: edition.originCaption
+        is WishlistEntry.OfWish -> wish.wishedAt
+        is WishlistEntry.OfEdition -> edition.awaitedAt
     }
 
-/** At its foot in the "Livres" mosaic: where it came from, or the day an edition announced comes. */
-val WishlistEntry.mosaicCaption: String
+/** The friend it came from, whole name. */
+private val WishlistEntry.friendName: String?
     get() = when (this) {
-        is WishlistEntry.OfWish -> wish.sourceCaption
-        is WishlistEntry.OfEdition -> edition.mosaicCaption
+        is WishlistEntry.OfWish -> if (wish.origin == Wish.Origin.FRIEND) wish.originLabel else null
+        is WishlistEntry.OfEdition -> edition.recommendedBy
+    }
+
+/**
+ * The award it won, as "Hugo 2022": kept for a wish only. A wish made before the year was kept
+ * holds the award's whole name, "Prix Hugo", shortened to "Hugo" to fit the foot.
+ */
+private val WishlistEntry.awardName: String?
+    get() {
+        val wish = (this as? WishlistEntry.OfWish)?.wish ?: return null
+        if (wish.origin != Wish.Origin.AWARD) return null
+        val label = wish.originLabel ?: return null
+        return LiteraryAward.entries.firstOrNull { it.displayName == label }?.shortName ?: label
+    }
+
+private val WishlistEntry.footAuthors: List<String>
+    get() = when (this) {
+        is WishlistEntry.OfWish -> wish.authors
+        is WishlistEntry.OfEdition -> edition.authors
     }
 
 /** An edition awaited with no day to come out on: drawn greyed, as a volume a series still lacks. One dated stays bright under its day. */
 val WishlistEntry.isUnavailable: Boolean
     get() = (this as? WishlistEntry.OfEdition)?.edition?.isUnavailable ?: false
+
+/** Where it falls in a rail: to be had now — a wish, an edition out —, then announced for a day, then not to be had yet. */
+private val WishlistEntry.availabilityRank: Int
+    get() {
+        val edition = (this as? WishlistEntry.OfEdition)?.edition ?: return 0
+        if (edition.state == AwaitedState.AVAILABLE) return 0
+        return if (edition.announcedDate == null) 2 else 1
+    }
+
+/**
+ * What can be had first, then what is announced, then what is not to be had yet; each group keeps
+ * its own order. One rule for a rail and the "Livres" page its header opens.
+ */
+val List<WishlistEntry>.availableFirst: List<WishlistEntry>
+    get() = withIndex().sortedWith(compareBy({ it.value.availabilityRank }, { it.index })).map { it.value }
 
 /**
  * Where it was awaited from: the origin the server kept, as a wish's files it — a friend's shelf,
@@ -131,8 +184,9 @@ val AwaitedEdition.source: WishlistSource
 val AwaitedEdition.isUnavailable: Boolean get() = state != AwaitedState.AVAILABLE && announcedDate == null
 
 /**
- * Under its cover on the wishlist, while it is not out: the day it comes, or that it cannot be had
- * — never the language it is awaited in. Out, nothing: being out is what a wish normally is.
+ * Where it stands while it is not out, as TalkBack reads it beside a cover: the day it comes, or
+ * that it cannot be had — never the language it is awaited in. Out, nothing: being out is what a
+ * wish normally is.
  */
 val AwaitedEdition.wishlistCaption: String?
     get() {
@@ -140,27 +194,17 @@ val AwaitedEdition.wishlistCaption: String?
         return announcedDate?.let(ReleaseDateText::short) ?: L("Indisponible")
     }
 
-/** Under an edition out, as under a wish of its rail: the friend it came from, else the day it was awaited. */
-val AwaitedEdition.originCaption: String
-    get() {
-        if (source == WishlistSource.FRIEND) return sourceCaption
-        return awaitedAt?.let { DateText.dayMonthShort(DateText.local(it)) } ?: ""
-    }
+/** A rail of the wishlist page, which decides what a cover's foot says. */
+sealed interface WishlistRail {
+    /** "Récemment ajoutés". */
+    data object Recent : WishlistRail
 
-/**
- * At its foot in the "Livres" mosaic: the day it comes while it is announced, else — out, or not to
- * be had, the grey says so — the way it came onto the list, as every other cover there.
- */
-val AwaitedEdition.mosaicCaption: String
-    get() {
-        val date = announcedDate
-        if (state != AwaitedState.AVAILABLE && date != null) return ReleaseDateText.short(date)
-        return sourceCaption
-    }
+    /** One way in's rail. */
+    data class Source(val source: WishlistSource) : WishlistRail
+}
 
-/** Where it was awaited from, as its source words it for one book. */
-val AwaitedEdition.sourceCaption: String
-    get() = source.caption(friend = recommendedBy, authors = authors)
+/** What a cover of the wishlist says at its foot; a release day is drawn after the calendar. */
+data class WishlistFoot(val text: String, val isReleaseDay: Boolean = false)
 
 /** A saga of the wishlist: the books wished for or awaited in it. */
 data class WishlistSeries(val name: String, val entries: List<WishlistEntry>) {
@@ -230,8 +274,10 @@ val Wishlist.series: List<WishlistSeries>
         .map { WishlistSeries(it.key, it.value) }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
 
-/** The covers by month added, the latest first; those with no date last. */
-fun Wishlist.months(): List<WishlistMonth> {
+/** The covers by month added, the latest first; those with no date last. Within a month, what can be had comes first, as in a rail. */
+fun Wishlist.months(): List<WishlistMonth> = cutByMonth().map { WishlistMonth(it.title, it.entries.availableFirst) }
+
+private fun Wishlist.cutByMonth(): List<WishlistMonth> {
     val months = mutableListOf<WishlistMonth>()
     for (entry in entries) {
         val title = entry.addedAt?.let { added ->

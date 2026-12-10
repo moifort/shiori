@@ -20,6 +20,10 @@ data class PosterLabel(
     val isGreyed: Boolean = false,
     /** An outlined word in the top corner in place of "Audio": a release's date. */
     val cornerTag: String? = null,
+    /** A symbol drawn before the line: the calendar before an edition's release day on the wishlist, so it never reads as the day it was added. */
+    val captionSymbol: String? = null,
+    /** What TalkBack says after the line that the cover's look says without words: "Indisponible" for a greyed edition of the wishlist. */
+    val spokenState: String? = null,
 ) {
     /**
      * The rail a cover is drawn in. GENRE: a rail whose title already says the heart, as a friend's

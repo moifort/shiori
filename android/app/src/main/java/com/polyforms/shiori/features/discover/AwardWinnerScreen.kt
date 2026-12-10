@@ -62,7 +62,7 @@ class AwardWinnerViewModel(val winner: AwardWinner, private val client: Discover
             is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.TO_READ).filled(shown))
             is DiscoveryChoice.Await -> awaitedIds[choice.format] = client.awaitEdition(winner.draft, choice.format, Wish.Origin.AWARD).id
             is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.READ).filled(shown))
-            DiscoveryChoice.Wish -> wishId = client.wish(winner.pileDraft.filled(shown), Wish.Origin.AWARD, winner.mentions.firstOrNull()?.award?.displayName)
+            DiscoveryChoice.Wish -> wishId = client.wish(winner.pileDraft.filled(shown), Wish.Origin.AWARD, winner.caption.ifEmpty { null })
             DiscoveryChoice.Unwish -> {
                 wishId?.let { client.removeWish(it) }
                 wishId = null
