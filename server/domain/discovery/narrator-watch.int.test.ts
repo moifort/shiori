@@ -34,6 +34,7 @@ mock.module('~/system/gemini', () => ({
   },
 }))
 mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
+  audibleProductTitled: async () => 'unknown',
   audibleEditionOf: async () => 'unknown',
   audibleProductOf: async () => 'unknown',
   audibleSeriesOf: async () => 'unknown',

@@ -61,6 +61,7 @@ mock.module('~/domain/book/infrastructure/open-library', () => ({
 /** Audible sells the recording, read by Jeff Hays. */
 const searchedAudible: string[] = []
 mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
+  audibleProductTitled: async () => 'unknown',
   audibleEditionOf: async (title: string) => {
     searchedAudible.push(title)
     return {

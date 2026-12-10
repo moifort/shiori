@@ -60,6 +60,7 @@ mock.module('~/domain/book/infrastructure/open-library', () => ({
 
 /** Audible sells the fourth recording, read by Jeff Hays. */
 mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
+  audibleProductTitled: async () => 'unknown',
   audibleEditionOf: async () => 'unknown',
   audibleProductOf: async () => 'unknown',
   audibleSeriesOf: async () => 'unknown',
