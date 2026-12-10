@@ -16,7 +16,6 @@ import com.polyforms.shiori.shared.SeriesStripItem
 /** What the book page asks the server, as functions a preview or a test can stand in for. */
 interface BookClient {
     suspend fun book(id: String): Book?
-    suspend fun add(draft: BookDraft): Book
     suspend fun setStatus(id: String, status: ReadingStatus): Book
     suspend fun recordPage(id: String, page: Int): Book
     suspend fun rate(id: String, stars: Double): Book
@@ -50,7 +49,6 @@ interface BookClient {
         val live: BookClient = object : BookClient {
             override suspend fun book(id: String) = BookApi.book(id)
             override suspend fun friendOpinions(bookId: String) = BookApi.friendOpinions(bookId)
-            override suspend fun add(draft: BookDraft) = BookApi.add(draft)
             override suspend fun setStatus(id: String, status: ReadingStatus) = BookApi.setStatus(id, status)
             override suspend fun recordPage(id: String, page: Int) = BookApi.recordPage(id, page)
             override suspend fun rate(id: String, stars: Double) = BookApi.rate(id, stars)

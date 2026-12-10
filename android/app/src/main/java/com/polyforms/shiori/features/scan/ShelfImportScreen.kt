@@ -172,7 +172,13 @@ class ShelfImportViewModel(private val client: ScanClient) {
 
 /** Several books from one photo: the camera, the reading, the checklist; the AI import adds them once it closes. */
 @Composable
-fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, client: ScanClient = ScanClient.live) {
+fun ShelfImportScreen(
+    onDismiss: () -> Unit,
+    startJpeg: ByteArray? = null,
+    /** Nothing was recognized and the reader would rather type a title: the import closes and the add sheet opens on its title field. */
+    onTypeTitle: () -> Unit = {},
+    client: ScanClient = ScanClient.live,
+) {
     // Drawn dark, as on iOS and as the Goodreads import is: its white and glass buttons vanish on a light page.
     com.polyforms.shiori.shared.components.styles.ShioriTheme(dark = true) {
         val scope = rememberCoroutineScope()
@@ -226,7 +232,7 @@ fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, clien
                 ShelfImportViewModel.Step.NO_RESULT -> com.polyforms.shiori.features.scan.components.organisms.ScanNoResultPage(
                     L("Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent."),
                     onRetake = viewModel::retake,
-                    onDismiss = onDismiss,
+                    onTypeTitle = onTypeTitle,
                 )
                 ShelfImportViewModel.Step.FAILED -> com.polyforms.shiori.features.scan.components.organisms.ScanFailedPage(viewModel.failure, onRetry = { scope.launch { viewModel.retry() } }, onRetake = viewModel::retake)
             }

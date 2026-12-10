@@ -307,7 +307,7 @@ fun DebugPreviews(name: String) {
                 lastSyncOutcome = com.polyforms.shiori.features.import.SyncOutcome(1, 2),
                 onAutoSyncChange = {}, onSyncNow = {}, onPickBooks = {}, onReconnect = {}, onDisconnect = {},
             )
-            "scan-no-result" -> com.polyforms.shiori.features.scan.components.organisms.ScanNoResultPage(onRetake = {}, onDismiss = {})
+            "scan-no-result" -> com.polyforms.shiori.features.scan.components.organisms.ScanNoResultPage(onRetake = {}, onTypeTitle = {})
             "scan-failed" -> com.polyforms.shiori.features.scan.components.organisms.ScanFailedPage("La requête a expiré.", {}, {})
             "audible-empty" -> com.polyforms.shiori.features.import.components.pages.ImportLibraryPage(
                 com.polyforms.shiori.features.import.ImportSource.AUDIBLE, emptyList<com.polyforms.shiori.features.import.ImportableBook>(),
