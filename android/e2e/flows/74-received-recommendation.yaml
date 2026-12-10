@@ -91,10 +91,10 @@ onFlowComplete:
     text: "Ajouter"
     below: "Conseillé par E2E-B"
 - extendedWaitUntil:
-    visible: "Ajouter à la liste d'envies"
+    visible: "Ajouter aux envies"
     timeout: 10000
 - takeScreenshot: screens/conseil-recu-menu
-- tapOn: "Ajouter à la liste d'envies"
+- tapOn: "Ajouter aux envies"
 - extendedWaitUntil:
     visible: "Envie"
     timeout: 15000

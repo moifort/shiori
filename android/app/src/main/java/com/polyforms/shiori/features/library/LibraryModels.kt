@@ -38,6 +38,9 @@ data class LibraryShelves(
     val narrators: List<NarratorRow> = emptyList(),
 ) {
     val isEmpty: Boolean get() = recent.isEmpty()
+
+    /** Whether the pile has something to offer — a book to read, or one in progress among the latest — and so its row at the top. */
+    val offersPile: Boolean get() = toRead.isNotEmpty() || recent.any { it.status == ReadingStatus.READING }
 }
 
 @Serializable

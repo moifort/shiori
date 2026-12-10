@@ -28,7 +28,7 @@ interface FriendsClient {
     suspend fun remove(userId: String)
 
     /** Onto the reader's wishlist: the server re-reads the friend's book. Answers the wish's id. */
-    suspend fun wish(friendId: String, bookId: String): String
+    suspend fun wish(friendId: String, bookId: String, format: ReleaseFormat): String
 
     /** A wish taken back, from "Envies" tapped again. */
     suspend fun removeWish(wishId: String)
@@ -63,7 +63,7 @@ interface FriendsClient {
             override suspend fun remove(userId: String) {
                 FriendsApi.remove(userId)
             }
-            override suspend fun wish(friendId: String, bookId: String) = WishlistApi.wish(friendId, bookId).id
+            override suspend fun wish(friendId: String, bookId: String, format: ReleaseFormat) = WishlistApi.wish(friendId, bookId, format).id
             override suspend fun removeWish(wishId: String) {
                 WishlistApi.remove(wishId)
             }

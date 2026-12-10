@@ -15,6 +15,7 @@ import com.polyforms.shiori.features.discover.Suggestion
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoice
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
 import com.polyforms.shiori.features.discover.components.organisms.taken
+import com.polyforms.shiori.features.discover.components.organisms.wished
 import com.polyforms.shiori.features.discover.shelfDraft
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.ReadingStatus
@@ -155,14 +156,14 @@ class HomeViewModel(
         when (choice) {
             is RecommendationTake.Add ->
                 recommendationTakes[recommendation.id] = choice to client.addRecommended(friendId, bookId, choice.status, choice.format)
-            RecommendationTake.Wish ->
-                recommendationTakes[recommendation.id] = choice to client.wishRecommended(friendId, bookId)
+            is RecommendationTake.Wish ->
+                recommendationTakes[recommendation.id] = choice to client.wishRecommended(friendId, bookId, choice.format)
             is RecommendationTake.AwaitEdition ->
                 recommendationTakes[recommendation.id] = choice to client.awaitRecommended(friendId, bookId, choice.format)
             null -> recommendationTakes[recommendation.id]?.let { (made, id) ->
                 when (made) {
                     is RecommendationTake.Add -> client.deleteBook(id)
-                    RecommendationTake.Wish -> client.removeWish(id)
+                    is RecommendationTake.Wish -> client.removeWish(id)
                     is RecommendationTake.AwaitEdition -> client.stopAwaiting(id)
                 }
                 recommendationTakes.remove(recommendation.id)
@@ -353,7 +354,7 @@ class HomeViewModel(
                 is DiscoveryChoice.Add -> booksAdded[suggestion.id] = client.addBook(suggestion.shelfDraft(ReadingStatus.TO_READ).taken(choice.format, ReadingStatus.TO_READ))
                 is DiscoveryChoice.Await -> awaitedIds.getOrPut(suggestion.id) { mutableMapOf() }[choice.format] = client.awaitEdition(suggestion.draft, choice.format)
                 is DiscoveryChoice.AlreadyRead -> booksRead[suggestion.id] = client.addBook(suggestion.shelfDraft(ReadingStatus.READ).taken(choice.format, ReadingStatus.READ))
-                DiscoveryChoice.Wish -> wishIds[suggestion.id] = client.wish(suggestion.shelfDraft(ReadingStatus.TO_READ))
+                is DiscoveryChoice.Wish -> wishIds[suggestion.id] = client.wish(suggestion.shelfDraft(ReadingStatus.TO_READ).wished(choice.format))
                 DiscoveryChoice.Unwish -> {
                     wishIds[suggestion.id]?.let { client.removeWish(it) }
                     wishIds.remove(suggestion.id)

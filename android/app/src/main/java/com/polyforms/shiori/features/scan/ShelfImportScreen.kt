@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.scan
 
+import com.polyforms.shiori.features.scan.components.organisms.SpineCrop
 import com.polyforms.shiori.features.scan.components.organisms.CameraBarTitle
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -24,11 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import com.polyforms.shiori.shared.components.organisms.BookCover
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -172,7 +171,13 @@ class ShelfImportViewModel(private val client: ScanClient) {
 
 /** Several books from one photo: the camera, the reading, the checklist; the AI import adds them once it closes. */
 @Composable
-fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, client: ScanClient = ScanClient.live) {
+fun ShelfImportScreen(
+    onDismiss: () -> Unit,
+    startJpeg: ByteArray? = null,
+    /** Nothing was recognized and the reader would rather type a title: the import closes and the add sheet opens on its title field. */
+    onTypeTitle: () -> Unit = {},
+    client: ScanClient = ScanClient.live,
+) {
     // Drawn dark, as on iOS and as the Goodreads import is: its white and glass buttons vanish on a light page.
     com.polyforms.shiori.shared.components.styles.ShioriTheme(dark = true) {
         val scope = rememberCoroutineScope()
@@ -200,7 +205,7 @@ fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, clien
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
-                            L("Tranches bien lisibles, ou couvertures posées à plat. Jusqu'à 30 livres."),
+                            L("Tranches bien lisibles, ou couvertures posées à plat."),
                             style = Shiori.type.footnote,
                             color = Color.White,
                             textAlign = TextAlign.Center,
@@ -215,7 +220,7 @@ fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, clien
                             ) { Icon(Symbol("photo.on.rectangle"), L("Choisir une photo"), Modifier.size(24.dp), tint = Color.White) }
                         }
                     }
-                    CameraBarTitle(L("Livres sur étagère"))
+                    CameraBarTitle(L("Scanner une étagère"))
                 }
                 // The AI at work: Siri's orb on a dark page, with the one thing happening said under it.
                 ShelfImportViewModel.Step.DETECTING -> com.polyforms.shiori.features.scan.components.organisms.AIWaitPage(L("Analyse de l'étagère"))
@@ -226,7 +231,7 @@ fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, clien
                 ShelfImportViewModel.Step.NO_RESULT -> com.polyforms.shiori.features.scan.components.organisms.ScanNoResultPage(
                     L("Photographiez les tranches de face, bien éclairées, ou posez les couvertures à plat sans qu'elles se chevauchent."),
                     onRetake = viewModel::retake,
-                    onDismiss = onDismiss,
+                    onTypeTitle = onTypeTitle,
                 )
                 ShelfImportViewModel.Step.FAILED -> com.polyforms.shiori.features.scan.components.organisms.ScanFailedPage(viewModel.failure, onRetry = { scope.launch { viewModel.retry() } }, onRetake = viewModel::retake)
             }
@@ -242,12 +247,13 @@ fun ShelfImportScreen(onDismiss: () -> Unit, startJpeg: ByteArray? = null, clien
 }
 
 /**
- * Every book of the photo as covers, ticked unless the reader owns it already or its title could
- * not be read: a strip of the covers along the top, then one plain row per book, no box around
- * them, the tick on the right. Adding costs nothing, so the button only counts the books.
+ * Every book of the photo, one plain row each, no box around them, the tick on the right: the books
+ * read first, ticked unless the reader owns them already, then the spines the model could not read,
+ * each drawn as its cut of the photo in the cover's place. The order is the server's. Adding costs
+ * nothing, so the button only counts the books.
  *
- * A cover in the strip and the tick of a row both tick; the rest of a row opens the correction
- * sheet, so a tap meant to tick never opens a sheet.
+ * The tick of a row ticks; the rest of a row opens the correction sheet, so a tap meant to tick
+ * never opens a sheet.
  */
 @Composable
 private fun ShelfChecklistPage(viewModel: ShelfImportViewModel, onAddTicked: () -> Unit) {
@@ -255,35 +261,15 @@ private fun ShelfChecklistPage(viewModel: ShelfImportViewModel, onAddTicked: () 
     var correcting by remember { mutableStateOf<DetectedBook?>(null) }
     val ticked = viewModel.ticked
     val books = viewModel.books
-    val named = books.filter { it.isNamed }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(top = 72.dp, bottom = 140.dp)) {
             item(key = "title") {
-                Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(L("%lld livres trouvés", books.size), style = Shiori.type.largeTitle.copy(fontWeight = FontWeight.Bold), color = colors.label)
-                    Text(L("Touchez une couverture pour la retirer."), style = Shiori.type.subheadline, color = colors.secondaryLabel)
-                }
-            }
-            // The covers along the top: the shelf as it will look in the library.
-            if (named.isNotEmpty()) item(key = "covers") {
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(named, key = { it.id }) { book ->
-                        val isTicked = book.id in ticked
-                        Box(
-                            Modifier
-                                .graphicsLayer {
-                                    alpha = if (isTicked) 1f else 0.35f
-                                    scaleX = if (isTicked) 1f else 0.94f
-                                    scaleY = if (isTicked) 1f else 0.94f
-                                }
-                                .plainClickable { viewModel.toggle(book.id) }
-                                .semantics(mergeDescendants = true) {
-                                    contentDescription = book.title ?: ""
-                                    stateDescription = if (isTicked) L("Coché") else L("Décoché")
-                                },
-                        ) { BookCover(book.asCoverBook, 64.dp) }
-                    }
-                }
+                Text(
+                    L("%lld livres trouvés", books.size),
+                    style = Shiori.type.largeTitle.copy(fontWeight = FontWeight.Bold),
+                    color = colors.label,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+                )
             }
             items(books, key = { it.id }) { book ->
                 val isTicked = book.id in ticked
@@ -297,7 +283,7 @@ private fun ShelfChecklistPage(viewModel: ShelfImportViewModel, onAddTicked: () 
                             if (book.isNamed) {
                                 BookCover(book.asCoverBook, 40.dp, showsPlaceholderAuthor = false)
                             } else {
-                                Box(Modifier.size(40.dp, 60.dp).clip(RoundedCornerShape(3.dp)).background(colors.secondaryFill))
+                                SpineCrop(viewModel.crop(book))
                             }
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

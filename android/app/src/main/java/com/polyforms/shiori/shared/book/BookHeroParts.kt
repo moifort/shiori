@@ -247,6 +247,8 @@ fun PosterCover(
     isGreyed: Boolean = false,
     /** An outlined word drawn in the corner in place of "Audio": a release's date. */
     cornerTag: String? = null,
+    /** A symbol before the line: the calendar before a release day. */
+    captionSymbol: String? = null,
     /** The corners' radius: square inside a card whose own corners round it. */
     corner: Dp = 8.dp,
     /** Stretched to a card's whole height rather than its 2:3 shape; null keeps the poster's. */
@@ -330,6 +332,7 @@ fun PosterCover(
                     }
                 }
             } else {
+                if (captionSymbol != null) Icon(Symbol(captionSymbol), null, Modifier.size(13.dp), tint = captionColor)
                 Text(
                     caption,
                     style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold, shadow = shadow),
@@ -367,6 +370,7 @@ fun PosterCover(
         rating = label.rating,
         isGreyed = label.isGreyed,
         cornerTag = label.cornerTag,
+        captionSymbol = label.captionSymbol,
         corner = corner,
         height = height,
         clearsTopPill = clearsTopPill,

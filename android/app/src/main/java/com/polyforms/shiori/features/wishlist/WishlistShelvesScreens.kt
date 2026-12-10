@@ -35,18 +35,16 @@ fun WishlistBooksScreen(
     viewModel: WishlistViewModel,
     series: String? = null,
     /**
-     * A rail's header opens it narrowed to that rail's way in — or, from the "Non disponibles" rail,
-     * to what is not to be had yet —, and to the genre the list's pills hold.
+     * A rail's header opens it narrowed to that rail's way in, and to the genre the list's pills hold.
      */
     initialSource: WishlistSource? = null,
     initialGenre: BookGenre? = null,
-    initialUnavailable: Boolean = false,
 ) {
     val navigator = currentNavigator
     val bar = rememberScrollAwayState()
     var genre by remember { mutableStateOf(if (series == null) initialGenre else null) }
     var source by remember { mutableStateOf(initialSource) }
-    var unavailable by remember { mutableStateOf(initialUnavailable) }
+    var unavailable by remember { mutableStateOf(false) }
     val base = series?.let { viewModel.wishlist.narrowed(series = it) } ?: viewModel.wishlist
     // What the menu leaves, before the genre.
     fun filtered(): Wishlist = base.narrowed(source).narrowed(unavailable = unavailable)

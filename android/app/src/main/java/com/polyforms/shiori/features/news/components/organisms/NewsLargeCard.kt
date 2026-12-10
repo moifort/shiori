@@ -216,8 +216,8 @@ fun NewsLargeCard(
 
 /**
  * The foot of a large card: "+ Ajouter", the one button every book page shares, and for a prize
- * or a discovery the closed eye. Its menu offers each format the book may be taken in, the wish
- * list, then the editions to await; the action chosen is said in its place, a second tap taking it
+ * or a discovery the closed eye. Its menu holds a section per format — the pile, the books read,
+ * the wish list, the edition to await; the action chosen is said in its place, a second tap taking it
  * back. The eye turns the card black and white; a second tap, or the greyed "+ Ajouter", brings
  * the colour back.
  */
@@ -234,6 +234,15 @@ fun NewsCardButtons(card: NewsCard, isWished: Boolean = false, wishes: NewsWishe
         is NewsCard.Award -> card.winner.awaitableFormats
         else -> if (card.cover.language?.isForeign == true) listOf(if (card.cover.format == BookFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK) else emptyList()
     }
+    // The formats the book may be wished for in, as the server found them for a discovery, a prize
+    // and a friend's book: a recording only once it exists. A book to come and one just out, in their own format.
+    val ownFormat = if (card.cover.format == BookFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
+    val wishable = when (card) {
+        is NewsCard.Discovery -> card.suggestion.wishableFormats
+        is NewsCard.Award -> card.winner.wishableFormats
+        is NewsCard.Friend -> card.move.lead.wishableFormats ?: listOf(ReleaseFormat.BOOK)
+        is NewsCard.Upcoming, is NewsCard.Released -> listOf(ownFormat)
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         AddMenuButton(
             bookAddMenu(
@@ -242,8 +251,9 @@ fun NewsCardButtons(card: NewsCard, isWished: Boolean = false, wishes: NewsWishe
                 awaitable = awaitable,
                 wished = false,
                 onAdd = { status, format -> onAction(NewsAction.Add(card, status, format)) },
-                onWish = { onAction(NewsAction.Wish(card)) },
+                onWish = { onAction(NewsAction.Wish(card, it)) },
                 onAwait = { onAction(NewsAction.AwaitEdition(card, it)) },
+                wishable = wishable,
             ),
             done = done,
             isTurnedDown = isTurnedDown,

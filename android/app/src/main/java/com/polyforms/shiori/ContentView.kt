@@ -80,6 +80,9 @@ enum class TabSelection {
 class AppRouter {
     var selectedTab by mutableStateOf(TabSelection.HOME)
     var showAddSheet by mutableStateOf(false)
+
+    /** The empty home's « Scanner une étagère »: the shelf scan straight away, the add sheet's gate kept. */
+    var opensShelf by mutableStateOf(false)
     var libraryRequest by mutableStateOf<LibraryRequest?>(null)
     var seriesRequest by mutableStateOf<SeriesRequest?>(null)
     var invitation by mutableStateOf<InvitationRequest?>(null)

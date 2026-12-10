@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.friends
 
+import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.DebugFixtures
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.ReadingStatus
@@ -77,7 +78,7 @@ object FriendsFixtures {
         override suspend fun invite() = invitation
         override suspend fun accept(code: String) = friends[1]
         override suspend fun remove(userId: String) = Unit
-        override suspend fun wish(friendId: String, bookId: String) = "wish"
+        override suspend fun wish(friendId: String, bookId: String, format: ReleaseFormat) = "wish"
         override suspend fun removeWish(wishId: String) = Unit
         override suspend fun friendsShelf(friendIds: List<String>) = shelf.narrowed(friendIds)
         override suspend fun statistics(friendId: String) =

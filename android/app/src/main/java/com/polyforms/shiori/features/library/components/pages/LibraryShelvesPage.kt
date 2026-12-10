@@ -107,13 +107,14 @@ fun LibraryShelvesPage(
                 // genre page, pushed, keeps its own large title.
                 if (genre != null) LargeTitle(genre.label) else Spacer(Modifier.statusBarsPadding().height(64.dp))
                 if (genre == null && !shelves.isEmpty) {
-                    LibraryLinkRows(shelves.series.isNotEmpty(), shelves.authors.isNotEmpty(), shelves.narrators.isNotEmpty()) { link ->
+                    LibraryLinkRows(shelves.series.isNotEmpty(), shelves.authors.isNotEmpty(), shelves.narrators.isNotEmpty(), shelves.offersPile) { link ->
                         send(
                             when (link) {
                                 LibraryLink.BOOKS -> LibraryShelvesAction.OpenShelf(BookShelf.ALL)
                                 LibraryLink.SERIES -> LibraryShelvesAction.OpenSeriesShelf
                                 LibraryLink.AUTHORS -> LibraryShelvesAction.OpenAuthors
                                 LibraryLink.NARRATORS -> LibraryShelvesAction.OpenNarrators
+                                LibraryLink.PILE -> LibraryShelvesAction.OpenShelf(BookShelf.TO_READ)
                                 LibraryLink.WISHLIST -> LibraryShelvesAction.OpenWishlist
                             },
                         )
@@ -142,7 +143,7 @@ fun LibraryShelvesPage(
                 genre == null -> {
                     // "Récemment" is the head of "Livres", both newest shelved first: its header opens the whole list, as the wish list's do.
                     BookRail(BookShelf.RECENT, shelves.recent, PosterLabel.Context.RECENT, ::send, opens = BookShelf.ALL)
-                    BookRail(BookShelf.TO_READ, shelves.toRead, PosterLabel.Context.PILE, ::send)
+                    // The pile is a row at the top, not a rail.
                     BookRail(BookShelf.LOVED, shelves.favorites, PosterLabel.Context.LOVED_BY_YEAR, ::send)
                     if (shelves.genres.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

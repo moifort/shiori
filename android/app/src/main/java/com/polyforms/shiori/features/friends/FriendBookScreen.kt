@@ -129,7 +129,7 @@ class FriendBookViewModel(val friendId: String, val bookId: String, private val 
     }
 
     /** "Envies": onto the wish list, or off it again on a second tap. Shown at once, back if the server refused. */
-    suspend fun wish() {
+    suspend fun wish(format: ReleaseFormat = ReleaseFormat.BOOK) {
         val wasWished = wished
         wished = !wasWished
         try {
@@ -137,7 +137,7 @@ class FriendBookViewModel(val friendId: String, val bookId: String, private val 
                 wishId?.let { client.removeWish(it) }
                 wishId = null
             } else {
-                wishId = client.wish(friendId, bookId)
+                wishId = client.wish(friendId, bookId, format)
             }
         } catch (error: Throwable) {
             wished = wasWished
@@ -234,7 +234,7 @@ fun FriendBookScreen(
                     is FriendBookAction.StopAwaiting -> viewModel.stopAwaiting(action.edition)
                     is FriendBookAction.Add -> if (viewModel.add(action.status, action.format)) onAdded()
                     is FriendBookAction.AwaitEdition -> viewModel.awaitEdition(action.format)
-                    FriendBookAction.Wish -> viewModel.wish()
+                    is FriendBookAction.Wish -> viewModel.wish(action.format)
                 }
             }
             errorMessage != null -> FailureState(L("Livre indisponible"), errorMessage) { viewModel.load() }

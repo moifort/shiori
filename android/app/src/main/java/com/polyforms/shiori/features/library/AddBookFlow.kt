@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.polyforms.shiori.AppRouter
-import com.polyforms.shiori.features.book.components.pages.ManualAddScreen
 import com.polyforms.shiori.features.library.components.organisms.AddBookSheet
 import com.polyforms.shiori.features.library.components.organisms.AddBookSource
 import com.polyforms.shiori.features.scan.ScanClient
@@ -37,16 +36,22 @@ private sealed interface AddFlow {
     data class Scan(val start: ScanStart) : AddFlow
     data object Shelf : AddFlow
     data object ShelfPaywall : AddFlow
-    data object Manual : AddFlow
 }
 
-/** The add sheet and what it opens: the scan, the shelf import, a photo, the manual form. */
+/** The add sheet and what it opens: the scan, the shelf import, a photo, a typed title. */
 @Composable
 fun AddBookFlow(router: AppRouter) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = LocalSubscriptionStore.current
     var flow by remember { mutableStateOf<AddFlow?>(null) }
+    // The add sheet opens on its title field: a scan that recognized nothing hands the reader to the typed title.
+    var focusesTitle by remember { mutableStateOf(false) }
+    fun typeTitle() {
+        flow = null
+        focusesTitle = true
+        router.showAddSheet = true
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
@@ -72,15 +77,32 @@ fun AddBookFlow(router: AppRouter) {
             }
         }
     }
+    // A shelf in one photo, from the add sheet or the empty home. A free reader meets the offer that explains it rather than the camera.
+    fun openShelf() {
+        flow = if (store.isPremium == false) AddFlow.ShelfPaywall else AddFlow.Shelf
+    }
+    LaunchedEffect(router.opensShelf) {
+        if (router.opensShelf) {
+            router.opensShelf = false
+            openShelf()
+        }
+    }
     if (router.showAddSheet) {
-        AddBookSheet(store.isPremium, ScanClient.live::searchTitle, onDismiss = { router.showAddSheet = false }) { source ->
+        AddBookSheet(
+            ScanClient.live::searchTitle,
+            focusesTitle = focusesTitle,
+            onDismiss = {
+                router.showAddSheet = false
+                focusesTitle = false
+            },
+        ) { source ->
             router.showAddSheet = false
+            focusesTitle = false
             when (source) {
                 AddBookSource.Camera -> flow = AddFlow.Scan(ScanStart.Camera)
-                AddBookSource.Shelf -> flow = if (store.isPremium == false) AddFlow.ShelfPaywall else AddFlow.Shelf
+                AddBookSource.Shelf -> openShelf()
                 AddBookSource.Library -> picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 is AddBookSource.Title -> flow = AddFlow.Scan(ScanStart.Title(source.query))
-                AddBookSource.Manual -> flow = AddFlow.Manual
             }
         }
     }
@@ -90,6 +112,7 @@ fun AddBookFlow(router: AppRouter) {
                 ScanScreen(
                     shown.start,
                     onDismiss = { flow = null },
+                    onTypeTitle = ::typeTitle,
                     // Awaited: the edition is watched and the wishlist opens over the Library.
                     onAwait = { draft, format ->
                         flow = null
@@ -119,9 +142,8 @@ fun AddBookFlow(router: AppRouter) {
                 )
             }
         }
-        AddFlow.Shelf -> FullScreenCover({ flow = null }) { ShelfImportScreen(onDismiss = { flow = null }) }
+        AddFlow.Shelf -> FullScreenCover({ flow = null }) { ShelfImportScreen(onDismiss = { flow = null }, onTypeTitle = ::typeTitle) }
         AddFlow.ShelfPaywall -> PremiumSheet(PremiumTrigger.SHELF_IMPORT) { flow = null }
-        AddFlow.Manual -> ManualAddScreen(onDismiss = { flow = null }) { flow = null }
         null -> Unit
     }
 }

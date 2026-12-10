@@ -1,5 +1,9 @@
 package com.polyforms.shiori.features.wishlist.components.pages
 
+import com.polyforms.shiori.shared.components.styles.Symbol
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +50,10 @@ import com.polyforms.shiori.features.wishlist.WishlistMonth
 import com.polyforms.shiori.features.wishlist.WishlistSource
 import com.polyforms.shiori.features.wishlist.cover
 import com.polyforms.shiori.features.wishlist.isUnavailable
-import com.polyforms.shiori.features.wishlist.mosaicCaption
+import com.polyforms.shiori.features.wishlist.WishlistFoot
+import com.polyforms.shiori.features.wishlist.mosaicFoot
+import com.polyforms.shiori.features.wishlist.source
+import com.polyforms.shiori.features.wishlist.sourceCaption
 import com.polyforms.shiori.features.wishlist.months
 import com.polyforms.shiori.features.wishlist.sources
 import com.polyforms.shiori.features.wishlist.wishlistCaption
@@ -128,11 +135,14 @@ fun WishlistBooksPage(
                         onOpen = { send(WishlistBooksAction.Open(entry)) },
                         onDrop = { send(WishlistBooksAction.Drop(entry)) },
                         modifier = Modifier.semantics(mergeDescendants = true) {
-                            // The grey is read out too: "Indisponible", then where it came from.
-                            val parts = listOfNotNull(entry.cover.title, state)
-                            contentDescription = (if (entry.mosaicCaption in parts) parts else parts + entry.mosaicCaption).joinToString(", ")
+                            // The grey is read out too: "Indisponible", then what the foot says, then
+                            // where it came from, which a genre at the foot leaves unsaid.
+                            val parts = listOfNotNull(entry.cover.title, state).toMutableList()
+                            val origin = (entry as? WishlistEntry.OfWish)?.wish?.sourceCaption ?: entry.source.caption()
+                            for (part in listOf(entry.mosaicFoot.text, origin)) if (part !in parts) parts += part
+                            contentDescription = parts.joinToString(", ")
                         },
-                    ) { MosaicCell(entry, entry.mosaicCaption) }
+                    ) { MosaicCell(entry, entry.mosaicFoot) }
                 }
             }
         }
@@ -144,9 +154,9 @@ fun WishlistBooksPage(
     }
 }
 
-/** One cover, as the library's mosaic draws it, where it came from at its foot; an edition not to be had yet in black and white and dimmed, as a volume a series lacks. */
+/** One cover, as the library's mosaic draws it, its way in's word at its foot; an edition not to be had yet in black and white and dimmed, as a volume a series lacks. */
 @Composable
-private fun MosaicCell(entry: WishlistEntry, caption: String) {
+private fun MosaicCell(entry: WishlistEntry, foot: WishlistFoot) {
     var width by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
     Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clipToBounds().onSizeChanged { width = with(density) { it.width.toDp() } }) {
@@ -154,25 +164,30 @@ private fun MosaicCell(entry: WishlistEntry, caption: String) {
             if (width > 0.dp) BookCover(entry.cover, width, showsFormatBadge = false, cornerRadius = 0.dp)
         }
         if (entry.isUnavailable) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = PosterLabel.SET_ASIDE_DIMMING.toFloat())))
-        MosaicFoot(caption, Modifier.align(Alignment.BottomCenter))
+        MosaicFoot(foot, Modifier.align(Alignment.BottomCenter))
     }
 }
 
-/** A line at a cover's foot, in white on a darkened fade, as the library's mosaic draws its stars: where the book came from, the day an edition comes. */
+/**
+ * A line at a cover's foot, in white on a darkened fade, as the library's mosaic draws its stars:
+ * what the book's way in says of it, or the day an edition comes, after the calendar as in the rails.
+ */
 @Composable
-private fun MosaicFoot(text: String, modifier: Modifier = Modifier) {
-    Box(
-        modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))),
-        contentAlignment = Alignment.Center,
+private fun MosaicFoot(foot: WishlistFoot, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))))
+            .padding(start = 2.dp, end = 2.dp, top = 10.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (foot.isReleaseDay) Icon(Symbol("calendar"), null, Modifier.size(9.dp), tint = Color.White)
         Text(
-            text,
+            foot.text,
             style = Shiori.type.caption2.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, shadow = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 4f)),
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 10.dp, bottom = 4.dp),
         )
     }
 }

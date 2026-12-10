@@ -6,6 +6,7 @@ import com.polyforms.shiori.graphql.AwaitScannedEditionMutation
 import com.polyforms.shiori.graphql.AwaitedEditionsQuery
 import com.polyforms.shiori.graphql.BookEditionOfferQuery
 import com.polyforms.shiori.graphql.DraftEditionFormatsQuery
+import com.polyforms.shiori.graphql.DraftWishableFormatsQuery
 import com.polyforms.shiori.graphql.DraftEditionOfferQuery
 import com.polyforms.shiori.graphql.FriendBookEditionOfferQuery
 import com.polyforms.shiori.graphql.StopAwaitingEditionMutation
@@ -50,9 +51,12 @@ enum class ReleaseFormat {
     val symbol: String get() = if (this == BOOK) "book" else "headphones"
     val graphQL: GReleaseFormat get() = if (this == BOOK) GReleaseFormat.BOOK else GReleaseFormat.AUDIOBOOK
 
-    val awaitLabel: String get() = if (this == BOOK) L("Guetter en français") else L("Guetter en audio")
+    /** The action that awaits a book's edition in this format, in a menu with no format sections — a book the reader holds. In a "+ Ajouter" section it is `sectionAwaitLabel`. */
+    val awaitLabel: String get() = if (this == BOOK) L("Guetter la traduction") else L("Guetter la sortie audio")
+
+    /** Giving that await up, in the same menu. */
+    val stopAwaitLabel: String get() = if (this == BOOK) L("Ne plus guetter la traduction") else L("Ne plus guetter la sortie audio")
     /** Awaiting a saga's first volume in this edition, from a later volume. */
-    val seriesAwaitLabel: String get() = if (this == BOOK) L("Guetter la série en français") else L("Guetter la série en audio")
     val awaitedTitle: String get() = if (this == BOOK) L("Bientôt en FR") else L("Bientôt en audio")
     val storeName: String get() = if (this == BOOK) "Amazon" else "Audible"
     val usesAudibleTint: Boolean get() = this == AUDIOBOOK
@@ -248,6 +252,14 @@ object AwaitedApi {
     suspend fun formats(language: BookLanguage, format: BookFormat): List<ReleaseFormat> {
         if (Showcase.isOn) return emptyList()
         return GraphQLClient.fetch(DraftEditionFormatsQuery(language.graphQL, format.graphQL)).draftEditionFormats.mapNotNull(ReleaseFormat::of)
+    }
+
+    /** What a book not added yet may be wished for in: the book, and its recording once the release watch found it. */
+    suspend fun wishableFormats(title: String, author: String, language: BookLanguage, format: BookFormat): List<ReleaseFormat> {
+        if (Showcase.isOn) return listOf(ReleaseFormat.BOOK)
+        return GraphQLClient.fetch(
+            DraftWishableFormatsQuery(title = title, author = author, language = language.graphQL, format = format.graphQL),
+        ).draftWishableFormats.mapNotNull(ReleaseFormat::of)
     }
 
     suspend fun offer(friendId: String, bookId: String): EditionOffer? =

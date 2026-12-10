@@ -93,7 +93,8 @@ fun AIWaitPage(title: String) {
 fun ScanNoResultPage(
     hint: String = L("Cadrez la couverture entière, bien éclairée et sans reflet. Ce scan n'a pas été décompté."),
     onRetake: () -> Unit,
-    onDismiss: () -> Unit,
+    /** The way out that is not another photo: the title typed, which the AI looks up. */
+    onTypeTitle: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         EmptyState(
@@ -101,7 +102,7 @@ fun ScanNoResultPage(
             L("Aucun livre reconnu"),
             hint,
             primary = EmptyStateAction(L("Reprendre une photo")) { onRetake() },
-            secondary = EmptyStateAction(L("Ajouter à la main")) { onDismiss() },
+            secondary = EmptyStateAction(L("Saisir le titre")) { onTypeTitle() },
         )
     }
 }

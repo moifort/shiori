@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.discover.AwardSection
 import com.polyforms.shiori.features.discover.ReleaseFormat
+import com.polyforms.shiori.features.discover.components.organisms.wished
 import com.polyforms.shiori.features.discover.Suggestion
 import com.polyforms.shiori.features.friends.CopiedStatus
 import com.polyforms.shiori.features.wishlist.Wish
@@ -257,21 +258,24 @@ class NewsViewModel(private val client: NewsClient, private val scope: Coroutine
 
     // A card's "+" and its eye
 
-    /** "+": the book onto the wish list, whatever brought it. */
-    suspend fun wish(card: NewsCard) {
+    /** "+": the book onto the wish list, whatever brought it, in the format of the menu's section. */
+    suspend fun wish(card: NewsCard, format: ReleaseFormat? = null) {
         when (card) {
-            is NewsCard.Friend -> wish(card.key) { it.wishFriendBook(card.move.lead.friendId, card.move.lead.bookId) }
-            is NewsCard.Released -> wish(card.key) { it.wishReleased(card.item.draft) }
+            is NewsCard.Friend -> wish(card.key) { it.wishFriendBook(card.move.lead.friendId, card.move.lead.bookId, format ?: ReleaseFormat.BOOK) }
+            is NewsCard.Released -> {
+                val draft = format?.let { card.item.draft.wished(it) } ?: card.item.draft
+                wish(card.key) { it.wishReleased(draft) }
+            }
             is NewsCard.Upcoming -> {
                 val draft = ReleasedItem.Release(card.release, java.time.LocalDate.now()).draft
                 wish(card.key) { it.wishReleased(draft) }
             }
             is NewsCard.Discovery -> {
-                val draft = card.suggestion.draft.copy(coverURL = card.suggestion.coverURL)
+                val draft = (format?.let { card.suggestion.draft.wished(it) } ?: card.suggestion.draft).copy(coverURL = card.suggestion.coverURL)
                 wish(card.key) { it.wishDiscovery(draft, Wish.Origin.DISCOVERY) }
             }
             is NewsCard.Award -> {
-                val draft = card.winner.draft.copy(coverURL = card.winner.coverURL)
+                val draft = (format?.let { card.winner.draft.wished(it) } ?: card.winner.draft).copy(coverURL = card.winner.coverURL)
                 wish(card.key) { it.wishDiscovery(draft, Wish.Origin.AWARD) }
             }
         }

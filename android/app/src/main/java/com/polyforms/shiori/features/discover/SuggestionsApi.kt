@@ -59,7 +59,11 @@ data class Suggestion(
     val drawnFormat: BookFormat? = null,
     /** Its edition as every list and its page draw it. */
     val release: Release,
+    /** The formats it may be wished for in, as the server sent them: absent from a snapshot saved before the field existed. */
+    val wishable: List<ReleaseFormat>? = null,
 ) : Discovery {
+    override val wishableFormats: List<ReleaseFormat> get() = wishable ?: listOf(ReleaseFormat.BOOK)
+
     /** A suggestion known only by what a fixture says of it: nothing described yet. */
     constructor(
         id: String,
@@ -225,6 +229,7 @@ val SuggestionFields.asDomain: Suggestion
             else -> null
         },
         release = release.releaseFields.asRelease,
+        wishable = wishableFormats.mapNotNull(ReleaseFormat::of),
     )
 
 /** The suggestion as a book of the reader's shelf, in the edition it was proposed in. */

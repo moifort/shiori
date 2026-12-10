@@ -38,10 +38,15 @@ sealed interface MenuEntry {
         val checked: Boolean? = null,
         /** A second, quieter line under the title, as a SwiftUI menu row draws its subtitle. */
         val subtitle: String? = null,
+        /** Drawn but idle: a choice already made, as a SwiftUI button `.disabled`. */
+        val enabled: Boolean = true,
         val action: () -> Unit,
     ) : MenuEntry
 
     data object Divider : MenuEntry
+
+    /** A section's title over its entries, as a SwiftUI `Section("Livre")` inside a `Menu`. */
+    data class Header(val title: String) : MenuEntry
 }
 
 /**
@@ -56,6 +61,12 @@ fun MenuEntries(entries: List<MenuEntry>, expanded: Boolean, onDismiss: () -> Un
         entries.forEach { entry ->
             when (entry) {
                 MenuEntry.Divider -> HorizontalDivider(color = Shiori.colors.separator)
+                is MenuEntry.Header -> Text(
+                    entry.title,
+                    style = Shiori.type.footnote,
+                    color = Shiori.colors.secondaryLabel,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                )
                 is MenuEntry.Item -> DropdownMenuItem(
                     text = {
                         Column {
@@ -71,6 +82,7 @@ fun MenuEntries(entries: List<MenuEntry>, expanded: Boolean, onDismiss: () -> Un
                     trailingIcon = entry.symbol?.let { symbol ->
                         { Icon(Symbol(symbol), null, Modifier.size(20.dp), tint = if (entry.destructive) Shiori.colors.red else Shiori.colors.label) }
                     },
+                    enabled = entry.enabled,
                     onClick = {
                         onDismiss()
                         entry.action()

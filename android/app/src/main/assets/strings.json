@@ -52,6 +52,10 @@
   "fr": "%1$@ et %2$@",
   "en": "%1$@ and %2$@"
  },
+ "%@ et %@ +%lld": {
+  "fr": "%1$@ et %2$@ +%3$lld",
+  "en": "%1$@ and %2$@ +%3$lld"
+ },
  "%@ et %lld autres": {
   "fr": "%1$@ et %2$lld autres",
   "en": "%@ and %lld others"
@@ -305,9 +309,6 @@
  "%lld restantes": {
   "en": "%lld left"
  },
- "%lld scans de bienvenue en plus": {
-  "en": "Plus %lld welcome scans"
- },
  "%lld sem.": {
   "en": "%lld wk"
  },
@@ -515,6 +516,9 @@
  "Ajouter %lld livres": {
   "en": "Add %lld books"
  },
+ "Ajouter aux envies": {
+  "en": "Add to wish list"
+ },
  "Ajouter aux favoris": {
   "en": "Add to favorites"
  },
@@ -523,12 +527,6 @@
  },
  "Ajouter « %@ » à ma bibliothèque": {
   "en": "Add “%@” to my library"
- },
- "Ajouter à la liste d'envies": {
-  "en": "Add to wish list"
- },
- "Ajouter à la main": {
-  "en": "Add manually"
  },
  "Ajouter à ma pile": {
   "en": "Add to my pile"
@@ -785,6 +783,9 @@
  "Aucune série ne correspond à ces filtres.": {
   "en": "No series matches these filters."
  },
+ "Aucune série à continuer ne correspond à ces filtres.": {
+  "en": "No series to continue matches these filters."
+ },
  "Audible": {
   "en": "Audible"
  },
@@ -811,9 +812,6 @@
  },
  "Auteur": {
   "en": "Author"
- },
- "Auteur (facultatif)": {
-  "en": "Author (optional)"
  },
  "Auteur favori · %@": {
   "en": "Favourite author · %@"
@@ -1096,9 +1094,6 @@
  },
  "Cocher": {
   "en": "Tick"
- },
- "Coché": {
-  "en": "Selected"
  },
  "Coller l'adresse d'une image": {
   "en": "Paste the address of an image"
@@ -1402,9 +1397,6 @@
  "Décocher": {
   "en": "Untick"
  },
- "Décoché": {
-  "en": "Not selected"
- },
  "Déconnecter Audible": {
   "en": "Disconnect Audible"
  },
@@ -1630,17 +1622,14 @@
  "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Boukin fonctionne aussi.": {
   "en": "Goodreads keeps this page for computers. If its mobile site shows, tap aA › Request Desktop Website. From Files, Share › Boukin works too."
  },
- "Guetter en audio": {
+ "Guetter la sortie": {
+  "en": "Watch for release"
+ },
+ "Guetter la sortie audio": {
   "en": "Watch for the audiobook"
  },
- "Guetter en français": {
+ "Guetter la traduction": {
   "en": "Watch for the English edition"
- },
- "Guetter la série en audio": {
-  "en": "Watch for the series audiobook"
- },
- "Guetter la série en français": {
-  "en": "Watch for the series in English"
  },
  "Guetté": {
   "en": "Watched"
@@ -1814,9 +1803,6 @@
  },
  "Importés de Goodreads": {
   "en": "Imported from Goodreads"
- },
- "Impossible d'ajouter ce livre": {
-  "en": "Couldn’t add this book"
  },
  "Impossible d'enregistrer": {
   "en": "Couldn’t save"
@@ -2046,9 +2032,6 @@
  "Le prochain tome de vos séries, dès que sa date est connue.": {
   "en": "The next volume of your series, as soon as its date is known."
  },
- "Le résumé, la série et les autres informations ne sont renseignés que par un scan.": {
-  "en": "The summary, the series and the other details are only filled in by a scan."
- },
  "Le scan a échoué": {
   "en": "The scan failed"
  },
@@ -2205,9 +2188,6 @@
  },
  "Livres sur Kindle": {
   "en": "Books on Kindle"
- },
- "Livres sur étagère": {
-  "en": "Books on a shelf"
  },
  "Livres · %lld": {
   "en": "Books · %lld"
@@ -2374,14 +2354,14 @@
  "Ne plus guetter": {
   "en": "Stop watching"
  },
- "Ne plus guetter en audio": {
-  "en": "Stop watching for the audiobook"
- },
- "Ne plus guetter en français": {
-  "en": "Stop watching for the English edition"
- },
  "Ne plus guetter l'audio ?": {
   "en": "Stop watching for the audio edition?"
+ },
+ "Ne plus guetter la sortie audio": {
+  "en": "Stop watching for the audiobook"
+ },
+ "Ne plus guetter la traduction": {
+  "en": "Stop watching for the English edition"
  },
  "Ne plus guetter la traduction ?": {
   "en": "Stop watching for the translation?"
@@ -2411,9 +2391,6 @@
   "en": "Number of volumes"
  },
  "Non disponible": {
-  "en": "Unavailable"
- },
- "Non disponibles": {
   "en": "Unavailable"
  },
  "Non partagé": {
@@ -2606,6 +2583,9 @@
  "Par nom": {
   "en": "By name"
  },
+ "Parce que vous avez aimé %@": {
+  "en": "Because you loved %@"
+ },
  "Partage": {
   "en": "Shared"
  },
@@ -2681,6 +2661,9 @@
  "Photographiez une étagère entière : chaque livre est reconnu, vous cochez ceux à ajouter. Réservé à Boukin Premium.": {
   "en": "Photograph a whole shelf: each book is recognized, and you tick the ones to add. Boukin Premium only."
  },
+ "Photographiez une étagère, ou un seul livre : Boukin suit vos séries et vous prévient dès que la suite sort.": {
+  "en": "Photograph a shelf, or a single book: Boukin follows your series and tells you as soon as the next one is out."
+ },
  "Photographiez vos couvertures et vos étagères autant que vous voulez : l'IA prépare chaque fiche. Réservé à Boukin Premium.": {
   "en": "Photograph your covers and shelves as much as you like: the AI prepares every page. Boukin Premium only."
  },
@@ -2740,6 +2723,9 @@
  },
  "Pourquoi ce livre": {
   "en": "Why this book"
+ },
+ "Pourquoi la lire": {
+  "en": "Why read it"
  },
  "Poésie": {
   "en": "Poetry"
@@ -2921,9 +2907,6 @@
  "Remarques": {
   "en": "Notes"
  },
- "Renouvelés le %@": {
-  "en": "Renew on %@"
- },
  "Replier la file": {
   "en": "Fold the queue"
  },
@@ -3074,6 +3057,9 @@
  "Saisie": {
   "en": "Typed in"
  },
+ "Saisir le titre": {
+  "en": "Type the title"
+ },
  "Sans couverture": {
   "en": "Without a cover"
  },
@@ -3104,14 +3090,14 @@
  "Scanner une couverture": {
   "en": "Scan a cover"
  },
+ "Scanner une étagère": {
+  "en": "Scan a shelf"
+ },
  "Scannez la couverture d'un livre pour commencer.": {
   "en": "Scan a book’s cover to get started."
  },
  "Scannez la couverture d'un livre pour commencer. Chaque rangée ci-dessous se remplira avec vos lectures.": {
   "en": "Scan a book's cover to begin. Every row below will fill up with your reading."
- },
- "Scannez un livre : Boukin suit sa série et vous prévient dès que la suite sort.": {
-  "en": "Scan a book: Boukin follows its series and tells you as soon as the next one is out."
  },
  "Scanné": {
   "en": "Scanned"
@@ -3121,9 +3107,6 @@
  },
  "Scans": {
   "en": "Scans"
- },
- "Scans restants ce mois-ci": {
-  "en": "Scans left this month"
  },
  "Science-fiction": {
   "en": "Science fiction"
@@ -3411,6 +3394,12 @@
   "fr": "Tome %1$lld · %2$@",
   "en": "Volume %lld · %@"
  },
+ "Tome %lld à ajouter": {
+  "en": "Volume %lld to add"
+ },
+ "Tome %lld à lire": {
+  "en": "Volume %lld to read"
+ },
  "Tomes": {
   "en": "Volumes"
  },
@@ -3425,9 +3414,6 @@
  },
  "Touchez pour saisir le titre": {
   "en": "Tap to enter the title"
- },
- "Touchez une couverture pour la retirer.": {
-  "en": "Tap a cover to remove it."
  },
  "Touchez « Export Library »": {
   "en": "Tap “Export Library”"
@@ -3486,8 +3472,8 @@
  "Tranche illisible": {
   "en": "Unreadable spine"
  },
- "Tranches bien lisibles, ou couvertures posées à plat. Jusqu'à 30 livres.": {
-  "en": "Clearly readable spines, or covers laid flat. Up to 30 books."
+ "Tranches bien lisibles, ou couvertures posées à plat.": {
+  "en": "Spines clearly readable, or covers laid flat."
  },
  "Turc": {
   "en": "Turkish"
@@ -3914,9 +3900,6 @@
   "fr": "sur %1$@ · étape %2$lld sur %3$lld",
   "en": "on %@ · step %lld of %lld"
  },
- "sur %lld": {
-  "en": "of %lld"
- },
  "sur **%lld** pages": {
   "en": "of **%lld** pages"
  },
@@ -3946,6 +3929,9 @@
  },
  "« À lire » est souvent une liste d'envies sur Goodreads. Si vous possédez ces livres, choisissez Pile à lire.": {
   "en": "“Want to Read” is often a wishlist on Goodreads. If you own these books, choose To-read pile."
+ },
+ "À ajouter": {
+  "en": "To add"
  },
  "À commencer": {
   "en": "To Start"

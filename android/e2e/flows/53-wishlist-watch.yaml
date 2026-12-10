@@ -20,7 +20,7 @@ name: Liste d'envies, ajout et guet d'une traduction
 - tapOn:
     point: "58%,35%"
 - takeScreenshot: screens/tome-ajout-menu
-- tapOn: "Ajouter à la liste d'envies"
+- tapOn: "Ajouter aux envies"
 - extendedWaitUntil:
     visible: "Envie"
     timeout: 10000
@@ -34,7 +34,7 @@ name: Liste d'envies, ajout et guet d'une traduction
     visible: "A Court of Thorns and Roses · Tome 2"
     timeout: 15000
 - tapOn: "Plus d'actions"
-- tapOn: "Guetter en français"
+- tapOn: "Guetter la traduction"
 - extendedWaitUntil:
     visible: "GUETTÉ"
     timeout: 60000

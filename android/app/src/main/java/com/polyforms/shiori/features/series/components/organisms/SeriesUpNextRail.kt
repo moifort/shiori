@@ -29,9 +29,14 @@ import com.polyforms.shiori.PreviewSurface
  * screen and the pile both draw it. A cover opens its volume.
  */
 @Composable
-fun SeriesUpNextRail(upNext: List<Pair<FollowedSeries, NextVolume>>, onOpen: (UpNextTarget) -> Unit) {
+fun SeriesUpNextRail(
+    upNext: List<Pair<FollowedSeries, NextVolume>>,
+    /** The header's chevron, where a page lists these sagas: the pile's "Séries". */
+    onOpenAll: (() -> Unit)? = null,
+    onOpen: (UpNextTarget) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        RowHeader(L("Séries à continuer"), Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE)
+        RowHeader(L("Séries à continuer"), Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE, action = onOpenAll)
         PosterRow(upNext.map { (series, volume) -> item(series, volume) { onOpen(series.target(volume)) } }) {}
     }
 }

@@ -135,6 +135,10 @@ fun AddMenuButton(
     onReconsider: () -> Unit = {},
     refusals: Int = 0,
     onUndo: (() -> Unit)? = null,
+    /** "+ Ajouter" in words on glass rather than white: beside a white call to action it does not lead, as on the home's hero beside "Découvrir". */
+    isGlass: Boolean = false,
+    /** Once a choice was made, its icon alone on a round glass button, its words left to TalkBack: where the row has no room to say them. */
+    saysDoneByIcon: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirmsUndo by remember { mutableStateOf(false) }
@@ -155,6 +159,7 @@ fun AddMenuButton(
                 ActionButton(
                     onClick = { confirmsUndo = true },
                     fill = ActionFill.GLASS,
+                    shape = if (saysDoneByIcon) ActionShape.CIRCLE else ActionShape.CAPSULE,
                     height = height,
                     inert = onUndo == null,
                     contentDescription = taken.accessibilityTitle,
@@ -162,16 +167,16 @@ fun AddMenuButton(
                     var shown by remember { mutableIntStateOf(0) }
                     LaunchedEffect(Unit) { shown += 1 }
                     Icon(Symbol(taken.symbol), null, Modifier.size(if (size == AddMenuSize.CARD) 13.dp else 20.dp).iconGesture(taken.gesture, shown), tint = LocalContentColor.current)
-                    Text(taken.title, style = actionLabelStyle(height), color = LocalContentColor.current, maxLines = 1)
+                    if (!saysDoneByIcon) Text(taken.title, style = actionLabelStyle(height), color = LocalContentColor.current, maxLines = 1)
                 }
             } else {
                 ActionButton(
                     onClick = { if (isTurnedDown) onReconsider() else expanded = true },
                     modifier = Modifier.graphicsLayer { alpha = if (isTurnedDown || isDisabled) 0.45f else 1f },
-                    fill = if (isRound) ActionFill.GLASS else ActionFill.WHITE,
+                    fill = if (isRound || isGlass) ActionFill.GLASS else ActionFill.WHITE,
                     shape = if (isRound) ActionShape.CIRCLE else ActionShape.CAPSULE,
                     height = height,
-                    isRaised = !isRound && size == AddMenuSize.PAGE,
+                    isRaised = !isRound && !isGlass && size == AddMenuSize.PAGE,
                     enabled = isTurnedDown || !isDisabled,
                     contentDescription = L("Ajouter"),
                 ) {

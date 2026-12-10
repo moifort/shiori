@@ -51,6 +51,8 @@ data class ReceivedRecommendation(
     val wished: Boolean = false,
     /** The formats its edition in the app's language may be awaited in, as the page of the friend's book offers them: the server's rule. */
     val awaitableFormats: List<ReleaseFormat> = emptyList(),
+    /** The formats it may be wished for in: its recording only once that recording exists, out or announced — the server's rule. */
+    val wishableFormats: List<ReleaseFormat> = listOf(ReleaseFormat.BOOK),
 ) {
     val avatar: AccountAvatar
         get() = avatarHero?.let { AccountAvatar.Hero(it) } ?: avatarColor?.let { AccountAvatar.Tinted(it) } ?: AccountAvatar.Initials
@@ -124,5 +126,6 @@ private val ReceivedRecommendationFields.asDomain: ReceivedRecommendation?
             inLibrary = inLibrary,
             wished = wished,
             awaitableFormats = awaitableFormats.mapNotNull { ReleaseFormat.of(it) },
+            wishableFormats = wishableFormats.mapNotNull { ReleaseFormat.of(it) },
         )
     }

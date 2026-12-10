@@ -25,7 +25,7 @@ import com.polyforms.shiori.shared.components.styles.Symbol
  * are what the app is. The iOS `PremiumPromise`.
  */
 @Composable
-fun PremiumPromise(modifier: Modifier = Modifier, forSubscriber: Boolean = false) {
+fun PremiumPromise(modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         PromiseRow("arrow.triangle.2.circlepath", L("Kindle et Audible à jour"), L("Vos achats et vos lectures arrivent chaque nuit, sans rien faire."))
         ShioriDivider(Modifier.padding(start = 44.dp))

@@ -77,6 +77,7 @@ object NewsApi {
                 alsoStartedBy = row.alsoStartedBy,
                 inLibrary = row.inLibrary,
                 putForward = row.putForward,
+                wishableFormats = row.wishableFormats.mapNotNull { com.polyforms.shiori.features.discover.ReleaseFormat.of(it) },
             )
         }
         return CursorPage(events, page.nextCursor != null, page.nextCursor)

@@ -74,7 +74,6 @@ fun WishlistScreen(client: WishlistClient = WishlistClient.live) {
                 is WishlistAction.SelectGenre -> viewModel.genre = action.genre
                 // The genre picked on the list follows into its pages.
                 is WishlistAction.OpenBooks -> navigator.push { WishlistBooksScreen(viewModel, initialSource = action.source, initialGenre = viewModel.genre) }
-                WishlistAction.OpenUnavailable -> navigator.push { WishlistBooksScreen(viewModel, initialGenre = viewModel.genre, initialUnavailable = true) }
                 WishlistAction.OpenSeries -> navigator.push { WishlistSeriesScreen(viewModel, initialGenre = viewModel.genre) }
                 WishlistAction.Refresh -> viewModel.load()
             }

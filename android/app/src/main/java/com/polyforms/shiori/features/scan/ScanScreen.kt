@@ -66,6 +66,8 @@ sealed interface ScanStart {
 fun ScanScreen(
     start: ScanStart = ScanStart.Camera,
     onDismiss: () -> Unit,
+    /** Nothing was recognized and the reader would rather type the title: the scan closes and the add sheet opens on its title field. */
+    onTypeTitle: () -> Unit = {},
     onAwait: (BookDraft, ReleaseFormat) -> Unit,
     onAdded: (Book) -> Unit,
     /** A saga added whole from the review: its page, by the saga's id. */
@@ -142,6 +144,7 @@ fun ScanScreen(
                         viewModel::subgenres,
                         viewModel::vocabulary,
                         sagaVolumes = viewModel.sagaVolumes,
+                        wishable = viewModel.wishable,
                         onClose = onDismiss,
                     ) { action ->
                         perform(action, viewModel, ::confirm) { lacking ->
@@ -149,7 +152,7 @@ fun ScanScreen(
                         }
                     }
                 }
-                ScanViewModel.Step.NO_RESULT -> ScanNoResultPage(onRetake = viewModel::retake, onDismiss = onDismiss)
+                ScanViewModel.Step.NO_RESULT -> ScanNoResultPage(onRetake = viewModel::retake, onTypeTitle = onTypeTitle)
                 ScanViewModel.Step.FAILED -> ScanFailedPage(viewModel.failure, onRetry = { scope.launch { viewModel.retry() } }, onRetake = viewModel::retake)
             }
             if (viewModel.step != ScanViewModel.Step.REVIEW) {

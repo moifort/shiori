@@ -6,7 +6,6 @@ import com.polyforms.shiori.features.book.BookDraft
 import com.polyforms.shiori.features.book.BookVocabulary
 import com.polyforms.shiori.features.discover.AwaitedApi
 import com.polyforms.shiori.features.discover.ReleaseFormat
-import com.polyforms.shiori.features.subscription.SubscriptionApi
 import com.polyforms.shiori.features.wishlist.Wish
 import com.polyforms.shiori.features.wishlist.WishlistApi
 import com.polyforms.shiori.shared.Book
@@ -25,11 +24,13 @@ interface ScanClient {
     suspend fun rate(id: String, stars: Double): Book
     suspend fun setFavorite(id: String, favorite: Boolean): Book
     suspend fun awaitableFormats(language: BookLanguage, format: BookFormat): List<ReleaseFormat>
+
+    /** The formats a book not added yet may be wished for in: the book, and its recording once the release watch found it. */
+    suspend fun wishableFormats(title: String, author: String, language: BookLanguage, format: BookFormat): List<ReleaseFormat> = listOf(ReleaseFormat.BOOK)
     suspend fun vocabulary(): BookVocabulary
     suspend fun subgenres(): List<String>
     suspend fun detectShelf(jpeg: ByteArray): List<DetectedBook>
     suspend fun addDetected(book: DetectedBook): Book
-    suspend fun remainingScans(): Int?
     suspend fun wish(draft: BookDraft)
     /** The volumes of the scanned book's saga, held or lacking, for the row the review draws as a book's page does. */
     suspend fun sagaVolumes(seriesId: String, language: BookLanguage?): List<SeriesStripItem> = emptyList()
@@ -47,11 +48,12 @@ interface ScanClient {
             override suspend fun rate(id: String, stars: Double) = BookApi.rate(id, stars)
             override suspend fun setFavorite(id: String, favorite: Boolean) = BookApi.setFavorite(id, favorite)
             override suspend fun awaitableFormats(language: BookLanguage, format: BookFormat) = AwaitedApi.formats(language, format)
+            override suspend fun wishableFormats(title: String, author: String, language: BookLanguage, format: BookFormat) =
+                AwaitedApi.wishableFormats(title, author, language, format)
             override suspend fun vocabulary() = BookApi.vocabulary()
             override suspend fun subgenres() = BookApi.subgenres()
             override suspend fun detectShelf(jpeg: ByteArray) = ScanApi.detect(jpeg)
             override suspend fun addDetected(book: DetectedBook) = ScanApi.addDetected(book)
-            override suspend fun remainingScans() = runCatching { SubscriptionApi.quota().totalRemaining }.getOrNull()
             override suspend fun wish(draft: BookDraft) {
                 WishlistApi.wish(draft, Wish.Origin.SCAN)
             }

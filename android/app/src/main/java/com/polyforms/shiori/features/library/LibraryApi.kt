@@ -11,6 +11,7 @@ import com.polyforms.shiori.graphql.LibraryShelvesQuery
 import com.polyforms.shiori.graphql.LovedSeriesQuery
 import com.polyforms.shiori.graphql.PileQuery
 import com.polyforms.shiori.shared.BookGenre
+import com.polyforms.shiori.shared.BookOrigin
 import com.polyforms.shiori.shared.BookRecommendation
 import com.polyforms.shiori.shared.FollowedSeries
 import com.polyforms.shiori.shared.GraphQLClient
@@ -67,10 +68,16 @@ object LibraryApi {
         return LibraryPageResult(page.books.map { it.bookSummary.asBook }, page.hasMore)
     }
 
-    suspend fun pile(view: ShelvesView): Pile {
+    /** The pile in sections in a view. `complete` asks every book of each section rather than a rail's worth, for the pile's "Livres". */
+    suspend fun pile(view: ShelvesView, complete: Boolean = false): Pile {
         if (Showcase.isOn) return ShowcaseLibrary.pile(view)
         val p = GraphQLClient.fetch(
-            PileQuery(Optional.presentIfNotNull(view.format?.graphQL), Optional.presentIfNotNull(view.genre?.graphQL), Optional.presentIfNotNull(view.subgenre)),
+            PileQuery(
+                format = Optional.presentIfNotNull(view.format?.graphQL),
+                genre = Optional.presentIfNotNull(view.genre?.graphQL),
+                subgenre = Optional.presentIfNotNull(view.subgenre),
+                complete = Optional.present(complete),
+            ),
         ).pile
         val genres = p.genres.map { it.asDomain }.toSet()
         return Pile(
@@ -83,6 +90,7 @@ object LibraryApi {
                         narrators = pick.book.narrators,
                         startedAt = parseISO8601(pick.book.startedAt),
                         recommendation = pick.book.recommendation?.let { BookRecommendation(it.recommenderName) },
+                        origin = pick.book.origin?.let { origin -> origin.kind.asDomain?.let { BookOrigin(it, origin.friendName) } },
                     )
                     PilePick(book, pick.award?.let { m -> LiteraryAward.of(m.award.rawValue)?.let { AwardMention(it, m.year) } })
                 })

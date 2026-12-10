@@ -101,7 +101,7 @@ fun PosterRow(
     fun Poster(item: PosterRowItem) {
         val open = { item.tap(onOpen) }
         val drop = item.dropWished ?: onDropWished?.let { drop -> { drop(item.book) } }
-        val description = listOfNotNull(item.book.title, item.caption, item.label.cornerTag).joinToString(", ")
+        val description = listOfNotNull(item.book.title, item.label.spokenState, item.caption, item.label.cornerTag).joinToString(", ")
         if (drop != null) {
             WishContextMenuBox(open, drop, Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
                 PosterCover(item.book, item.label, width = coverWidth)

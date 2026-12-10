@@ -23,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +57,6 @@ sealed interface AddBookSource {
     data object Shelf : AddBookSource
     data object Library : AddBookSource
     data class Title(val query: String) : AddBookSource
-    data object Manual : AddBookSource
 }
 
 private sealed interface TitleSearch {
@@ -66,10 +67,21 @@ private sealed interface TitleSearch {
     data class Failed(val reason: String) : TitleSearch
 }
 
-/** The scan button's sheet: the camera, several books, a photo, a typed title, or by hand. */
+/**
+ * The scan button's sheet: the camera, several books, a photo, or a typed title the AI looks up.
+ * [focusesTitle] opens it on the title field, keyboard up: a scan that recognized nothing sent the
+ * reader here to type the title instead.
+ */
 @Composable
-fun AddBookSheet(isPremium: Boolean?, searchTitle: suspend (String) -> List<TitleCandidate>, onDismiss: () -> Unit, onChoose: (AddBookSource) -> Unit) {
+fun AddBookSheet(
+    searchTitle: suspend (String) -> List<TitleCandidate>,
+    onDismiss: () -> Unit,
+    focusesTitle: Boolean = false,
+    onChoose: (AddBookSource) -> Unit,
+) {
     val scope = rememberCoroutineScope()
+    val titleFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (focusesTitle) runCatching { titleFocus.requestFocus() } }
     val colors = Shiori.colors
     var title by remember { mutableStateOf("") }
     var search by remember { mutableStateOf<TitleSearch>(TitleSearch.Idle) }
@@ -114,7 +126,8 @@ fun AddBookSheet(isPremium: Boolean?, searchTitle: suspend (String) -> List<Titl
             } else {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Tile("camera.viewfinder", L("Scanner la couverture")) { onChoose(AddBookSource.Camera) }
-                    Tile("books.vertical", L("Livres sur étagère"), badge = if (isPremium == false) L("Premium") else null) { onChoose(AddBookSource.Shelf) }
+                    // No badge: the app is paid, there is no free plan to set it apart from; a lapsed reader's tap opens the offer.
+                    Tile("books.vertical", L("Scanner une étagère")) { onChoose(AddBookSource.Shelf) }
                     Tile("photo.on.rectangle", L("Choisir une photo")) { onChoose(AddBookSource.Library) }
                 }
                 Row(
@@ -126,7 +139,7 @@ fun AddBookSheet(isPremium: Boolean?, searchTitle: suspend (String) -> List<Titl
                     PlainTextField(title, {
                         title = it
                         if (search != TitleSearch.Searching) search = TitleSearch.Idle
-                    }, L("Un titre, l'IA cherche le reste"), Modifier.weight(1f), onDone = ::submit)
+                    }, L("Un titre, l'IA cherche le reste"), Modifier.weight(1f), focusRequester = titleFocus, onDone = ::submit)
                     when {
                             title.isNotBlank() -> Icon(Symbol("arrow.right.circle.fill"), L("Rechercher"), Modifier.size(28.dp).plainClickable(onClick = ::submit), tint = colors.accent)
                     }
@@ -154,15 +167,6 @@ fun AddBookSheet(isPremium: Boolean?, searchTitle: suspend (String) -> List<Titl
                     TitleSearch.NoMatch -> Message(L("Aucun livre trouvé, essayez un autre titre"), "magnifyingglass")
                     is TitleSearch.Failed -> Message(state.reason, "exclamationmark.triangle")
                     else -> Unit
-                }
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(18.dp)).background(colors.secondaryGroupedBackground)
-                        .plainClickable { onChoose(AddBookSource.Manual) }.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(Symbol("square.and.pencil"), null, Modifier.size(22.dp), tint = colors.label)
-                    Text(L("Ajouter à la main"), style = Shiori.type.body, color = colors.label)
                 }
             }
             Spacer(Modifier.size(12.dp))
@@ -229,5 +233,5 @@ private fun Tile(symbol: String, title: String, badge: String? = null, onClick: 
 @Preview(showBackground = true)
 @Composable
 private fun AddBookSheetPreview() = PreviewSurface {
-    AddBookSheet(isPremium = false, searchTitle = { emptyList() }, onDismiss = {}, onChoose = {})
+    AddBookSheet(searchTitle = { emptyList() }, onDismiss = {}, onChoose = {})
 }

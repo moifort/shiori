@@ -56,13 +56,12 @@ fun BookActionsMenu(
         if (canRecommend) add(MenuEntry.Item(L("Conseiller à un ami"), "paperplane") { onAction(BookMenuAction.RecommendToFriend) })
         add(MenuEntry.Item(L("Conseillé par"), "person.badge.plus") { onAction(BookMenuAction.Recommend) })
         offer.awaitable.forEach { format ->
-            add(MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
+            add(MenuEntry.Item(format.awaitLabel, "binoculars") {
                 onAction(BookMenuAction.AwaitEdition(format))
             })
         }
         offer.awaited.forEach { edition ->
-            val title = if (edition.format == ReleaseFormat.AUDIOBOOK) L("Ne plus guetter en audio") else L("Ne plus guetter en français")
-            add(MenuEntry.Item(title, "bell.slash") { onAction(BookMenuAction.StopAwaiting(edition)) })
+            add(MenuEntry.Item(edition.format.stopAwaitLabel, "bell.slash") { onAction(BookMenuAction.StopAwaiting(edition)) })
         }
         add(MenuEntry.Item(L("Ne pas partager"), "lock", checked = book.hidden) { onAction(BookMenuAction.ToggleHidden) })
         if (book.status == ReadingStatus.DROPPED) {

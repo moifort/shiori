@@ -42,6 +42,8 @@ data class FeedEvent(
     val inLibrary: Boolean,
     /** On a recommendation: whether it still leads the headlines — not taken up, not turned down, sent lately. The server decides. */
     val putForward: Boolean = false,
+    /** The formats it may be wished for in: its recording only once that recording exists, out or announced — the server's rule. Null from a page cached before the server said it: the book alone. */
+    val wishableFormats: List<com.polyforms.shiori.features.discover.ReleaseFormat>? = null,
 ) {
     val avatar: AccountAvatar
         get() = avatarHero?.let { AccountAvatar.Hero(it) } ?: avatarColor?.let { AccountAvatar.Tinted(it) } ?: AccountAvatar.Initials

@@ -84,6 +84,11 @@ import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.plainClickable
 import com.polyforms.shiori.shared.platform.MenuEntries
+import com.polyforms.shiori.features.discover.components.organisms.wished
+import com.polyforms.shiori.shared.components.organisms.AddMenuRow
+import com.polyforms.shiori.shared.components.organisms.AddMenuSection
+import com.polyforms.shiori.shared.components.organisms.addMenuEntries
+import com.polyforms.shiori.shared.components.organisms.bookFormat
 import com.polyforms.shiori.shared.platform.MenuEntry
 import com.polyforms.shiori.shared.platform.SheetBar
 import com.polyforms.shiori.shared.platform.ShioriSheet
@@ -106,9 +111,7 @@ import com.polyforms.shiori.PreviewSurface
  *
  * Where the book goes is the hero's to say, in one button: "Ajouter" opens, on a tap, its menu of
  * every way in — "À lire", "En cours" and "Déjà lu", each asking for its day, the wishlist, and,
- * when its edition in the app's language may be awaited, awaiting it instead. A volume past the
- * first also offers the saga awaited in those editions: its first volume, watched as any awaited
- * book. Adding the book files its saga already, so there is no second button for it. The "+" of
+ * when its edition in the app's language may be awaited, awaiting it instead. Adding the book files its saga already, so there is no second button for it. The "+" of
  * the bar offers the same menu, within reach once the hero has scrolled away.
  */
 
@@ -208,6 +211,8 @@ fun ScanReviewPage(
     loadVocabulary: suspend () -> BookVocabulary?,
     /** The saga's volumes, held or lacking, as the book's page will list them. */
     sagaVolumes: List<SeriesStripItem> = emptyList(),
+    /** The formats it may be wished for in — the book, and its recording once the server found it — and so taken in from the "+". */
+    wishable: List<ReleaseFormat> = emptyList(),
     /** Closes the scan, beside "Reprendre". */
     onClose: (() -> Unit)? = null,
     /** Pushed over another review — a volume opened from the saga's row —: the bar goes back rather than offering to retake the photo. */
@@ -225,6 +230,8 @@ fun ScanReviewPage(
     var working by remember { mutableStateOf<HeroWork?>(null) }
     // The status the book is being added as, while its day is asked.
     var askedDate by remember { mutableStateOf<ReadingStatus?>(null) }
+    // The format the book is being added in, while its day is asked: the scanned one, or its recording taken from « Livre audio ».
+    var askedFormat by remember { mutableStateOf<BookFormat?>(null) }
     val book = draft.asReviewedBook(renamed)
     val colors = Shiori.colors
     fun send(action: ScanReviewAction) {
@@ -246,7 +253,14 @@ fun ScanReviewPage(
         }
     }
     // The draft as the reader approves it, in the status picked.
-    fun approved(status: ReadingStatus, day: Instant?) = draft.copy(
+    fun approved(status: ReadingStatus, day: Instant?) = draft.let { scanned ->
+        val format = askedFormat
+        if (format != null && format != scanned.format) {
+            scanned.copy(format = format, media = if (format == BookFormat.AUDIOBOOK) emptyList() else listOf(BookMedium.PRINT))
+        } else {
+            scanned
+        }
+    }.copy(
         status = status,
         rating = 0.0,
         favorite = false,
@@ -257,48 +271,36 @@ fun ScanReviewPage(
     // under way, the finish of one read — the server stamps the start of a read book on its finish.
     fun save(status: ReadingStatus, day: Instant?) = run(HeroWork.BOOK, ScanReviewAction.Save(approved(status, day), renamed))
     // On the pile at once; under way or read once its day is picked.
-    fun add(status: ReadingStatus) {
+    fun add(status: ReadingStatus, format: BookFormat? = null) {
         if (!canSave) return
+        askedFormat = format
         if (status == ReadingStatus.TO_READ) save(status, null) else askedDate = status
     }
-    fun wish() {
-        if (canSave) run(HeroWork.BOOK, ScanReviewAction.Wish(draft))
+    fun wish(format: ReleaseFormat) {
+        if (canSave) run(HeroWork.BOOK, ScanReviewAction.Wish(draft.wished(format)))
     }
     fun awaitEdition(format: ReleaseFormat) = run(HeroWork.BOOK, ScanReviewAction.AwaitEdition(draft, format))
 
-    // The three ways onto the shelf, in the order a book goes through them.
-    val shelfChoices = listOf(
-        MenuEntry.Item(L("À lire"), ReadingStatus.TO_READ.symbol) { add(ReadingStatus.TO_READ) },
-        MenuEntry.Item(L("En cours"), ReadingStatus.READING.symbol) { add(ReadingStatus.READING) },
-        MenuEntry.Item(L("Déjà lu"), ReadingStatus.READ.symbol) { add(ReadingStatus.READ) },
-    )
-    val awaitChoices = awaitable.map { format ->
-        MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") { awaitEdition(format) }
-    }
-    // The saga's first volume as this edition lists it, to await the saga in the editions the book
-    // may be awaited in. Offered past the first volume only: on the first, awaiting the book is
-    // awaiting the saga.
-    val firstVolume = firstVolume(draft, renamed != null, sagaVolumes)
-    val seriesAwaitChoices = firstVolume?.let { first ->
-        awaitable.map { format ->
-            MenuEntry.Item(format.seriesAwaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
-                run(HeroWork.BOOK, ScanReviewAction.AwaitEdition(first, format))
-            }
-        }
-    } ?: emptyList()
-    // Every way in, under "Ajouter" and under the bar's "+": the shelf, the wishlist, the editions
-    // that may be awaited, then the saga in them.
-    val addChoices = buildList {
-        addAll(shelfChoices)
-        add(MenuEntry.Divider)
-        add(MenuEntry.Item(L("Liste d'envies"), "bookmark") { wish() })
-        if (awaitChoices.isNotEmpty()) {
-            add(MenuEntry.Divider)
-            addAll(awaitChoices)
-            if (seriesAwaitChoices.isNotEmpty()) {
-                add(MenuEntry.Divider)
-                addAll(seriesAwaitChoices)
-            }
+    // Every way in, under "Ajouter" and under the bar's "+", as every "+ Ajouter" draws them:
+    // « Livre », with "En cours" since the book is in hand, then « Livre audio » once its recording
+    // exists — a reader may hold both — each with its wish and its edition to await.
+    val scanned = if (draft.format == BookFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
+    val other = if (scanned == ReleaseFormat.BOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
+    val addChoices = addMenuEntries(
+        AddMenuSection.of(
+            taken = listOf(draft.format) + if (other in wishable) listOf(other.bookFormat) else emptyList(),
+            wishable = (wishable + scanned).distinct(),
+            awaitable = awaitable,
+        ),
+        offersReading = draft.format != BookFormat.AUDIOBOOK,
+    ) { row, section ->
+        val taken = if (section.taken == draft.format) null else section.taken
+        when (row) {
+            AddMenuRow.TAKE -> add(ReadingStatus.TO_READ, taken)
+            AddMenuRow.READING -> add(ReadingStatus.READING, taken)
+            AddMenuRow.READ -> add(ReadingStatus.READ, taken)
+            AddMenuRow.WISH -> wish(section.format)
+            AddMenuRow.AWAIT -> awaitEdition(section.format)
         }
     }
 
@@ -453,32 +455,6 @@ internal fun ownedCopyFate(draft: BookDraft, copy: Book): OwnedCopyFate {
     if (media.isNotEmpty()) return OwnedCopyFate.Joins(media)
     if (draft.isbn13 != null && draft.isbn13 == copy.isbn13) return OwnedCopyFate.SameEdition
     return OwnedCopyFate.SecondCopy
-}
-
-/**
- * The saga's first volume as this edition lists it, to await the saga in the editions the book may
- * be awaited in. Offered past the first volume only: on the first, awaiting the book is awaiting
- * the saga. Nothing once the saga was renamed here, or when the row does not know the first volume.
- */
-internal fun firstVolume(draft: BookDraft, renamed: Boolean, sagaVolumes: List<SeriesStripItem>): BookDraft? {
-    val series = draft.series ?: return null
-    val number = series.volume ?: return null
-    if (renamed || number <= 1) return null
-    val first = sagaVolumes.firstNotNullOfOrNull { item ->
-        when (item) {
-            is SeriesStripItem.Owned -> item.book.takeIf { it.series?.kind == VolumeKind.MAIN && it.series?.volume == 1 }?.let { it.title to it.coverURL }
-            is SeriesStripItem.Missing -> if (item.number == 1) item.title to item.coverURL else null
-        }
-    } ?: return null
-    return BookDraft(
-        title = first.first,
-        authors = draft.authors,
-        format = draft.format,
-        media = draft.media,
-        language = draft.language,
-        coverURL = first.second,
-        series = SeriesMembership(series.id, series.name, 1, VolumeKind.MAIN),
-    )
 }
 
 /** "Ajouter" and its chevron, its symbol giving way to the working ring while its work is under way. */

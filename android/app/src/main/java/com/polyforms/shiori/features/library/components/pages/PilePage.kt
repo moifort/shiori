@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.library.components.pages
 
+import com.polyforms.shiori.features.library.components.organisms.LibraryLinkRow
 import com.polyforms.shiori.shared.platform.pageEndRoom
 import com.polyforms.shiori.features.discover.DiscoveryVolume
 import com.polyforms.shiori.features.series.UpNextTarget
@@ -56,8 +57,14 @@ sealed interface PileAction {
     data class Menu(val book: Book, val action: BookQuickAction) : PileAction
     /** A volume the reader lacks, on its own page. */
     data class OpenVolume(val volume: DiscoveryVolume) : PileAction
-    /** The chevron of "Récemment ajoutés": the Library's "Récemment" with its "Ajoutés" pill chosen. */
-    data object OpenRecentlyAdded : PileAction
+    /**
+     * The pile's "Livres": from its row or "Récemment ajoutés" whole (null), from a rail's chevron
+     * narrowed to its reason, as the wish list's rails open its "Livres".
+     */
+    data class OpenBooks(val reason: PileSectionKind?) : PileAction
+
+    /** The pile's "Séries": from its row or the chevron of "Séries à continuer". */
+    data object OpenSeriesShelf : PileAction
     data object Refresh : PileAction
 
     companion object
@@ -70,7 +77,11 @@ fun PileAction.Companion.open(target: UpNextTarget): PileAction = when (target) 
     is UpNextTarget.Series -> PileAction.OpenSeries(target.series)
 }
 
-/** The pile to read: what to finish, the sagas to follow on, what was added last, then the picks. */
+/**
+ * The pile to read, as the wish list is laid out: the rows "Livres" and "Séries" at the top, the
+ * genre pills, then a rail per reason — what to finish, the sagas to follow on, what was added last,
+ * then the picks. Every rail's header opens the pile's "Livres" or "Séries".
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PilePage(
@@ -91,7 +102,7 @@ fun PilePage(
 
     @Composable
     fun FollowOn() {
-        if (upNext.isNotEmpty()) SeriesUpNextRail(upNext) { send(PileAction.open(it)) }
+        if (upNext.isNotEmpty()) SeriesUpNextRail(upNext, onOpenAll = { send(PileAction.OpenSeriesShelf) }) { send(PileAction.open(it)) }
     }
 
     PullToRefreshBox(refreshing, onRefresh = {
@@ -103,6 +114,13 @@ fun PilePage(
     }, Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = pageEndRoom()), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             LargeTitle(BookShelf.TO_READ.title)
+            // "Livres" and "Séries", as the wish list opens its lists: "Séries" only while a saga is to continue.
+            if (sections.isNotEmpty() || upNext.isNotEmpty() || selectedGenre != null) {
+                Column(Modifier.padding(start = 20.dp, end = 20.dp)) {
+                    LibraryLinkRow("book.pages", L("Livres")) { send(PileAction.OpenBooks(null)) }
+                    if (upNext.isNotEmpty()) LibraryLinkRow("square.stack", L("Séries")) { send(PileAction.OpenSeriesShelf) }
+                }
+            }
             if (genres.size > 1) {
                 FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id -> send(PileAction.SelectGenre(id?.let { BookGenre.valueOf(it) })) })
             }
@@ -132,7 +150,7 @@ private fun Rail(section: PileSection, send: (PileAction) -> Unit) {
             section.kind.title,
             Modifier.padding(horizontal = 20.dp),
             style = RowHeaderStyle.INLINE,
-            action = if (section.kind == PileSectionKind.RECENTLY_ADDED) ({ send(PileAction.OpenRecentlyAdded) }) else null,
+            action = { send(PileAction.OpenBooks(if (section.kind == PileSectionKind.RECENTLY_ADDED) null else section.kind)) },
         )
         PosterRow(
             section.picks.map { PosterRowItem(it.book, section.label(it)) },
