@@ -28,8 +28,8 @@ name: Abonnement Premium
     visible: "Vous êtes Premium"
     timeout: 20000
 - assertVisible: "Premium vous est offert.*"
-- assertVisible: "Scans restants ce mois-ci"
-- assertVisible: "sur 30"
+# A member's sheet no longer shows the scan allowance (iOS d27a2d7e, ported by 49cadcde).
+- assertNotVisible: "Scans restants ce mois-ci"
 - assertNotVisible: "Gérer l’abonnement"
 - assertNotVisible: "Restaurer mes achats"
 - takeScreenshot: screens/premium-feuille

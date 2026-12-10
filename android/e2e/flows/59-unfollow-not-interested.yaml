@@ -12,7 +12,8 @@ name: Pas intéressé et série plus suivie
     timeout: 20000
 - takeScreenshot: screens/accueil-carte
 # The hero's first card depends on the day: a discovery or a service to connect ("Pas
-# intéressé", gone at the next opening), or a release out this month ("Marquer comme vu",
+# intéressé", whose eye then reads "Ça m'intéresse finalement" on a discovery, "Plus intéressé"
+# on a service, gone at the next opening), or a release out this month ("Marquer comme vu",
 # greyed). Whichever it is, it is turned down.
 - runFlow:
     when:
@@ -20,14 +21,14 @@ name: Pas intéressé et série plus suivie
     commands:
       - tapOn: "Pas intéressé"
       - extendedWaitUntil:
-          visible: "Plus intéressé"
+          visible: "Plus intéressé|Ça m'intéresse finalement"
           timeout: 10000
       - launchApp:
           stopApp: true
       - extendedWaitUntil:
           visible: "LUS EN .*"
           timeout: 20000
-      - assertNotVisible: "Plus intéressé"
+      - assertNotVisible: "Plus intéressé|Ça m'intéresse finalement"
 - runFlow:
     when:
       visible: "Marquer comme vu"

@@ -1,6 +1,7 @@
 # A cover read from a photo: the run pushes the same Bel-Ami cover every night, so after the
 # first night the server answers from its scan cache, with no Gemini call. The picker also shows
 # the owner's own photos: the newest one is the cover just pushed, and no screenshot is taken there.
+# The book read is deleted at the end, so the later flows can scan it again.
 appId: ${APP_ID}
 name: Scan d'une couverture depuis la galerie
 ---
@@ -17,19 +18,42 @@ name: Scan d'une couverture depuis la galerie
     timeout: 90000
 - assertVisible: "Guy de Maupassant"
 - takeScreenshot: screens/scan-verifier
-# One "Ajouter" menu (iOS 7e23aaea, ported by bf8031ce): the shelf, then the wishlist, then the
-# editions to await. Bel-Ami is no saga's later volume, so the saga's own awaiting is not offered.
+# One "Ajouter" menu in two sections (49cadcde): "Livre" (to read, in progress, read, the
+# wishlist) then "Livre audio" (the recording to await). A tap on a status adds the book at once.
 - tapOn: "Ajouter"
 - extendedWaitUntil:
     visible: "Déjà lu"
     timeout: 10000
+- assertVisible: "Livre"
 - assertVisible: "À lire"
 - assertVisible: "En cours"
-- assertVisible: "Liste d'envies"
+- assertVisible: "Ajouter aux envies"
+- assertVisible: "Livre audio"
 - takeScreenshot: screens/scan-menu-ajouter
 - tapOn: "Déjà lu"
+# A book already read asks the day it was finished: today.
+- extendedWaitUntil:
+    visible: "Enregistrer"
+    timeout: 10000
+- takeScreenshot: screens/scan-date-lu
 - tapOn: "Enregistrer"
 - extendedWaitUntil:
-    visible: "Bel-Ami.*"
+    visible: "Ajouté.*"
     timeout: 20000
+- runFlow:
+    when:
+      visible: "Noter ce livre"
+    commands:
+      - back
+# The book read is in the Library ("Lu"), then deleted so the later flows can scan it again.
+- launchApp:
+    stopApp: true
+- tapOn: "Bibliothèque"
+- tapOn: "Livres"
+- runFlow: common/open-first-cover.yaml
+- extendedWaitUntil:
+    visible: "Bel-Ami"
+    timeout: 15000
+- assertVisible: "Lu"
 - takeScreenshot: screens/bibliotheque-apres-scan
+- runFlow: common/delete-open-book.yaml

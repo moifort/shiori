@@ -47,11 +47,16 @@ name: Liste d'envies, ajout et guet d'une traduction
 # Its posters expose no title (reported to the app): since the wishlist is sorted by where each
 # book came from (f32b579c, ported by 2e272662), the watched French edition of A's own volume is
 # under "De votre bibliothèque", the volume wished from its page under "Découvertes".
+# "Récemment ajoutés" leads since 49cadcde, every cover's foot saying "Ajouté": the rails by
+# source follow, "Découvertes" below the fold.
 - extendedWaitUntil:
     visible: "De votre bibliothèque"
     timeout: 20000
-- assertVisible: "Découvertes"
 - takeScreenshot: screens/liste-envies-remplie
+- scrollUntilVisible:
+    element: "Découvertes"
+    direction: DOWN
+    centerElement: true
 # Undone: the watch from the book's menu.
 - runFlow: common/open-acotar-series.yaml
 - scrollUntilVisible:
@@ -62,7 +67,7 @@ name: Liste d'envies, ajout et guet d'une traduction
     visible: "GUETTÉ"
     timeout: 15000
 - tapOn: "Plus d'actions"
-- tapOn: "Ne plus guetter en français"
+- tapOn: "Ne plus guetter la traduction"
 - extendedWaitUntil:
     notVisible: "GUETTÉ"
     timeout: 15000
@@ -72,12 +77,15 @@ name: Liste d'envies, ajout et guet d'une traduction
     stopApp: true
 - tapOn: "Bibliothèque"
 - tapOn: "Liste d'envies"
-# The wish's caption in the "Découvertes" rail, below the fold now that rails come first.
+# The wish, first cover of the "Découvertes" rail, below the fold: the covers carry no title and
+# their foot no longer names the rail (49cadcde), so it is tapped under the rail's title.
 - scrollUntilVisible:
-    element: "Découverte"
+    element: "Découvertes"
     direction: DOWN
     centerElement: true
-- tapOn: "Découverte"
+- tapOn:
+    below: "Découvertes"
+    index: 0
 - extendedWaitUntil:
     visible: "Envie"
     timeout: 15000

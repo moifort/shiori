@@ -31,7 +31,9 @@ name: Livres pris et souhaités chez l'ami B
 - takeScreenshot: screens/ami-livre
 - tapOn: "Ajouter"
 - takeScreenshot: screens/ami-livre-ajout-menu
-- tapOn: "Livre audio · À écouter"
+# The menu in two sections (49cadcde): "Livre" then "Livre audio", whose "À écouter" keeps the
+# recording.
+- tapOn: "À écouter"
 - extendedWaitUntil:
     visible: "Ajouté"
     timeout: 20000

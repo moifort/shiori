@@ -4,19 +4,11 @@ appId: ${APP_ID}
 name: Statistiques, pile et livre d'une année
 ---
 # A's pile is empty after the Goodreads import (its "to-read" goes to the wishlist), which greys
-# the pill: a book typed in by hand (no AI call) puts one on it, and is deleted at the end.
+# the pill: Bel-Ami from the free cover scan
+# (common/scan-bel-ami.yaml) puts one on it, and is deleted at the end.
 - launchApp:
     stopApp: true
-- tapOn: "Scanner"
-- tapOn: "Ajouter à la main"
-- inputText: "E2E La Pile"
-- tapOn:
-    point: "50%,57%"
-- inputText: "Jean Martin"
-- tapOn: "Ajouter"
-- extendedWaitUntil:
-    visible: "E2E La Pile, .*"
-    timeout: 20000
+- runFlow: common/scan-bel-ami.yaml
 - launchApp:
     stopApp: true
 - extendedWaitUntil:
@@ -63,9 +55,9 @@ name: Statistiques, pile et livre d'une année
     stopApp: true
 - tapOn: "Bibliothèque"
 - extendedWaitUntil:
-    visible: "E2E La Pile.*"
+    visible: "Bel-Ami.*"
     timeout: 15000
-- tapOn: "E2E La Pile.*"
+- tapOn: "Bel-Ami.*"
 - tapOn: "Plus d'actions"
 - tapOn: "Supprimer"
 - runFlow:
@@ -74,5 +66,5 @@ name: Statistiques, pile et livre d'une année
     commands:
       - tapOn: "Supprimer"
 - extendedWaitUntil:
-    notVisible: "E2E La Pile.*"
+    notVisible: "Bel-Ami.*"
     timeout: 15000

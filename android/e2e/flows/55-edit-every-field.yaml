@@ -1,35 +1,35 @@
-# Every field of a book's edit form, on a book A types in by hand (no AI call), each value then
-# read back on its page. Two passes: the first fills the form as a paper book filed in a series
-# A holds (A Court of Thorns and Roses, catalogued in English, so filing it asks no model); the
-# second makes it a recording with its narrator and takes it out of the series again, since an
-# audio series is a catalogue of its own. The narrator, Pierre Forest, is one Shiori has
-# described already, so the narrator flow opens his page for free.
+# Every field of a book's edit form, on Bel-Ami added from the free cover scan
+# (common/scan-bel-ami.yaml: no manual form since 49cadcde, a typed title is a paid AI lookup),
+# each value then read back on its page. The scan fills every field (summary, publisher, year,
+# pages, genre, subgenres, language, ISBN): each is tapped at its end and erased before it is
+# typed in, or the new value lands inside the old one ("19521885"). Two passes: the first fills
+# the form as a paper book renamed "E2E Fondation Empire", filed in a series A holds (A Court of
+# Thorns and Roses, catalogued in English, so filing it asks no model); the second makes it a
+# recording with its narrator and takes it out of the series again, since an audio series is a
+# catalogue of its own. The narrator, Pierre Forest, is one Shiori has described already, so the
+# narrator flow opens his page for free. The book is kept for the later flows (56, 62, 63).
 #
-# The form's empty fields expose neither their label nor their placeholder to accessibility
+# The form's fields expose neither their label nor their placeholder to accessibility
 # (reported to the app): each is reached as what lies right of its row's label and between the
-# rows around it, and the filled ones and the stars by position, before the form scrolls. A
-# back press after each entry folds the keyboard away, which otherwise hides the rows below.
+# rows around it, and the stars by position, before the form scrolls. A back press after each
+# entry folds the keyboard away, which otherwise hides the rows below.
 appId: ${APP_ID}
 name: Fiche modifiée en entier
 ---
 - launchApp:
     stopApp: true
-- tapOn: "Scanner"
-- tapOn: "Ajouter à la main"
-- inputText: "E2E Fondation"
-- tapOn:
-    point: "50%,57%"
-- inputText: "Isaac Asimov"
-- tapOn: "Ajouter"
+- runFlow: common/scan-bel-ami.yaml
+- launchApp:
+    stopApp: true
 - extendedWaitUntil:
-    visible: "E2E Fondation, .*"
+    visible: "Bel-Ami, .*"
     timeout: 20000
 # The home's "Pile à lire" poster sits under the tab bar once A holds the Goodreads books.
 - scrollUntilVisible:
-    element: "E2E Fondation, .*"
+    element: "Bel-Ami, .*"
     direction: DOWN
     centerElement: true
-- tapOn: "E2E Fondation, .*"
+- tapOn: "Bel-Ami, .*"
 - extendedWaitUntil:
     visible: "Commencer"
     timeout: 15000
@@ -60,9 +60,14 @@ name: Fiche modifiée en entier
 - scrollUntilVisible:
     element: "PUBLICATION"
     direction: DOWN
+# A right-aligned value is tapped at its very end (99%): at 97% the cursor fell before its last
+# character, which the erase left ("Folio SFe", an ISBN of 14 digits refused).
+# The summary, tapped at its bottom right corner so the cursor lands after its last word.
 - tapOn:
     below: "RÉSUMÉ"
     above: "PUBLICATION"
+    point: "97%,95%"
+- eraseText: 1200
 - inputText: "Résumé E2E : Trantor tombe"
 - back
 - scrollUntilVisible:
@@ -72,6 +77,8 @@ name: Fiche modifiée en entier
     rightOf: "Éditeur"
     below: "PUBLICATION"
     above: "Première parution"
+    point: "99%,50%"
+- eraseText: 40
 - inputText: "Folio SF"
 - back
 - scrollUntilVisible:
@@ -81,6 +88,8 @@ name: Fiche modifiée en entier
     rightOf: "Première parution"
     below: "Éditeur"
     above: "Pages"
+    point: "99%,50%"
+- eraseText: 10
 - inputText: "1952"
 - back
 - scrollUntilVisible:
@@ -90,9 +99,14 @@ name: Fiche modifiée en entier
     rightOf: "Pages"
     below: "Première parution"
     above: "Genre"
+    point: "99%,50%"
+- eraseText: 10
 - inputText: "320"
 - back
-- tapOn: "Non renseigné"
+- tapOn:
+    rightOf: "Genre"
+    below: "Pages"
+    above: "Sous-genres"
 - tapOn: "Aventure"
 - scrollUntilVisible:
     element: "Langue"
@@ -100,6 +114,8 @@ name: Fiche modifiée en entier
 - tapOn:
     below: "Sous-genres"
     above: "Langue"
+    point: "97%,50%"
+- eraseText: 80
 - inputText: "Space opera, Empire galactique"
 - back
 - tapOn: "Français"
@@ -111,6 +127,8 @@ name: Fiche modifiée en entier
     rightOf: "ISBN"
     below: "Langue"
     above: "SÉRIE"
+    point: "99%,50%"
+- eraseText: 20
 - inputText: "9780553293357"
 - back
 - scrollUntilVisible:

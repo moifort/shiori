@@ -21,8 +21,8 @@ name: Pile et filtres de la bibliothèque
     timeout: 15000
 - takeScreenshot: screens/pile
 # "Récemment ajoutés" (b203989a, ported by bf8031ce): the pile itself, the book added last
-# first; its chevron opens the "Livres" mosaic narrowed to the books to read (a984ea08), its bar
-# menu on "À lire", cut by the month each was added.
+# first; its chevron opens the pile's "Livres" mosaic whole (e52ad3cc), cut by the month each
+# was added.
 - scrollUntilVisible:
     element: "Récemment ajoutés"
     direction: DOWN
@@ -30,9 +30,10 @@ name: Pile et filtres de la bibliothèque
 - takeScreenshot: screens/pile-recemment-ajoutes
 - tapOn: "Récemment ajoutés"
 - extendedWaitUntil:
-    visible: "À lire"
+    visible: "Livres"
     timeout: 15000
-- assertVisible: "Livres"
+# The pile's "Livres" whole since e52ad3cc (ported by 49cadcde): its status menu on "Tout".
+- assertVisible: "Tout"
 # Its covers carry no title (reported): the month heading of the books added today.
 - assertVisible: "\\S+ 20\\d\\d"
 - takeScreenshot: screens/recemment-ajoutes

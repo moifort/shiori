@@ -46,6 +46,16 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "E2E-A"
     timeout: 20000
+# B has two friends since the iOS reader joined (E2E-iOS): its Amis tab opens on "Tous", every
+# friend's rails mixed, and A is picked from the avatars row (its name above A's first rail; the
+# covers' badges carry the name too, below it).
+- runFlow:
+    when:
+      visible: "Tous"
+    commands:
+      - tapOn:
+          text: "E2E-A"
+          above: "Lecture en cours"
 - scrollUntilVisible:
     element: "Livres"
     direction: DOWN
