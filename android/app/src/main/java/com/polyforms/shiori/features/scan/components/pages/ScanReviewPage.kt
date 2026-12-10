@@ -106,9 +106,7 @@ import com.polyforms.shiori.PreviewSurface
  *
  * Where the book goes is the hero's to say, in one button: "Ajouter" opens, on a tap, its menu of
  * every way in — "À lire", "En cours" and "Déjà lu", each asking for its day, the wishlist, and,
- * when its edition in the app's language may be awaited, awaiting it instead. A volume past the
- * first also offers the saga awaited in those editions: its first volume, watched as any awaited
- * book. Adding the book files its saga already, so there is no second button for it. The "+" of
+ * when its edition in the app's language may be awaited, awaiting it instead. Adding the book files its saga already, so there is no second button for it. The "+" of
  * the bar offers the same menu, within reach once the hero has scrolled away.
  */
 
@@ -275,19 +273,8 @@ fun ScanReviewPage(
     val awaitChoices = awaitable.map { format ->
         MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") { awaitEdition(format) }
     }
-    // The saga's first volume as this edition lists it, to await the saga in the editions the book
-    // may be awaited in. Offered past the first volume only: on the first, awaiting the book is
-    // awaiting the saga.
-    val firstVolume = firstVolume(draft, renamed != null, sagaVolumes)
-    val seriesAwaitChoices = firstVolume?.let { first ->
-        awaitable.map { format ->
-            MenuEntry.Item(format.seriesAwaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
-                run(HeroWork.BOOK, ScanReviewAction.AwaitEdition(first, format))
-            }
-        }
-    } ?: emptyList()
-    // Every way in, under "Ajouter" and under the bar's "+": the shelf, the wishlist, the editions
-    // that may be awaited, then the saga in them.
+    // Every way in, under "Ajouter" and under the bar's "+": the shelf, the wishlist, then the
+    // editions that may be awaited.
     val addChoices = buildList {
         addAll(shelfChoices)
         add(MenuEntry.Divider)
@@ -295,10 +282,6 @@ fun ScanReviewPage(
         if (awaitChoices.isNotEmpty()) {
             add(MenuEntry.Divider)
             addAll(awaitChoices)
-            if (seriesAwaitChoices.isNotEmpty()) {
-                add(MenuEntry.Divider)
-                addAll(seriesAwaitChoices)
-            }
         }
     }
 
@@ -453,32 +436,6 @@ internal fun ownedCopyFate(draft: BookDraft, copy: Book): OwnedCopyFate {
     if (media.isNotEmpty()) return OwnedCopyFate.Joins(media)
     if (draft.isbn13 != null && draft.isbn13 == copy.isbn13) return OwnedCopyFate.SameEdition
     return OwnedCopyFate.SecondCopy
-}
-
-/**
- * The saga's first volume as this edition lists it, to await the saga in the editions the book may
- * be awaited in. Offered past the first volume only: on the first, awaiting the book is awaiting
- * the saga. Nothing once the saga was renamed here, or when the row does not know the first volume.
- */
-internal fun firstVolume(draft: BookDraft, renamed: Boolean, sagaVolumes: List<SeriesStripItem>): BookDraft? {
-    val series = draft.series ?: return null
-    val number = series.volume ?: return null
-    if (renamed || number <= 1) return null
-    val first = sagaVolumes.firstNotNullOfOrNull { item ->
-        when (item) {
-            is SeriesStripItem.Owned -> item.book.takeIf { it.series?.kind == VolumeKind.MAIN && it.series?.volume == 1 }?.let { it.title to it.coverURL }
-            is SeriesStripItem.Missing -> if (item.number == 1) item.title to item.coverURL else null
-        }
-    } ?: return null
-    return BookDraft(
-        title = first.first,
-        authors = draft.authors,
-        format = draft.format,
-        media = draft.media,
-        language = draft.language,
-        coverURL = first.second,
-        series = SeriesMembership(series.id, series.name, 1, VolumeKind.MAIN),
-    )
 }
 
 /** "Ajouter" and its chevron, its symbol giving way to the working ring while its work is under way. */
