@@ -106,7 +106,8 @@ fun SeriesReleaseCard(
                     if (store != null) {
                         ActionButton(onClick = { uri.openUri(store.first) }, height = 28.dp) {
                             Text(L("Précommander"), style = Shiori.type.caption.copy(fontWeight = FontWeight.SemiBold), color = Color.Black, maxLines = 1)
-                            Image(painterResource(store.second), null, Modifier.size(24.dp, 12.dp), colorFilter = ColorFilter.tint(Color.Black))
+                            // Both marks at the width Audible's mark takes at this height.
+                            Image(painterResource(store.second), null, Modifier.size(20.dp, 12.dp), colorFilter = ColorFilter.tint(Color.Black))
                         }
                     }
                 }

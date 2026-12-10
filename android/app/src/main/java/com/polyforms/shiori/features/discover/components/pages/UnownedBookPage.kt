@@ -331,7 +331,8 @@ private fun StoreButton(store: UnownedBookStore, isUpcoming: Boolean) {
     val uri = LocalUriHandler.current
     ActionButton(onClick = { uri.openUri(store.url) }, height = ButtonHeight, isRaised = true) {
         Text(if (isUpcoming) L("Précommander") else L("Commander"), style = actionLabelStyle(ButtonHeight), color = LocalContentColor.current, maxLines = 1)
-        Image(painterResource(store.logo), null, Modifier.width(if (store.isAudible) 30.dp else 44.dp).height(16.dp))
+        // Both marks at the width Audible's mark takes at this height.
+        Image(painterResource(store.logo), null, Modifier.width(26.dp).height(16.dp))
     }
 }
 
