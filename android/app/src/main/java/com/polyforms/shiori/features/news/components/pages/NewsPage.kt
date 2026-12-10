@@ -120,7 +120,7 @@ sealed interface NewsAction {
     data class Open(val card: NewsCard) : NewsAction
 
     /** "Envies": the card's book onto the wish list. */
-    data class Wish(val card: NewsCard) : NewsAction
+    data class Wish(val card: NewsCard, val format: ReleaseFormat? = null) : NewsAction
 
     /** "Dans vos envies" tapped again: off the wish list. */
     data class Unwish(val card: NewsCard) : NewsAction

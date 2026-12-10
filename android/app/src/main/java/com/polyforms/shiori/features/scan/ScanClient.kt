@@ -24,6 +24,9 @@ interface ScanClient {
     suspend fun rate(id: String, stars: Double): Book
     suspend fun setFavorite(id: String, favorite: Boolean): Book
     suspend fun awaitableFormats(language: BookLanguage, format: BookFormat): List<ReleaseFormat>
+
+    /** The formats a book not added yet may be wished for in: the book, and its recording once the release watch found it. */
+    suspend fun wishableFormats(title: String, author: String, language: BookLanguage, format: BookFormat): List<ReleaseFormat> = listOf(ReleaseFormat.BOOK)
     suspend fun vocabulary(): BookVocabulary
     suspend fun subgenres(): List<String>
     suspend fun detectShelf(jpeg: ByteArray): List<DetectedBook>
@@ -45,6 +48,8 @@ interface ScanClient {
             override suspend fun rate(id: String, stars: Double) = BookApi.rate(id, stars)
             override suspend fun setFavorite(id: String, favorite: Boolean) = BookApi.setFavorite(id, favorite)
             override suspend fun awaitableFormats(language: BookLanguage, format: BookFormat) = AwaitedApi.formats(language, format)
+            override suspend fun wishableFormats(title: String, author: String, language: BookLanguage, format: BookFormat) =
+                AwaitedApi.wishableFormats(title, author, language, format)
             override suspend fun vocabulary() = BookApi.vocabulary()
             override suspend fun subgenres() = BookApi.subgenres()
             override suspend fun detectShelf(jpeg: ByteArray) = ScanApi.detect(jpeg)

@@ -12,6 +12,7 @@ import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoi
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
 import com.polyforms.shiori.features.discover.components.organisms.filled
 import com.polyforms.shiori.features.discover.components.organisms.taken
+import com.polyforms.shiori.features.discover.components.organisms.wished
 import com.polyforms.shiori.features.discover.components.pages.SuggestionAction
 import com.polyforms.shiori.features.discover.components.pages.SuggestionPage
 import com.polyforms.shiori.features.series.SeriesScreen
@@ -62,7 +63,7 @@ class SuggestionViewModel(val suggestion: Suggestion, private val client: Discov
             is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.TO_READ).taken(choice.format, ReadingStatus.TO_READ).filled(shown))
             is DiscoveryChoice.Await -> awaitedIds[choice.format] = client.awaitEdition(suggestion.draft, choice.format, Wish.Origin.DISCOVERY).id
             is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(suggestion.shelfDraft(ReadingStatus.READ).taken(choice.format, ReadingStatus.READ).filled(shown))
-            DiscoveryChoice.Wish -> wishId = client.wish(suggestion.shelfDraft(ReadingStatus.TO_READ).filled(shown), Wish.Origin.DISCOVERY, null)
+            is DiscoveryChoice.Wish -> wishId = client.wish(suggestion.shelfDraft(ReadingStatus.TO_READ).wished(choice.format).filled(shown), Wish.Origin.DISCOVERY, null)
             DiscoveryChoice.Unwish -> {
                 wishId?.let { client.removeWish(it) }
                 wishId = null

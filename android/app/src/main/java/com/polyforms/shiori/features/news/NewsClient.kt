@@ -38,7 +38,7 @@ interface NewsClient {
     suspend fun addFriendBook(friendId: String, bookId: String, status: CopiedStatus, format: BookFormat): String
 
     /** A friend's book onto the wish list; answers the wish's id. */
-    suspend fun wishFriendBook(friendId: String, bookId: String): String
+    suspend fun wishFriendBook(friendId: String, bookId: String, format: ReleaseFormat): String
 
     /** The friend's book's edition awaited in the app's language; answers the edition's id. */
     suspend fun awaitFriendBook(friendId: String, bookId: String, format: ReleaseFormat): String
@@ -94,7 +94,7 @@ interface NewsClient {
             override suspend fun narratorNews() = NewsApi.narratorNews()
             override suspend fun addFriendBook(friendId: String, bookId: String, status: CopiedStatus, format: BookFormat) =
                 FriendsApi.addBook(friendId, bookId, status, format)
-            override suspend fun wishFriendBook(friendId: String, bookId: String) = WishlistApi.wish(friendId, bookId).id
+            override suspend fun wishFriendBook(friendId: String, bookId: String, format: ReleaseFormat) = WishlistApi.wish(friendId, bookId, format).id
             override suspend fun awaitFriendBook(friendId: String, bookId: String, format: ReleaseFormat) =
                 AwaitedApi.awaitEdition(friendId, bookId, format).id
             override suspend fun addReleased(draft: BookDraft) = BookAddition.add(draft, source = AnalyticsEvent.BookSource.DISCOVER).id
@@ -125,7 +125,7 @@ interface NewsClient {
             override suspend fun yearReleases() = NewsFixtures.released
             override suspend fun narratorNews() = listOf(NewsFixtures.narrator)
             override suspend fun addFriendBook(friendId: String, bookId: String, status: CopiedStatus, format: BookFormat) = "preview-book"
-            override suspend fun wishFriendBook(friendId: String, bookId: String) = "preview-wish"
+            override suspend fun wishFriendBook(friendId: String, bookId: String, format: ReleaseFormat) = "preview-wish"
             override suspend fun awaitFriendBook(friendId: String, bookId: String, format: ReleaseFormat) = "preview-edition"
             override suspend fun addReleased(draft: BookDraft) = "preview-book"
             override suspend fun wishReleased(draft: BookDraft) = "preview-wish"

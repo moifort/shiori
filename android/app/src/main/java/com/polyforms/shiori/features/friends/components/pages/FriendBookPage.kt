@@ -90,7 +90,8 @@ sealed interface FriendBookAction {
     data class StopAwaiting(val edition: AwaitedEdition) : FriendBookAction
     data class Add(val status: CopiedStatus, val format: BookFormat) : FriendBookAction
     data class AwaitEdition(val format: ReleaseFormat) : FriendBookAction
-    data object Wish : FriendBookAction
+    /** Onto the reader's wishlist, in the format chosen. */
+    data class Wish(val format: ReleaseFormat) : FriendBookAction
 }
 
 /**
@@ -144,7 +145,7 @@ fun FriendBookPage(
                     onAdd = { status, format -> act(FriendBookAction.Add(status, format)) },
                     onAwait = { act(FriendBookAction.AwaitEdition(it)) },
                     wished = wished,
-                    onWish = { act(FriendBookAction.Wish) },
+                    onWish = { format -> act(FriendBookAction.Wish(format)) },
                     watch = EditionWatch(awaitFormats, awaited.map { it.format }.toSet()),
                     onStopAwaiting = { format -> awaited.firstOrNull { it.format == format }?.let { act(FriendBookAction.StopAwaiting(it)) } },
                 )

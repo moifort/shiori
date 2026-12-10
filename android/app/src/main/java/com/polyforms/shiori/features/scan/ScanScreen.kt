@@ -144,6 +144,7 @@ fun ScanScreen(
                         viewModel::subgenres,
                         viewModel::vocabulary,
                         sagaVolumes = viewModel.sagaVolumes,
+                        wishable = viewModel.wishable,
                         onClose = onDismiss,
                     ) { action ->
                         perform(action, viewModel, ::confirm) { lacking ->

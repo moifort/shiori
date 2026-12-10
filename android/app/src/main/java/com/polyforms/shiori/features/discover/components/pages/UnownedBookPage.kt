@@ -67,6 +67,9 @@ import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.actionLabelStyle
 import com.polyforms.shiori.shared.components.styles.iconGesture
 import com.polyforms.shiori.shared.components.styles.refusalShake
+import com.polyforms.shiori.shared.components.organisms.AddMenuRow
+import com.polyforms.shiori.shared.components.organisms.AddMenuSection
+import com.polyforms.shiori.shared.components.organisms.addMenuEntries
 import com.polyforms.shiori.shared.platform.MenuEntry
 import com.polyforms.shiori.shared.platform.ScreenBar
 import kotlinx.coroutines.delay
@@ -212,24 +215,25 @@ fun UnownedBookPage(
         onToggleBell()
     }
 
-    /** The choices of the "+": the wishlist only where no "Envies" holds it. */
-    fun additionEntries(withWish: Boolean): List<MenuEntry> = buildList {
-        val audio = book.format == BookFormat.AUDIOBOOK
-        if (UnownedBookAddition.PILE in additions) add(MenuEntry.Item(if (audio) L("À écouter") else L("À lire"), "bookmark.fill") { add(UnownedBookAddition.PILE) })
-        if (UnownedBookAddition.READ in additions) add(MenuEntry.Item(if (audio) L("Déjà écouté") else L("Déjà lu"), "checkmark") { add(UnownedBookAddition.READ) })
-        if (withWish && UnownedBookAddition.WISHLIST in additions) {
-            add(MenuEntry.Divider)
-            add(MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { add(UnownedBookAddition.WISHLIST) })
-        }
-    }
-
-    /** "Guetter en français", "Guetter en audio": the editions the server says may be awaited, in its order, as a suggestion's "+" offers them. */
-    fun awaitEntries(): List<MenuEntry> = if (awaitable.isEmpty()) {
-        emptyList()
-    } else {
-        listOf(MenuEntry.Divider) + awaitable.map { format ->
-            MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
-                send(java.util.Optional.of<TakenState>(TakenState.Awaited(format))) { onAwait(format) }
+    // The sections of the "+", as every "+ Ajouter" draws them: the book's own format to take or wish
+    // for, then each edition the server says may be awaited, in its format's section.
+    fun menuEntries(wishes: Boolean): List<MenuEntry> {
+        val format = if (book.format == BookFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
+        val sections = AddMenuSection.of(
+            taken = if (UnownedBookAddition.PILE in additions) listOf(book.format) else emptyList(),
+            wishable = if (wishes) listOf(format) else emptyList(),
+            awaitable = awaitable,
+        )
+        return addMenuEntries(sections) { row, section ->
+            when (row) {
+                AddMenuRow.TAKE -> add(UnownedBookAddition.PILE)
+                AddMenuRow.READ, AddMenuRow.READING -> add(UnownedBookAddition.READ)
+                AddMenuRow.WISH -> if (isWished != null) {
+                    send(java.util.Optional.of<TakenState>(TakenState.Wished)) { onToggleWish() }
+                } else {
+                    add(UnownedBookAddition.WISHLIST)
+                }
+                AddMenuRow.AWAIT -> send(java.util.Optional.of<TakenState>(TakenState.Awaited(section.format))) { onAwait(section.format) }
             }
         }
     }
@@ -252,9 +256,7 @@ fun UnownedBookPage(
                         // "+ Ajouter", as on a prize's page: its menu holds the pile, the books read and
                         // the wish list, and its capsule says the choice made; a second tap undoes it.
                         AddMenuButton(
-                            entries = additionEntries(withWish = false) + MenuEntry.Divider +
-                                MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { send(java.util.Optional.of<TakenState>(TakenState.Wished)) { onToggleWish() } } +
-                                awaitEntries(),
+                            entries = menuEntries(wishes = true),
                             size = AddMenuSize.PAGE,
                             isRound = store != null,
                             done = shownTaken?.let { it.orElse(null) } ?: (taken ?: if (isWished) TakenState.Wished else null),
@@ -267,7 +269,7 @@ fun UnownedBookPage(
                             },
                         )
                     } else if (offeredAddition != null && additions.size > 1) {
-                        AddMenu(offeredAddition, lead == Lead.ADD, isSending, additionEntries(withWish = true) + awaitEntries())
+                        AddMenu(offeredAddition, lead == Lead.ADD, isSending, menuEntries(wishes = UnownedBookAddition.WISHLIST in additions))
                     } else if (offeredAddition != null) {
                         HeroAddButton(
                             title = if (offeredAddition) L("Ajouté") else L("Ajouter"),

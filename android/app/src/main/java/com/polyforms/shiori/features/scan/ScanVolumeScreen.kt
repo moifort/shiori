@@ -94,6 +94,7 @@ fun ScanVolumeScreen(
                     loadSubgenres = viewModel::subgenres,
                     loadVocabulary = viewModel::vocabulary,
                     sagaVolumes = viewModel.sagaVolumes,
+                    wishable = viewModel.wishable,
                     onBack = { navigator.pop() },
                 ) { action ->
                     perform(action, viewModel, ::confirm) { next ->

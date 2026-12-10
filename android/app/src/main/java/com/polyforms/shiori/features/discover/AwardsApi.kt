@@ -27,6 +27,8 @@ interface Discovery {
     val format: ReleaseFormat
     /** The formats its edition may be awaited in. */
     val awaitableFormats: List<ReleaseFormat>
+    /** The formats it may be wished for in: the book, and its recording once the server knows it exists. */
+    val wishableFormats: List<ReleaseFormat>
     /** The edition the reader awaits already in `format`, when they do. */
     val awaitedEditionId: String?
 }
@@ -85,7 +87,11 @@ data class AwardWinner(
     val key: String? = null,
     /** Whether the reader holds the novel in any format. Null on a snapshot saved before it was sent. */
     val inLibrary: Boolean? = null,
+    /** The formats it may be wished for in, as the server sent them: absent from a snapshot saved before the field existed. */
+    val wishable: List<ReleaseFormat>? = null,
 ) : Discovery {
+    override val wishableFormats: List<ReleaseFormat> get() = wishable ?: listOf(ReleaseFormat.BOOK)
+
     /** A winner known only by what a fixture says of it: nothing described yet. */
     constructor(
         id: String,
@@ -211,4 +217,5 @@ val AwardWinnerFields.asDomain: AwardWinner
         awaitedEditionId = awaitedEditionId,
         key = key,
         inLibrary = inLibrary,
+        wishable = wishableFormats.mapNotNull(ReleaseFormat::of),
     )

@@ -20,6 +20,8 @@ import com.polyforms.shiori.shared.SeriesStripItem
 import com.polyforms.shiori.shared.listsLackingVolume
 import com.polyforms.shiori.features.series.SeriesProposal
 import com.polyforms.shiori.shared.reportError
+import com.polyforms.shiori.shared.isCancellation
+import kotlinx.coroutines.async
 import com.polyforms.shiori.shared.track
 
 /** A scan: the photo or text, the AI's reading, the review, the book added. */
@@ -45,6 +47,10 @@ class ScanViewModel(
     var isSaving by mutableStateOf(false)
         private set
     var awaitable by mutableStateOf<List<ReleaseFormat>>(emptyList())
+        private set
+
+    /** The formats the book under review may be wished for in, and so taken in from its "+": the book, and its recording once the server found it. */
+    var wishable by mutableStateOf<List<ReleaseFormat>>(emptyList())
         private set
     /** The scanned book's saga, every volume of it, as its page will list them. */
     var sagaVolumes by mutableStateOf<List<SeriesStripItem>>(emptyList())
@@ -246,12 +252,33 @@ class ScanViewModel(
     suspend fun loadAwaitable(language: BookLanguage?, format: BookFormat) {
         if (language == null) {
             awaitable = emptyList()
+            wishable = emptyList()
             return
         }
-        try {
-            awaitable = client.awaitableFormats(language, format)
+        kotlinx.coroutines.coroutineScope {
+            val wishes = async { loadWishable(language, format) }
+            try {
+                awaitable = client.awaitableFormats(language, format)
+            } catch (failed: Exception) {
+                if (!isCancellation(failed)) reportError(failed)
+            }
+            wishes.await()
+        }
+    }
+
+    /** Asked with the awaitable editions. A failure leaves the book alone. */
+    private suspend fun loadWishable(language: BookLanguage, format: BookFormat) {
+        val scanned = draft
+        val author = scanned?.authors?.firstOrNull()
+        if (scanned == null || scanned.title.isEmpty() || author == null) {
+            wishable = emptyList()
+            return
+        }
+        wishable = try {
+            client.wishableFormats(scanned.title, author, language, format)
         } catch (failed: Exception) {
-            reportError(failed)
+            if (!isCancellation(failed)) reportError(failed)
+            emptyList()
         }
     }
 

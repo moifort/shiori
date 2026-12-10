@@ -57,6 +57,6 @@ private fun OwnedCapsulePreview() = PreviewSurface(dark = true) {
     Column(Modifier.background(Color.Black).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         OwnedCapsule()
         OwnedCapsule(size = AddMenuSize.PAGE)
-        OwnedCapsule(size = AddMenuSize.PAGE, entries = listOf(MenuEntry.Item(L("Guetter en audio")) {}))
+        OwnedCapsule(size = AddMenuSize.PAGE, entries = listOf(MenuEntry.Item(L("Guetter la sortie audio")) {}))
     }
 }

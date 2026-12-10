@@ -6,6 +6,7 @@ import com.polyforms.shiori.features.discover.asDomain
 import com.polyforms.shiori.graphql.RemoveWishMutation
 import com.polyforms.shiori.graphql.WishBookMutation
 import com.polyforms.shiori.graphql.WishFriendBookMutation
+import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.graphql.WishlistQuery
 import com.polyforms.shiori.graphql.fragment.WishFields
 import com.polyforms.shiori.graphql.type.SeriesPlacementInput
@@ -48,8 +49,9 @@ object WishlistApi {
         return data.wishBook.wishFields.asDomain
     }
 
-    suspend fun wish(friendId: String, bookId: String): Wish {
-        val data = GraphQLClient.perform(WishFriendBookMutation(friendId, bookId), changesLibrary = false)
+    /** Wishes for a book seen on a friend's shelf, in the format of the menu's section; null keeps the friend's. The server re-reads it. */
+    suspend fun wish(friendId: String, bookId: String, format: ReleaseFormat? = null): Wish {
+        val data = GraphQLClient.perform(WishFriendBookMutation(friendId, bookId, Optional.presentIfNotNull(format?.graphQL)), changesLibrary = false)
         changes.tryEmit(Unit)
         return data.wishFriendBook.wishFields.asDomain
     }

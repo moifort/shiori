@@ -40,6 +40,10 @@ import com.polyforms.shiori.shared.components.molecules.NotInterestedToggle
 import com.polyforms.shiori.shared.components.molecules.TakenState
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.plainClickable
+import com.polyforms.shiori.shared.components.organisms.AddMenuRow
+import com.polyforms.shiori.shared.components.organisms.AddMenuSection
+import com.polyforms.shiori.shared.components.organisms.addMenuEntries
+import com.polyforms.shiori.shared.components.organisms.bookFormat
 import com.polyforms.shiori.shared.platform.MenuEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -88,6 +92,16 @@ fun BookDraft.taken(format: BookFormat, status: ReadingStatus): BookDraft = copy
 )
 
 /**
+ * The book as it goes onto the wish list from a format's section: the recording, or the book
+ * whatever the draft was listed in. A manga wished from « Livre » stays a manga.
+ */
+fun BookDraft.wished(format: ReleaseFormat): BookDraft = when {
+    format == ReleaseFormat.AUDIOBOOK -> copy(format = BookFormat.AUDIOBOOK, media = emptyList())
+    this.format == BookFormat.AUDIOBOOK -> copy(format = BookFormat.BOOK, media = listOf(BookMedium.PRINT))
+    else -> this
+}
+
+/**
  * What the reader decides about a discovery from its "+ Ajouter" and its closed eye: one action at
  * a time, which the same button takes back.
  */
@@ -98,8 +112,8 @@ sealed interface DiscoveryChoice {
     /** Among the books read, in the format chosen. */
     data class AlreadyRead(val format: BookFormat) : DiscoveryChoice
 
-    /** Onto the reader's wishlist. */
-    data object Wish : DiscoveryChoice
+    /** Onto the reader's wishlist, in the format chosen. */
+    data class Wish(val format: ReleaseFormat) : DiscoveryChoice
 
     /** The "Envie" capsule pressed: off the wishlist. */
     data object Unwish : DiscoveryChoice
@@ -210,29 +224,21 @@ class DiscoveryChoices {
 
 /**
  * What a discovery's "+ Ajouter" offers, on its page and on the home's hero — the menu a friend's
- * book and a large card offer too: on the pile or read, in print and as a recording, then the wish
- * list, then each edition still to await. Each choice names the mark it leaves on the button.
+ * book and a large card offer too: a section per format, « Livre » then « Livre audio », each with
+ * the pile, the books read, the wish list and the edition to await, as `addMenuEntries` lays them.
+ * Each choice names the mark it leaves on the button.
  */
-fun discoveryAddEntries(item: Discovery, onChoose: (DiscoveryChoice, DiscoveryMark) -> Unit): List<MenuEntry> = buildList {
-    item.takenFormats.forEachIndexed { index, format ->
-        if (index > 0) add(MenuEntry.Divider)
-        val audio = format == BookFormat.AUDIOBOOK
-        add(MenuEntry.Item(if (audio) L("À écouter") else L("À lire"), "bookmark.fill") { onChoose(DiscoveryChoice.Add(format), DiscoveryMark.Added(format)) })
-        add(MenuEntry.Item(if (audio) L("Déjà écouté") else L("Déjà lu"), "checkmark") { onChoose(DiscoveryChoice.AlreadyRead(format), DiscoveryMark.Read(format)) })
-    }
-    add(MenuEntry.Divider)
-    add(MenuEntry.Item(L("Ajouter à la liste d'envies"), "bookmark") { onChoose(DiscoveryChoice.Wish, DiscoveryMark.Wished) })
-    if (item.awaitableFormats.isNotEmpty()) {
-        add(MenuEntry.Divider)
-        item.awaitableFormats.forEach { format ->
-            add(
-                MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") {
-                    onChoose(DiscoveryChoice.Await(format), DiscoveryMark.Awaited(format))
-                },
-            )
+fun discoveryAddEntries(item: Discovery, onChoose: (DiscoveryChoice, DiscoveryMark) -> Unit): List<MenuEntry> =
+    addMenuEntries(AddMenuSection.of(item.takenFormats, item.wishableFormats, item.awaitableFormats)) { row, section ->
+        val format = section.format
+        val taken = section.taken ?: format.bookFormat
+        when (row) {
+            AddMenuRow.TAKE -> onChoose(DiscoveryChoice.Add(taken), DiscoveryMark.Added(taken))
+            AddMenuRow.READ, AddMenuRow.READING -> onChoose(DiscoveryChoice.AlreadyRead(taken), DiscoveryMark.Read(taken))
+            AddMenuRow.WISH -> onChoose(DiscoveryChoice.Wish(format), DiscoveryMark.Wished)
+            AddMenuRow.AWAIT -> onChoose(DiscoveryChoice.Await(format), DiscoveryMark.Awaited(format))
         }
     }
-}
 
 /**
  * A discovery's buttons, side by side in whatever row holds them: on its page the white

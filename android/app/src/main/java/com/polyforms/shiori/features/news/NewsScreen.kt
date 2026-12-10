@@ -66,7 +66,7 @@ fun NewsScreen(client: NewsClient = NewsClient.live) {
     NewsPage(agenda, viewModel.wished, viewModel.isLoading, viewModel.errorMessage, viewModel.alertsSilenced) { action ->
         when (action) {
             is NewsAction.Open -> navigator.open(action.card)
-            is NewsAction.Wish -> viewModel.wish(action.card)
+            is NewsAction.Wish -> viewModel.wish(action.card, action.format)
             is NewsAction.Unwish -> viewModel.unwish(action.card)
             is NewsAction.Dismiss -> viewModel.dismiss(action.card)
             is NewsAction.Reconsider -> viewModel.reconsider(action.card)

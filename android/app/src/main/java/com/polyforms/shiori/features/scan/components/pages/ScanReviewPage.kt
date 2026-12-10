@@ -84,6 +84,11 @@ import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.Symbol
 import com.polyforms.shiori.shared.components.styles.plainClickable
 import com.polyforms.shiori.shared.platform.MenuEntries
+import com.polyforms.shiori.features.discover.components.organisms.wished
+import com.polyforms.shiori.shared.components.organisms.AddMenuRow
+import com.polyforms.shiori.shared.components.organisms.AddMenuSection
+import com.polyforms.shiori.shared.components.organisms.addMenuEntries
+import com.polyforms.shiori.shared.components.organisms.bookFormat
 import com.polyforms.shiori.shared.platform.MenuEntry
 import com.polyforms.shiori.shared.platform.SheetBar
 import com.polyforms.shiori.shared.platform.ShioriSheet
@@ -206,6 +211,8 @@ fun ScanReviewPage(
     loadVocabulary: suspend () -> BookVocabulary?,
     /** The saga's volumes, held or lacking, as the book's page will list them. */
     sagaVolumes: List<SeriesStripItem> = emptyList(),
+    /** The formats it may be wished for in — the book, and its recording once the server found it — and so taken in from the "+". */
+    wishable: List<ReleaseFormat> = emptyList(),
     /** Closes the scan, beside "Reprendre". */
     onClose: (() -> Unit)? = null,
     /** Pushed over another review — a volume opened from the saga's row —: the bar goes back rather than offering to retake the photo. */
@@ -223,6 +230,8 @@ fun ScanReviewPage(
     var working by remember { mutableStateOf<HeroWork?>(null) }
     // The status the book is being added as, while its day is asked.
     var askedDate by remember { mutableStateOf<ReadingStatus?>(null) }
+    // The format the book is being added in, while its day is asked: the scanned one, or its recording taken from « Livre audio ».
+    var askedFormat by remember { mutableStateOf<BookFormat?>(null) }
     val book = draft.asReviewedBook(renamed)
     val colors = Shiori.colors
     fun send(action: ScanReviewAction) {
@@ -244,7 +253,14 @@ fun ScanReviewPage(
         }
     }
     // The draft as the reader approves it, in the status picked.
-    fun approved(status: ReadingStatus, day: Instant?) = draft.copy(
+    fun approved(status: ReadingStatus, day: Instant?) = draft.let { scanned ->
+        val format = askedFormat
+        if (format != null && format != scanned.format) {
+            scanned.copy(format = format, media = if (format == BookFormat.AUDIOBOOK) emptyList() else listOf(BookMedium.PRINT))
+        } else {
+            scanned
+        }
+    }.copy(
         status = status,
         rating = 0.0,
         favorite = false,
@@ -255,33 +271,36 @@ fun ScanReviewPage(
     // under way, the finish of one read — the server stamps the start of a read book on its finish.
     fun save(status: ReadingStatus, day: Instant?) = run(HeroWork.BOOK, ScanReviewAction.Save(approved(status, day), renamed))
     // On the pile at once; under way or read once its day is picked.
-    fun add(status: ReadingStatus) {
+    fun add(status: ReadingStatus, format: BookFormat? = null) {
         if (!canSave) return
+        askedFormat = format
         if (status == ReadingStatus.TO_READ) save(status, null) else askedDate = status
     }
-    fun wish() {
-        if (canSave) run(HeroWork.BOOK, ScanReviewAction.Wish(draft))
+    fun wish(format: ReleaseFormat) {
+        if (canSave) run(HeroWork.BOOK, ScanReviewAction.Wish(draft.wished(format)))
     }
     fun awaitEdition(format: ReleaseFormat) = run(HeroWork.BOOK, ScanReviewAction.AwaitEdition(draft, format))
 
-    // The three ways onto the shelf, in the order a book goes through them.
-    val shelfChoices = listOf(
-        MenuEntry.Item(L("À lire"), ReadingStatus.TO_READ.symbol) { add(ReadingStatus.TO_READ) },
-        MenuEntry.Item(L("En cours"), ReadingStatus.READING.symbol) { add(ReadingStatus.READING) },
-        MenuEntry.Item(L("Déjà lu"), ReadingStatus.READ.symbol) { add(ReadingStatus.READ) },
-    )
-    val awaitChoices = awaitable.map { format ->
-        MenuEntry.Item(format.awaitLabel, if (format == ReleaseFormat.AUDIOBOOK) "headphones" else "binoculars") { awaitEdition(format) }
-    }
-    // Every way in, under "Ajouter" and under the bar's "+": the shelf, the wishlist, then the
-    // editions that may be awaited.
-    val addChoices = buildList {
-        addAll(shelfChoices)
-        add(MenuEntry.Divider)
-        add(MenuEntry.Item(L("Liste d'envies"), "bookmark") { wish() })
-        if (awaitChoices.isNotEmpty()) {
-            add(MenuEntry.Divider)
-            addAll(awaitChoices)
+    // Every way in, under "Ajouter" and under the bar's "+", as every "+ Ajouter" draws them:
+    // « Livre », with "En cours" since the book is in hand, then « Livre audio » once its recording
+    // exists — a reader may hold both — each with its wish and its edition to await.
+    val scanned = if (draft.format == BookFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
+    val other = if (scanned == ReleaseFormat.BOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
+    val addChoices = addMenuEntries(
+        AddMenuSection.of(
+            taken = listOf(draft.format) + if (other in wishable) listOf(other.bookFormat) else emptyList(),
+            wishable = (wishable + scanned).distinct(),
+            awaitable = awaitable,
+        ),
+        offersReading = draft.format != BookFormat.AUDIOBOOK,
+    ) { row, section ->
+        val taken = if (section.taken == draft.format) null else section.taken
+        when (row) {
+            AddMenuRow.TAKE -> add(ReadingStatus.TO_READ, taken)
+            AddMenuRow.READING -> add(ReadingStatus.READING, taken)
+            AddMenuRow.READ -> add(ReadingStatus.READ, taken)
+            AddMenuRow.WISH -> wish(section.format)
+            AddMenuRow.AWAIT -> awaitEdition(section.format)
         }
     }
 

@@ -10,6 +10,7 @@ import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoi
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
 import com.polyforms.shiori.features.discover.components.organisms.filled
 import com.polyforms.shiori.features.discover.components.organisms.taken
+import com.polyforms.shiori.features.discover.components.organisms.wished
 import com.polyforms.shiori.features.discover.components.pages.AwardWinnerAction
 import com.polyforms.shiori.features.discover.components.pages.AwardWinnerPage
 import com.polyforms.shiori.features.wishlist.Wish
@@ -62,7 +63,7 @@ class AwardWinnerViewModel(val winner: AwardWinner, private val client: Discover
             is DiscoveryChoice.Add -> bookAdded = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.TO_READ).filled(shown))
             is DiscoveryChoice.Await -> awaitedIds[choice.format] = client.awaitEdition(winner.draft, choice.format, Wish.Origin.AWARD).id
             is DiscoveryChoice.AlreadyRead -> bookRead = client.addSuggestion(winner.pileDraft.taken(choice.format, ReadingStatus.READ).filled(shown))
-            DiscoveryChoice.Wish -> wishId = client.wish(winner.pileDraft.filled(shown), Wish.Origin.AWARD, winner.caption.ifEmpty { null })
+            is DiscoveryChoice.Wish -> wishId = client.wish(winner.pileDraft.wished(choice.format).filled(shown), Wish.Origin.AWARD, winner.caption.ifEmpty { null })
             DiscoveryChoice.Unwish -> {
                 wishId?.let { client.removeWish(it) }
                 wishId = null

@@ -107,14 +107,15 @@ import com.polyforms.shiori.PreviewSurface
  */
 sealed interface RecommendationTake {
     data class Add(val status: CopiedStatus, val format: BookFormat) : RecommendationTake
-    data object Wish : RecommendationTake
+    /** Onto the wish list, in the format chosen. */
+    data class Wish(val format: ReleaseFormat) : RecommendationTake
     data class AwaitEdition(val format: ReleaseFormat) : RecommendationTake
 
     /** What the button says once it went through. */
     val taken: TakenState
         get() = when (this) {
             is Add -> if (status == CopiedStatus.READ) TakenState.Read(format == BookFormat.AUDIOBOOK) else TakenState.ToRead(format == BookFormat.AUDIOBOOK)
-            Wish -> TakenState.Wished
+            is Wish -> TakenState.Wished
             is AwaitEdition -> TakenState.Awaited(format)
         }
 }
@@ -399,8 +400,9 @@ fun HomeHeroCarousel(
                                         awaitable = recommendation.awaitableFormats,
                                         wished = false,
                                         onAdd = { status, format -> take(recommendation, RecommendationTake.Add(status, format)) },
-                                        onWish = { take(recommendation, RecommendationTake.Wish) },
+                                        onWish = { format -> take(recommendation, RecommendationTake.Wish(format)) },
                                         onAwait = { format -> take(recommendation, RecommendationTake.AwaitEdition(format)) },
+                                        wishable = recommendation.wishableFormats,
                                     ),
                                     size = AddMenuSize.PAGE,
                                     done = done,

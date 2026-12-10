@@ -58,7 +58,7 @@ interface HomeClient {
     /** A recommendation's book onto the pile or among the books read, from the hero's "+ Ajouter"; answers the reader's new book's id. */
     suspend fun addRecommended(friendId: String, bookId: String, status: CopiedStatus, format: BookFormat): String = ""
     /** A recommendation's book wished for from the hero; answers the wish's id. */
-    suspend fun wishRecommended(friendId: String, bookId: String): String = ""
+    suspend fun wishRecommended(friendId: String, bookId: String, format: ReleaseFormat): String = ""
     /** A recommendation's edition in the app's language awaited from the hero; answers the awaited edition's id. */
     suspend fun awaitRecommended(friendId: String, bookId: String, format: ReleaseFormat): String = ""
     /** A recommendation turned down from the hero's eye, or taken back. */
@@ -100,7 +100,7 @@ interface HomeClient {
             override suspend fun recommend(bookId: String, friendIds: List<String>) = RecommendationApi.recommend(bookId, friendIds)
             override suspend fun addRecommended(friendId: String, bookId: String, status: CopiedStatus, format: BookFormat) =
                 FriendsApi.addBook(friendId, bookId, status, format)
-            override suspend fun wishRecommended(friendId: String, bookId: String) = WishlistApi.wish(friendId, bookId).id
+            override suspend fun wishRecommended(friendId: String, bookId: String, format: ReleaseFormat) = WishlistApi.wish(friendId, bookId, format).id
             override suspend fun awaitRecommended(friendId: String, bookId: String, format: ReleaseFormat) =
                 AwaitedApi.awaitEdition(friendId, bookId, format).id
             override suspend fun dismissRecommendation(id: String, dismissed: Boolean) = RecommendationApi.dismiss(id, dismissed)

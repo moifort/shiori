@@ -57,7 +57,7 @@ name: Livres pris et souhaités chez l'ami B
     visible: "Chez E2E-B"
     timeout: 15000
 - tapOn: "Ajouter"
-- tapOn: "Ajouter à la liste d'envies"
+- tapOn: "Ajouter aux envies"
 - extendedWaitUntil:
     visible: "Souhaité|Envie|Dans vos envies"
     timeout: 20000
