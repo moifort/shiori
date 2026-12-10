@@ -25,7 +25,7 @@ const logger = createLogger('migration-056')
 /** Firestore takes at most 500 writes in one batch. */
 const BATCH_SIZE = 400
 
-type StoredBook = Record<string, unknown> & {
+export type StoredBook = Record<string, unknown> & {
   userId?: string
   title?: string
   authors?: string[]
