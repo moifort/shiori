@@ -25,6 +25,7 @@ import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.discover.Suggestion
 import com.polyforms.shiori.features.discover.SuggestionReference
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryButtons
+import com.polyforms.shiori.features.discover.components.organisms.DiscoveryAddLook
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoice
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
 import com.polyforms.shiori.features.discover.components.organisms.SuggestionReasonCard
@@ -116,7 +117,7 @@ fun SuggestionPage(
                 isSetAside = isTurnedDown,
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    DiscoveryButtons(suggestion, choices, onChoice, addsInFull = true)
+                    DiscoveryButtons(suggestion, choices, onChoice, look = DiscoveryAddLook.FULL)
                 }
             }
             Column(

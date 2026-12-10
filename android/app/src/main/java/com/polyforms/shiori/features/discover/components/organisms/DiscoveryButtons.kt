@@ -240,9 +240,25 @@ fun discoveryAddEntries(item: Discovery, onChoose: (DiscoveryChoice, DiscoveryMa
         }
     }
 
+/** How a discovery's "+" is drawn. */
+enum class DiscoveryAddLook {
+    /** The round "+": on the hero, where the row has no room for words. */
+    ROUND,
+
+    /** "+ Ajouter" white, as the page's call to action: on the page, where nothing else leads. */
+    FULL,
+
+    /**
+     * The home's hero beside the white "Découvrir": "+ Ajouter" on glass; once a choice is made its
+     * icon alone, round; turned down, it leaves, the eye alone bringing the book back.
+     */
+    HERO,
+}
+
 /**
  * A discovery's buttons, side by side in whatever row holds them: on its page the white
- * "+ Ajouter" and the closed eye; on the home's hero the round "+" and the eye. The "+" opens every
+ * "+ Ajouter" and the closed eye; on the home's hero, which leads with "Découvrir", "+ Ajouter" on
+ * glass and the eye — the round "+" where the row has no room for the word. The "+" opens every
  * way to take the book — on the pile or read, in print or as a recording, on the wish list, an
  * edition awaited — and says the one chosen. The eye turns the book down in one tap, black and
  * white, and a second tap, or one on the greyed "+", takes it back.
@@ -252,7 +268,7 @@ fun <Item : Discovery> RowScope.DiscoveryButtons(
     item: Item,
     choices: DiscoveryChoices,
     onChoice: suspend (Item, DiscoveryChoice) -> Boolean,
-    addsInFull: Boolean = false,
+    look: DiscoveryAddLook = DiscoveryAddLook.ROUND,
 ) {
     val scope = rememberCoroutineScope()
     val mark = choices.mark(item)
@@ -261,16 +277,22 @@ fun <Item : Discovery> RowScope.DiscoveryButtons(
     fun choose(choice: DiscoveryChoice, button: DiscoveryButton, leaving: DiscoveryMark?) {
         choices.choose(scope, choice, item, button, leaving, onChoice)
     }
-    AddMenuButton(
-        entries = discoveryAddEntries(item) { choice, leaving -> choose(choice, DiscoveryButton.ADD, leaving) },
-        size = AddMenuSize.PAGE,
-        isRound = !addsInFull,
-        done = mark?.taken,
-        isTurnedDown = isTurnedDown,
-        onReconsider = { choose(DiscoveryChoice.Reconsider, DiscoveryButton.ADD, null) },
-        refusals = choices.refusals[item.id] ?: 0,
-        onUndo = { mark?.undo?.let { choose(it, DiscoveryButton.ADD, null) } },
-    )
+    // On the hero, round or in words, the "+" leaves once the book is turned down; on the page it
+    // greys and takes the refusal back.
+    if (look == DiscoveryAddLook.FULL || !isTurnedDown) {
+        AddMenuButton(
+            entries = discoveryAddEntries(item) { choice, leaving -> choose(choice, DiscoveryButton.ADD, leaving) },
+            size = AddMenuSize.PAGE,
+            isRound = look == DiscoveryAddLook.ROUND,
+            done = mark?.taken,
+            isTurnedDown = isTurnedDown,
+            onReconsider = { choose(DiscoveryChoice.Reconsider, DiscoveryButton.ADD, null) },
+            refusals = choices.refusals[item.id] ?: 0,
+            onUndo = { mark?.undo?.let { choose(it, DiscoveryButton.ADD, null) } },
+            isGlass = look == DiscoveryAddLook.HERO,
+            saysDoneByIcon = look != DiscoveryAddLook.FULL,
+        )
+    }
     // Offered while nothing else was chosen: a book taken is not turned down.
     val taken = mark != null && !isTurnedDown
     Box(Modifier.graphicsLayer { alpha = if (taken) 0.45f else 1f }) {
@@ -306,13 +328,17 @@ fun Modifier.heroGlass(tint: Color? = null, shape: androidx.compose.ui.graphics.
 @Composable
 private fun DiscoveryButtonsPreview() = PreviewSurface(dark = true) {
     Column(Modifier.background(Color.Black).padding(16.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        // The home's hero: the round "+" and the eye.
+        // The home's hero: "+ Ajouter" on glass and the eye.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            DiscoveryButtons(DebugFixtures.discoveries.suggestions[0], remember { DiscoveryChoices() }, { _, _ -> true }, look = DiscoveryAddLook.HERO)
+        }
+        // The hero without room: the round "+" and the eye.
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             DiscoveryButtons(DebugFixtures.discoveries.suggestions[0], remember { DiscoveryChoices() }, { _, _ -> true })
         }
         // The page: "+ Ajouter" in full, then the eye.
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DiscoveryButtons(DebugFixtures.discoveries.suggestions[0], remember { DiscoveryChoices() }, { _, _ -> true }, addsInFull = true)
+            DiscoveryButtons(DebugFixtures.discoveries.suggestions[0], remember { DiscoveryChoices() }, { _, _ -> true }, look = DiscoveryAddLook.FULL)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RoundGlass("Vu", onClick = {}) { Text("✓") }

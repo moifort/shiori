@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.home.components.organisms
 
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.polyforms.shiori.features.friends.ReceivedRecommendation
 import androidx.compose.ui.graphics.graphicsLayer
 import com.polyforms.shiori.shared.components.molecules.AddMenuButton
@@ -59,6 +60,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.features.discover.MonthlyDiscoveries
 import com.polyforms.shiori.features.discover.Suggestion
+import com.polyforms.shiori.features.discover.components.molecules.SuggestionWhyLine
+import com.polyforms.shiori.features.discover.components.organisms.DiscoveryAddLook
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryButtons
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoice
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
@@ -442,8 +445,13 @@ fun HomeHeroCarousel(
                                 }
                             }
                             is HomeHeroItem.Discovery -> {
-                                HeroButton(L("Découvrir"), "sparkles", Modifier.weight(1f)) { onOpen(item.suggestion) }
-                                DiscoveryButtons(item.suggestion, choices, onChoice)
+                                // "Découvrir" at its own width, white, the row to the left as on a friend's
+                                // recommendation; "+ Ajouter" in words on glass where the row holds it, the
+                                // round "+" where it does not (a narrow phone, a larger text size).
+                                val density = LocalDensity.current
+                                val roomy = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } >= 390.dp && density.fontScale <= 1.15f
+                                ActionButton({ onOpen(item.suggestion) }, size = ActionSize.LARGE) { ActionLabel(L("Découvrir"), "sparkles", ActionSize.LARGE.side) }
+                                DiscoveryButtons(item.suggestion, choices, onChoice, look = if (roomy) DiscoveryAddLook.HERO else DiscoveryAddLook.ROUND)
                             }
                             is HomeHeroItem.NeedsRatings ->
                                 HeroButton(L("Noter mes lectures"), "star.fill", Modifier.weight(1f), onClick = onRate)
@@ -568,11 +576,22 @@ private fun RecommendationTop(recommendation: ReceivedRecommendation, isDismisse
 
 @Composable
 private fun DiscoveryTop(suggestion: Suggestion, month: String, isTurnedDown: Boolean) {
-    PageTop(suggestion.tile, MonthlyDiscoveries.badge(month), suggestion.title, suggestion.authors.joinToString(", "), suggestion.reason, null, false, isTurnedDown)
+    PageTop(suggestion.tile, MonthlyDiscoveries.badge(month), suggestion.title, suggestion.authors.joinToString(", "), null, null, false, isTurnedDown, whyChosen = suggestion)
 }
 
 @Composable
-private fun PageTop(cover: Book, badge: String, title: String, meta: String, reason: String?, countdown: String?, leavesRoom: Boolean, isTurnedDown: Boolean = false) {
+private fun PageTop(
+    cover: Book,
+    badge: String,
+    title: String,
+    meta: String,
+    reason: String?,
+    countdown: String?,
+    leavesRoom: Boolean,
+    isTurnedDown: Boolean = false,
+    /** A discovery says why at a glance — the reader's own books — within the cover's height; the full sentence stays on its page. */
+    whyChosen: Suggestion? = null,
+) {
     // Turned down from the eye: black and white, as on its page.
     val saturation by animateFloatAsState(if (isTurnedDown) 0f else 1f, tween(600), label = "coverTurnedDown")
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Top) {
@@ -586,6 +605,7 @@ private fun PageTop(cover: Book, badge: String, title: String, meta: String, rea
             if (!reason.isNullOrEmpty()) {
                 Text(reason, style = Shiori.type.subheadline, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(top = 8.dp))
             }
+            if (whyChosen != null) SuggestionWhyLine(whyChosen, Modifier.padding(top = 10.dp))
             val isAudio = cover.format == BookFormat.AUDIOBOOK
             if (!coverTagsAreEmpty(cover.language, isAudio) || countdown != null) {
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

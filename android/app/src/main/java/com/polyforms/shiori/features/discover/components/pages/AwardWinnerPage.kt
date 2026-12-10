@@ -27,6 +27,7 @@ import com.polyforms.shiori.features.discover.ReleaseFormat
 import com.polyforms.shiori.features.discover.components.molecules.AwardLaurels
 import com.polyforms.shiori.features.discover.components.molecules.categoryName
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryButtons
+import com.polyforms.shiori.features.discover.components.organisms.DiscoveryAddLook
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoice
 import com.polyforms.shiori.features.discover.components.organisms.DiscoveryChoices
 import com.polyforms.shiori.features.discover.components.organisms.UnownedBookActionsMenu
@@ -128,7 +129,7 @@ fun AwardWinnerPage(
                     if (winner.inLibrary == true && choices.mark(winner) == null) {
                         OwnedCapsule(size = AddMenuSize.PAGE)
                     } else {
-                        DiscoveryButtons(winner, choices, onChoice, addsInFull = true)
+                        DiscoveryButtons(winner, choices, onChoice, look = DiscoveryAddLook.FULL)
                     }
                 }
             }
