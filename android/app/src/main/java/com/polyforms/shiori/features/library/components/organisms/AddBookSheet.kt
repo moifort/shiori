@@ -74,7 +74,6 @@ private sealed interface TitleSearch {
  */
 @Composable
 fun AddBookSheet(
-    isPremium: Boolean?,
     searchTitle: suspend (String) -> List<TitleCandidate>,
     onDismiss: () -> Unit,
     focusesTitle: Boolean = false,
@@ -127,7 +126,8 @@ fun AddBookSheet(
             } else {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Tile("camera.viewfinder", L("Scanner la couverture")) { onChoose(AddBookSource.Camera) }
-                    Tile("books.vertical", L("Livres sur étagère"), badge = if (isPremium == false) L("Premium") else null) { onChoose(AddBookSource.Shelf) }
+                    // No badge: the app is paid, there is no free plan to set it apart from; a lapsed reader's tap opens the offer.
+                    Tile("books.vertical", L("Scanner une étagère")) { onChoose(AddBookSource.Shelf) }
                     Tile("photo.on.rectangle", L("Choisir une photo")) { onChoose(AddBookSource.Library) }
                 }
                 Row(
@@ -233,5 +233,5 @@ private fun Tile(symbol: String, title: String, badge: String? = null, onClick: 
 @Preview(showBackground = true)
 @Composable
 private fun AddBookSheetPreview() = PreviewSurface {
-    AddBookSheet(isPremium = false, searchTitle = { emptyList() }, onDismiss = {}, onChoose = {})
+    AddBookSheet(searchTitle = { emptyList() }, onDismiss = {}, onChoose = {})
 }

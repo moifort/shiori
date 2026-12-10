@@ -89,7 +89,6 @@ fun AddBookFlow(router: AppRouter) {
     }
     if (router.showAddSheet) {
         AddBookSheet(
-            store.isPremium,
             ScanClient.live::searchTitle,
             focusesTitle = focusesTitle,
             onDismiss = {
