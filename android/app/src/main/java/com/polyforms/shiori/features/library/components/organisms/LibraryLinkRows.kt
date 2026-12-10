@@ -1,5 +1,6 @@
 package com.polyforms.shiori.features.library.components.organisms
 
+import com.polyforms.shiori.features.library.BookShelf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,16 +26,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.polyforms.shiori.DebugFixtures
 import com.polyforms.shiori.PreviewSurface
 
-enum class LibraryLink { BOOKS, SERIES, AUTHORS, NARRATORS, WISHLIST }
+enum class LibraryLink { BOOKS, SERIES, AUTHORS, NARRATORS, PILE, WISHLIST }
 
-/** The Library's ways in: every book, the sagas, the authors, the narrators, the wishlist. */
+/** The Library's ways in: every book, the sagas, the authors, the narrators, the pile, the wishlist. */
 @Composable
-fun LibraryLinkRows(showsSeries: Boolean, showsAuthors: Boolean, showsNarrators: Boolean, onOpen: (LibraryLink) -> Unit) {
+fun LibraryLinkRows(showsSeries: Boolean, showsAuthors: Boolean, showsNarrators: Boolean, showsPile: Boolean = true, onOpen: (LibraryLink) -> Unit) {
     Column(Modifier.padding(horizontal = 20.dp)) {
         LibraryLinkRow("book.pages", L("Livres")) { onOpen(LibraryLink.BOOKS) }
         if (showsSeries) LibraryLinkRow("square.stack", L("Séries")) { onOpen(LibraryLink.SERIES) }
         if (showsAuthors) LibraryLinkRow("author", L("Auteurs")) { onOpen(LibraryLink.AUTHORS) }
         if (showsNarrators) LibraryLinkRow("music.mic", L("Narrateurs")) { onOpen(LibraryLink.NARRATORS) }
+        if (showsPile) LibraryLinkRow("books.vertical", BookShelf.TO_READ.title) { onOpen(LibraryLink.PILE) }
+        // Always offered: an empty wishlist says how to fill it.
         LibraryLinkRow("bookmark", L("Liste d'envies")) { onOpen(LibraryLink.WISHLIST) }
     }
 }

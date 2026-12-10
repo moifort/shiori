@@ -15,7 +15,6 @@ import com.polyforms.shiori.features.series.SeriesClient
 import com.polyforms.shiori.features.series.SeriesShelfViewModel
 import com.polyforms.shiori.features.series.keeps
 import com.polyforms.shiori.shared.DataChanges
-import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.features.discover.AnnouncedVolumeScreen
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.platform.PushedScrollAwayBar
@@ -42,6 +41,9 @@ fun PileScreen(view: ShelvesView = ShelvesView(), client: LibraryClient = Librar
         }
     }
 
+    // The view the pile was opened in, its genre pill left to the lists.
+    fun openedView(): ShelvesView = if (viewModel.shownGenres.isNotEmpty()) viewModel.view.copy(genre = null) else viewModel.view
+
     val bar = rememberScrollAwayState()
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
         PilePage(
@@ -58,7 +60,9 @@ fun PileScreen(view: ShelvesView = ShelvesView(), client: LibraryClient = Librar
                 is PileAction.SelectGenre -> viewModel.select(action.genre)
                 is PileAction.Menu -> quick(action.book, action.action)
                 is PileAction.OpenVolume -> navigator.push { AnnouncedVolumeScreen(action.volume.saga, action.volume.volume) }
-                PileAction.OpenRecentlyAdded -> open(LibraryDestination.Shelf(BookShelf.ALL, viewModel.view, status = ReadingStatus.TO_READ))
+                // The genre picked on the pile follows into its lists; a genre page keeps its own.
+                is PileAction.OpenBooks -> navigator.push { PileBooksScreen(openedView(), viewModel.view.genre, action.reason, client) }
+                PileAction.OpenSeriesShelf -> navigator.push { PileSeriesScreen(openedView(), viewModel.view.genre) }
                 PileAction.Refresh -> {
                     scope.launch { series.load() }
                     viewModel.load()
