@@ -32,8 +32,10 @@ mock.module('~/system/gemini', () => ({
     return { value, usage: { promptTokens: 10, outputTokens: 5, thinkingTokens: 0, searches: 0 } }
   },
 }))
+/** The cover a shelf book's free lookup finds; a test swaps it to watch the lookups. */
+let shelfCover: (book: { title: string }) => Promise<string | undefined> = async () => undefined
 mock.module('~/domain/book/infrastructure/published-cover', () => ({
-  shelfCoverOf: async () => undefined,
+  shelfCoverOf: (book: { title: string }) => shelfCover(book),
   publishedCoverOf: async () => undefined,
   isCoverGone: async () => false,
   isImageAt: async () => false,
@@ -75,6 +77,7 @@ beforeEach(() => {
   calls.length = 0
   pageTitle = undefined
   freeSearches = false
+  shelfCover = async () => undefined
   // A subscriber by default: there is no free plan.
   premiumUserIds = [reader]
 })
@@ -295,6 +298,40 @@ describe('a shelf photo', () => {
 
     expect(outcome).toHaveLength(150)
     expect(outcome[79]?.title).toBe('Livre 100-79')
+  })
+
+  // A shelf of twelve One Piece volumes asked Open Library for all twelve at once, which
+  // answered 429 to most of them: each lost its cover and logged a warning (SHIORI-NODE-1W).
+  test('looks the covers of a shelf up a few at a time, each kept with its book', async () => {
+    premiumUserIds = [reader]
+    answers = [
+      {
+        books: Array.from({ length: 12 }, (_, index) => ({
+          box_2d: [100, index * 80, 900, index * 80 + 60],
+          title: `One Piece ${index + 1}`,
+          authors: ['Eiichiro Oda'],
+        })),
+      },
+    ]
+    let inFlight = 0
+    let most = 0
+    shelfCover = async (book) => {
+      inFlight += 1
+      most = Math.max(most, inFlight)
+      await Bun.sleep(1)
+      inFlight -= 1
+      return `https://covers.example/${book.title}.jpg`
+    }
+
+    const outcome = (await ScanUseCase.detectBooks(reader, image, 'fr')) as {
+      title: string
+      coverUrl: string
+    }[]
+
+    expect(most).toBeLessThanOrEqual(3)
+    expect(outcome).toHaveLength(12)
+    for (const book of outcome)
+      expect(book.coverUrl).toBe(`https://covers.example/${book.title}.jpg`)
   })
 
   test('answers a book read twice once', async () => {

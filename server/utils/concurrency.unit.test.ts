@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { eachWithAtMostInFlight } from '~/utils/concurrency'
+import { eachWithAtMostInFlight, mapWithAtMostInFlight } from '~/utils/concurrency'
 
 describe('eachWithAtMostInFlight', () => {
   test('never has more than the limit in flight, and reaches every item', async () => {
@@ -29,5 +29,23 @@ describe('eachWithAtMostInFlight', () => {
       calls += 1
     })
     expect(calls).toBe(0)
+  })
+})
+
+describe('mapWithAtMostInFlight', () => {
+  test('answers in the order of the items, whatever order they finish in', async () => {
+    let inFlight = 0
+    let most = 0
+
+    const doubled = await mapWithAtMostInFlight([5, 1, 4, 2, 3], 2, async (item) => {
+      inFlight += 1
+      most = Math.max(most, inFlight)
+      await Bun.sleep(item)
+      inFlight -= 1
+      return item * 2
+    })
+
+    expect(doubled).toEqual([10, 2, 8, 4, 6])
+    expect(most).toBe(2)
   })
 })
