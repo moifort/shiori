@@ -55,6 +55,7 @@ mock.module('~/domain/book/infrastructure/open-library', () => ({
 /** What a shared page answers for its title. Undefined is a page with none. */
 let pageTitle: string | undefined
 mock.module('~/domain/scan/infrastructure/page-title', () => ({
+  cleanedTitleOf: (title: string) => title,
   pageTitleOf: async () => pageTitle,
 }))
 

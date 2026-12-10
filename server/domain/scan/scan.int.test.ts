@@ -63,6 +63,7 @@ mock.module('~/domain/author/infrastructure/open-library', () => ({
 let bnfEditions: unknown[] = []
 const bnfLookups: unknown[] = []
 mock.module('~/domain/scan/infrastructure/bnf', () => ({
+  bnfTranslationsOf: async () => [],
   bnfEditionsOf: async (book: unknown) => {
     bnfLookups.push(book)
     return bnfEditions
