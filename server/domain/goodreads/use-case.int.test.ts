@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
-import type { CoverUrl } from '~/domain/book/types'
+import type { BookId, CoverUrl } from '~/domain/book/types'
 import type { UserId } from '~/domain/shared/types'
 import {
   type FakeFirestore,
@@ -33,6 +33,8 @@ const { BookQuery } = await import('~/domain/book/query')
 const { WishQuery } = await import('~/domain/wish/query')
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
 const { Synopsis } = await import('~/domain/book/primitives')
+const { COVERS_PER_PASS, COVER_CHAIN_IDLE_MS } = await import('~/domain/goodreads/use-case')
+const { GoodreadsCommand } = await import('~/domain/goodreads/command')
 
 const reader = 'reader-1' as UserId
 const now = new Date('2026-11-25T10:00:00Z')
@@ -287,7 +289,13 @@ describe('the cover chain', () => {
     const { GoodreadsCommand } = await import('~/domain/goodreads/command')
     await GoodreadsCommand.recordImport({
       ...record,
-      pendingCovers: Array.from({ length: COVERS_PER_PASS + 1 }, () => record.pendingCovers[0]),
+      pendingCovers: [
+        ...record.pendingCovers,
+        ...Array.from(
+          { length: COVERS_PER_PASS + 1 - record.pendingCovers.length },
+          (_, index) => `gone-${index}` as BookId,
+        ),
+      ],
     })
 
     const link = await GoodreadsUseCase.seekCoversInTheBackground(reader, 0, Date.now() - 1, now)
@@ -309,7 +317,13 @@ describe('the cover chain', () => {
     const { GoodreadsCommand } = await import('~/domain/goodreads/command')
     await GoodreadsCommand.recordImport({
       ...record,
-      pendingCovers: Array.from({ length: COVERS_PER_PASS + 1 }, () => record.pendingCovers[0]),
+      pendingCovers: [
+        ...record.pendingCovers,
+        ...Array.from(
+          { length: COVERS_PER_PASS + 1 - record.pendingCovers.length },
+          (_, index) => `gone-${index}` as BookId,
+        ),
+      ],
     })
     queueRefuses = true
 
@@ -333,16 +347,162 @@ describe('the cover chain', () => {
     const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
     await importAll()
     queued = []
+    // The chain the import started showed no sign of life since.
+    const idle = new Date(now.getTime() + COVER_CHAIN_IDLE_MS + 1)
 
-    expect(await GoodreadsUseCase.resumeEveryReadersCovers(now)).toBe(1)
+    expect(await GoodreadsUseCase.resumeEveryReadersCovers(idle)).toBe(1)
     expect(queued).toEqual([expect.objectContaining({ body: { userId: reader } })])
 
     await GoodreadsUseCase.seekCovers(reader, now)
     startFakeRequest()
     const before = { docs: fake.docReads, queries: fake.queryReads }
-    expect(await GoodreadsUseCase.resumeEveryReadersCovers(now)).toBe(0)
+    expect(await GoodreadsUseCase.resumeEveryReadersCovers(idle)).toBe(0)
     expect(fake.queryReads - before.queries).toBe(1)
     expect(fake.docReads - before.docs).toBe(0)
+    lookup.mockRestore()
+  })
+})
+
+describe('one chain per reader', () => {
+  const later = (ms: number) => new Date(now.getTime() + ms)
+
+  // A link is running: it marked the chain active and has shrunk the list since
+  // it was queued, so the list's length no longer names the queued task.
+  const linkRunning = async () => {
+    const record = await GoodreadsUseCase.lastImport(reader, now)
+    if (!record) throw new Error('no import')
+    await GoodreadsCommand.recordImport({
+      ...record,
+      pendingCovers: record.pendingCovers.slice(1),
+      coverChainActiveAt: later(60_000),
+    })
+  }
+
+  test('the settings page queues nothing while a link runs', async () => {
+    await importAll()
+    await linkRunning()
+    queued = []
+
+    await GoodreadsUseCase.lastImport(reader, later(90_000))
+    expect(await GoodreadsUseCase.resumeEveryReadersCovers(later(90_000))).toBe(0)
+
+    expect(queued).toEqual([])
+  })
+
+  test('the settings page restarts a chain idle for longer than a link and its delay', async () => {
+    await importAll()
+    await linkRunning()
+    queued = []
+
+    await GoodreadsUseCase.lastImport(reader, later(60_000 + COVER_CHAIN_IDLE_MS + 1))
+
+    expect(queued).toEqual([expect.objectContaining({ body: { userId: reader } })])
+    // The restart marks the chain, so a second opening of the page queues nothing.
+    await GoodreadsUseCase.lastImport(reader, later(60_000 + COVER_CHAIN_IDLE_MS + 2))
+    expect(queued).toHaveLength(1)
+  })
+
+  test('the restart of every reader starts a chain idle for longer than the margin', async () => {
+    await importAll()
+    await linkRunning()
+    queued = []
+
+    expect(
+      await GoodreadsUseCase.resumeEveryReadersCovers(later(60_000 + COVER_CHAIN_IDLE_MS + 1)),
+    ).toBe(1)
+    expect(queued).toHaveLength(1)
+  })
+
+  test('a link marks the chain active when it starts and when it queues the next', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
+    await importAll()
+    const record = await GoodreadsUseCase.lastImport(reader, now)
+    if (!record) throw new Error('no import')
+    await GoodreadsCommand.recordImport({
+      ...record,
+      pendingCovers: [
+        ...record.pendingCovers,
+        ...Array.from(
+          { length: COVERS_PER_PASS + 1 - record.pendingCovers.length },
+          (_, index) => `gone-${index}` as BookId,
+        ),
+      ],
+      coverChainActiveAt: undefined,
+    })
+    const startedAt = later(COVER_CHAIN_IDLE_MS * 3)
+
+    await GoodreadsUseCase.seekCoversInTheBackground(reader, 0, Date.now() - 1, startedAt)
+
+    const active = (await GoodreadsUseCase.lastImport(reader, startedAt))?.coverChainActiveAt
+    expect(active?.getTime()).toBeGreaterThanOrEqual(startedAt.getTime())
+    lookup.mockRestore()
+  })
+
+  // A slow pass (another chain, or the app's own loop) read the list before a
+  // faster one sought two batches of it: writing back what it read would put the
+  // second batch on the list again, to be sought and counted a second time.
+  test('a slow pass over a list another pass has emptied counts each missed book once', async () => {
+    const total = COVERS_PER_PASS + 5
+    const pendingCovers = []
+    for (let index = 0; index < total; index += 1) {
+      const book = await BookCommand.add(reader, {
+        title: BookTitle(`Livre ${index}`),
+        authors: [AuthorName(`Auteur ${index}`)],
+      })
+      pendingCovers.push(book.id)
+    }
+    await GoodreadsCommand.recordImport({
+      userId: reader,
+      importedAt: now,
+      imported: total,
+      completed: 0,
+      wished: 0,
+      pendingCovers,
+      withoutCover: 0,
+    })
+    let calls = 0
+    let open = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    // The slow pass's first lookups wait at the gate; every later one answers.
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => {
+      calls += 1
+      if (calls <= 6) await gate
+      return undefined
+    })
+
+    const slow = GoodreadsUseCase.seekCovers(reader, now)
+    while (calls < 6) await new Promise((resolve) => setTimeout(resolve, 1))
+    await GoodreadsUseCase.seekCovers(reader, now)
+    await GoodreadsUseCase.seekCovers(reader, now)
+    open()
+    await slow
+
+    const record = await GoodreadsUseCase.lastImport(reader, now)
+    expect(record?.pendingCovers).toEqual([])
+    expect(record?.withoutCover).toBe(total)
+    lookup.mockRestore()
+  })
+
+  test('a pass leaves the books added to the list while it ran', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(async () => undefined)
+    await importAll()
+    const record = await GoodreadsUseCase.lastImport(reader, now)
+    if (!record) throw new Error('no import')
+    const [first, ...rest] = record.pendingCovers
+    await GoodreadsCommand.recordImport({ ...record, pendingCovers: [first] })
+    lookup.mockImplementation(async () => {
+      // Another pass or an import rewrote the list meanwhile.
+      await GoodreadsCommand.recordImport({ ...record, pendingCovers: [first, ...rest] })
+      return undefined
+    })
+
+    await GoodreadsUseCase.seekCovers(reader, now)
+
+    const after = await GoodreadsUseCase.lastImport(reader, now)
+    expect(after?.pendingCovers).toEqual(rest)
+    expect(after?.withoutCover).toBe(1)
     lookup.mockRestore()
   })
 })
