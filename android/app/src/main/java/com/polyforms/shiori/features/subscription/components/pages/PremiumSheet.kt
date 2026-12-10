@@ -185,7 +185,7 @@ fun PremiumSheet(trigger: PremiumTrigger, onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp).navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                PremiumMembership(store.subscription, store.willRenew, store.quota)
+                PremiumMembership(store.subscription, store.willRenew)
                 // Where a Play subscriber changes or cancels their plan: Play's own page.
                 store.subscription?.let { subscription ->
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
