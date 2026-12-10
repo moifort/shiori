@@ -116,6 +116,7 @@ mock.module('~/domain/audible/infrastructure/audible-api', () => fakeAudibleApi)
 let audibleSeries: unknown[] | 'unknown' = 'unknown'
 const seriesAsked: string[] = []
 mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
+  audibleProductTitled: async () => 'unknown',
   audibleEditionOf: async () => 'unknown',
   audibleProductOf: async () => 'unknown',
   audibleRecordingOf: async () => 'unknown',

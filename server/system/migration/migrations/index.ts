@@ -51,6 +51,7 @@ import { sagaVolumesTakeTheirOwnIsbn } from '~/system/migration/migrations/053-s
 import { incompleteBooksAwaitCatalogue } from '~/system/migration/migrations/054-incomplete-books-await-catalogue'
 import { goodreadsCoverChainsStarted } from '~/system/migration/migrations/055-goodreads-cover-chains-started'
 import { incompleteBooksCompleted } from '~/system/migration/migrations/056-incomplete-books-completed'
+import { olderBooksCaughtUp } from '~/system/migration/migrations/057-older-books-caught-up'
 import type { Migration } from '~/system/migration/types'
 
 // Forward-only, sequential, no rollback. Adding a new optional field or a new
@@ -114,4 +115,5 @@ export const migrations: Migration[] = [
   incompleteBooksAwaitCatalogue,
   goodreadsCoverChainsStarted,
   incompleteBooksCompleted,
+  olderBooksCaughtUp,
 ]
