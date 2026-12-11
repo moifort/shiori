@@ -19,6 +19,9 @@ export type EditionCorrection = {
   foreignEditionDropped?: true
   /** The series' name as this edition prints it. */
   seriesName?: string
+  /** The subgenres, written in the edition's language as a scan writes them,
+   *  in place of the ones written in the language wrongly guessed. */
+  subgenres?: string[]
   /** The record now holds its exact edition and a synopsis: it no longer waits
    *  for a description. */
   described?: true
@@ -62,9 +65,11 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'Faust | Johann Wolfgang Gete | ru | book': {
     language: 'sr',
+    authors: ['Johan Volfgang Gete'],
   },
   'Game On | Navessa Allen | en | book': {
     language: 'sr',
+    subgenres: ['Savremena ljubavna priča', 'Od neprijatelja do ljubavnika', 'Lažna veza'],
     title: 'Igra počinje',
     edition: {
       isbn13: '9788652163083',
@@ -102,6 +107,7 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'Kuća u ulici Mazar | Sandra Sisneros | fr | book': {
     language: 'sr',
+    subgenres: ['Roman o odrastanju', 'Čikanska književnost'],
     foreignEditionDropped: true,
   },
   'Kćerka boginje Meseča | Su Lin Ten | es | book': {
@@ -148,6 +154,7 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'Pomorandže nisu jedino voće | DŽENET VINTERSON | en | book': {
     language: 'sr',
+    subgenres: ['Roman o odrastanju', 'Kvir', 'Autofikcija'],
     foreignEditionDropped: true,
   },
   'Pomracenje | Stepen Majer | es | book': {
@@ -181,6 +188,7 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'Slomi mi srce | Ket T. Mejsen | es | book': {
     language: 'sr',
+    subgenres: ['Savremena ljubavna priča', 'Od neprijatelja do ljubavnika'],
     edition: {
       isbn13: '9788652164592',
       coverUrl:
@@ -194,6 +202,7 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'Sumrak | Stepen Majer | es | book': {
     language: 'sr',
+    subgenres: ['Mračna fantastika', 'Za mlade', 'Vampiri'],
     foreignEditionDropped: true,
   },
   'Sunčev ratnik | Alvin Hamilton | es | book': {
@@ -220,6 +229,7 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'U DOLINI RIJEKE ISSE | MILOSZ | en | book': {
     language: 'hr',
+    subgenres: ['Povijesni roman', 'Roman o odrastanju', 'Autobiografski roman'],
     foreignEditionDropped: true,
   },
   'Vodič za devojčice |  | fr | book': {
@@ -230,6 +240,7 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'Zapisi iz podzemlja | F. M. Dostojevski | en | book': {
     language: 'sr',
+    subgenres: ['Filozofski roman', 'Egzistencijalizam', 'Klasična književnost'],
     foreignEditionDropped: true,
   },
   'drzava i sloboda |  | en | book': {
@@ -251,19 +262,24 @@ export const EDITION_CORRECTIONS: Record<string, EditionCorrection> = {
   },
   'ПЕСМЕ | Бранко Миљковић | en | book': {
     language: 'sr',
+    subgenres: ['Неосимболизам', 'Српска књижевност'],
   },
   'Песме | Иван В. Лалић | en | book': {
     language: 'sr',
+    subgenres: ['Српска поезија', 'Европски модернизам', 'Превод'],
   },
   'СЛОВО О ТРЕЗВЕНОУМЉУ | Архимандрит Емилијан | ru | book': {
     language: 'sr',
+    subgenres: ['Православље', 'Аскетика', 'Духовни живот'],
     foreignEditionDropped: true,
   },
   'Срећан је ко уме да воли | Х.Хесе | en | book': {
     language: 'sr',
+    subgenres: ['Филозофија', 'Класична књижевност'],
   },
   'ТАЈНА ХРИСТА |  | en | book': {
     language: 'sr',
+    subgenres: ['Теологија', 'Хришћанство'],
     foreignEditionDropped: true,
   },
   'ХРЕСТОМАТИЈА | VASKO POPA | ru | book': {

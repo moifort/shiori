@@ -89,6 +89,30 @@ describe('migration 59: foreign editions retagged', () => {
     expect(fake.data('series', 'magnus-ceis-i-bogovi-asgarda--rik-dzordan~fr')).toBeNull()
   })
 
+  test('the subgenres written in the guessed language are written in the edition’s', async () => {
+    book('a', {
+      title: 'Slomi mi srce',
+      authors: ['Ket T. Mejsen'],
+      language: 'es',
+      subgenres: [
+        { label: 'Romántica', language: 'es' },
+        { label: 'Contemporary Romance', language: 'es' },
+      ],
+    })
+    book('b', { title: 'Faust', authors: ['Johann Wolfgang Gete'], language: 'ru' })
+
+    await migrate()
+
+    expect(fake.data('books', 'a')?.subgenres).toEqual([
+      { label: 'Savremena Ljubavna Priča', language: 'sr' },
+      { label: 'Od Neprijatelja Do Ljubavnika', language: 'sr' },
+    ])
+    expect(fake.data('books', 'b')).toMatchObject({
+      language: 'sr',
+      authors: ['Johan Volfgang Gete'],
+    })
+  })
+
   test('the title another edition replaced is put back', async () => {
     book('a', { title: 'Game On', authors: ['Navessa Allen'], language: 'en' })
     book('b', { title: 'drzava i sloboda', authors: [], language: 'en' })

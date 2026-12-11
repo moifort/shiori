@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { BookTitle } from '~/domain/book/primitives'
-import { enrichmentPrompt } from '~/domain/scan/prompts'
+import { enrichmentPrompt, shelfPrompt, visionPrompt } from '~/domain/scan/prompts'
 
 describe('enrichmentPrompt', () => {
   const named = {
@@ -49,6 +49,21 @@ describe('the edition a cover names no language for', () => {
   test('is the language it was read in when the cover named one', () => {
     expect(enrichmentPrompt({ ...bakunin, language: 'sr' }, 'en', 'cover')).toContain(
       'Édition : en serbe',
+    )
+  })
+})
+
+describe('a shelf printed in Serbian Cyrillic', () => {
+  test('the shelf and the cover are told Cyrillic is not always Russian', () => {
+    for (const prompt of [shelfPrompt('en'), visionPrompt('en')]) {
+      expect(prompt).toContain("Le cyrillique n'est pas forcément du russe")
+      expect(prompt).toContain("le serbe 'sr'")
+    }
+  })
+
+  test('a word broken over two lines of a spine is read as one', () => {
+    expect(shelfPrompt('en')).toContain(
+      'Un mot coupé sur deux lignes de la tranche reste un seul mot',
     )
   })
 })

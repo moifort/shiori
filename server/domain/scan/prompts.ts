@@ -28,7 +28,7 @@ export const visionPrompt = (language: ScanLanguage) =>
 
 ÉTAPE 3 — Relève l'éditeur si son nom ou son logo est lisible, sinon null.
 
-ÉTAPE 3 bis — Détermine language, la langue de CETTE édition, d'après la langue du titre et des textes imprimés sur la couverture. C'est la langue de l'objet photographié, pas celle de l'œuvre d'origine : une traduction française de Dune a language='fr'. Toute langue a son code : le serbe 'sr', le croate 'hr', le bosniaque 'bs'. Ne choisis jamais une langue voisine faute de mieux. Mets null si la couverture ne permet pas de trancher.
+ÉTAPE 3 bis — Détermine language, la langue de CETTE édition, d'après la langue du titre et des textes imprimés sur la couverture. C'est la langue de l'objet photographié, pas celle de l'œuvre d'origine : une traduction française de Dune a language='fr'. Toute langue a son code : le serbe 'sr', le croate 'hr', le bosniaque 'bs'. Ne choisis jamais une langue voisine faute de mieux. Le cyrillique n'est pas forcément du russe : les lettres ј, љ, њ, ћ, ђ ou џ désignent le serbe 'sr' (ou le macédonien 'mk'). Mets null si la couverture ne permet pas de trancher.
 
 ÉTAPE 4 — Relève la série si la couverture la mentionne. Les couvertures de livres l'affichent souvent explicitement (« Tome 3 », « Livre II », « Volume 2 », « Cycle de… »). Renseigne seriesName avec le nom de la série SEUL, sans le numéro, et volumeNumber avec le chiffre. Si rien n'indique une série, mets les deux à null — ne déduis pas une série d'un titre qui y ressemble.
 
@@ -305,11 +305,11 @@ export const shelfPrompt = (language: ScanLanguage) =>
 
 Pour chaque livre :
 - box_2d : le cadre qui entoure ce livre seul (sa tranche ou sa couverture), [ymin, xmin, ymax, xmax] de 0 à 1000.
-- title : le titre tel qu'imprimé, sans le compléter ni le corriger. Mets null si tu ne peux pas le lire avec certitude — ne devine jamais un titre.
+- title : le titre tel qu'imprimé, sans le compléter ni le corriger. Un mot coupé sur deux lignes de la tranche reste un seul mot (« ДОБРОТОЉУБ / ЉЕ » se lit « ДОБРОТОЉУБЉЕ »). Mets null si tu ne peux pas le lire avec certitude — ne devine jamais un titre.
 - authors : le ou les auteurs imprimés, hors traducteur, préfacier et illustrateur. Liste vide si aucun n'est lisible.
 - format : 'manga', 'bande-dessinee', 'comic', 'audiobook', 'ebook' ou 'book', selon les mêmes indices que pour une couverture ; null si tu hésites.
 - publisher : l'éditeur si son nom ou son logo est lisible, sinon null.
-- language : la langue de CETTE édition d'après les textes imprimés. Toute langue a son code : le serbe 'sr', le croate 'hr', le bosniaque 'bs' ; ne choisis jamais une langue voisine faute de mieux. Null si rien ne permet de trancher.
+- language : la langue de CETTE édition d'après les textes imprimés. Toute langue a son code : le serbe 'sr', le croate 'hr', le bosniaque 'bs' ; ne choisis jamais une langue voisine faute de mieux. Le cyrillique n'est pas forcément du russe : les lettres ј, љ, њ, ћ, ђ ou џ désignent le serbe 'sr' (ou le macédonien 'mk'). Null si rien ne permet de trancher.
 - seriesName et volumeNumber : seulement si la tranche ou la couverture les imprime (« Tome 3 », un numéro en bas de tranche). seriesName est le nom de la série seul, sans le numéro. Sinon null.
 
 Un livre partiellement caché compte s'il est identifiable. Un objet qui n'est pas un livre (serre-livres, bibelot, boîte) ne compte pas. Ne répète pas un livre.

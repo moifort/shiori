@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore'
 import { AnalyticsCommand } from '~/domain/analytics/command'
-import { BookLanguageValue, CoverUrl, Isbn13, Publisher } from '~/domain/book/primitives'
+import { BookLanguageValue, CoverUrl, Isbn13, Publisher, Subgenre } from '~/domain/book/primitives'
 import type { UserId } from '~/domain/shared/types'
 import { createLogger } from '~/system/logger'
 import {
@@ -51,6 +51,9 @@ export const correctionOf = (
     language,
     ...(correction.title ? { title: correction.title } : {}),
     ...(correction.authors ? { authors: correction.authors } : {}),
+    ...(correction.subgenres
+      ? { subgenres: correction.subgenres.map((label) => ({ label: Subgenre(label), language })) }
+      : {}),
     ...(correction.foreignEditionDropped
       ? {
           isbn13: FieldValue.delete(),
@@ -80,6 +83,7 @@ export const correctionOf = (
  *  French, Spanish or English edition's ISBN and cover (2026-12-11). Corrections
  *  read by hand that day, keyed by work, never by reader or record: the
  *  language, a title another edition had replaced, the foreign edition dropped,
+ *  the subgenres written again in the edition's language,
  *  and for the books the shelf credited to Laguna the publisher's own ISBN and
  *  cover. A series membership follows its edition's language, and the one shared
  *  catalogue filed under the wrong language, read by no other reader, is
