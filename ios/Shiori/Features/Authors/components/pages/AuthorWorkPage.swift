@@ -25,7 +25,7 @@ struct AuthorWorkPage: View {
                         .multilineTextAlignment(.center)
                     Text(subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.heroSecondary)
                 }
                 .padding(.horizontal, 24)
                 AsyncButton(action: onAdd) {

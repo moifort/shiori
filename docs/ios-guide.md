@@ -580,6 +580,10 @@ Previews check how a view looks; unit tests check what the app decides. They do 
     white with black text in dark, black with white text in light. Glass carries `Color.primary`.
   - **Blur, never darken** still holds: in light the blur is washed out, never darkened.
   - **The white dot** for news takes `Color.primary` on the page's ground.
+  - **A hero's lesser lines** (author, date, origin, chevrons) over the wash take
+    `.heroSecondary` or `.heroInk(x)` (`HeroInk`), never `.secondary` or a bare
+    `Color.primary.opacity(x)` under 0.7: in light they hold 70 % of the page's ink, 4.5:1
+    over any cover (user's decision, 2026-12-11); in dark they keep their own ink.
   Never force `.environment(\.colorScheme, .dark)` on a section that lies on the page; only on
   what lies on a cover. A forcing the app ships says why just above it,
   `// Dark in both schemes: <why>` (on a cover, the camera on black, an immersive wall, a

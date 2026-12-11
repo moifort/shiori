@@ -89,7 +89,7 @@ struct AuthorDetailPage: View {
                 if let origin = origin(page) {
                     Text(origin)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.heroSecondary)
                 }
             }
             .padding(.horizontal, 20)

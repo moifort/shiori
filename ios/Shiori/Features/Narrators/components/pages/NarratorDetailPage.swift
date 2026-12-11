@@ -63,7 +63,7 @@ struct NarratorDetailPage: View {
                 if page.bookCount == 0 {
                     Text("Aucun de vos livres audio n'est lu par \(page.name).")
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.heroSecondary)
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 20)
@@ -90,7 +90,7 @@ struct NarratorDetailPage: View {
                     .copyable(page.name)
                 Text(origin(page) ?? String(localized: "Narrateur"))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.heroSecondary)
             }
             .padding(.horizontal, 20)
             if let biography = page.biography {

@@ -231,7 +231,7 @@ struct NewsAgendaSection: View {
                             Text(Self.opensMonth(index, in: days) ? Self.month(day.day) : " ")
                                 .font(.system(size: 11, weight: .bold))
                                 .tracking(0.6)
-                                .foregroundStyle(Color.primary.opacity(0.6))
+                                .foregroundStyle(.heroInk(0.6))
                                 .fixedSize()
                                 .frame(width: 45, alignment: .leading)
                                 .accessibilityHidden(true)

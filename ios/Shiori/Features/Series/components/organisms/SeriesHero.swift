@@ -120,7 +120,7 @@ struct SeriesHero<Actions: View>: View {
                     line
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.primary.opacity(0.6))
+                        .foregroundStyle(.heroInk(0.6))
                         .accessibilityHidden(true)
                 }
                 .contentShape(.rect)

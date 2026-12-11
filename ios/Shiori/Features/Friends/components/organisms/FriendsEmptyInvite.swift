@@ -32,7 +32,7 @@ struct FriendsEmptyInvite: View {
                     .padding(.top, 26)
                 Text("Invitez un ami : vous verrez ce qu’il lit, ce qu’il a adoré et ce qui l’attend sur sa pile. Il verra vos livres en retour.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.heroSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)
                     .padding(.horizontal, 16)
@@ -98,7 +98,7 @@ struct FriendsEmptyInvite: View {
     private func place(size: CGFloat, faded: Bool) -> some View {
         Image(systemName: "plus")
             .font(.system(size: size * 0.28, weight: .medium))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.heroSecondary)
             .frame(width: size, height: size)
             .background(.black.opacity(0.25), in: .circle)
             .overlay {

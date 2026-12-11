@@ -574,7 +574,7 @@ struct HomePage: View {
             }
             Text("Scannez la couverture d'un livre pour commencer. Chaque rangée ci-dessous se remplira avec vos lectures.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.heroSecondary)
             Button { onAction(.scan) } label: {
                 Label("Scanner un livre", systemImage: "camera")
                     .frame(maxWidth: .infinity)

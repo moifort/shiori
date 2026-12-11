@@ -53,7 +53,7 @@ struct HomeHero: View {
                 .accessibilityAddTraits(.isHeader)
             Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.heroSecondary)
                 .lineLimit(1)
         }
     }
@@ -121,7 +121,7 @@ struct HomeHero: View {
                                 .foregroundStyle(Color.primary)
                             Text(suggestion.short)
                                 .font(.caption)
-                                .foregroundStyle(Color.primary.opacity(0.65))
+                                .foregroundStyle(.heroInk(0.65))
                         }
                         .lineLimit(1)
                     }

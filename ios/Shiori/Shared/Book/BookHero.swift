@@ -178,7 +178,7 @@ struct BookHero<Actions: View>: View {
                 line
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.primary.opacity(0.6))
+                    .foregroundStyle(.heroInk(0.6))
                     .accessibilityHidden(true)
             }
             .contentShape(.rect)
@@ -216,7 +216,7 @@ struct BookHero<Actions: View>: View {
                     line
                     Image(systemName: "chevron.right")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Color.primary.opacity(0.5))
+                        .foregroundStyle(.heroInk(0.5))
                         .accessibilityHidden(true)
                 }
                 .contentShape(.rect)
