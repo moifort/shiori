@@ -81,7 +81,15 @@ struct SeriesReleaseCard: View {
                 // keeps their room.
                 ZStack(alignment: .leading) {
                     OutlinedTag(text: "0", isFrosted: false).hidden()
-                    tags
+                    // Where they do not fit side by side (an iPhone SE at a
+                    // large text size), the countdown leaves first: the
+                    // calendar leaf in the corner already dates the volume.
+                    // Wider than the column, they pushed the card over the
+                    // next one in the rail.
+                    ViewThatFits(in: .horizontal) {
+                        tags(showsCountdown: true)
+                        tags(showsCountdown: false)
+                    }
                 }
                 .padding(.top, 3)
                 Spacer(minLength: 8)
@@ -121,9 +129,9 @@ struct SeriesReleaseCard: View {
         .accessibilityIdentifier("series-releases")
     }
 
-    private var tags: some View {
+    private func tags(showsCountdown: Bool) -> some View {
         HStack(spacing: 6) {
-            if let countdown = volume.date.flatMap({ ReleaseDateText.countdown($0) }) {
+            if showsCountdown, let countdown = volume.date.flatMap({ ReleaseDateText.countdown($0) }) {
                 OutlinedTag(text: countdown, isFrosted: false)
             }
             if isAudio {

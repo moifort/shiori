@@ -333,9 +333,12 @@ struct HomeHeroCarousel: View {
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
                     Button { onOpenRelease(release) } label: {
+                        // At its own width, as "Découvrir": a full-width
+                        // button weighed on the page.
                         Label("Voir la sortie", systemImage: "calendar")
                             .font(.headline)
-                            .frame(maxWidth: .infinity)
+                            .lineLimit(1)
+                            .fixedSize()
                     }
                     .buttonStyle(.actionPrimary)
                     // Seen, the eye on white; not seen, the eye slashed on
@@ -361,6 +364,8 @@ struct HomeHeroCarousel: View {
                 }
                 .controlSize(.large)
             }
+            // The row keeps to the left edge, as the discovery's does.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -573,11 +578,14 @@ struct HomeHeroCarousel: View {
             Button(action: onRate) {
                 Label("Noter mes lectures", systemImage: "star.fill")
                     .font(.headline)
-                    .frame(maxWidth: .infinity)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .buttonStyle(.actionPrimary)
             .controlSize(.large)
             .accessibilityIdentifier("home-needs-ratings-rate")
+            // The row keeps to the left edge, as the discovery's does.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background { pageBackdrop(backdropCover) }
         .accessibilityElement(children: .contain)
@@ -615,7 +623,8 @@ struct HomeHeroCarousel: View {
                     Button { onPrompt(prompt) } label: {
                         Text(prompt.action)
                             .font(.headline)
-                            .frame(maxWidth: .infinity)
+                            .lineLimit(1)
+                            .fixedSize()
                     }
                     .buttonStyle(.actionPrimary)
                     .accessibilityIdentifier("home-prompt-action")
@@ -642,6 +651,8 @@ struct HomeHeroCarousel: View {
                 }
                 .controlSize(.large)
             }
+            // The row keeps to the left edge, as the discovery's does.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background { pageBackdrop(backdropCover) }
         .accessibilityElement(children: .contain)

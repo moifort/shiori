@@ -138,44 +138,73 @@ struct ReadingFeatureCard: View {
         return book.pageCount.map { String(localized: "\($0) pages") }
     }
 
-    /// The next step white, the saga on glass.
+    /// The next step white, the saga on glass. Held to the column the card
+    /// leaves them: a row wider than it pushed the card past its slot in the
+    /// row, over the next one (an iPhone 12 in English, "Progress" and "See
+    /// the series", or a larger text size). Where the words do not fit, the
+    /// saga's button turns round, its symbol alone, as the hero's "+" does;
+    /// the next step's words are cut last.
     private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            actionRow(seriesIsRound: false, fitsWords: true)
+            actionRow(seriesIsRound: true, fitsWords: true)
+            actionRow(seriesIsRound: true, fitsWords: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func actionRow(seriesIsRound: Bool, fitsWords: Bool) -> some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
-                Button(action: listening != nil ? onListen : book.tracksPages ? onProgress : onFinish) {
-                    Group {
-                        if let listening {
-                            Label {
-                                Text(listening.title)
-                            } icon: {
-                                Image(systemName: listening.systemImage)
-                            }
-                        } else {
-                            Label(
-                                book.tracksPages ? "Progression" : "Marquer lu",
-                                systemImage: book.tracksPages ? "bookmark.fill" : "checkmark"
-                            )
-                        }
-                    }
-                        .labelStyle(.caption)
-                        .font(.caption.weight(.semibold))
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(.actionPrimary)
+                nextStepButton(fitsWords: fitsWords)
                 if let onOpenSeries {
-                    Button(action: onOpenSeries) {
-                        Text("Voir la série")
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(1)
-                            .fixedSize()
+                    if seriesIsRound {
+                        Button(action: onOpenSeries) {
+                            Image(systemName: "square.stack")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .buttonStyle(.actionRound())
+                        .accessibilityLabel(Text("Voir la série"))
+                    } else {
+                        Button(action: onOpenSeries) {
+                            Text("Voir la série")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
+                        .buttonStyle(.actionGlass)
                     }
-                    .buttonStyle(.actionGlass)
                 }
             }
             .controlSize(.small)
         }
-        .fixedSize()
+        .fixedSize(horizontal: fitsWords, vertical: false)
+    }
+
+    /// Play, the page sheet or "Marquer lu", white. `fitsWords` keeps its
+    /// words whole; off, they are cut to the room left.
+    private func nextStepButton(fitsWords: Bool) -> some View {
+        Button(action: listening != nil ? onListen : book.tracksPages ? onProgress : onFinish) {
+            Group {
+                if let listening {
+                    Label {
+                        Text(listening.title)
+                    } icon: {
+                        Image(systemName: listening.systemImage)
+                    }
+                } else {
+                    Label(
+                        book.tracksPages ? "Progression" : "Marquer lu",
+                        systemImage: book.tracksPages ? "bookmark.fill" : "checkmark"
+                    )
+                }
+            }
+            .labelStyle(.caption)
+            .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize(horizontal: fitsWords, vertical: false)
+        }
+        .buttonStyle(.actionPrimary)
     }
 }
 
