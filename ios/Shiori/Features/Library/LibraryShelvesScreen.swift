@@ -59,6 +59,8 @@ struct LibraryShelvesScreen: View {
             genre: genre,
             subgenres: viewModel.subgenres,
             selectedSubgenre: viewModel.view.subgenre,
+            shownFilter: viewModel.shownView.cacheKey,
+            isSwitching: viewModel.isSwitching,
             isLoading: viewModel.isLoading,
             errorMessage: viewModel.errorMessage
         ) { action in

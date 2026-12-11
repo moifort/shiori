@@ -16,6 +16,7 @@ final class LibraryShelvesViewModel {
         self.caching = caching
         let view = ShelvesView(genre: genre)
         self.view = view
+        shownView = view
         let shelves = Self.cache(for: view, caching: caching)?.read() ?? LibraryShelves()
         self.shelves = shelves
         formats = shelves.formats
@@ -28,6 +29,12 @@ final class LibraryShelvesViewModel {
     private(set) var shelves: LibraryShelves
     /// The format and subgenre pills chosen; the genre never changes.
     private(set) var view: ShelvesView
+    /// The view the rails drawn are those of: it follows the pill once that
+    /// pill's rails are there, from its snapshot or from the server.
+    private(set) var shownView: ShelvesView
+    /// A pill is chosen whose rails have not arrived: those drawn are still
+    /// the pill's before.
+    var isSwitching: Bool { shownView != view }
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     /// The pills offered, kept from the view without a pill: choosing one must
@@ -63,7 +70,12 @@ final class LibraryShelvesViewModel {
     }
 
     private func switchView() async {
-        if let snapshot = cache(for: view)?.read() { withAnimation(.smooth) { shelves = snapshot } }
+        if let snapshot = cache(for: view)?.read() {
+            withAnimation(.smooth) {
+                shelves = snapshot
+                shownView = view
+            }
+        }
         await load()
     }
 
@@ -85,6 +97,7 @@ final class LibraryShelvesViewModel {
             guard requested == generation else { return }
             withAnimation(shelves.isEmpty ? nil : .smooth) {
                 shelves = fetched
+                shownView = asked
                 if asked.format == nil { formats = fetched.formats }
                 if asked.subgenre == nil { subgenres = fetched.subgenres }
                 // A pill chosen on a launch whose first answer was narrowed
@@ -104,6 +117,13 @@ final class LibraryShelvesViewModel {
             guard requested == generation else { return }
             isLoading = false
             guard !isCancellation(error) else { return }
+            if isSwitching {
+                // Nothing came for the pill: it goes back to the rails drawn,
+                // which are whole, rather than leave them dimmed under it.
+                _ = reportError(error)
+                withAnimation(.smooth) { view = shownView }
+                return
+            }
             errorMessage = reportError(error)
             return
         }

@@ -64,11 +64,7 @@ struct PilePage: View {
                                 .padding(.top, 12)
                         }
                     }
-                    .id(railsGenre)
-                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
-                    .opacity(isSwitching ? 0.35 : 1)
-                    .allowsHitTesting(!isSwitching)
-                    .animation(.smooth, value: isSwitching)
+                    .replacedOnSwitch(of: railsGenre, isSwitching: isSwitching)
                 }
             }
             .padding(.bottom, 32)

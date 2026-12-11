@@ -37,6 +37,11 @@ struct LibraryShelvesPage: View {
     var genre: BookGenre?
     var subgenres: [String] = []
     var selectedSubgenre: String?
+    /// The pill the rails drawn are those of, which trails the pill chosen
+    /// while a view never shown is on its way: they dim until it arrives,
+    /// then give way in one beat.
+    var shownFilter: String = ""
+    var isSwitching = false
     let isLoading: Bool
     let errorMessage: String?
     let onAction: (LibraryShelvesAction) -> Void
@@ -45,13 +50,16 @@ struct LibraryShelvesPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 header
-                if shelves.isEmpty {
-                    emptyState
-                } else if genre == nil {
-                    entryRails
-                } else {
-                    genreRails
+                VStack(alignment: .leading, spacing: 30) {
+                    if shelves.isEmpty {
+                        emptyState
+                    } else if genre == nil {
+                        entryRails
+                    } else {
+                        genreRails
+                    }
                 }
+                .replacedOnSwitch(of: shownFilter, isSwitching: isSwitching)
             }
             .padding(.top, 4)
             .padding(.bottom, 32)

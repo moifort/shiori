@@ -317,3 +317,43 @@ struct BookShelfViewModelTests {
         #expect(viewModel.query.view.format == .manga)
     }
 }
+
+private func shelfRow(_ id: String) -> Book {
+    Book(id: id, title: id, authors: ["A"], status: .read)
+}
+
+@MainActor
+struct LibraryShelvesViewModelTests {
+    @Test func theRailsFollowThePillOnceItsViewAnswers() async {
+        var client = LibraryClient()
+        client.shelves = { view in
+            LibraryShelves(formats: [.book, .manga], recent: [shelfRow(view.format?.rawValue ?? "all")])
+        }
+        let viewModel = LibraryShelvesViewModel(client: client, caching: false)
+        await viewModel.load()
+        #expect(viewModel.isSwitching == false)
+
+        await viewModel.select(format: .manga)
+
+        #expect(viewModel.shownView.format == .manga)
+        #expect(viewModel.isSwitching == false)
+        #expect(viewModel.shelves.recent.first?.id == BookFormat.manga.rawValue)
+    }
+
+    @Test func aViewThatFailsGivesThePillBack() async {
+        var client = LibraryClient()
+        client.shelves = { view in
+            if view.format != nil { throw Boom() }
+            return LibraryShelves(formats: [.book, .manga], recent: [shelfRow("all")])
+        }
+        let viewModel = LibraryShelvesViewModel(client: client, caching: false)
+        await viewModel.load()
+
+        await viewModel.select(format: .manga)
+
+        #expect(viewModel.view.format == nil)
+        #expect(viewModel.isSwitching == false)
+        #expect(viewModel.shelves.recent.first?.id == "all")
+        #expect(viewModel.errorMessage == nil)
+    }
+}
