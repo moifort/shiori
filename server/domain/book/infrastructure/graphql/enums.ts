@@ -1,4 +1,9 @@
-import type { BookFormat, BookMedium } from '~/domain/book/types'
+import {
+  BOOK_LANGUAGES,
+  type BookFormat,
+  type BookLanguage,
+  type BookMedium,
+} from '~/domain/book/types'
 import { builder } from '~/domain/shared/graphql/builder'
 
 export const ReadingStatusEnum = builder.enumType('ReadingStatus', {
@@ -106,28 +111,16 @@ export const BookLanguageEnum = builder.enumType('BookLanguage', {
   description:
     'The language an edition is printed or recorded in — the object on the shelf, ' +
     'never the language the app is being used in.\n\n' +
-    'A closed list, for the reason `Genre` is closed and one of its own: the app ' +
-    'draws a flag per language, and an arbitrary ISO code has no flag to draw. An ' +
-    'edition in a language the list does not carry keeps no language at all, rather ' +
-    'than an `OTHER` that would be a second way of saying "unknown".',
-  values: {
-    FR: { value: 'fr' },
-    EN: { value: 'en' },
-    ES: { value: 'es' },
-    DE: { value: 'de' },
-    IT: { value: 'it' },
-    PT: { value: 'pt' },
-    NL: { value: 'nl' },
-    SV: { value: 'sv' },
-    PL: { value: 'pl' },
-    RU: { value: 'ru' },
-    UK: { value: 'uk', description: 'Ukrainian.' },
-    TR: { value: 'tr' },
-    AR: { value: 'ar' },
-    JA: { value: 'ja' },
-    ZH: { value: 'zh' },
-    KO: { value: 'ko' },
-  } as const,
+    'Every ISO 639-1 code, the value named after its code in capitals: a closed list ' +
+    'of sixteen made a Serbian edition come back Spanish. The app names a language ' +
+    'through the system and tags it with its code. A build that does not know a value ' +
+    'reads it as no language.',
+  values: Object.fromEntries(
+    BOOK_LANGUAGES.map((language) => [
+      language.toUpperCase(),
+      language === 'uk' ? { value: language, description: 'Ukrainian.' } : { value: language },
+    ]),
+  ) as Record<Uppercase<BookLanguage>, { value: BookLanguage; description?: string }>,
 })
 
 export const CoverSourceEnum = builder.enumType('CoverSource', {

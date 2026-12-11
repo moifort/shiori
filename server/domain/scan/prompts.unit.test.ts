@@ -19,3 +19,36 @@ describe('enrichmentPrompt', () => {
     }
   })
 })
+
+// On 2026-12-11 a Serbian « Država i sloboda » whose language the cover step
+// left unnamed was described as an English edition, the reader's, and came back
+// as Cambridge's « Statism and Anarchy ».
+describe('the edition a cover names no language for', () => {
+  const bakunin = {
+    title: BookTitle('Država i sloboda'),
+    authors: ['Mihail Bakunjin'],
+  } as Parameters<typeof enrichmentPrompt>[0]
+
+  test('is never presumed in the reader language when scanned', () => {
+    const prompt = enrichmentPrompt(bakunin, 'en', 'cover')
+    expect(prompt).not.toContain('Édition : en anglais')
+    expect(prompt).not.toContain('écrits en anglais')
+    expect(prompt).toContain('dans la langue où son titre est imprimé')
+  })
+
+  test('keeps the printed title rather than another edition or work', () => {
+    const prompt = enrichmentPrompt(bakunin, 'en', 'cover')
+    expect(prompt).toContain('ne remplace jamais le titre par celui d')
+    expect(prompt).toContain('En dehors de title, authors et seriesName')
+  })
+
+  test('falls back on the reader language for a typed title, which has no cover', () => {
+    expect(enrichmentPrompt(bakunin, 'en', 'typed')).toContain('Édition : en anglais')
+  })
+
+  test('is the language it was read in when the cover named one', () => {
+    expect(enrichmentPrompt({ ...bakunin, language: 'sr' }, 'en', 'cover')).toContain(
+      'Édition : en serbe',
+    )
+  })
+})

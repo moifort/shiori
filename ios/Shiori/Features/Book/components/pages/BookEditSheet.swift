@@ -219,7 +219,7 @@ struct BookEditSheet: View {
                         "Langue",
                         systemImage: "globe",
                         selection: $language,
-                        options: [nil] + BookLanguage.allCases.map(Optional.some),
+                        options: [nil] + BookLanguage.byName.map(Optional.some),
                         label: { $0?.label ?? String(localized: "Non renseignée") }
                     )
                     .accessibilityIdentifier("edit-language")

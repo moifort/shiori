@@ -118,25 +118,9 @@ enum LibraryAPI {
         }
     }
 
+    /// The same code in capitals: the schema names each language after it.
     static func graphQLLanguage(_ language: BookLanguage) -> GraphQLEnum<ShioriGraphQL.BookLanguage> {
-        switch language {
-        case .fr: .case(.fr)
-        case .en: .case(.en)
-        case .es: .case(.es)
-        case .de: .case(.de)
-        case .it: .case(.it)
-        case .pt: .case(.pt)
-        case .nl: .case(.nl)
-        case .sv: .case(.sv)
-        case .pl: .case(.pl)
-        case .ru: .case(.ru)
-        case .uk: .case(.uk)
-        case .tr: .case(.tr)
-        case .ar: .case(.ar)
-        case .ja: .case(.ja)
-        case .zh: .case(.zh)
-        case .ko: .case(.ko)
-        }
+        GraphQLEnum(rawValue: language.rawValue.uppercased())
     }
 
     static func graphQLGenre(_ genre: BookGenre) -> GraphQLEnum<ShioriGraphQL.Genre> {

@@ -28,11 +28,11 @@ export const visionPrompt = (language: ScanLanguage) =>
 
 ÉTAPE 3 — Relève l'éditeur si son nom ou son logo est lisible, sinon null.
 
-ÉTAPE 3 bis — Détermine language, la langue de CETTE édition, d'après la langue du titre et des textes imprimés sur la couverture. C'est la langue de l'objet photographié, pas celle de l'œuvre d'origine : une traduction française de Dune a language='fr'. Mets null si la couverture ne permet pas de trancher, ou si la langue ne figure pas dans la liste proposée.
+ÉTAPE 3 bis — Détermine language, la langue de CETTE édition, d'après la langue du titre et des textes imprimés sur la couverture. C'est la langue de l'objet photographié, pas celle de l'œuvre d'origine : une traduction française de Dune a language='fr'. Toute langue a son code : le serbe 'sr', le croate 'hr', le bosniaque 'bs'. Ne choisis jamais une langue voisine faute de mieux. Mets null si la couverture ne permet pas de trancher.
 
 ÉTAPE 4 — Relève la série si la couverture la mentionne. Les couvertures de livres l'affichent souvent explicitement (« Tome 3 », « Livre II », « Volume 2 », « Cycle de… »). Renseigne seriesName avec le nom de la série SEUL, sans le numéro, et volumeNumber avec le chiffre. Si rien n'indique une série, mets les deux à null — ne déduis pas une série d'un titre qui y ressemble.
 
-N'INVENTE RIEN. Si une information n'est pas visible sur l'image, mets null. Toutes les valeurs textuelles doivent être en ${LANGUAGE_NAMES[language]}.`
+N'INVENTE RIEN. Si une information n'est pas visible sur l'image, mets null. Le titre, les auteurs, l'éditeur et la série sont recopiés tels qu'imprimés, jamais traduits ; toute autre valeur textuelle est en ${LANGUAGE_NAMES[language]}.`
 
 /** What step 1 read off the cover that step 2 needs to name the edition, not
  *  merely the work: the reader owns one object, and its ISBN is that object's.
@@ -46,9 +46,15 @@ type EditionSeen = Pick<
 const languageNames = new Intl.DisplayNames(['fr'], { type: 'language' })
 
 /** The edition the reader holds, as precisely as the cover said. A typed title
- *  has no publisher, so it falls back to an edition in the reader's language. */
-const editionOf = (publisher: string | undefined, language: string) =>
-  `Édition : ${publisher ? `éditeur « ${publisher} », ` : ''}en ${languageNames.of(language)}. C'est de CETTE édition que parlent pageCount et isbn13.`
+ *  has no publisher, so it falls back to an edition in the reader's language.
+ *  A cover whose language the model could not name is never given the reader's:
+ *  told « en anglais », the search swapped a Serbian « Država i sloboda » for
+ *  Cambridge's English « Statism and Anarchy » (2026-12-11). */
+const editionOf = (publisher: string | undefined, language: string | undefined) =>
+  `Édition : ${publisher ? `éditeur « ${publisher} », ` : ''}${language ? `en ${languageNames.of(language)}` : "dans la langue où son titre est imprimé, qui n'est pas forcément celle du lecteur"}. C'est de CETTE édition que parlent pageCount et isbn13.`
+
+const subgenreLanguageOf = (language: string | undefined) =>
+  language ? `en ${languageNames.of(language)}` : 'dans la langue où le titre est imprimé'
 
 /** What the object is, said to the model when it is not a plain book: a comic
  *  and the novel it was drawn from share a title, never an ISBN. */
@@ -116,15 +122,15 @@ export const enrichmentPrompt = (
   `${source === 'typed' ? TYPED_TITLE_PREFACE : ''}Recherche sur le web les informations de ce livre et renseigne la fiche.
 
 Livre : « ${title} »${authors.length > 0 ? ` de ${authors.join(', ')}` : ''}
-${sagaLineOf(series)}${formatLineOf(format)}${hintLinesOf(hints)}${editionOf(publisher, editionLanguage ?? language)}
+${sagaLineOf(series)}${formatLineOf(format)}${hintLinesOf(hints)}${editionOf(publisher, editionLanguage ?? (source === 'typed' ? language : undefined))}
 
 Renseigne :
-- title et authors : corrige-les si la recherche montre que la lecture de la couverture était fautive, sinon reprends-les tels quels. Le titre est celui du livre SEUL, sans le nom de la série ni le numéro du tome, qui ont leurs propres champs ; un tome sans titre propre porte le nom de la série.
+- title et authors : corrige-les si la recherche montre que la lecture de la couverture était fautive, sinon reprends-les tels quels. Corriger, c'est rectifier une faute de lecture : ne remplace jamais le titre par celui d'une traduction, d'une autre édition ou d'une autre œuvre du même auteur. Si tu ne trouves pas CETTE édition, garde le titre et les auteurs tels qu'ils sont donnés ci-dessus, dans leur langue, et mets isbn13 à null. Le titre est celui du livre SEUL, sans le nom de la série ni le numéro du tome, qui ont leurs propres champs ; un tome sans titre propre porte le nom de la série.
 - format : 'manga' pour un manga ou un manhwa, 'bande-dessinee' pour une bande dessinée franco-belge, 'comic' pour un comic américain ou un roman graphique de cette tradition, 'book' pour un livre de texte. Une adaptation dessinée d'un roman est un récit dessiné, pas le roman.
 - synopsis : un résumé de 3 à 5 phrases, SANS révéler le dénouement.
 - firstPublishedIn : l'année de première publication de l'ŒUVRE, pas de cette édition.
 - genre : UN SEUL genre, choisi dans la liste imposée par le schéma : le plus précis qui convienne au contenu. Le format de l'objet (manga, BD) et le public visé (jeunesse, young adult) ne sont pas des genres. Mets other si aucun ne convient.
-- subgenres : de 0 à 3 sous-genres libres qui précisent le genre (« dark fantasy », « space opera », « shōnen », « jeunesse »), écrits en ${languageNames.of(editionLanguage ?? language)}, la langue de cette édition — ce champ fait exception à la règle de langue ci-dessous. Classe-les du plus représentatif au moins représentatif : le premier doit être celui qui décrit le mieux ce livre, car c'est le seul que le lecteur verra dans sa liste. Ne répète pas le genre.
+- subgenres : de 0 à 3 sous-genres libres qui précisent le genre (« dark fantasy », « space opera », « shōnen », « jeunesse »), écrits ${subgenreLanguageOf(editionLanguage ?? (source === 'typed' ? language : undefined))}, la langue de cette édition — ce champ fait exception à la règle de langue ci-dessous. Classe-les du plus représentatif au moins représentatif : le premier doit être celui qui décrit le mieux ce livre, car c'est le seul que le lecteur verra dans sa liste. Ne répète pas le genre.
 - pageCount : le nombre de pages de CETTE édition, ou null.
 - isbn13 : l'ISBN-13 de CETTE édition. Un même livre a souvent plusieurs éditions dans une même langue (grand format, poche, édition québécoise ou belge) : l'ISBN d'une autre édition est faux ici, même s'il existe. Mets null si tu ne trouves pas celui de cette édition précise — un ISBN inventé ou celui d'une autre édition est pire qu'un ISBN absent, car il sert à retrouver la couverture de l'objet que le lecteur possède.
 - regularEditionIsbn13 : seulement si CETTE édition est une édition spéciale (collector, limitée, de luxe, reliée à tranche décorée ou jaspage, coffret) : l'ISBN-13 de l'édition courante du même livre, chez le même éditeur et dans la même langue. Il sert uniquement à afficher une couverture à plat, car celle d'une édition spéciale est souvent une photo de l'objet en perspective. Mets null pour une édition courante, ou si tu ne trouves pas cet ISBN avec certitude.
@@ -132,7 +138,7 @@ Renseigne :
 
 Si la recherche ne trouve aucun livre qui corresponde, réponds quand même par l'objet JSON, jamais par une explication : title et authors tels qu'ils sont donnés ci-dessus, subgenres vide, et tous les autres champs à null.
 
-Toutes les valeurs textuelles doivent être en ${LANGUAGE_NAMES[language]}.`
+En dehors de title, authors et seriesName, qui restent dans la langue de cette édition, toutes les valeurs textuelles doivent être en ${LANGUAGE_NAMES[language]}.`
 
 /** One edition as the model is shown it, by its index in the list. */
 const editionLineOf = (edition: LibraryEdition, index: number) =>
@@ -303,7 +309,7 @@ Pour chaque livre :
 - authors : le ou les auteurs imprimés, hors traducteur, préfacier et illustrateur. Liste vide si aucun n'est lisible.
 - format : 'manga', 'bande-dessinee', 'comic', 'audiobook', 'ebook' ou 'book', selon les mêmes indices que pour une couverture ; null si tu hésites.
 - publisher : l'éditeur si son nom ou son logo est lisible, sinon null.
-- language : la langue de CETTE édition d'après les textes imprimés, null si rien ne permet de trancher.
+- language : la langue de CETTE édition d'après les textes imprimés. Toute langue a son code : le serbe 'sr', le croate 'hr', le bosniaque 'bs' ; ne choisis jamais une langue voisine faute de mieux. Null si rien ne permet de trancher.
 - seriesName et volumeNumber : seulement si la tranche ou la couverture les imprime (« Tome 3 », un numéro en bas de tranche). seriesName est le nom de la série seul, sans le numéro. Sinon null.
 
 Un livre partiellement caché compte s'il est identifiable. Un objet qui n'est pas un livre (serre-livres, bibelot, boîte) ne compte pas. Ne répète pas un livre.

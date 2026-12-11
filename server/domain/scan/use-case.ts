@@ -6,6 +6,7 @@ import { DiscoveryQuery } from '~/domain/discovery/query'
 import { refusalOf, type WebLookup, webLookupFor } from '~/domain/quota/business-rules'
 import { QuotaCommand } from '~/domain/quota/command'
 import { QuotaQuery } from '~/domain/quota/query'
+import { presumedShelfLanguage } from '~/domain/scan/business-rules'
 import { ScanCommand } from '~/domain/scan/command'
 import { pageTitleOf } from '~/domain/scan/infrastructure/page-title'
 import type {
@@ -265,7 +266,13 @@ export namespace ScanUseCase {
       // show covers rather than spines: Open Library and the cover sources, nothing billed. A
       // cover not found is a placeholder there, never a failure. A few books at a time: a
       // shelf asked all at once is a burst Open Library answers with 429 (SHIORI-NODE-1W).
-      return mapWithAtMostInFlight(books, SHELF_COVERS_IN_FLIGHT, async (book) => {
+      // A spine that named no language is presumed in the photo's, else the library's.
+      const presumed = presumedShelfLanguage(
+        books.map((book) => book.language),
+        owned.map((book) => book.language),
+      )
+      return mapWithAtMostInFlight(books, SHELF_COVERS_IN_FLIGHT, async (seen) => {
+        const book = { ...seen, language: seen.language ?? presumed }
         const author = book.authors[0]
         const coverUrl =
           book.title && author

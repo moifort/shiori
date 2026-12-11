@@ -4,25 +4,11 @@ import type { SagaWatch, WatchedAuthor, WatchedNarrator } from '~/domain/discove
 import { AMAZON_STORES } from '~/domain/shared/amazon-stores'
 import { AUDIBLE_STORES } from '~/domain/shared/audible-stores'
 
-/** Written into the prompt so the volumes come back in the language asked. */
-export const LANGUAGE_NAMES: Record<BookLanguage, string> = {
-  fr: 'français',
-  en: 'anglais',
-  es: 'espagnol',
-  de: 'allemand',
-  it: 'italien',
-  pt: 'portugais',
-  nl: 'néerlandais',
-  sv: 'suédois',
-  pl: 'polonais',
-  ru: 'russe',
-  uk: 'ukrainien',
-  tr: 'turc',
-  ar: 'arabe',
-  ja: 'japonais',
-  zh: 'chinois',
-  ko: 'coréen',
-}
+const frenchNames = new Intl.DisplayNames(['fr'], { type: 'language' })
+
+/** Written into the prompt so the volumes come back in the language asked: the
+ *  language's French name, as the system spells it — « serbe », « croate ». */
+export const languageNameOf = (language: BookLanguage) => frenchNames.of(language) ?? language
 
 /** Every volume, out or announced, of one saga in one language and one
  *  format: its printed books for a saga read, its recordings for a saga heard.
@@ -34,7 +20,7 @@ export const releasesPrompt = (
   today: string,
   after?: number,
 ) => {
-  const language = LANGUAGE_NAMES[saga.language]
+  const language = languageNameOf(saga.language)
   const author = saga.author ? ` de ${saga.author}` : ''
   const audio = formatOf(saga.seriesId) === 'audiobook'
   const store = AUDIBLE_STORES[saga.language] ?? 'Audible'
@@ -73,7 +59,7 @@ Ne liste que des tomes confirmés par une source (éditeur, libraire, Audible, a
  *  language and one format: the works the Authors shelf of Découvrir is read
  *  off. */
 export const authorReleasesPrompt = (author: WatchedAuthor, today: string, since: string) => {
-  const language = LANGUAGE_NAMES[author.language]
+  const language = languageNameOf(author.language)
   const audio = author.format === 'audiobook'
   const store = AUDIBLE_STORES[author.language] ?? 'Audible'
   const format = audio
@@ -105,7 +91,7 @@ Ne liste que des livres de ${author.name} confirmés par une source (éditeur, l
  *  or announced, in one language: the news the Actualités feed and the release
  *  calendar tell. */
 export const narratorReleasesPrompt = (narrator: WatchedNarrator, today: string, since: string) => {
-  const language = LANGUAGE_NAMES[narrator.language]
+  const language = languageNameOf(narrator.language)
   const store = AUDIBLE_STORES[narrator.language] ?? 'Audible'
   return `Nous sommes le ${today}. Un lecteur suit le narrateur ${narrator.name} en ${language}. Recherche sur le web CHAQUE livre audio en ${language} lu par ${narrator.name} paru depuis le ${since}, puis ceux annoncés, tels que le catalogue Audible de cette langue (${store}) les liste.
 

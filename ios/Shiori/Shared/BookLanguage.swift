@@ -3,35 +3,40 @@ import Foundation
 /// The language an edition is printed or recorded in — the object on the shelf,
 /// never the language the app is being used in.
 ///
-/// A closed list, for the reason genres are closed and one of its own: every
-/// value is named in the reader's language, and an arbitrary ISO code has no
-/// name the app can print. An edition
-/// in a language the list does not carry keeps no language at all, rather than an
-/// `other` that would be a second way of saying "unknown".
+/// Every ISO 639-1 code, as the server's `BOOK_LANGUAGES` lists them: a closed
+/// list of sixteen made the model pick a wrong one for a Serbian shelf, tagged
+/// Spanish and French (2026-12-11). Each is named by the system in the app's
+/// language and tagged with its code, so a language costs nothing to draw. An
+/// edition whose language is unknown keeps none, rather than an `other` that
+/// would be a second way of saying "unknown".
 enum BookLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
-    case fr, en, es, de, it, pt, nl, sv, pl, ru, uk, tr, ar, ja, zh, ko
+    case fr, en, es, de, it, pt, nl, sv, pl, ru, uk, tr, ar, ja, zh, ko, aa, ab, ae, af, ak, am,
+        an, `as`, av, ay, az, ba, be, bg, bi, bm, bn, bo, br, bs, ca, ce, ch, co, cr, cs, cu, cv,
+        cy, da, dv, dz, ee, el, eo, et, eu, fa, ff, fi, fj, fo, fy, ga, gd, gl, gn, gu, gv, ha, he,
+        hi, ho, hr, ht, hu, hy, hz, ia, id, ie, ig, ii, ik, io, `is`, iu, jv, ka, kg, ki, kj, kk,
+        kl, km, kn, kr, ks, ku, kv, kw, ky, la, lb, lg, li, ln, lo, lt, lu, lv, mg, mh, mi, mk, ml,
+        mn, mr, ms, mt, my, na, nb, nd, ne, ng, nn, no, nr, nv, ny, oc, oj, om, or, os, pa, pi, ps,
+        qu, rm, rn, ro, rw, sa, sc, sd, se, sg, si, sk, sl, sm, sn, so, sq, sr, ss, st, su, sw, ta,
+        te, tg, th, ti, tk, tl, tn, to, ts, tt, tw, ty, ug, ur, uz, ve, vi, vo, wa, wo, xh, yi, yo,
+        za, zu
 
     var id: String { rawValue }
 
+    /// The language's name in the app's language, as the system spells it:
+    /// « Serbe », "Serbian".
     var label: String {
-        switch self {
-        case .fr: String(localized: "Français")
-        case .en: String(localized: "Anglais")
-        case .es: String(localized: "Espagnol")
-        case .de: String(localized: "Allemand")
-        case .it: String(localized: "Italien")
-        case .pt: String(localized: "Portugais")
-        case .nl: String(localized: "Néerlandais")
-        case .sv: String(localized: "Suédois")
-        case .pl: String(localized: "Polonais")
-        case .ru: String(localized: "Russe")
-        case .uk: String(localized: "Ukrainien")
-        case .tr: String(localized: "Turc")
-        case .ar: String(localized: "Arabe")
-        case .ja: String(localized: "Japonais")
-        case .zh: String(localized: "Chinois")
-        case .ko: String(localized: "Coréen")
-        }
+        let name = Self.appLocale.localizedString(forLanguageCode: rawValue) ?? code
+        return name.prefix(1).uppercased(with: Self.appLocale) + name.dropFirst()
+    }
+
+    /// Every language, in the order its name sorts in the app's language: the
+    /// list a picker offers.
+    static var byName: [BookLanguage] {
+        allCases.sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+    }
+
+    private static var appLocale: Locale {
+        Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
     }
 
     /// The language the phone is set to, when it is one this list draws. Nil

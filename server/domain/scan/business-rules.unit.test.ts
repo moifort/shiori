@@ -12,6 +12,7 @@ import {
   isSamePublisher,
   isSameTitle,
   likeliestEdition,
+  presumedShelfLanguage,
   searchedQueryOf,
   typedQueryOf,
   withoutRepeats,
@@ -369,5 +370,23 @@ describe('inChecklistOrder', () => {
   test('puts the books read first and the spines to name last, each in shelf order', () => {
     const books = [{ id: 'a' }, { id: 'b', title: 'B' }, { id: 'c' }, { id: 'd', title: 'D' }]
     expect(inChecklistOrder(books).map(({ id }) => id)).toEqual(['b', 'd', 'a', 'c'])
+  })
+})
+
+describe('presumedShelfLanguage', () => {
+  test('a spine that named no language takes the one most of the photo is in', () => {
+    expect(presumedShelfLanguage(['sr', 'sr', 'hr', undefined], ['en', 'en', 'en'])).toBe('sr')
+  })
+
+  test('a photo that named none falls back on the reader library', () => {
+    expect(presumedShelfLanguage([undefined, undefined], ['sr', 'en', 'sr'])).toBe('sr')
+  })
+
+  test('nothing named anywhere leaves it to the reader app language', () => {
+    expect(presumedShelfLanguage([undefined], [])).toBeUndefined()
+  })
+
+  test('a tie goes to the language seen first', () => {
+    expect(presumedShelfLanguage(['hr', 'sr'], [])).toBe('hr')
   })
 })

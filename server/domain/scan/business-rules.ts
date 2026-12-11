@@ -309,3 +309,25 @@ export const isSamePublisher = (
   if (!ours || theirs.length === 0) return true
   return theirs.some((name) => name.includes(ours) || ours.includes(name))
 }
+
+/** The language a shelf book whose spine named none is presumed in: the one
+ *  most of the photo's other spines are printed in, else the one most of the
+ *  reader's library is in. A shelf holds one reader's books, and a Serbian
+ *  shelf's unreadable spine is far likelier Serbian than in the language the
+ *  phone is set to — that guess made a Serbian library half English
+ *  (2026-12-11). Undefined when neither says, and only then does the reader's
+ *  app language stand in. A tie goes to the language seen first. */
+export const presumedShelfLanguage = (
+  photo: readonly (BookLanguage | undefined)[],
+  library: readonly (BookLanguage | undefined)[],
+): BookLanguage | undefined => mostCommon(photo) ?? mostCommon(library)
+
+const mostCommon = (languages: readonly (BookLanguage | undefined)[]): BookLanguage | undefined => {
+  const counts = new Map<BookLanguage, number>()
+  for (const language of languages)
+    if (language) counts.set(language, (counts.get(language) ?? 0) + 1)
+  let best: BookLanguage | undefined
+  for (const [language, count] of counts)
+    if (best === undefined || count > (counts.get(best) ?? 0)) best = language
+  return best
+}
