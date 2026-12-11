@@ -338,6 +338,10 @@ struct Book: Identifiable, Hashable, Codable, Sendable {
     /// Nil on an audiobook, whose progress is the player's, and on a book
     /// whose reader never said.
     var currentPage: Int?
+    /// How far into the book the server says the reader is, in whole percent
+    /// of its pages: a page typed on the book page, or one a Kindle position
+    /// stands for. What a row knows of a book's pages, which never carries them.
+    var pageProgress: Int?
     /// An audiobook's running time, in whole minutes. Only Audible knows it: a
     /// scanned cover does not say how long the recording is.
     var durationMinutes: Int?
@@ -451,11 +455,25 @@ struct Book: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// How far into the book the reader is, in whole percent of its pages,
-    /// rounded down as the server rounds it. Nil without a page count or a
-    /// page reached.
+    /// rounded down as the server rounds it: from the pages where the book
+    /// carries them, else the server's figure. Nil without either.
     var readingProgress: Int? {
-        guard let currentPage, let pageCount, pageCount > 0 else { return nil }
+        guard let currentPage, let pageCount, pageCount > 0 else { return pageProgress }
         return min(100, currentPage * 100 / pageCount)
+    }
+
+    /// How far a book under way has got, whatever it is held on: the player's
+    /// position for a recording, the pages for anything else. Nil on a book
+    /// not under way, and on one whose progress nobody knows: never a "0%"
+    /// that is not true.
+    var progressUnderWay: Int? {
+        guard status == .reading else { return nil }
+        return listeningProgress ?? readingProgress
+    }
+
+    /// That progress as a cover says it, "60%": the figure against its sign.
+    var progressUnderWayLabel: String? {
+        progressUnderWay.map { "\($0)%" }
     }
 
     /// The page reached, where the book still has a way to go: one under way,

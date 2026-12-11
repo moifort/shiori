@@ -15,8 +15,9 @@ enum BookShelfAction {
 
 /// "Livres", as Photos lays out a library: the covers alone, five by
 /// row, edge to edge, under the month each was shelved in — the whole library
-/// at a glance. No title: each cover's foot carries its stars, a white heart
-/// for a favourite, and a tap opens the book. A menu in the toolbar narrows
+/// at a glance. No title: each cover's foot carries how far a book under way
+/// has got, "60%", else its stars, a white heart for a favourite, and a tap
+/// opens the book. A menu in the toolbar narrows
 /// the mosaic to one reading status and to the favourites — then titled
 /// "Coups de cœur", under their year. Beside it, on the reader's own shelf,
 /// "Partager" opens the lists they send a friend.
@@ -195,20 +196,41 @@ private struct MosaicMenu: ViewModifier {
     }
 }
 
-/// A cover's rating at its foot, in white on a blur of the cover: always five
-/// stars, the ones not given as outlines, or a single heart for a favourite.
-/// Nothing on a book not rated yet.
+/// What a cover's foot says in the mosaic: how far a book under way has got,
+/// "60%", even one read before and rated; else a white heart for a favourite,
+/// else its stars. Nothing on a book not rated yet, nor on one under way whose
+/// progress nobody knows: never a "0%" that is not true.
+enum LibraryMosaicFoot: Equatable {
+    case progress(String)
+    case favorite
+    case stars(Double)
+
+    init?(_ book: Book) {
+        if let progress = book.progressUnderWayLabel { self = .progress(progress) }
+        else if book.status == .reading { return nil }
+        else if book.favorite { self = .favorite }
+        else if let rating = book.shownRating { self = .stars(rating) }
+        else { return nil }
+    }
+}
+
+/// A cover's foot, in white on a blur of the cover.
 private struct MosaicRating: View {
     let book: Book
 
     var body: some View {
-        if book.favorite || book.shownRating != nil {
+        if let foot = LibraryMosaicFoot(book) {
             Group {
-                if book.favorite {
+                switch foot {
+                case let .progress(label):
+                    Text(label)
+                        .font(.system(size: 10, weight: .semibold))
+                        .monospacedDigit()
+                case .favorite:
                     Image(systemName: "heart.fill")
                         .font(.system(size: 10))
                         .accessibilityLabel(Text("Coup de cœur"))
-                } else if let rating = book.shownRating {
+                case let .stars(rating):
                     RatingStars(rating: rating, font: .system(size: 8), monochrome: true)
                 }
             }

@@ -188,6 +188,7 @@ extension ShioriGraphQL.BookSummary {
             media: media.asDomain,
             genre: genre?.asDomain,
             subgenres: subgenres,
+            pageProgress: readingProgress.map { Int($0) },
             listeningProgress: listeningProgress.map { Int($0) },
             language: language?.asDomain,
             series: series?.asMembership,

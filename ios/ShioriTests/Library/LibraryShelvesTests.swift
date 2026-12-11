@@ -51,6 +51,17 @@ struct PosterLabelTests {
         #expect(label.progress == nil)
     }
 
+    @Test func aPaperBookWithItsPagesKnownSaysHowFarWithoutABar() {
+        var open = book("p", .reading, shelved: 6)
+        open.pageProgress = 42
+
+        let label = PosterLabel.of(open, in: .recent, now: now, calendar: calendar)
+
+        #expect(label.caption == "42%")
+        #expect(label.marksReading)
+        #expect(label.progress == nil)
+    }
+
     @Test func aRecordingBeingHeardShowsItsBarAndPercentage() {
         var heard = book("a", .reading, shelved: 2)
         heard.listeningProgress = 68

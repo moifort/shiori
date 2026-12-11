@@ -47,6 +47,8 @@ fragment BookSummary on Book {
   coverUrl
   status
   listeningProgress
+  # How far a book in progress is into its pages, for its cover's foot.
+  readingProgress
   rating
   seriesRating
   favorite

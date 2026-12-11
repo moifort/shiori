@@ -14,6 +14,10 @@ struct PileShelfEntry: Identifiable, Hashable, Sendable {
     /// "Chez Léa" —, whatever the menu picked. Never a date, the months give
     /// it. Nothing on a book added before origins were kept.
     var originCaption: String { book.origin?.label ?? "" }
+
+    /// What its cover says at its foot: how far a book under way has got,
+    /// "60%", as the library's mosaic says it; else where it came from.
+    var footCaption: String { book.progressUnderWayLabel ?? originCaption }
 }
 
 /// A month of the pile's "Livres", the books added in it.

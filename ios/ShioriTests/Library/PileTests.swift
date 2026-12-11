@@ -66,6 +66,16 @@ struct PileLabelTests {
         #expect(audio.progress == 74)
     }
 
+    @Test func aPaperBookToFinishSaysHowFarWhereItsPagesTell() {
+        var open = book("fondation", status: .reading)
+        open.pageProgress = 30
+
+        let label = PileSection(kind: .toFinish, picks: []).label(of: PilePick(book: open), now: now, calendar: calendar)
+
+        #expect(label.caption == "30%")
+        #expect(label.marksReading)
+    }
+
     @Test func aSurnameKeepsItsParticles() {
         #expect(PileSection.surname("Ursula K. Le Guin") == "Le Guin")
         #expect(PileSection.surname("A. E. van Vogt") == "van Vogt")
