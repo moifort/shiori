@@ -1040,16 +1040,26 @@ export const lastAddedOf = <Added extends Pick<Book, 'addedAt'>>(
 /** The ISBN registration groups an edition in each language is published under:
  *  978-2 and 979-10 are French-speaking publishers, 978-0 and 978-1 English-
  *  speaking ones. A language missing here has no group a cover can be trusted
- *  from, and its shelf books keep the placeholder until they are described. */
+ *  from, and its shelf books keep the placeholder until they are described.
+ *
+ *  Spanish counts Latin America's groups beside Spain's, and Serbian
+ *  Montenegro's beside Serbia's: a Serbian shelf found no cover at all while its
+ *  language had no group (2026-12-11). */
 const ISBN_GROUPS: Partial<Record<BookLanguage, string[]>> = {
   fr: ['9782', '97910'],
   en: ['9780', '9781', '9798'],
   de: ['9783'],
   ja: ['9784'],
-  es: ['97884'],
+  es: ['97884', '978950', '978987', '978607', '978968', '978970', '978958', '978956', '978612'],
   it: ['97888', '97912'],
   pt: ['97885', '97865', '978972', '978989'],
   nl: ['97890', '97894'],
+  ru: ['9785'],
+  pl: ['97883'],
+  cs: ['97880'],
+  sr: ['97886', '9789940'],
+  hr: ['978953'],
+  bs: ['9789958', '9789926'],
 }
 
 /** The language an ISBN's registration group publishes in, when the group

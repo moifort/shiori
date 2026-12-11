@@ -55,6 +55,7 @@ import { olderBooksCaughtUp } from '~/system/migration/migrations/057-older-book
 import { moreBooksCaughtUp } from '~/system/migration/migrations/058-more-books-caught-up'
 import { foreignEditionsRetagged } from '~/system/migration/migrations/059-foreign-editions-retagged'
 import { watchedReleasesWrittenIn } from '~/system/migration/migrations/060-watched-releases-written-in'
+import { serbianEditionsFromLaguna } from '~/system/migration/migrations/061-serbian-editions-from-laguna'
 import type { Migration } from '~/system/migration/types'
 
 // Forward-only, sequential, no rollback. Adding a new optional field or a new
@@ -122,4 +123,5 @@ export const migrations: Migration[] = [
   moreBooksCaughtUp,
   foreignEditionsRetagged,
   watchedReleasesWrittenIn,
+  serbianEditionsFromLaguna,
 ]

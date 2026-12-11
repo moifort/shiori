@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { forgetLagunaCatalogue } from '~/domain/book/infrastructure/laguna'
 import {
   isCoverGone,
   isImageAt,
@@ -204,6 +205,35 @@ describe('shelfCoverOf', () => {
   test('has no cover when Open Library cannot be reached', async () => {
     coverAnswers(new Error('The operation was aborted due to timeout'))
     expect(await shelfCoverOf(onePiece)).toBeUndefined()
+  })
+
+  test('asks Laguna first for a Serbian edition', async () => {
+    const asked: string[] = []
+    spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
+      asked.push(new URL(url).host)
+      if (url === 'https://laguna.rs/sitemap/')
+        return new Response('<loc>https://laguna.rs/sitemap/products/1/</loc>')
+      if (url === 'https://laguna.rs/sitemap/products/1/')
+        return new Response('<loc>https://laguna.rs/proizvodi/knjige/zapisi-iz-podzemlja/</loc>')
+      return new Response(
+        `<script type="application/ld+json">${JSON.stringify({
+          '@type': ['Product', 'Book'],
+          isbn: '9788652151875',
+          image: 'https://laguna.oozmi-cdn.com/images/z/Zapisi-iz-podzemlja-w1200.webp',
+          author: [{ name: 'Fjodor Mihailovič Dostojevski' }],
+        })}</script>`,
+      )
+    }) as unknown as typeof fetch)
+    forgetLagunaCatalogue()
+
+    const cover = await shelfCoverOf({
+      title: 'Zapisi iz podzemlja',
+      author: 'F. M. Dostojevski',
+      language: 'sr',
+    })
+
+    expect(String(cover)).toContain('laguna.oozmi-cdn.com')
+    expect(asked).not.toContain('openlibrary.org')
   })
 })
 

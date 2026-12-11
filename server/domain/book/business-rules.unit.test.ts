@@ -1905,10 +1905,14 @@ describe('languageOfIsbn', () => {
     expect(languageOfIsbn('9791030703184')).toBe('fr')
     expect(languageOfIsbn('9780156012195')).toBe('en')
     expect(languageOfIsbn('9784001156768')).toBe('ja')
+    expect(languageOfIsbn('9788652151875')).toBe('sr')
+    expect(languageOfIsbn('9789940250805')).toBe('sr')
+    expect(languageOfIsbn('9789533040000')).toBe('hr')
+    expect(languageOfIsbn('9789500000000')).toBe('es')
   })
 
   test('says nothing for a group that names no language', () => {
-    expect(languageOfIsbn('9789500000000')).toBeUndefined()
+    expect(languageOfIsbn('9786000000000')).toBeUndefined()
   })
 })
 

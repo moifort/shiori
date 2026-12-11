@@ -1,6 +1,7 @@
 import { isbnsInLanguage } from '~/domain/book/business-rules'
 import { amazonCoverOf } from '~/domain/book/infrastructure/amazon-cover'
 import { epagineCoverOf } from '~/domain/book/infrastructure/epagine-cover'
+import { lagunaCoverOf } from '~/domain/book/infrastructure/laguna'
 import { openLibraryCoverOf, openLibraryIsbnsOf } from '~/domain/book/infrastructure/open-library'
 import type { BookLanguage, CoverUrl, Isbn13 } from '~/domain/book/types'
 import { createLogger } from '~/system/logger'
@@ -45,9 +46,15 @@ export const isbnCoversOf = async (
 /** How many of a work's ISBNs are tried for a cover: each costs two lookups. */
 const ISBNS_TRIED = 3
 
+/** The languages Laguna's catalogue is printed in: Serbian, and the Croatian
+ *  and Bosnian shelves that hold its Latin-script editions. */
+const LAGUNA_LANGUAGES: ReadonlySet<BookLanguage> = new Set<BookLanguage>(['sr', 'hr', 'bs'])
+
 /** A cover for a book known only by what its spine printed — a book added from
- *  a shelf photo, before anything looked it up. Open Library names the work's
- *  ISBNs, the edition's language keeps its own, and the first few go through
+ *  a shelf photo, before anything looked it up. A Serbian edition is asked of
+ *  Laguna first, its largest publisher, since Amazon and Open Library have none
+ *  (`lagunaCoverOf`). Otherwise Open Library names the work's ISBNs, the
+ *  edition's language keeps its own, and the first few go through
  *  `publishedCoverOf`. Possibly another printing's cover: the book's first
  *  description finds its exact ISBN and looks again. Never throws. */
 export const shelfCoverOf = async (book: {
@@ -56,6 +63,10 @@ export const shelfCoverOf = async (book: {
   volume?: number
   language: BookLanguage
 }): Promise<CoverUrl | undefined> => {
+  if (LAGUNA_LANGUAGES.has(book.language)) {
+    const laguna = await lagunaCoverOf(book)
+    if (laguna) return laguna
+  }
   const isbns = isbnsInLanguage(await openLibraryIsbnsOf(book), book.language)
   for (const isbn of isbns.slice(0, ISBNS_TRIED)) {
     const cover = await publishedCoverOf(isbn)
