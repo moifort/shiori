@@ -2769,22 +2769,6 @@
         }
       }
     },
-    "Allemand" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "German"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allemand"
-          }
-        }
-      }
-    },
     "Alphabétique" : {
       "localizations" : {
         "en" : {
@@ -2893,22 +2877,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Analyse de la couverture"
-          }
-        }
-      }
-    },
-    "Anglais" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "English"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anglais"
           }
         }
       }
@@ -3069,22 +3037,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Application"
-          }
-        }
-      }
-    },
-    "Arabe" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arabic"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arabe"
           }
         }
       }
@@ -5297,22 +5249,6 @@
         }
       }
     },
-    "Chinois" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chinese"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chinois"
-          }
-        }
-      }
-    },
     "Choisir ce portrait" : {
       "localizations" : {
         "en" : {
@@ -6413,22 +6349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Corriger"
-          }
-        }
-      }
-    },
-    "Coréen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Korean"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coréen"
           }
         }
       }
@@ -7713,22 +7633,6 @@
         }
       }
     },
-    "Espagnol" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spanish"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espagnol"
-          }
-        }
-      }
-    },
     "Essai" : {
       "localizations" : {
         "en" : {
@@ -8013,22 +7917,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Formats"
-          }
-        }
-      }
-    },
-    "Français" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "French"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Français"
           }
         }
       }
@@ -9509,22 +9397,6 @@
         }
       }
     },
-    "Italien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Italian"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Italien"
-          }
-        }
-      }
-    },
     "J'ai adoré ❤️" : {
       "localizations" : {
         "en" : {
@@ -9601,22 +9473,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jack Reacher"
-          }
-        }
-      }
-    },
-    "Japonais" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Japanese"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Japonais"
           }
         }
       }
@@ -12897,22 +12753,6 @@
         }
       }
     },
-    "Néerlandais" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dutch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Néerlandais"
-          }
-        }
-      }
-    },
     "OK" : {
       "localizations" : {
         "en" : {
@@ -14001,22 +13841,6 @@
         }
       }
     },
-    "Polonais" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Polish"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Polonais"
-          }
-        }
-      }
-    },
     "Portrait" : {
       "localizations" : {
         "en" : {
@@ -14029,22 +13853,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Portrait"
-          }
-        }
-      }
-    },
-    "Portugais" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Portuguese"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Portugais"
           }
         }
       }
@@ -15665,22 +15473,6 @@
         }
       }
     },
-    "Russe" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Russian"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Russe"
-          }
-        }
-      }
-    },
     "Récemment" : {
       "localizations" : {
         "en" : {
@@ -16929,22 +16721,6 @@
         }
       }
     },
-    "Suédois" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swedish"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suédois"
-          }
-        }
-      }
-    },
     "Synchronisation" : {
       "localizations" : {
         "en" : {
@@ -17713,6 +17489,22 @@
         }
       }
     },
+    "Tome 1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume 1"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tome 1"
+          }
+        }
+      }
+    },
     "Tomes" : {
       "localizations" : {
         "en" : {
@@ -18113,22 +17905,6 @@
         }
       }
     },
-    "Turc" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turkish"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turc"
-          }
-        }
-      }
-    },
     "Type" : {
       "localizations" : {
         "en" : {
@@ -18205,22 +17981,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Téléchargé"
-          }
-        }
-      }
-    },
-    "Ukrainien" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukrainian"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukrainien"
           }
         }
       }
