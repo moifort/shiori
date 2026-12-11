@@ -327,16 +327,10 @@ struct NewsShelves: Hashable, Sendable {
         return shortDate(date, calendar: calendar)
     }
 
-    /// "14 nov.", "mars", "2027", from `YYYY-MM-DD`, `YYYY-MM` or `YYYY`.
+    /// The caption rule of every cover, `ReleaseDateText.short`: "14 nov.",
+    /// "mars", "janv. 2028", "2027".
     static func shortDate(_ date: String, calendar: Calendar) -> String {
-        let parts = date.split(separator: "-").compactMap { Int($0) }
-        guard let year = parts.first else { return date }
-        guard parts.count > 1, let day = calendar.date(from: DateComponents(
-            year: year, month: parts[1], day: parts.count > 2 ? parts[2] : 1
-        )) else { return String(year) }
-        return parts.count > 2
-            ? day.formatted(.dateTime.day().month(.abbreviated))
-            : day.formatted(.dateTime.month(.wide))
+        ReleaseDateText.short(date, today: .now, calendar: calendar)
     }
 }
 

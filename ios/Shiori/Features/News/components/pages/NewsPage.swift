@@ -697,17 +697,9 @@ enum NewsCardText {
         return day.formatted(.dateTime.day().month(.abbreviated))
     }
 
-    /// "12 déc.", "déc. 2026", "2027", from `YYYY-MM-DD`, `YYYY-MM` or `YYYY`.
+    /// The caption rule of every cover: `ReleaseDateText.short`.
     private static func shortDate(_ date: String) -> String {
-        let parts = date.split(separator: "-").compactMap { Int($0) }
-        let calendar = Calendar.current
-        guard let year = parts.first else { return date }
-        guard parts.count > 1, let day = calendar.date(from: DateComponents(
-            year: year, month: parts[1], day: parts.count > 2 ? parts[2] : 1
-        )) else { return String(year) }
-        return parts.count > 2
-            ? day.formatted(.dateTime.day().month(.abbreviated))
-            : day.formatted(.dateTime.month(.abbreviated).year())
+        ReleaseDateText.short(date)
     }
 }
 
