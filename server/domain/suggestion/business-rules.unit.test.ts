@@ -1,21 +1,25 @@
 import { describe, expect, test } from 'bun:test'
-import type { Book, BookId, StarRating } from '~/domain/book/types'
+import type { EditionWatch } from '~/domain/awaited-edition/types'
+import type { Book, BookId, CoverUrl, StarRating } from '~/domain/book/types'
 import { seriesIdOf } from '~/domain/series/primitives'
-import type { SagaKey, SeriesName } from '~/domain/series/types'
+import type { ReleaseDate, SagaKey, SeriesName } from '~/domain/series/types'
 import type { SeriesOpinion } from '~/domain/series-opinion/types'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 import {
+  discoveriesAlertOf,
   isHeld,
   MAX_DIGEST_LINES,
   monthOf,
   readerProfileOf,
   referencesOf,
+  releaseIdentityOf,
+  releaseShownOf,
   shouldGenerate,
   shownOf,
   statusOf,
   tasteDigestOf,
 } from '~/domain/suggestion/business-rules'
-import type { Dismissal, Suggestion } from '~/domain/suggestion/types'
+import type { Dismissal, Suggestion, SuggestionView } from '~/domain/suggestion/types'
 
 const reader = 'reader' as UserId
 let made = 0
@@ -398,5 +402,143 @@ describe('referencesOf', () => {
     expect(
       referencesOf({ references: ['Inconnu', 'Shibumi', 'shibumi', ''] }, [shibumi], []),
     ).toHaveLength(1)
+  })
+})
+
+describe('discoveriesAlertOf', () => {
+  test('speaks French to a French reader', () => {
+    expect(discoveriesAlertOf('fr')).toEqual({
+      title: 'Nouvelles découvertes',
+      body: 'Voici les nouvelles découvertes de ce mois-ci.',
+    })
+  })
+
+  test('speaks English to any other reader', () => {
+    expect(discoveriesAlertOf('en')).toEqual({
+      title: 'New discoveries',
+      body: "Here are this month's new discoveries.",
+    })
+  })
+})
+
+const view = (
+  of: Suggestion,
+  extra: Partial<Omit<SuggestionView, 'watch'>> & { watch?: Loose<EditionWatch> } = {},
+): SuggestionView =>
+  ({
+    suggestion: of,
+    format: 'book',
+    language: 'fr',
+    watchKey: 'watch-key',
+    state: 'unannounced',
+    awaitableFormats: ['book'],
+    wishableFormats: ['book'],
+    references: [],
+    ...extra,
+  }) as SuggestionView
+
+describe('releaseShownOf', () => {
+  const original = suggestion('Fool’s Fate', 'Robin Hobb', {
+    title: 'Le titre du modèle' as BookTitle,
+    originalTitle: 'Original Title' as BookTitle,
+  })
+
+  test('seeds an unannounced edition with the model’s title, in the original’s language', () => {
+    expect(releaseShownOf(view(original))).toEqual({
+      key: 'watch-key',
+      seed: {
+        title: 'Le titre du modèle' as BookTitle,
+        authors: ['Robin Hobb' as AuthorName],
+        format: 'book',
+        language: 'en',
+      },
+      originalTitle: 'Original Title' as BookTitle,
+      originalLanguage: 'en',
+      language: 'fr',
+      releaseFormat: 'book',
+      state: 'unannounced',
+      watched: false,
+    })
+  })
+
+  test('seeds a found edition with its own title and date, in no language', () => {
+    const found = { title: 'Titre trouvé', date: '2027-03-01' as ReleaseDate }
+    const shown = releaseShownOf(view(original, { state: 'announced', watch: { found } }))
+    expect(shown.seed).toEqual({
+      title: 'Titre trouvé' as BookTitle,
+      authors: ['Robin Hobb' as AuthorName],
+      format: 'book',
+      releasedOn: '2027-03-01' as ReleaseDate,
+    })
+    expect(shown.found).toEqual(found as never)
+    expect(shown.watched).toBe(true)
+    expect(shown.state).toBe('announced')
+  })
+
+  test('gives no date to a found edition that has none', () => {
+    const shown = releaseShownOf(
+      view(original, { state: 'announced', watch: { found: { title: 'Titre trouvé' } } }),
+    )
+    expect(shown.seed).not.toHaveProperty('releasedOn')
+  })
+
+  test('counts a watch that found nothing as watched, with no found edition', () => {
+    const shown = releaseShownOf(view(original, { watch: { checkedAt: new Date('2026-12-01') } }))
+    expect(shown.watched).toBe(true)
+    expect(shown).not.toHaveProperty('found')
+    expect(shown.seed.title).toBe('Le titre du modèle' as BookTitle)
+    expect(shown.seed.language).toBe('en')
+  })
+
+  test('drops the original’s language once the edition is no longer unannounced', () => {
+    expect(releaseShownOf(view(original, { state: 'available' })).seed).not.toHaveProperty(
+      'language',
+    )
+  })
+
+  test('seeds an audiobook as one, whatever the kind', () => {
+    const manga = suggestion('One Piece', 'Eiichiro Oda', { kind: 'manga' })
+    const shown = releaseShownOf(view(manga, { format: 'audiobook' }))
+    expect(shown.seed.format).toBe('audiobook')
+    expect(shown.releaseFormat).toBe('audiobook')
+  })
+
+  test('keeps a drawn story’s format, and makes a novel or an essay a book', () => {
+    const formatOf = (kind: Suggestion['kind']) =>
+      releaseShownOf(view(suggestion('X', 'Y', { kind }))).seed.format
+    expect(formatOf('bande-dessinee')).toBe('bande-dessinee')
+    expect(formatOf('comic')).toBe('comic')
+    expect(formatOf('manga')).toBe('manga')
+    expect(formatOf('novel')).toBe('book')
+    expect(formatOf('essay')).toBe('book')
+  })
+
+  test('falls back on the catalogue cover only when the suggestion has one', () => {
+    const cover = 'https://covers.example/x.jpg' as CoverUrl
+    const covered = suggestion('X', 'Y', { coverUrl: cover })
+    expect(releaseShownOf(view(covered)).fallbackCoverUrl).toBe(cover)
+    expect(releaseShownOf(view(original))).not.toHaveProperty('fallbackCoverUrl')
+  })
+})
+
+describe('releaseIdentityOf', () => {
+  test('names the book by its original title, first author, language and format', () => {
+    const translated = suggestion('Le Nom du vent', 'Patrick Rothfuss', {
+      originalTitle: 'The Name of the Wind' as BookTitle,
+      authors: ['Patrick Rothfuss' as AuthorName, 'Someone Else' as AuthorName],
+    })
+    expect(releaseIdentityOf(view(translated, { format: 'audiobook', language: 'de' }))).toEqual({
+      key: 'watch-key',
+      title: 'The Name of the Wind' as BookTitle,
+      author: 'Patrick Rothfuss' as AuthorName,
+      originalLanguage: 'en',
+      format: 'audiobook',
+      language: 'de',
+    })
+  })
+
+  test('names no author when the suggestion has none', () => {
+    const anonymous = suggestion('Anonyme', 'x', { authors: [] })
+    expect(releaseIdentityOf(view(anonymous))).not.toHaveProperty('author')
   })
 })
