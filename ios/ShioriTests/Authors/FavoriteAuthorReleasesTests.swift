@@ -17,33 +17,28 @@ struct FavoriteAuthorReleasesTests {
         by author: String,
         on date: String?,
         source: ReleaseSource = .saga,
-        hearted: Bool? = nil
+        hearted: Bool = true
     ) -> UpcomingRelease {
         UpcomingRelease(
             id: id, source: source, format: .book, title: id, authors: [author], date: date, coverURL: nil,
-            seriesName: nil, volume: nil,
-            author: hearted.map { .init(key: id, name: author, favorite: $0, portraitURL: nil) },
-            sagaRating: nil, sagaFavorite: false
+            seriesName: nil, volume: nil, author: nil, sagaRating: nil, sagaFavorite: false,
+            favoriteAuthor: hearted
         )
     }
 
-    private func ids(_ releases: [UpcomingRelease], favorites: [String]) -> [String] {
-        FavoriteAuthorReleases.of(releases, favorites: favorites, today: now, calendar: calendar).map(\.id)
+    private func ids(_ releases: [UpcomingRelease]) -> [String] {
+        FavoriteAuthorReleases.of(releases, today: now, calendar: calendar).map(\.id)
     }
 
-    @Test func keepsTheHeartedAuthorsInTheServerOrder() {
+    @Test func keepsWhatTheServerSaysIsAHeartedAuthorsInItsOrder() {
         let releases = [
             release("light-bringer", by: "Pierce Brown", on: "2026-12-18"),
-            release("expanse", by: "James S. A. Corey", on: "2027-01-15"),
-            release("piranesi-2", by: "Susanna Clarke", on: "2027-03", source: .author, hearted: true),
+            release("expanse", by: "James S. A. Corey", on: "2027-01-15", hearted: false),
+            release("piranesi-2", by: "Susanna Clarke", on: "2027-03", source: .author),
+            release("wait", by: "Adrian Tchaikovsky", on: nil, source: .awaited),
             release("weir", by: "Andy Weir", on: nil, source: .author, hearted: false),
         ]
-        #expect(ids(releases, favorites: ["Pierce Brown"]) == ["light-bringer", "piranesi-2"])
-    }
-
-    @Test func matchesANameWhateverItsCaseAndAccents() {
-        let releases = [release("tome-5", by: "Herve Le Corre", on: "2027")]
-        #expect(ids(releases, favorites: ["Hervé le Corre"]) == ["tome-5"])
+        #expect(ids(releases) == ["light-bringer", "piranesi-2", "wait"])
     }
 
     @Test func dropsWhatIsAlreadyOutButKeepsThisMonthAndTheUndated() {
@@ -54,7 +49,7 @@ struct FavoriteAuthorReleasesTests {
             release("last-year", by: "Pierce Brown", on: "2025"),
             release("undated", by: "Pierce Brown", on: nil),
         ]
-        #expect(ids(releases, favorites: ["Pierce Brown"]) == ["today", "this-month", "undated"])
+        #expect(ids(releases) == ["today", "this-month", "undated"])
     }
 
     @Test func leavesTheNarratorsRecordingsAndDuplicatesOut() {
@@ -63,11 +58,11 @@ struct FavoriteAuthorReleasesTests {
             release("twice", by: "Pierce Brown", on: "2026-12-02"),
             release("twice", by: "Pierce Brown", on: "2026-12-02"),
         ]
-        #expect(ids(releases, favorites: ["Pierce Brown"]) == ["twice"])
+        #expect(ids(releases) == ["twice"])
     }
 
     @Test func showsNothingWithoutAHeartedAuthor() {
-        #expect(ids([release("a", by: "Pierce Brown", on: "2027")], favorites: []).isEmpty)
+        #expect(ids([release("a", by: "Pierce Brown", on: "2027", hearted: false)]).isEmpty)
     }
 
     @Test func aSnapshotOpensOnWhatIsStillAhead() {

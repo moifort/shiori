@@ -271,7 +271,7 @@ extension AuthorListOrder {
             errorMessage: nil,
             hasMore: false,
             loadMoreFailed: false,
-            releases: FavoriteAuthorReleases.of(UpcomingRelease.previews, favorites: ["Pierce Brown", "Kentaro Miura"]),
+            releases: FavoriteAuthorReleases.of(UpcomingRelease.previews),
             allTitle: "Tous les auteurs"
         ) { _ in }
     }

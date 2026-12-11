@@ -111,6 +111,14 @@ struct UpcomingRelease: Identifiable, Hashable, Codable, Sendable {
     var narrator: String?
     /// The edition's language, when the watch that announced it knows it.
     var language: BookLanguage?
+    /// Whether the reader hearted one of its authors, whatever brought it in —
+    /// their saga, their watch, an edition awaited: the server's word, which
+    /// every list of the favourite authors' news filters on. Nil in a snapshot
+    /// kept before the server said it.
+    var favoriteAuthor: Bool?
+
+    /// A favourite author's, as the server tells it.
+    var isFavoriteAuthor: Bool { favoriteAuthor == true }
 
     var cover: Book {
         Book(

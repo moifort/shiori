@@ -418,7 +418,44 @@ final class HomeViewModel {
             }
             .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.name.localizedStandardCompare($1.0.name) == .orderedAscending }
             .map(\.0)
-        return Array((recent + upcoming).prefix(releasesShown))
+        let dated = Array((recent + upcoming).prefix(releasesShown))
+        return Self.withFavouriteAuthorsNews(dated, announced: sources.announced, today: today)
+    }
+
+    /// The favourite authors' news the rows and the editions awaited leave
+    /// out — a work their own watch found, an edition awaited still undated —
+    /// slotted among the dated by their day, the undated after everything,
+    /// however many: what Actualités' "Auteurs préférés" holds is on the home
+    /// too. Their followed sagas' volumes and the dated editions are already
+    /// there.
+    static func withFavouriteAuthorsNews(
+        _ releases: [HomeRelease], announced: [UpcomingRelease], today: String
+    ) -> [HomeRelease] {
+        let news = announced.filter { release in
+            guard release.isFavoriteAuthor else { return false }
+            switch release.source {
+            case .author: break
+            case .awaited: guard release.date == nil else { return false }
+            case .saga, .narrator: return false
+            }
+            guard let date = release.date else { return true }
+            return date == today || ReleaseDateText.isUpcoming(date)
+        }
+        let dated = news.filter { $0.date != nil }.map(HomeRelease.announced)
+        let undated = news.filter { $0.date == nil }.map(HomeRelease.announced)
+        guard !dated.isEmpty else { return releases + undated }
+        // The ones out lead, newest first; what is to come follows, soonest
+        // first: an announcement takes its place among the latter.
+        let out = releases.filter { release in
+            guard let date = release.date else { return false }
+            return !(date == today || ReleaseDateText.isUpcoming(date))
+        }
+        let coming = (releases.filter { !out.map(\.id).contains($0.id) } + dated)
+            .sorted { left, right in
+                let (l, r) = (ReleaseDateText.lastDay(left.date ?? "9999"), ReleaseDateText.lastDay(right.date ?? "9999"))
+                return l != r ? l < r : left.name.localizedStandardCompare(right.name) == .orderedAscending
+            }
+        return out + coming + undated
     }
 
     /// The four sections in one request, which reads the library once for
@@ -555,11 +592,15 @@ final class HomeViewModel {
 enum HomeRelease: Identifiable, Codable, Sendable {
     case volume(DiscoveryVolume)
     case awaited(AwaitedEdition)
+    /// A favourite author's news the rows above do not hold: opened as
+    /// Actualités opens it.
+    case announced(UpcomingRelease)
 
     var id: String {
         switch self {
         case let .volume(release): release.id
         case let .awaited(edition): "awaited-\(edition.id)"
+        case let .announced(release): "announced-\(release.id)"
         }
     }
 
@@ -568,6 +609,7 @@ enum HomeRelease: Identifiable, Codable, Sendable {
         switch self {
         case let .volume(release): release.volume.date
         case let .awaited(edition): edition.date
+        case let .announced(release): release.date
         }
     }
 
@@ -576,6 +618,7 @@ enum HomeRelease: Identifiable, Codable, Sendable {
         switch self {
         case let .volume(release): release.saga.series.name
         case let .awaited(edition): edition.title
+        case let .announced(release): release.title ?? release.seriesName ?? ""
         }
     }
 }

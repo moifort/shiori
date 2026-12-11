@@ -2969,22 +2969,6 @@
         }
       }
     },
-    "Annoncé · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Announced · %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Annoncé · %@"
-          }
-        }
-      }
-    },
     "Annoncé, sans date" : {
       "localizations" : {
         "en" : {
@@ -16473,22 +16457,6 @@
         }
       }
     },
-    "Sorti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sorti"
-          }
-        }
-      }
-    },
     "Sorti %@" : {
       "localizations" : {
         "en" : {
@@ -16533,22 +16501,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sorti le %@"
-          }
-        }
-      }
-    },
-    "Sorti · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Out · %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sorti · %@"
           }
         }
       }
@@ -19945,6 +19897,22 @@
         }
       }
     },
+    "disponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "available"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "disponible"
+          }
+        }
+      }
+    },
     "en %@" : {
       "localizations" : {
         "en" : {
@@ -20389,22 +20357,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "soit %@ par mois"
-          }
-        }
-      }
-    },
-    "sorti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sorti"
           }
         }
       }

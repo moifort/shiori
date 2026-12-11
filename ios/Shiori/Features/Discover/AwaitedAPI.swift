@@ -49,6 +49,9 @@ struct AwaitedEdition: Identifiable, Hashable, Codable, Sendable {
     /// Découvrir, an award, an author, a scan. Nil for one awaited from the
     /// reader's own shelf, or from no shelf before the server kept it.
     var origin: Wish.Origin? = nil
+    /// Whether the reader hearted one of its authors, as the server says:
+    /// the edition is then a favourite author's news too.
+    var favoriteAuthor: Bool? = nil
 
     var state: AwaitedState { release.state }
     /// Its title in the language awaited once found, else the original's.
@@ -513,7 +516,8 @@ extension AwaitedEdition {
                 case .goodreads: .goodreads
                 case nil: nil
                 }
-            }
+            },
+            favoriteAuthor: fields.favoriteAuthor
         )
     }
 }

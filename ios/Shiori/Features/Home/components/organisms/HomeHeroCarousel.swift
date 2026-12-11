@@ -74,6 +74,9 @@ enum HomeHeroItem: Identifiable {
         var thisMonth: [HomeRelease] = []
         var coming: [(HomeRelease, Int)] = []
         for release in releases where !seen.contains(release.id) {
+            // A favourite author's news stays in "Prochaines sorties": the
+            // hero tells the sagas' volumes and the editions awaited.
+            if case .announced = release { continue }
             guard let date = release.date else { continue }
             if date.count == 7 {
                 if date == month { thisMonth.append(release) }

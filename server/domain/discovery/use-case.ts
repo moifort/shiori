@@ -1,3 +1,4 @@
+import { AuthorQuery } from '~/domain/author/query'
 import type { AuthorKey, ShelvedAuthor } from '~/domain/author/types'
 import { AuthorUseCase } from '~/domain/author/use-case'
 import { awaitedByAuthorOf, viewOf } from '~/domain/awaited-edition/business-rules'
@@ -197,15 +198,16 @@ export namespace DiscoveryUseCase {
     format: ReleaseFormat,
     now = new Date(),
   ): Promise<Discovery> => {
-    const [projection, change] = await Promise.all([
+    const [projection, change, hearted] = await Promise.all([
       DiscoveryQuery.projection(userId, format),
       DiscoveryQuery.libraryChange(userId),
+      AuthorQuery.favoriteKeys(userId),
     ])
     if (projection && isProjectionFresh(projection, change, language, todayOf(now))) {
       await recordOpening(projection, now)
-      return projection.discovery
+      return withHeartsOf(projection.discovery, hearted)
     }
-    return projectDiscovery(userId, language, format, now, now)
+    return withHeartsOf(await projectDiscovery(userId, language, format, now, now), hearted)
   }
 
   /** What came out since the start of the year for the reader: the volumes of
@@ -935,6 +937,18 @@ const keepProjection = async (projection: DiscoveryProjection) => {
     logger.warn('discovery projection not kept', { error, userId: projection.userId })
   }
 }
+
+/** The authors' rows with the reader's hearts as they stand now: a heart is
+ *  given or taken back without touching the library, so a projection never
+ *  holds it — every reader of the tab, Actualités' favourite authors among
+ *  them, takes it from here. */
+const withHeartsOf = (discovery: Discovery, hearted: ReadonlySet<AuthorKey>): Discovery => ({
+  ...discovery,
+  authors: discovery.authors.map((row) => ({
+    ...row,
+    author: { ...row.author, favorite: hearted.has(row.author.key) },
+  })),
+})
 
 /** The reader's sagas and authors, and what the passes know of them. The
  *  library is read once, shared by the sagas and the authors. */

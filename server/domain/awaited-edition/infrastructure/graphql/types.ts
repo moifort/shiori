@@ -1,4 +1,6 @@
 import { AudibleQuery } from '~/domain/audible/query'
+import { authorKeyOf } from '~/domain/author/primitives'
+import { AuthorQuery } from '~/domain/author/query'
 import { releaseShownOf, storeUrlOf } from '~/domain/awaited-edition/business-rules'
 import type { AwaitedEditionView, EditionOffer } from '~/domain/awaited-edition/types'
 import { BookLanguageEnum } from '~/domain/book/infrastructure/graphql/enums'
@@ -78,6 +80,15 @@ export const AwaitedEditionType = builder
         type: ['AuthorName'],
         deprecationReason: READ_RELEASE,
         resolve: (view) => view.source.authors,
+      }),
+      favoriteAuthor: t.boolean({
+        description:
+          'Whether the reader hearted one of its authors: the edition is then a favourite ' +
+          'author’s news too. Their hearts are read once a request.',
+        resolve: async (view, _args, context) => {
+          const hearted = await AuthorQuery.favoriteKeys(context.userId)
+          return view.source.authors.some((name) => hearted.has(authorKeyOf(name)))
+        },
       }),
       date: t.string({
         nullable: true,

@@ -135,7 +135,7 @@ enum NewsAPI {
         return data.wishlistReleases.compactMap { release(from: $0.fragments.upcomingReleaseFields) }
     }
 
-    private static func release(from row: ShioriGraphQL.UpcomingReleaseFields) -> UpcomingRelease? {
+    static func release(from row: ShioriGraphQL.UpcomingReleaseFields) -> UpcomingRelease? {
         guard let source = row.source.value.flatMap({ ReleaseSource(rawValue: $0.rawValue.lowercased()) })
         else { return nil }
         return UpcomingRelease(
@@ -159,7 +159,8 @@ enum NewsAPI {
             sagaRating: row.sagaRating,
             sagaFavorite: row.sagaFavorite,
             narrator: row.narrator,
-            language: row.language?.asDomain
+            language: row.language?.asDomain,
+            favoriteAuthor: row.favoriteAuthor
         )
     }
 }

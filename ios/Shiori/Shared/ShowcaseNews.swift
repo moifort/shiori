@@ -63,7 +63,8 @@ extension Showcase {
     }
 
     /// Announced: a novel soon for the headlines, the series' next volumes
-    /// further out.
+    /// further out; the favourite authors' news — a volume of a hearted
+    /// author's saga, their own next novel, an edition awaited still undated.
     private static var newsUpcoming: [UpcomingRelease] {
         [
             novel("silo", "Silo", "Hugh Howey", days: 8),
@@ -72,21 +73,31 @@ extension Showcase {
                 title: local("L'Œil de la Veuve du Chaos", "The Eye of the Bedlam Bride"),
                 authors: ["Matt Dinniman"], date: isoDay(40), coverURL: cover("dcc-06"),
                 seriesName: "Dungeon Crawler Carl", volume: 6, author: nil, sagaRating: 5, sagaFavorite: true,
-                language: language
+                language: language, favoriteAuthor: true
             ),
+            novel("murderbot", local("Journal d'un AssaSynth", "The Murderbot Diaries"), "Martha Wells",
+                  days: 34, hearted: true),
             seriesRelease("one-piece", 114, "One Piece", "Eiichiro Oda", .manga, days: 45),
             seriesRelease("blue-lock", 35, "Blue Lock", "Muneyuki Kaneshiro", .manga, days: 50),
+            UpcomingRelease(
+                id: "awaited~hyperion-audio-04", source: .awaited, format: .audiobook,
+                title: local("La Chute d'Endymion", "The Rise of Endymion"), authors: ["Dan Simmons"],
+                date: nil, coverURL: cover("hyperion-audio-04"), seriesName: nil, volume: nil, author: nil,
+                sagaRating: nil, sagaFavorite: false, language: language, favoriteAuthor: true
+            ),
         ]
     }
 
-    /// A novel by an author the reader does not follow: the headlines show it,
-    /// the favourite authors' rail does not.
-    private static func novel(_ slug: String, _ title: String, _ author: String, days: Int) -> UpcomingRelease {
+    /// A novel by an author the reader follows: the headlines show it, the
+    /// favourite authors' rail only when the reader `hearted` them.
+    private static func novel(
+        _ slug: String, _ title: String, _ author: String, days: Int, hearted: Bool = false
+    ) -> UpcomingRelease {
         UpcomingRelease(
             id: "author~\(slug)", source: .author, format: .book, title: title, authors: [author],
             date: isoDay(days), coverURL: cover(slug), seriesName: nil, volume: nil,
-            author: .init(key: slug, name: author, favorite: false, portraitURL: nil),
-            sagaRating: nil, sagaFavorite: false, language: language
+            author: .init(key: slug, name: author, favorite: hearted, portraitURL: nil),
+            sagaRating: nil, sagaFavorite: false, language: language, favoriteAuthor: hearted
         )
     }
 

@@ -709,12 +709,12 @@ describe('the Découvrir tab', () => {
 
     await DiscoveryUseCase.discover(reader, 'fr', 'book', now)
 
-    // The saga opinions and the editions awaited (the library was warmed by
-    // watchDueSagas and validated by one read of `users/{reader}`); the
-    // projection and the last change, the reader's record, the saga's
-    // catalogue, its watch, the author's watch and their catalogue for the
-    // portrait.
-    expect(fake.queryReads - before.queries).toBe(3)
+    // The saga opinions, the editions awaited and the reader's hearted authors
+    // (the library was warmed by watchDueSagas and validated by one read of
+    // `users/{reader}`); the projection and the last change, the reader's
+    // record, the saga's catalogue, its watch, the author's watch and their
+    // catalogue for the portrait.
+    expect(fake.queryReads - before.queries).toBe(4)
     expect(fake.docReads - before.docs).toBe(8)
   })
 })
@@ -733,7 +733,8 @@ describe('the Découvrir projection', () => {
 
     expect(read).toEqual(worked)
     expect(read.sagas[0]?.series.shelvedAt).toBeInstanceOf(Date)
-    expect(fake.queryReads - before.queries).toBe(0)
+    // The reader's hearted authors, which no projection holds.
+    expect(fake.queryReads - before.queries).toBe(1)
     expect(fake.docReads - before.docs).toBe(2)
   })
 
@@ -844,7 +845,8 @@ describe('the Découvrir projection', () => {
 
     await DiscoveryUseCase.discover(reader, 'fr', 'book', openedOn10)
 
-    expect(fake.queryReads - before.queries).toBe(0)
+    // The reader's hearted authors, which no projection holds.
+    expect(fake.queryReads - before.queries).toBe(1)
     expect(fake.docReads - before.docs).toBe(2)
     const recorded = [
       { type: 'update' as const, collection: 'discovery-projections', id: expect.any(String) },

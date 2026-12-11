@@ -1,3 +1,4 @@
+import { AuthorQuery } from '~/domain/author/query'
 import { isHeld } from '~/domain/awaited-edition/business-rules'
 import { AwaitedEditionUseCase } from '~/domain/awaited-edition/use-case'
 import { shelfKeysOf } from '~/domain/book/business-rules'
@@ -18,6 +19,7 @@ import {
   releaseKeysOf,
   upcomingOf,
   wishlistReleasesOf,
+  withFavoriteAuthorsOf,
   withReleaseViewsOf,
   yearReleasesOf,
 } from '~/domain/news/business-rules'
@@ -75,7 +77,7 @@ export namespace NewsUseCase {
     )
     const all = upcomingOf(discoveries, narrated, waiting, todayOf(now))
     const releases = format ? all.filter((release) => release.format === format) : all
-    return withReleaseViews(releases, language, now)
+    return withReleaseViews(releases, userId, language, now)
   }
 
   /** What came out since the start of the year, for the year's counts. */
@@ -85,7 +87,7 @@ export namespace NewsUseCase {
     now = new Date(),
   ): Promise<UpcomingRelease[]> => {
     const { volumes, awaited, today } = await DiscoveryUseCase.yearReleases(userId, now)
-    return withReleaseViews(yearReleasesOf(volumes, awaited, today), language, now)
+    return withReleaseViews(yearReleasesOf(volumes, awaited, today), userId, language, now)
   }
 
   /** What Actualités' wish list rail shows of the editions the reader awaits:
@@ -102,7 +104,7 @@ export namespace NewsUseCase {
       BookQuery.shelf(userId),
     ])
     const wanted = awaited.filter((view) => !isHeld(view, view.found, library))
-    return withReleaseViews(wishlistReleasesOf(wanted, todayOf(now)), language, now)
+    return withReleaseViews(wishlistReleasesOf(wanted, todayOf(now)), userId, language, now)
   }
 
   /** The recordings the narrators the reader hearted lent their voice to
@@ -113,13 +115,21 @@ export namespace NewsUseCase {
 }
 
 /** The shared releases the entries are kept under, in one getAll — the ones
- *  the awaited editions already read this request come from its cache. */
+ *  the awaited editions already read this request come from its cache — and
+ *  the reader's hearted authors, in one query, so each entry says whether it
+ *  is a favourite author's. */
 const withReleaseViews = async (
   releases: UpcomingRelease[],
+  userId: UserId,
   language: Language,
   now: Date,
-): Promise<UpcomingRelease[]> =>
-  withReleaseViewsOf(releases, await ReleaseQuery.byKeys(releaseKeysOf(releases)), language, now)
+): Promise<UpcomingRelease[]> => {
+  const [kept, hearted] = await Promise.all([
+    ReleaseQuery.byKeys(releaseKeysOf(releases)),
+    AuthorQuery.favoriteKeys(userId),
+  ])
+  return withReleaseViewsOf(withFavoriteAuthorsOf(releases, hearted), kept, language, now)
+}
 
 const narratedOf = async (userId: UserId, now: Date) => {
   const [reader, library, hearted] = await Promise.all([

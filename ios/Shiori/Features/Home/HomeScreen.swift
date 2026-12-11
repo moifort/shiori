@@ -310,6 +310,8 @@ struct HomeScreen: View {
             AwaitedEditionScreen(edition: edition) {
                 Task { await viewModel.stopAwaiting(edition) }
             }
+        case let .upcoming(release):
+            UpcomingReleaseScreen(release: release)
         case let .discovery(suggestion):
             SuggestionScreen(
                 suggestion: suggestion,
@@ -345,7 +347,7 @@ struct HomeScreen: View {
         case .discovery: Task { await viewModel.loadDiscoveries() }
         // Added or wished from the friend's page: the hero lets it go.
         case .recommendation: Task { await viewModel.load() }
-        case .book, .release, .awaited, .genres, .statistics: break
+        case .book, .release, .awaited, .upcoming, .genres, .statistics: break
         }
     }
 
@@ -394,6 +396,7 @@ struct HomeScreen: View {
                     case .importGoodreads: importingGoodreads = true
                     case let .openRelease(.volume(volume)): detail = .release(volume)
                     case let .openRelease(.awaited(edition)): detail = .awaited(edition)
+                    case let .openRelease(.announced(release)): detail = .upcoming(release)
                     case let .openDiscovery(suggestion): detail = .discovery(suggestion)
                     case let .seeRelease(release): viewModel.see(release)
                     case let .unseeRelease(release): viewModel.unsee(release)
@@ -451,6 +454,8 @@ private enum HomeDetail: Identifiable {
     case series(String)
     case release(DiscoveryVolume)
     case awaited(AwaitedEdition)
+    /// A favourite author's news, opened as Actualités opens it.
+    case upcoming(UpcomingRelease)
     case discovery(Suggestion)
     /// A friend's recommendation: their copy's page.
     case recommendation(ReceivedRecommendation)
@@ -463,6 +468,7 @@ private enum HomeDetail: Identifiable {
         case let .series(id): "series-\(id)"
         case let .release(volume): "release-\(volume.id)"
         case let .awaited(edition): "awaited-\(edition.id)"
+        case let .upcoming(release): "upcoming-\(release.id)"
         case let .discovery(suggestion): "discovery-\(suggestion.id)"
         case let .recommendation(recommendation): "recommendation-\(recommendation.id)"
         case .genres: "genres"

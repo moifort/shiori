@@ -156,7 +156,9 @@ describe('re-opening the most frequent screens', () => {
 
     expect(again.data).toEqual(first.data)
     expect(again.queriedDocs).toBe(0)
-    expect(again.queryReads).toBe(8)
+    // One of them reads the reader's hearted authors, once a request, for the
+    // releases' `favoriteAuthor`: no projection holds them.
+    expect(again.queryReads).toBe(9)
     expect(again.docReads).toBe(30)
   })
 

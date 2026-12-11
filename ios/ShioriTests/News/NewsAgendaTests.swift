@@ -182,14 +182,42 @@ struct NewsAgendaTests {
 
     private func followed(
         _ id: String, _ source: ReleaseSource, _ date: String?, series: String? = nil, volume: Int? = nil,
-        favorite: Bool = true, narrator: String? = nil
+        favorite: Bool = true, narrator: String? = nil, favoriteAuthor: Bool? = nil
     ) -> UpcomingRelease {
         UpcomingRelease(
             id: id, source: source, format: .book, title: id, authors: ["Martha Wells"], date: date, coverURL: nil,
             seriesName: series, volume: volume,
             author: .init(key: "wells", name: "Martha Wells", favorite: favorite, portraitURL: nil),
-            sagaRating: nil, sagaFavorite: false, narrator: narrator
+            sagaRating: nil, sagaFavorite: false, narrator: narrator,
+            favoriteAuthor: favoriteAuthor ?? (source == .author && favorite)
         )
+    }
+
+    @Test func theFavouriteAuthorsRailTakesWhatTheServerSaysIsTheirsWhateverBroughtItIn() {
+        let ahead = [
+            followed("sagaVolume", .saga, "2026-11-20", series: "Murderbot", volume: 8, favoriteAuthor: true),
+            followed("ownWork", .author, "2027-01"),
+            followed("waitUndated", .awaited, nil, favoriteAuthor: true),
+            followed("otherSaga", .saga, "2026-11-18", series: "Frieren", volume: 15, favoriteAuthor: false),
+            followed("recording", .narrator, "2026-11-25", narrator: "Bernard Gabay", favoriteAuthor: true),
+        ]
+        let shelves = NewsAgenda(
+            released: [], events: [], upcoming: [], announced: ahead, suggestions: [], awards: [],
+            now: now, calendar: calendar
+        ).shelves
+
+        #expect(shelves.authors.map(\.id) == ["upcoming-sagaVolume", "upcoming-ownWork", "upcoming-waitUndated"])
+        #expect(shelves.authors.map(\.caption) == [
+            NewsShelves.shortDate("2026-11-20", calendar: calendar), "janvier", String(localized: "Annoncé"),
+        ])
+        // A followed saga's volume keeps its card in "Séries suivies" too.
+        #expect(shelves.series.map(\.id).contains("upcoming-sagaVolume"))
+    }
+
+    @Test func aCaptionIsTheDateAloneOrDisponibleWithoutOne() {
+        #expect(NewsShelves.outCaption(day("2026-10-12")) == day("2026-10-12").formatted(.dateTime.day().month(.abbreviated)))
+        #expect(NewsShelves.announcedCaption("2027-01", calendar: calendar) == "janvier")
+        #expect(NewsShelves.announcedCaption(nil, calendar: calendar) == String(localized: "Annoncé"))
     }
 
     @Test func theWishListKeepsTheServersOrderAndSaysWhereEachStands() {
@@ -230,7 +258,7 @@ struct NewsAgendaTests {
 
         #expect(agenda.shelves.series.isEmpty == false)
         #expect(shelves.series.map(\.id) == ["release-witcherOut", "upcoming-frierenNext"])
-        #expect(shelves.series.first?.caption == String(localized: "Tome \(8) · \(String(localized: "sorti"))"))
+        #expect(shelves.series.first?.caption == String(localized: "Tome \(8) · \(String(localized: "disponible"))"))
         #expect(shelves.authors.map(\.id) == ["release-authorOut", "upcoming-authorNext"])
         #expect(shelves.authors.first?.person == "Martha Wells")
         #expect(shelves.narrators.map(\.id) == ["upcoming-voice"])

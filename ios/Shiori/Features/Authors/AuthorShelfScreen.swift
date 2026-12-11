@@ -77,14 +77,11 @@ struct AuthorShelfScreen: View {
     }
 
     /// Everything announced, read off the release watches with no web lookup,
-    /// kept to the hearted authors. A failure leaves the section as it was:
-    /// it is gone when it has nothing to show.
+    /// kept to what the server says is a hearted author's. A failure leaves
+    /// the section as it was: it is gone when it has nothing to show.
     private func loadReleases() async {
-        async let upcoming = news.upcoming()
-        async let loved = client.list(200, nil, .loved)
-        guard let upcoming = try? await upcoming, let loved = try? await loved else { return }
-        let favorites = loved.items.filter(\.favorite).map(\.name)
-        let fresh = FavoriteAuthorReleases.of(upcoming, favorites: favorites)
+        guard let upcoming = try? await news.upcoming() else { return }
+        let fresh = FavoriteAuthorReleases.of(upcoming)
         guard fresh != releases else { return }
         withAnimation(releases.isEmpty ? nil : .smooth) { releases = fresh }
         let cache = Self.releasesCache

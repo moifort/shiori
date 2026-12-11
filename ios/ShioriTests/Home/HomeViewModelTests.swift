@@ -4,6 +4,26 @@ import Testing
 
 @MainActor
 struct HomeViewModelTests {
+    @Test func favouriteAuthorsNewsJoinsTheReleasesByDateTheUndatedLast() {
+        func announced(_ id: String, _ source: ReleaseSource, _ date: String?, hearted: Bool = true) -> UpcomingRelease {
+            UpcomingRelease(
+                id: id, source: source, format: .book, title: id, authors: ["Martha Wells"], date: date,
+                coverURL: nil, seriesName: nil, volume: nil, author: nil, sagaRating: nil, sagaFavorite: false,
+                favoriteAuthor: hearted
+            )
+        }
+        let news = [
+            announced("undated-wait", .awaited, nil),
+            announced("next-novel", .author, "2999-01-15"),
+            announced("saga-volume", .saga, "2999-01-01"),
+            announced("dated-wait", .awaited, "2999-02-01"),
+            announced("not-hearted", .author, "2999-01-10", hearted: false),
+            announced("gone", .author, "2000-01-01"),
+        ]
+        let lined = HomeViewModel.withFavouriteAuthorsNews([], announced: news, today: "2026-12-11")
+        #expect(lined.map(\.id) == ["announced-next-novel", "announced-undated-wait"])
+    }
+
     @Test func loadShowsTheDashboardAndItsReleases() async {
         let viewModel = HomeViewModel(client: .preview, caching: false)
         #expect(viewModel.dashboard == nil)

@@ -530,11 +530,14 @@ struct HomePage: View {
     private var newsTiles: [NewsItem] {
         let releaseItems = releases.map { release in
             let tile = Self.releaseTile(release)
-            let upcoming = release.date.map { ReleaseDateText.isUpcoming($0) } ?? false
+            // Undated is still to come: a work announced with no day known.
+            let upcoming = release.date.map { ReleaseDateText.isUpcoming($0) } ?? true
             return NewsItem(
                 id: release.id,
                 book: tile,
-                caption: upcoming ? release.date.map(ReleaseDateText.short) ?? "" : String(localized: "Disponible"),
+                caption: upcoming
+                    ? NewsShelves.announcedCaption(release.date, calendar: .current)
+                    : String(localized: "Disponible"),
                 tint: upcoming ? .orange : .green,
                 open: { onAction(.openRelease(release)) }
             )
@@ -592,6 +595,7 @@ struct HomePage: View {
         switch release {
         case let .volume(volume): volumeTile(volume)
         case let .awaited(edition): edition.cover
+        case let .announced(release): release.cover
         }
     }
 

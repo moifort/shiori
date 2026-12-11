@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { SharedActivity, SharedShelfToday } from '~/domain/analytics/types'
+import { AuthorKey } from '~/domain/author/primitives'
 import type { AwaitedEditionView } from '~/domain/awaited-edition/types'
 import type { Discovery, ShownVolume } from '~/domain/discovery/types'
 import type { Friend } from '~/domain/friendship/types'
@@ -8,9 +9,11 @@ import {
   feedPageOf,
   upcomingOf,
   wishlistReleasesOf,
+  withFavoriteAuthorsOf,
   yearReleasesOf,
 } from '~/domain/news/business-rules'
 import type { FollowedSeries } from '~/domain/series/use-case'
+import { AuthorName } from '~/domain/shared/primitives'
 import type { UserId } from '~/domain/shared/types'
 
 const activity = (
@@ -404,5 +407,54 @@ describe('wishlistReleasesOf', () => {
         awaited('Asked last', 'available', '2024-01-01', '2026-11-15T09:00:00Z'),
       ]),
     ).toEqual(['Asked last', 'Asked first'])
+  })
+})
+
+describe('withFavoriteAuthorsOf', () => {
+  const hearted = new Set([AuthorKey('adrian-tchaikovsky')])
+  const base = { format: 'book' as const, sagaFavorite: false }
+
+  test("marks a hearted author's release whatever brought it in, by the names it credits", () => {
+    const [saga, awaited, other] = withFavoriteAuthorsOf(
+      [
+        { ...base, id: 's', source: 'saga', authors: [AuthorName('Adrian Tchaikovsky')] },
+        { ...base, id: 'a', source: 'awaited', authors: [AuthorName('Adrian TCHAIKOVSKY')] },
+        { ...base, id: 'o', source: 'saga', authors: [AuthorName('Zogarth')] },
+      ],
+      hearted,
+    )
+    expect(saga?.favoriteAuthor).toBe(true)
+    expect(awaited?.favoriteAuthor).toBe(true)
+    expect(other?.favoriteAuthor).toBe(false)
+  })
+
+  test("the author a watch names takes the reader's heart as it stands now", () => {
+    const [stale, unhearted] = withFavoriteAuthorsOf(
+      [
+        {
+          ...base,
+          id: 'w',
+          source: 'author',
+          authors: [],
+          author: {
+            key: AuthorKey('adrian-tchaikovsky'),
+            name: AuthorName('A. T.'),
+            favorite: false,
+          },
+        },
+        {
+          ...base,
+          id: 'x',
+          source: 'author',
+          authors: [],
+          author: { key: AuthorKey('zogarth'), name: AuthorName('Zogarth'), favorite: true },
+        },
+      ],
+      hearted,
+    )
+    expect(stale?.favoriteAuthor).toBe(true)
+    expect(stale?.author?.favorite).toBe(true)
+    expect(unhearted?.favoriteAuthor).toBe(false)
+    expect(unhearted?.author?.favorite).toBe(false)
   })
 })

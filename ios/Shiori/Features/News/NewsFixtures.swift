@@ -71,7 +71,8 @@ extension UpcomingRelease {
     static let authorPreview = UpcomingRelease(
         id: "saga~red-rising~6", source: .saga, format: .book, title: "Light Bringer",
         authors: ["Pierce Brown"], date: Self.isoDay(daysAhead: 48), coverURL: openLibraryCover(id: 15157697),
-        seriesName: "Red Rising", volume: 6, author: pierce, sagaRating: 5, sagaFavorite: true
+        seriesName: "Red Rising", volume: 6, author: pierce, sagaRating: 5, sagaFavorite: true,
+        favoriteAuthor: true
     )
 
     /// Out lately among what the reader follows: "Sorti".
@@ -101,12 +102,13 @@ extension UpcomingRelease {
             authors: ["Susanna Clarke"], date: isoThisMonth(day: 4), coverURL: openLibraryCover("9781635575637"),
             seriesName: nil, volume: nil,
             author: .init(key: "susanna-clarke", name: "Susanna Clarke", favorite: true, portraitURL: nil),
-            sagaRating: nil, sagaFavorite: false
+            sagaRating: nil, sagaFavorite: false, favoriteAuthor: true
         ),
         UpcomingRelease(
             id: "saga~berserk~43", source: .saga, format: .manga, title: "Berserk, tome 43",
             authors: ["Kentaro Miura"], date: isoThisMonth(day: 4), coverURL: openLibraryCover(id: 15166261),
-            seriesName: "Berserk", volume: 43, author: nil, sagaRating: nil, sagaFavorite: true
+            seriesName: "Berserk", volume: 43, author: nil, sagaRating: nil, sagaFavorite: true,
+            favoriteAuthor: true
         ),
         UpcomingRelease(
             id: "awaited~seul-sur-mars", source: .awaited, format: .audiobook, title: "Seul sur Mars",

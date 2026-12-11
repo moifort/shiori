@@ -145,4 +145,49 @@ struct HomeReleaseSources: Sendable {
     let books: DiscoveryPage
     let audiobooks: DiscoveryPage
     let awaited: [AwaitedEdition]
+    /// The favourite authors' news, as Actualités' "Auteurs préférés" holds
+    /// it: read off the rows above, which the server marks with the reader's
+    /// hearts, so the home asks nothing more for it.
+    var announced: [UpcomingRelease]
+
+    init(books: DiscoveryPage, audiobooks: DiscoveryPage, awaited: [AwaitedEdition], announced: [UpcomingRelease]? = nil) {
+        self.books = books
+        self.audiobooks = audiobooks
+        self.awaited = awaited
+        self.announced = announced
+            ?? Self.favouriteAuthorsNews(books: books, audiobooks: audiobooks, awaited: awaited)
+    }
+
+    /// Each hearted author's next work, in both formats, and the editions
+    /// awaited of theirs: the shape Actualités gives them, so the home opens
+    /// them as it does.
+    static func favouriteAuthorsNews(
+        books: DiscoveryPage, audiobooks: DiscoveryPage, awaited: [AwaitedEdition]
+    ) -> [UpcomingRelease] {
+        let works = [(books, BookFormat.book), (audiobooks, BookFormat.audiobook)].flatMap { page, format in
+            page.authors.compactMap { row -> UpcomingRelease? in
+                guard row.author.favorite, let next = row.next else { return nil }
+                return UpcomingRelease(
+                    id: "author~\(row.author.key)~\(format)~\(next.title)", source: .author, format: format,
+                    title: next.title, authors: [row.author.name], date: next.date, coverURL: next.coverURL,
+                    seriesName: next.seriesName, volume: next.volume,
+                    author: .init(
+                        key: row.author.key, name: row.author.name, favorite: true,
+                        portraitURL: row.author.portraitURL
+                    ),
+                    sagaRating: nil, sagaFavorite: false, favoriteAuthor: true
+                )
+            }
+        }
+        let editions = awaited.filter { $0.favoriteAuthor == true && $0.state == .announced }.map { edition in
+            UpcomingRelease(
+                id: "awaited~\(edition.id)", source: .awaited,
+                format: edition.format == .audiobook ? .audiobook : .book,
+                title: edition.title, authors: edition.authors, date: edition.date, coverURL: edition.coverURL,
+                seriesName: nil, volume: nil, author: nil, sagaRating: nil, sagaFavorite: false,
+                favoriteAuthor: true
+            )
+        }
+        return works + editions
+    }
 }

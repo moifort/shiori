@@ -107,4 +107,5 @@ fragment AwaitedEditionFields on AwaitedEdition {
   ownerId
   recommendedBy
   origin
+  favoriteAuthor
 }

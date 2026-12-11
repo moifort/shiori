@@ -726,6 +726,11 @@ type AwaitedEdition {
   When it comes out or came out, as precisely as announced: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Null until found, and for an edition announced with no date.
   """
   date: String @deprecated(reason: "Read `release`, which the list and the page draw alike.")
+
+  """
+  Whether the reader hearted one of its authors: the edition is then a favourite author’s news too. Their hearts are read once a request.
+  """
+  favoriteAuthor: Boolean!
   format: ReleaseFormat!
   id: AwaitedEditionId!
 
@@ -6019,6 +6024,11 @@ type UpcomingRelease {
   As precisely as announced: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. Null when announced for a date nobody found.
   """
   date: String
+
+  """
+  Whether the reader hearted one of its authors, whatever brought it in: their saga, their watch, an edition awaited. What every list of the favourite authors’ news filters on.
+  """
+  favoriteAuthor: Boolean!
   format: BookFormat!
   id: String!
 

@@ -5,7 +5,7 @@ import Foundation
 /// on its top corner.
 struct NewsShelfItem: Identifiable, Hashable, Sendable {
     let card: NewsCard
-    /// "Tome 9 · 14 nov.", "Sorti · 12 oct.", "Annoncé · mars", "Il y a 3 jours".
+    /// "Tome 9 · 14 nov.", "12 oct.", "mars", "Annoncé", "Il y a 3 jours".
     let caption: String
     /// The friend, the author or the narrator the pill names.
     var person: String?
@@ -15,7 +15,7 @@ struct NewsShelfItem: Identifiable, Hashable, Sendable {
     var friend: FeedEvent?
     /// A friend's stars, drawn in place of the line.
     var rating: Double?
-    /// Where a wish list edition out stands, "Sorti · 6 nov." or
+    /// Where a wish list edition out stands, "6 nov." or
     /// "Disponible": a large card's word, with no date leaf beside it.
     var standing: String?
 
@@ -70,7 +70,8 @@ struct NewsShelves: Hashable, Sendable {
     let loves: [NewsShelfItem]
     /// One card per followed series: its volume out lately, else its next.
     let series: [NewsShelfItem]
-    /// The new books of the authors the reader hearted, out or announced.
+    /// The new books of the authors the reader hearted, out or announced,
+    /// whatever brought them in — their saga, their watch, an edition awaited.
     let authors: [NewsShelfItem]
     /// The new recordings of the narrators the reader follows.
     let narrators: [NewsShelfItem]
@@ -144,7 +145,7 @@ struct NewsShelves: Hashable, Sendable {
         for (release, day) in outRelease(.saga) where seenSeries.insert(release.seriesName ?? release.id).inserted {
             seriesItems.append(NewsShelfItem(
                 card: .released(.release(release, day: day)),
-                caption: Self.volumeTag(release, String(localized: "sorti"))
+                caption: Self.volumeTag(release, String(localized: "disponible"))
             ))
         }
         for release in aheadRelease(.saga) where seenSeries.insert(release.seriesName ?? release.id).inserted {
@@ -155,16 +156,21 @@ struct NewsShelves: Hashable, Sendable {
         }
         series = Array(seriesItems.prefix(Self.limit))
 
-        // Favourite authors: what they brought out lately, then what they announced.
-        let favourite = { (release: UpcomingRelease) in release.author?.favorite == true }
-        let authorItems = outRelease(.author).filter { favourite($0.0) }.map { release, day in
-            NewsShelfItem(
-                card: .released(.release(release, day: day)),
+        // Favourite authors: what they brought out lately, then what they
+        // announced, the dated soonest first and the undated last — every
+        // release the server says is a hearted author's, a volume of a
+        // followed saga or an edition awaited included. A recording found for
+        // a narrator is the narrators' rail's.
+        let favourite = { (release: UpcomingRelease) in release.isFavoriteAuthor && release.source != .narrator }
+        let authorItems = out.compactMap { item -> NewsShelfItem? in
+            guard case let .release(release, day) = item, favourite(release) else { return nil }
+            return NewsShelfItem(
+                card: .released(item),
                 caption: Self.outCaption(day),
                 person: release.author?.name ?? release.authors.first,
                 portraitURL: release.author?.portraitURL
             )
-        } + aheadRelease(.author).filter(favourite).map { release in
+        } + ahead.filter(favourite).map { release in
             NewsShelfItem(
                 card: .upcoming(release),
                 caption: Self.announcedCaption(release.date, calendar: calendar),
@@ -210,7 +216,7 @@ struct NewsShelves: Hashable, Sendable {
     }
 
     /// A wish list edition's foot, and whether it is out: its date while to
-    /// come, "Sorti · 6 nov." when out within the rail's thirty days,
+    /// come, "6 nov." when out within the rail's thirty days,
     /// "Disponible" when it was out already as the reader asked for it.
     static func wishCaption(
         _ release: UpcomingRelease, today: Date, calendar: Calendar
@@ -227,9 +233,9 @@ struct NewsShelves: Hashable, Sendable {
         return first >= since ? (outCaption(first), true) : available
     }
 
-    /// "Sorti · 12 oct."
+    /// "12 oct.": the day alone says it came out.
     static func outCaption(_ day: Date) -> String {
-        String(localized: "Sorti · \(day.formatted(.dateTime.day().month(.abbreviated)))")
+        day.formatted(.dateTime.day().month(.abbreviated))
     }
 
     /// A friend's move as a cover: their face and first name in the pill.
@@ -283,9 +289,9 @@ struct NewsShelves: Hashable, Sendable {
         case let .released(.release(release, day)):
             switch release.source {
             case .saga:
-                return NewsShelfItem(card: card, caption: release.volume.map { String(localized: "Tome \($0)") } ?? String(localized: "Sorti"))
+                return NewsShelfItem(card: card, caption: release.volume.map { String(localized: "Tome \($0)") } ?? String(localized: "Disponible"))
             case .awaited:
-                return NewsShelfItem(card: card, caption: volumeTag(release, String(localized: "sorti")))
+                return NewsShelfItem(card: card, caption: volumeTag(release, String(localized: "disponible")))
             case .author:
                 return NewsShelfItem(
                     card: card, caption: outCaption(day), person: release.author?.name ?? release.authors.first,
@@ -314,10 +320,11 @@ struct NewsShelves: Hashable, Sendable {
         }
     }
 
-    /// "Annoncé · 14 nov.", "Annoncé · mars", "Annoncé".
+    /// "14 nov.", "janvier", "2027": the date alone says it is to come;
+    /// "Annoncé" when no date is known.
     static func announcedCaption(_ date: String?, calendar: Calendar) -> String {
         guard let date else { return String(localized: "Annoncé") }
-        return String(localized: "Annoncé · \(shortDate(date, calendar: calendar))")
+        return shortDate(date, calendar: calendar)
     }
 
     /// "14 nov.", "mars", "2027", from `YYYY-MM-DD`, `YYYY-MM` or `YYYY`.
@@ -334,7 +341,7 @@ struct NewsShelves: Hashable, Sendable {
 }
 
 private extension String {
-    /// "sorti" → "Sorti", where the state stands alone.
+    /// "disponible" → "Disponible", where the state stands alone.
     var capitalizedFirst: String {
         guard let head = first else { return self }
         return String(head).localizedUppercase + dropFirst()
@@ -343,7 +350,7 @@ private extension String {
 
 extension NewsShelfItem {
     /// A large card's word on the foot of its cover: what happened, without
-    /// the day the date leaf says — "♥ Adoré", "Tome 9", "Sorti", "Annoncé",
+    /// the day the date leaf says — "♥ Adoré", "Tome 9", "Disponible", "Annoncé",
     /// "À paraître".
     var word: String {
         if let standing { return standing }
@@ -352,9 +359,9 @@ extension NewsShelfItem {
             return NewsShelves.action(move.lead)
         case let .released(.release(release, _)):
             if release.source == .saga, let volume = release.volume { return String(localized: "Tome \(volume)") }
-            return String(localized: "Sorti")
+            return String(localized: "Disponible")
         case .released(.narrator):
-            return String(localized: "Sorti")
+            return String(localized: "Disponible")
         case let .upcoming(release):
             switch release.source {
             case .saga: return release.volume.map { String(localized: "Tome \($0)") } ?? String(localized: "Annoncé")

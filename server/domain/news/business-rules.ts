@@ -1,4 +1,6 @@
 import type { SharedActivity, SharedActivityKind } from '~/domain/analytics/types'
+import { authorKeyOf } from '~/domain/author/primitives'
+import type { AuthorKey } from '~/domain/author/types'
 import { releaseShownOf } from '~/domain/awaited-edition/business-rules'
 import type { AwaitedEditionView } from '~/domain/awaited-edition/types'
 import { drawnFormatOf, shelfKeyOf } from '~/domain/book/business-rules'
@@ -260,6 +262,28 @@ export const upcomingOf = (
     })
     .sort(soonestFirst)
 }
+
+/** Each release marked with whether the reader hearted one of its authors —
+ *  the author its watch names, or any author it credits, folded to a key —
+ *  so a saga's volume or an awaited edition of a hearted author counts as
+ *  theirs too. The author a watch names takes the reader's heart as it stands
+ *  now, not the one a projection kept. */
+export const withFavoriteAuthorsOf = (
+  releases: readonly UpcomingRelease[],
+  hearted: ReadonlySet<AuthorKey>,
+): UpcomingRelease[] =>
+  releases.map((release) => {
+    const favoriteAuthor =
+      (release.author !== undefined && hearted.has(release.author.key)) ||
+      release.authors.some((name) => hearted.has(authorKeyOf(name)))
+    return {
+      ...release,
+      favoriteAuthor,
+      ...(release.author
+        ? { author: { ...release.author, favorite: hearted.has(release.author.key) } }
+        : {}),
+    }
+  })
 
 /** Each release a page opens on — a saga's volume, an awaited edition — as
  *  that page shows it, so its cover in a list is the one its page draws: a

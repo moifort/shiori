@@ -97,6 +97,7 @@ fragment UpcomingReleaseFields on UpcomingRelease {
     favorite
     portraitUrl
   }
+  favoriteAuthor
   sagaRating
   sagaFavorite
   narrator

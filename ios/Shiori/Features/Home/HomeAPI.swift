@@ -75,7 +75,8 @@ enum HomeAPI {
             return HomeReleaseSources(
                 books: Showcase.discovery(format: .book),
                 audiobooks: Showcase.discovery(format: .audiobook),
-                awaited: Showcase.heroAwaited
+                awaited: Showcase.heroAwaited,
+                announced: Showcase.newsOpening.upcoming
             )
         }
         #endif

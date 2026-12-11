@@ -157,7 +157,7 @@ struct NewsPersonTile: View {
 }
 
 /// "Liste d'envies": the editions the reader awaits, as posters — to come
-/// with their day, out lately with "Sorti · 6 nov.", out already when asked
+/// with their day, out lately with "6 nov.", out already when asked
 /// for with "Disponible" in the cover's foot, "Audio" in its corner.
 struct NewsWishesRail: View {
     let items: [NewsShelfItem]

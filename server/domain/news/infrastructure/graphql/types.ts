@@ -169,6 +169,13 @@ export const UpcomingReleaseType = builder.objectRef<UpcomingRelease>('UpcomingR
       description: 'Set on a work of an author the reader holds.',
       resolve: (release) => release.author ?? null,
     }),
+    favoriteAuthor: t.boolean({
+      description:
+        'Whether the reader hearted one of its authors, whatever brought it in: their saga, ' +
+        'their watch, an edition awaited. What every list of the favourite authors’ news ' +
+        'filters on.',
+      resolve: (release) => release.favoriteAuthor === true,
+    }),
     sagaRating: t.field({
       type: 'StarRating',
       nullable: true,
