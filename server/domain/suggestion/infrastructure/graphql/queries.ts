@@ -3,6 +3,13 @@ import { builder } from '~/domain/shared/graphql/builder'
 import { languageOfReader } from '~/domain/shared/graphql/reader-language'
 import { MonthlyDiscoveriesType } from '~/domain/suggestion/infrastructure/graphql/types'
 import { SuggestionUseCase } from '~/domain/suggestion/use-case'
+import { isTestReader } from '~/system/auth/password-sign-in'
+import { config } from '~/system/config'
+
+/** Whether the request is an end-to-end test reader's: the configuration is read
+ *  only for a sign-in that gave an email. */
+const testReaderOf = (email: string | undefined) =>
+  email !== undefined && isTestReader(email, config().testUserEmails)
 
 builder.queryFields((t) => ({
   monthlyDiscoveries: t.field({
@@ -20,7 +27,8 @@ builder.queryFields((t) => ({
         description:
           'Découvrir sets it: when the reader has no selection for this month, or one in ' +
           'another language, the model is asked for one — about a minute, never twice a ' +
-          'day. Left out, the stored selection is read and nothing is asked.',
+          'day. Left out, the stored selection is read and nothing is asked. An end-to-end ' +
+          'test reader is never asked for one: it reads what there is.',
       }),
     },
     resolve: async (_root, { format, lookUp }, context) =>
@@ -29,6 +37,8 @@ builder.queryFields((t) => ({
         format,
         await languageOfReader(context),
         lookUp ?? false,
+        new Date(),
+        { testReader: testReaderOf(context.event?.context?.userEmail) },
       ),
   }),
 }))

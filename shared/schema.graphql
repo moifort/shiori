@@ -5053,7 +5053,7 @@ type Query {
     format: ReleaseFormat!
 
     """
-    Découvrir sets it: when the reader has no selection for this month, or one in another language, the model is asked for one — about a minute, never twice a day. Left out, the stored selection is read and nothing is asked.
+    Découvrir sets it: when the reader has no selection for this month, or one in another language, the model is asked for one — about a minute, never twice a day. Left out, the stored selection is read and nothing is asked. An end-to-end test reader is never asked for one: it reads what there is.
     """
     lookUp: Boolean = false
   ): MonthlyDiscoveries!

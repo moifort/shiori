@@ -239,6 +239,21 @@ describe('the month’s discoveries', () => {
     expect(fake.queryReads).toBe(unnoted.queries)
   })
 
+  test('a test reader’s look at Découvrir never asks the model, this month or the next', async () => {
+    const testLook = (at: Date | string) =>
+      SuggestionUseCase.monthly(reader, 'audiobook', 'fr', true, new Date(at), {
+        testReader: true,
+      })
+
+    const first = await testLook(october)
+    const next = await testLook('2026-11-02T09:00:00Z')
+
+    expect(prompts).toHaveLength(0)
+    expect(first.status).toBe('none')
+    expect(next.suggestions).toEqual([])
+    expect(fake.data('suggestion-queues', reader)).toBeNull()
+  })
+
   test('the home page reads what there is and never asks', async () => {
     expect(titles(await read())).toEqual([])
     expect(prompts).toHaveLength(0)

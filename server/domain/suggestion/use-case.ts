@@ -72,13 +72,19 @@ export namespace SuggestionUseCase {
    *  and empty until next month. `none`, and nothing asked, without an
    *  Anthropic key. `needsRatings` when the library gives the model nothing to
    *  go on: no selection is made until the reader rates a book. Never for an
-   *  empty library, which has nothing to rate: its home greets it instead. */
+   *  empty library, which has nothing to rate: its home greets it instead.
+   *
+   *  A test reader's look never asks the model: the nightly end-to-end runs
+   *  sign a new reader up every night against production, and each first look
+   *  cost a Sonnet call (≈ $0.11). It reads what the monthly pass made for it,
+   *  if anything. */
   export const monthly = async (
     userId: UserId,
     format: ReleaseFormat,
     appLanguage: Language,
     lookUp: boolean,
     now = new Date(),
+    { testReader = false }: { testReader?: boolean } = {},
   ): Promise<MonthlyDiscoveries> => {
     const month = monthOf(now)
     if (!isConfigured()) return { month, status: 'none', suggestions: [], needsRatings: false }
@@ -89,6 +95,7 @@ export namespace SuggestionUseCase {
     let status = statusOf(queue, now, appLanguage)
     if (
       lookUp &&
+      !testReader &&
       mayGenerate(queue) &&
       (await SuggestionCommand.claimGeneration(userId, mayGenerate, now, appLanguage))
     ) {
