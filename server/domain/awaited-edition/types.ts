@@ -119,6 +119,9 @@ export type AwaitedEditionView = AwaitedEdition & {
   /** The last time something new was seen of it: announced, dated, or out —
    *  its day of release once gone by. Absent while nothing was ever found. */
   seenAt?: Date
+  /** When it became one the reader could have, once out: see
+   *  `availableSinceOf`. Absent while it is not out. */
+  availableSince?: Date
   /** The first name of the friend whose book it was awaited from: who
    *  recommended it. Absent for one awaited from the reader's own shelf or a
    *  scan, and for a friend with no profile. */

@@ -714,6 +714,11 @@ A book the reader waits to see come out in the language of their app, in one for
 type AwaitedEdition {
   authors: [AuthorName!]! @deprecated(reason: "Read `release`, which the list and the page draw alike.")
 
+  """
+  Once out, when it became one the reader could have: the latest of the day it was awaited, its day of release and the alert that announced it. What the wishlist’s « Récemment disponibles » orders it by. Null while it is not out.
+  """
+  availableSince: DateTime
+
   """When the reader started awaiting it."""
   awaitedAt: DateTime!
 

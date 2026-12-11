@@ -4,6 +4,7 @@ import {
   alertMayStillBeDue,
   alertOf,
   audibleTitlesOf,
+  availableSinceOf,
   awaitableFormatsOf,
   dueWatchesOf,
   editionWatchKeyOf,
@@ -489,6 +490,32 @@ describe('seenAtOf', () => {
 
   test('nothing found was never seen', () => {
     expect(seenAtOf(undefined, foundAt, 'unannounced')).toBeUndefined()
+  })
+})
+
+describe('availableSinceOf', () => {
+  const awaitedAt = new Date('2026-10-08T19:44:00Z')
+
+  test('an edition already out when awaited is available from that day', () => {
+    const released = new Date('2021-02-25T00:00:00Z')
+    expect(availableSinceOf('available', { awaitedAt }, released)).toEqual(awaitedAt)
+  })
+
+  test('an edition out while awaited is available from its release', () => {
+    const released = new Date('2026-12-04T00:00:00Z')
+    expect(availableSinceOf('available', { awaitedAt }, released)).toEqual(released)
+  })
+
+  test('an edition found out later is available from the alert that told the reader', () => {
+    const notifiedAt = new Date('2026-10-23T07:00:00Z')
+    const released = new Date('2021-02-25T00:00:00Z')
+    expect(availableSinceOf('available', { awaitedAt, notifiedAt }, released)).toEqual(notifiedAt)
+  })
+
+  test('an edition not out has no such day', () => {
+    const seen = new Date('2026-11-01T00:00:00Z')
+    expect(availableSinceOf('announced', { awaitedAt }, seen)).toBeUndefined()
+    expect(availableSinceOf('unannounced', { awaitedAt }, undefined)).toBeUndefined()
   })
 })
 

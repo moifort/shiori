@@ -154,13 +154,31 @@ export const viewOf = (
   const found = release?.checkedAt ? release.found : undefined
   const state = stateOf(found, awaited.format, today)
   const seenAt = seenAtOf(found, release?.checkedAt ? release.foundAt : undefined, state)
+  const availableSince = availableSinceOf(state, awaited, seenAt)
   return {
     ...awaited,
     state,
     ...(found ? { found } : {}),
     watched: release?.checkedAt !== undefined,
     ...(seenAt ? { seenAt } : {}),
+    ...(availableSince ? { availableSince } : {}),
   }
+}
+
+/** When an edition out became one the reader could have: the latest of the day
+ *  they awaited it, the last time something new was seen of it — its day of
+ *  release — and the alert that told them. An edition already out when it was
+ *  awaited is theirs from that day; one that came out while awaited, from its
+ *  release or the alert that followed it. Nothing for one not out. */
+export const availableSinceOf = (
+  state: AwaitedState,
+  awaited: Pick<AwaitedEdition, 'awaitedAt' | 'notifiedAt'>,
+  seenAt: Date | undefined,
+): Date | undefined => {
+  if (state !== 'available') return undefined
+  return [awaited.awaitedAt, seenAt, awaited.notifiedAt]
+    .filter((moment): moment is Date => moment !== undefined)
+    .reduce((latest, moment) => (moment > latest ? moment : latest))
 }
 
 /** When a look last found something new of an edition: now when it is found
