@@ -52,8 +52,12 @@ export namespace SeriesCommand {
   ): Promise<Series | undefined> => {
     // Decided first on the catalogue as this request read it, which costs
     // nothing when nothing moved; written on the one stored, in a transaction.
+    // An absence this request read is not trusted: a lookup runs for a minute
+    // or more, and the series screen may catalogue the edition meanwhile,
+    // before the watch it would carry in is saved. Trusting the absence lost
+    // every cover of Komi Can't Communicate on 2026-12-09.
     const known = await repository.findById({ saga, language })
-    if (!known || known.provisional || withReleases(known, language, found) === known) return known
+    if (known && (known.provisional || withReleases(known, language, found) === known)) return known
     return repository.revise({ saga, language }, (current) => {
       if (!current || current.provisional) return undefined
       const merged = withReleases(current, language, found)

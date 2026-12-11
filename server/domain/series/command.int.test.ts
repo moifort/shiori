@@ -9,6 +9,7 @@ const { ReleaseDate, SagaKey, SeriesName, seriesIdOf, VolumeNumber } = await imp
   '~/domain/series/primitives'
 )
 const { AuthorName, BookTitle, Year } = await import('~/domain/shared/primitives')
+const { CoverUrl } = await import('~/domain/book/primitives')
 const { withRequestCacheScope } = await import('~/system/request-cache')
 
 const id = SagaKey('system-universe--dakota-krout')
@@ -47,6 +48,25 @@ describe('release dates written into the catalogue', () => {
       undefined,
       '2026-10-08',
     ])
+  })
+
+  test('a catalogue built while a long lookup ran still takes what it found', async () => {
+    // The lookup's request read the edition before anyone catalogued it; the
+    // series screen catalogued it meanwhile, in its own request, before the
+    // watch was saved. The absence the lookup read first must not win.
+    await withRequestCacheScope(async () => {
+      expect(await SeriesQuery.byId({ saga: id, language: 'fr' })).toBeUndefined()
+      await withRequestCacheScope(() => SeriesCommand.catalogue(catalogue()))
+      await SeriesCommand.recordReleases(id, 'fr', [
+        {
+          volume: VolumeNumber(4),
+          title: BookTitle('Vol. 4'),
+          coverUrl: CoverUrl('https://covers.example/4.jpg'),
+        },
+      ])
+    })
+    const stored = await withRequestCacheScope(() => SeriesQuery.byId({ saga: id, language: 'fr' }))
+    expect(stored?.volumes[0]?.covers?.fr).toBe(CoverUrl('https://covers.example/4.jpg'))
   })
 
   test('a saga nobody catalogued is left alone', async () => {
