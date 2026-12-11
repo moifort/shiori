@@ -125,8 +125,9 @@ or `user_asked` with the same brief when nothing could be proposed), then answer
 It never asks for a keyword.
 
 **One standby on `main`, the others in worktrees** (CLAUDE.md, Workflow rule 12). When a
-standby is handed code work while another already changes code, its brief tells it to work in
-its own worktree; the board stays shared, and a refused publish is merged with the live version.
+standby is handed code work while another already changes code, its brief names the free
+permanent build slot it works in (`build/wt-1` to `build/wt-4`, kept between tickets so builds
+stay incremental); the board stays shared, and a refused publish is merged with the live version.
 
 **Only the board session listens to the board.** A standby keeps no board watch with
 automatic replies: a publish arms one, so it turns it off after each publish (`ArtifactComments`

@@ -31,10 +31,18 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   2026-12-11): say it plainly, say what you would do instead, then do what they decide.
 
 - **Where you work.** On `main`, unless the parent says another session already changes code:
-  then in your own worktree `build/wt-bN`, on your own branch, built with
-  `-derivedDataPath <worktree>/build/dd` and the main DerivedData's `SourcePackages`. The iOS
-  validation then reads « Valider et fusionner dans main »; on that yes you rebase, fast-forward
-  `main`, and remove the worktree and the branch.
+  then in the permanent build slot it names, `build/wt-1` to `build/wt-4` (CLAUDE.md rule 12).
+  Never create a worktree of your own and never remove a slot: a fresh one recompiles
+  everything (18 minutes), a kept one builds incrementally. Check the slot is clean, then
+  `git switch -C bN-<ticket> main`; build with `-derivedDataPath build/wt-N/build/dd` and the
+  main DerivedData's `SourcePackages`, and `COMPILER_INDEX_STORE_ENABLE=NO` on every
+  `xcodebuild`, tests included. The iOS validation then reads « Valider et fusionner dans
+  main »; on that yes you rebase, fast-forward `main`, then `git switch --detach main` in the
+  slot and delete your branch. The slot stays, clean, for the next ticket. The generated Apollo
+  code is gitignored and stays from the previous ticket: regenerate it after the switch whenever
+  a `.graphql` file or the schema differs from what the slot last built. If the slot does not
+  exist yet, create it once with `git worktree add --detach build/wt-N main` and the three
+  gitignored files below.
 - **A UI change is validated twice.** Board first (the link is in board.md), a capture sent with
   `SendUserFile`, a « Valider » question in your wrap-up. iOS only after that yes, an iPhone
   capture, a second validation. Every validation ask comes with a capture of the board as it
@@ -66,10 +74,12 @@ When a mission arrives, read CLAUDE.md (Workflow rules 5 to 13) and docs/board.m
   simulator for half an hour; it is the night's job. To check a flow, replay that flow alone on the
   installed build (`run.sh --no-install <flow>` on Android, `--no-build <flow>` on iOS), never a
   whole run, and never two suites at once.
-- **Before a commit that touches `ios/`**, run `bun run ios:release-check`: it compiles Release,
-  unsigned, under the build slot, and prints only the errors. Every other build compiles Debug,
-  so a `#if DEBUG` symbol used outside its block passes them all and breaks the nightly archive
-  (2026-11-30).
+- **Tests per ticket, not the whole batch** (the user's word of 2026-12-11, « on va pas attendre
+  28 minutes à chaque fois »). A colour, text or layout change: the tests of the screen you
+  touched. A logic change (view model, rule, data flow): the full iOS suite. The Release compile
+  (`bun run ios:release-check`) and the full suite run once per batch, before the push, by the
+  standby the parent asks (CLAUDE.md rules 1 and 4) — not before each merge. Still keep
+  `#if DEBUG` symbols inside their blocks: a Release-only break is found at the push, not by you.
 - **One turn per result.** Chain your steps in one turn; end a turn only when you have something
   to show the user or a question for them, never after each small step.
 - **Never end a turn on a wait nothing will end.** A build, a test run or a capture you wait
