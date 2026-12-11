@@ -26,6 +26,7 @@ struct ShowcaseScreen: View {
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
         "author", "author-empty", "narrator", "search", "search-empty", "search-results", "search-none",
+        "placeholder-covers", "shelf-checklist-hard",
     ]
 
     /// The friend the friends' pages open on.
@@ -682,6 +683,15 @@ struct ShowcaseScreen: View {
             ScanNoResultPage(onRetake: {}, onTypeTitle: {})
         case "scan-failed":
             ScanFailedPage(reason: "La requête a expiré.", onRetry: {}, onRetake: {})
+        case "placeholder-covers":
+            ShowcasePlaceholderCovers()
+        case "shelf-checklist-hard":
+            NavigationStack {
+                ShelfChecklistPage(
+                    photo: ShelfImportFixtures.photo, books: ShowcasePlaceholderCovers.shelfBooks,
+                    ticked: ShelfImportFixtures.ticked, crop: ShelfImportFixtures.crop(of:)
+                ) { _ in }
+            }
         case "shelf-checklist":
             NavigationStack {
                 ShelfChecklistPage(

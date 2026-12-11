@@ -171,7 +171,8 @@ struct PosterCover: View {
             minHeight: height,
             cornerRadius: corner,
             showsPlaceholderAuthor: placeholderBand != nil,
-            placeholderBand: placeholderBand
+            placeholderBand: placeholderBand,
+            placeholderFootInset: placeholderBand == nil && hasFoot ? drawnHeight * 0.42 : 0
         )
         .saturation(isGreyed ? 0 : 1)
     }

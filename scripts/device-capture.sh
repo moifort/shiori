@@ -29,6 +29,7 @@
 #              | recommend-sent | recommend-finished | friend-book-recommended
 #              "Livres": books | books-pile
 #              friends' comments on a book: book-friend-comments, friend-book-comments (with -- -showcase-anchor bottom)
+#              covers with no photo, hard titles at every size: placeholder-covers, shelf-checklist-hard
 #   -- -showcase-anchor center|bottom  opens a long page scrolled, for a stitched capture
 #   [light|dark]  the appearance, whatever the phone is set to (default: the phone's)
 #   -- …       more launch arguments for the app, e.g. -- -showcase-prompts audible
@@ -80,7 +81,7 @@ case "$SCREEN" in
     | awaited-series | series-not-heard | series-undated | announced-volume-out | announced-volume-out-audio | statistics | statistics-first | friend-statistics | friends-one | friends-empty | friends-many | friends-five | friends-nine | friends-ten \
     | recommend-book | recommend-book-sent | recommend-sheet | recommend-sent | recommend-finished \
     | friend-book-recommended | book-friend-comments | friend-book-comments | books | books-pile \
-    | demo-book | demo-series | demo-sync | demo-sync-done | demo-scan)
+    | demo-book | demo-series | demo-sync | demo-sync-done | demo-scan | placeholder-covers | shelf-checklist-hard)
     SCREEN_FLAG=-showcase-screen ;;
   *) echo "error: unknown screen '$SCREEN' (home, library, news, friends, goodreads…)" >&2; exit 2 ;;
 esac
