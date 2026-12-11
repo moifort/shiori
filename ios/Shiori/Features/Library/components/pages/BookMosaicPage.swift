@@ -134,7 +134,7 @@ struct BookMosaicPage: View {
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(title)
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
         .toolbar {
             if favorite != nil {
                 ToolbarItem(placement: .primaryAction) { ShareListsButton() }

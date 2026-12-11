@@ -53,7 +53,7 @@ struct PersonShelfPage<Person: ShelvedPerson>: View {
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(title)
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
         .overlay {
             if people.isEmpty {
                 if isLoading {

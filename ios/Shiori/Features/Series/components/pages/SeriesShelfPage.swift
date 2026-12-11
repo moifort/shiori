@@ -62,7 +62,7 @@ struct SeriesShelfPage: View {
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Séries")
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
         .toolbar {
             if !statuses.isEmpty {
                 ToolbarItem(placement: .primaryAction) { statusMenu }

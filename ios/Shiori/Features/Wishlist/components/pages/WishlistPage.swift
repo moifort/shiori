@@ -86,7 +86,7 @@ struct WishlistPage: View {
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Liste d'envies")
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
         .overlay { emptyState }
     }
 

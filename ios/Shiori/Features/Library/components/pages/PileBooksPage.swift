@@ -72,7 +72,7 @@ struct PileBooksPage: View {
             ToolbarSpacer(.fixed, placement: .primaryAction)
             reasonMenu
         }
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
         .overlay { emptyState }
     }
 

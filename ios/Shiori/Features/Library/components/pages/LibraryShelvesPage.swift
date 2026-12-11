@@ -66,7 +66,7 @@ struct LibraryShelvesPage: View {
                 AccountSettingsButton()
             }
         }
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
         .overlay(alignment: .top) {
             if isLoading, shelves.isEmpty { ProgressView().padding(.top, 120) }
         }

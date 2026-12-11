@@ -50,7 +50,7 @@ struct PileSeriesPage: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Séries")
         .toolbar { formatMenu }
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
         .overlay {
             if series.isEmpty {
                 if isLoading {
