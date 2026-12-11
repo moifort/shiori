@@ -9,7 +9,14 @@ final class FriendBookViewModel {
     let friendId: String
     let bookId: String
 
-    private(set) var entry: FriendBook?
+    private(set) var entry: FriendBook? {
+        // Whatever the server answers is the whole book.
+        didSet { isPartial = false }
+    }
+    /// The page opened on the cover that was tapped, as the friend's shelf
+    /// lists it, while the book itself is on its way: its hero stands, and
+    /// nothing that depends on the rest is offered yet.
+    private(set) var isPartial = false
     private(set) var isLoading = true
     private(set) var errorMessage: String?
     /// What the reader just did with it from the "+" in the corner.
@@ -41,12 +48,18 @@ final class FriendBookViewModel {
 
     /// - Parameter caching: off in tests, which must neither read nor leave a
     ///   snapshot on disk.
-    init(friendId: String, bookId: String, client: FriendsClient, caching: Bool = true) {
+    ///   - seed: the friend's book as the list that opened the page holds it.
+    init(friendId: String, bookId: String, seed: Book? = nil, client: FriendsClient, caching: Bool = true) {
         self.friendId = friendId
         self.bookId = bookId
         self.client = client
         cache = caching ? SnapshotCache("friend-book-\(friendId)-\(bookId)", version: 1) : nil
-        entry = cache?.read()
+        if let snapshot = cache?.read() {
+            entry = snapshot
+        } else if let seed, seed.id == bookId, !seed.authors.isEmpty {
+            entry = FriendBook(book: seed, inLibrary: false)
+            isPartial = true
+        }
     }
 
     /// Over the snapshot already on screen, the answer slides into place and a
@@ -60,7 +73,12 @@ final class FriendBookViewModel {
             if let fetched, let cache { Task.detached { cache.write(fetched) } }
             if fetched == nil { cache?.forget() }
         } catch {
-            if entry == nil { errorMessage = reportError(error) } else { _ = reportError(error) }
+            if entry == nil || isPartial {
+                entry = nil
+                errorMessage = reportError(error)
+            } else {
+                _ = reportError(error)
+            }
         }
         isLoading = false
     }

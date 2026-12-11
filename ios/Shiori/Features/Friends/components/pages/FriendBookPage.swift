@@ -50,6 +50,9 @@ struct FriendBookPage: View {
     /// What the friends said of the story, this friend among them, and the
     /// reader's own note when they keep it too.
     var opinions = FriendOpinions()
+    /// Opened on the cover that was tapped: the hero stands, and what the
+    /// reader may do with the book waits for the book itself.
+    var isCompleting = false
     let onAction: (FriendBookAction) async -> Void
 
     private var book: Book { entry.book }
@@ -59,6 +62,12 @@ struct FriendBookPage: View {
         ScrollView {
             VStack(spacing: 0) {
                 hero
+                if isCompleting {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                        .transition(.opacity)
+                }
                 VStack(alignment: .leading, spacing: 28) {
                     synopsis
                     facts
@@ -66,6 +75,7 @@ struct FriendBookPage: View {
                     series
                     comments
                 }
+                .opacity(isCompleting ? 0 : 1)
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
                 .padding(.bottom, 32)
@@ -191,6 +201,10 @@ struct FriendBookPage: View {
         }
         .font(.headline)
         .fixedSize()
+        // Whether the reader holds it already is not known yet.
+        .opacity(isCompleting ? 0 : 1)
+        .allowsHitTesting(!isCompleting)
+        .animation(.smooth, value: isCompleting)
     }
 
     /// A large glass button's height.

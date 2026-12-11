@@ -7,7 +7,7 @@ enum HomeAction {
     /// "Séries en cours"'s header: the Series tab on the sagas in progress.
     case showSeries(SeriesRequest)
     /// A card of "Séries en cours".
-    case openSeries(String)
+    case openSeries(String, SeriesOpening?)
     case openBook(Book)
     /// The figures over the hero: the statistics, beside or over the page.
     case showStatistics
@@ -377,7 +377,7 @@ struct HomePage: View {
                                     onOpen: { onAction(.openBook(book)) },
                                     onFinish: { onAction(.finishBook(book)) },
                                     onProgress: { onAction(.recordProgress(book)) },
-                                    onOpenSeries: book.series.map { series in { onAction(.openSeries(series.id)) } },
+                                    onOpenSeries: book.series.map { series in { onAction(.openSeries(series.id, SeriesOpening(of: book))) } },
                                     listening: listeningState(book),
                                     onListen: {
                                         if let state = listeningState(book) { onAction(.listen(book, state)) }
@@ -486,7 +486,7 @@ struct HomePage: View {
                     SeriesCardRail(
                         cards: dashboard.series.map { series in
                             SeriesCardRail.Card(progress: series, tag: releaseTag(of: series)) {
-                                onAction(.openSeries(series.id))
+                                onAction(.openSeries(series.id, SeriesOpening(series)))
                             }
                         },
                         inset: 0
@@ -505,7 +505,7 @@ struct HomePage: View {
                     ) {
                         ForEach(shown) { series in
                             SeriesShowCard(series: series, tag: releaseTag(of: series)) {
-                                onAction(.openSeries(series.id))
+                                onAction(.openSeries(series.id, SeriesOpening(series)))
                             }
                             .transition(.homeCard)
                         }

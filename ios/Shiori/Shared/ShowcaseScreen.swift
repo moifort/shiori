@@ -705,7 +705,7 @@ struct ShowcaseScreen: View {
                     id: "showcase-awaiting", title: "Morning Star", authors: ["Pierce Brown"],
                     series: SeriesMembership(id: "", name: "Red Rising", volume: 3, kind: .main),
                     status: .toRead, awaitingDescription: true
-                ))
+                ), completion: .describing)
             }
         case "site-book":
             inTab(.library) { NavigationStack { BookPage(previewing: Showcase.featured) } }

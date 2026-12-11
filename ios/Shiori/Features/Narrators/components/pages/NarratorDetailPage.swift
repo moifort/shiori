@@ -153,7 +153,7 @@ struct NarratorDetailPage: View {
             VStack(alignment: .leading, spacing: 12) {
                 RowHeader(title: "Séries", style: .inline).padding(.horizontal, 20)
                 SeriesCardRail(series: page.sagas) { saga in
-                    send(.openSeries(SeriesDestination(seriesId: saga.seriesId)))
+                    send(.openSeries(SeriesDestination(seriesId: saga.seriesId, opening: SeriesOpening(saga))))
                 }
             }
         }

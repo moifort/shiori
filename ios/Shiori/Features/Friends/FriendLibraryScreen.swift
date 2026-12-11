@@ -72,7 +72,8 @@ struct FriendLibraryScreen: View {
                 friendId: friendId,
                 bookId: book.id,
                 friendName: friendName,
-                onAdded: { model.markOwned(book.id) }
+                onAdded: { model.markOwned(book.id) },
+                seed: book.book
             )
         }
         // The saga as a friend's saga opens: where the friend stands on it.

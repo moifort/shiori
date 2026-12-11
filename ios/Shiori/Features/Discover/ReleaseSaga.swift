@@ -44,7 +44,7 @@ final class ReleaseSaga {
     var destination: SeriesDestination? {
         guard let series else { return nil }
         let proposal = holder?.authors.first.map { SeriesProposal(name: series.name, author: $0) }
-        return SeriesDestination(seriesId: series.id, proposal: proposal)
+        return SeriesDestination(seriesId: series.id, proposal: proposal, opening: holder.flatMap { SeriesOpening(of: $0) })
     }
 
     /// The saga, as the page of a volume of it the reader lacks reads it.
@@ -153,7 +153,7 @@ extension View {
                         .closesAsPushed()
                 }
             case let .saga(destination):
-                SeriesScreen(seriesId: destination.seriesId, proposal: destination.proposal)
+                SeriesScreen(seriesId: destination.seriesId, proposal: destination.proposal, opening: destination.opening)
                     .closesAsPushed()
             }
         }

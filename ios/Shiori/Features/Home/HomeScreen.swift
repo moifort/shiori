@@ -308,9 +308,9 @@ struct HomeScreen: View {
         case let .book(book):
             // The book's own writes post the change notice this screen
             // reloads on: reloading here as well asked the server twice.
-            BookScreen(bookId: book.id)
-        case let .series(id):
-            SeriesScreen(seriesId: id)
+            BookScreen(card: book)
+        case let .series(id, opening):
+            SeriesScreen(seriesId: id, opening: opening)
         case let .release(volume):
             AnnouncedVolumeScreen(saga: volume.saga, volume: volume.volume)
         case let .awaited(edition):
@@ -386,7 +386,7 @@ struct HomeScreen: View {
                     switch action {
                     case let .showLibrary(request): onShowLibrary(request)
                     case let .showSeries(request): onShowSeries(request)
-                    case let .openSeries(id): detail = .series(id)
+                    case let .openSeries(id, opening): detail = .series(id, opening)
                     case let .openBook(book): detail = .book(book)
                     case .openGenres: detail = .genres
                     case .showStatistics: detail = .statistics
@@ -458,7 +458,7 @@ struct HomeScreen: View {
 /// What the dashboard opens, pushed over it or beside it.
 private enum HomeDetail: Identifiable {
     case book(Book)
-    case series(String)
+    case series(String, SeriesOpening?)
     case release(DiscoveryVolume)
     case awaited(AwaitedEdition)
     /// A favourite author's news, opened as Actualités opens it.
@@ -472,7 +472,7 @@ private enum HomeDetail: Identifiable {
     var id: String {
         switch self {
         case let .book(book): "book-\(book.id)"
-        case let .series(id): "series-\(id)"
+        case let .series(id, _): "series-\(id)"
         case let .release(volume): "release-\(volume.id)"
         case let .awaited(edition): "awaited-\(edition.id)"
         case let .upcoming(release): "upcoming-\(release.id)"
@@ -527,7 +527,7 @@ private struct HomeStatisticsScreen: View {
             GenreInsightsScreen(model: model)
         }
         .pushesDetail(item: $openedBook) { book in
-            BookScreen(bookId: book.id)
+            BookScreen(card: book)
         }
         .refreshable { await model.loadYears() }
         .task { await model.loadYears() }

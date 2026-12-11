@@ -40,7 +40,7 @@ struct FriendStatisticsScreen: View {
             FriendLibraryScreen(friendId: friend.userId, friendName: friend.displayName, status: status)
         }
         .pushesDetail(item: $openBook) { book in
-            FriendBookScreen(friendId: friend.userId, bookId: book.id, friendName: friend.displayName)
+            FriendBookScreen(friendId: friend.userId, bookId: book.id, friendName: friend.displayName, seed: book)
         }
     }
 

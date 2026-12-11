@@ -59,7 +59,7 @@ struct NarratorScreen: View {
         .pushesDetail(item: $destination) { LibraryDestinationScreen(destination: $0, client: library) }
         .performsBookQuickActions($quick, client: library) { destination = $0 }
         .navigationDestination(item: $openSeries) {
-            SeriesScreen(seriesId: $0.seriesId, proposal: $0.proposal)
+            SeriesScreen(seriesId: $0.seriesId, proposal: $0.proposal, opening: $0.opening)
                 .closesAsPushed()
         }
         // Back from a saga, read again: a rating there changes its card.

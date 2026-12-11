@@ -184,7 +184,7 @@ struct SeriesScreen: View {
     @ViewBuilder
     private func volumeScreen(_ book: Book) -> some View {
         if let friend = viewModel.friend {
-            FriendBookScreen(friendId: friend.id, bookId: book.id, friendName: friend.name)
+            FriendBookScreen(friendId: friend.id, bookId: book.id, friendName: friend.name, seed: book)
         } else {
             BookScreen(
                 book: book,
@@ -349,6 +349,19 @@ struct SeriesOpening: Hashable, Sendable {
     /// The saga as a shelf lists it.
     init(_ saga: FollowedSeries) {
         self.init(name: saga.name, author: saga.author ?? "", covers: saga.volumes)
+    }
+
+    /// The saga as a Home card draws it: its name and first cover.
+    init(_ saga: Dashboard.SeriesProgress) {
+        let cover = Book(
+            id: "saga-\(saga.id)",
+            title: saga.name,
+            authors: [],
+            format: saga.isAudio ? .audiobook : .book,
+            coverURL: saga.coverURL,
+            status: .toRead
+        )
+        self.init(name: saga.name, author: "", covers: saga.coverURL == nil ? [] : [cover])
     }
 
     /// The saga of a book, from that book's page.

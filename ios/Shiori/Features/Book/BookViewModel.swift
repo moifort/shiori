@@ -12,6 +12,7 @@ final class BookViewModel {
         didSet {
             // Whatever the server answers is the whole record.
             isPartial = false
+            awaitsFavorite = false
             keepSnapshot()
         }
     }
@@ -20,6 +21,9 @@ final class BookViewModel {
     /// does not carry is drawn as placeholders, and nothing that would write
     /// a partial record back is offered.
     private(set) var isPartial = false
+    /// The page opened on a card that does not say whether the book is a
+    /// favourite: until the record comes, the heart would be a guess.
+    private(set) var awaitsFavorite = false
     private(set) var isLoading = true
     private(set) var errorMessage: String?
     /// Set while a mutation is in flight, so the screen can disable its controls
@@ -80,7 +84,9 @@ final class BookViewModel {
     ///   - seed: the book as the list that opened the page holds it. With no
     ///   snapshot of an earlier visit, the page opens on it rather than on a
     ///   loader.
-    init(bookId: String, seed: Book? = nil, client: BookClient, caching: Bool = true) {
+    ///   - card: the book as a Home card holds it: its hero and nothing of
+    ///   what the reader set on it, so the heart waits for the record.
+    init(bookId: String, seed: Book? = nil, card: Book? = nil, client: BookClient, caching: Bool = true) {
         self.bookId = bookId
         self.client = client
         cache = caching ? SnapshotCache("book-\(bookId)", version: 1) : nil
@@ -90,6 +96,10 @@ final class BookViewModel {
         } else if let seed, seed.id == bookId, seed.isWholeRow {
             book = seed
             isPartial = true
+        } else if let card, card.id == bookId, !card.authors.isEmpty {
+            book = card
+            isPartial = true
+            awaitsFavorite = true
         }
     }
 

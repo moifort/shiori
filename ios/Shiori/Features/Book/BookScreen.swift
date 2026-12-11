@@ -64,7 +64,7 @@ struct BookScreen: View {
         onDeleted: @escaping (String) -> Void = { _ in },
         client: BookClient = .live
     ) {
-        self.init(bookId: bookId, seed: nil, onChanged: onChanged, onDeleted: onDeleted, client: client)
+        self.init(bookId: bookId, seed: nil, card: nil, onChanged: onChanged, onDeleted: onDeleted, client: client)
     }
 
     /// Opened from a list: the page draws the row that was tapped on its
@@ -75,12 +75,24 @@ struct BookScreen: View {
         onDeleted: @escaping (String) -> Void = { _ in },
         client: BookClient = .live
     ) {
-        self.init(bookId: book.id, seed: book, onChanged: onChanged, onDeleted: onDeleted, client: client)
+        self.init(bookId: book.id, seed: book, card: nil, onChanged: onChanged, onDeleted: onDeleted, client: client)
+    }
+
+    /// Opened from a Home card, which holds the book's hero — cover, title,
+    /// author, saga, progress — and nothing of what the reader set on it.
+    init(
+        card: Book,
+        onChanged: @escaping (Book) -> Void = { _ in },
+        onDeleted: @escaping (String) -> Void = { _ in },
+        client: BookClient = .live
+    ) {
+        self.init(bookId: card.id, seed: nil, card: card, onChanged: onChanged, onDeleted: onDeleted, client: client)
     }
 
     private init(
         bookId: String,
         seed: Book?,
+        card: Book?,
         onChanged: @escaping (Book) -> Void,
         onDeleted: @escaping (String) -> Void,
         client: BookClient
@@ -89,7 +101,7 @@ struct BookScreen: View {
         self.onChanged = onChanged
         self.onDeleted = onDeleted
         self.client = client
-        _viewModel = State(wrappedValue: BookViewModel(bookId: bookId, seed: seed, client: client))
+        _viewModel = State(wrappedValue: BookViewModel(bookId: bookId, seed: seed, card: card, client: client))
     }
 
     var body: some View {
@@ -407,7 +419,8 @@ struct BookScreen: View {
             // The heart gets the corner to itself rather than a line in the menu:
             // it is the one action a reader takes over and over, and burying a
             // one-tap gesture two taps deep is what the menu is for avoiding.
-            ToolbarItem(placement: .primaryAction) {
+            if !viewModel.awaitsFavorite {
+              ToolbarItem(placement: .primaryAction) {
                 ToolbarIconButton(
                     title: book.favorite ? "Retirer des favoris" : "Ajouter aux favoris",
                     systemImage: book.favorite ? "heart.fill" : "heart"
@@ -415,6 +428,7 @@ struct BookScreen: View {
                     run { await viewModel.setFavorite(!book.favorite) }
                 }
                 .accessibilityIdentifier("book-favorite")
+              }
             }
             ToolbarItem(placement: .primaryAction) {
                 // The menu edits, shares and deletes the whole record: not

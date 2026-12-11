@@ -33,12 +33,13 @@ struct FriendBookScreen: View {
         friendName: String,
         onAdded: @escaping () -> Void = {},
         isRecommended: Bool = false,
+        seed: Book? = nil,
         client: FriendsClient = .live
     ) {
         self.friendName = friendName
         self.onAdded = onAdded
         self.isRecommended = isRecommended
-        _viewModel = State(initialValue: FriendBookViewModel(friendId: friendId, bookId: bookId, client: client))
+        _viewModel = State(initialValue: FriendBookViewModel(friendId: friendId, bookId: bookId, seed: seed, client: client))
     }
 
     var body: some View {
@@ -58,7 +59,8 @@ struct FriendBookScreen: View {
                     awaitFormats: viewModel.offer.formats,
                     wished: viewModel.wished,
                     isRecommended: isRecommended,
-                    opinions: viewModel.opinions
+                    opinions: viewModel.opinions,
+                    isCompleting: viewModel.isPartial
                 ) { action in
                     switch action {
                     case .openSeries: showsSaga = true
@@ -108,7 +110,8 @@ struct FriendBookScreen: View {
             if let series = viewModel.entry?.book.series {
                 SeriesScreen(
                     seriesId: series.id,
-                    friend: SeriesFriend(id: viewModel.friendId, name: friendName)
+                    friend: SeriesFriend(id: viewModel.friendId, name: friendName),
+                    opening: viewModel.entry.flatMap { SeriesOpening(of: $0.book) }
                 )
                 .closesAsPushed()
             }

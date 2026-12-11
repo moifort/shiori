@@ -34,6 +34,23 @@ struct BookViewModelTests {
         #expect(viewModel.completion == nil)
     }
 
+    @Test func opensOnAHomeCardWithoutGuessingTheHeart() async {
+        // A dashboard card: the hero's worth, no shelving day, no favourite.
+        let card = Book(id: "preview", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], status: .reading)
+
+        let viewModel = BookViewModel(bookId: "preview", card: card, client: .preview, caching: false)
+
+        #expect(viewModel.book?.title == "Le Nom du vent")
+        #expect(viewModel.isPartial)
+        #expect(viewModel.awaitsFavorite)
+
+        await viewModel.load()
+
+        #expect(viewModel.book == Book.preview)
+        #expect(viewModel.isPartial == false)
+        #expect(viewModel.awaitsFavorite == false)
+    }
+
     @Test func aCoverDrawnForAStripIsNoRowToOpenOn() {
         // A saga's volume as its strip draws it: no author, no shelving day.
         let cover = Book(id: "preview", title: "Tome 2", authors: [], status: .toRead)

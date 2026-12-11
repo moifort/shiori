@@ -42,7 +42,10 @@ struct LibrarySearchScreen: View {
             }
             .accountSettingsButton()
             .navigationDestination(for: SeriesHit.self) { hit in
-                SeriesScreen(seriesId: hit.id)
+                SeriesScreen(
+                    seriesId: hit.id,
+                    opening: SeriesOpening(name: hit.name, author: hit.authors.joined(separator: ", "), covers: hit.books)
+                )
                     .closesAsPushed()
             }
             // Pushed over the results, as the saga is; closed, the book leads
