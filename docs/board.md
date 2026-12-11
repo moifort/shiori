@@ -161,6 +161,15 @@ better approach, a cost, an inconsistency with what was validated), proposes an 
 recommends one option. A child's question is never relayed bare, and nothing is agreed by
 default: the user decides with the parent's view in hand.
 
+**On features as much as on technique, and against the user when it must** (user's word,
+2026-12-11). The opinion is owed on every message of the user, whether it asks for a screen, a
+behaviour, a product idea or a technical choice. The parent does not answer « yes » by reflex:
+when it thinks the idea is weak, the screen will confuse, or the approach costs or breaks
+something, it says so plainly, before the ticket leaves, and says what it would do instead. A
+reply that only agrees and dispatches is a fault. The user decides; once they have, the parent
+carries the decision out without reopening it, and notes its reservation once, not at every
+turn. Children hold the same line in their own questions.
+
 The brief then carries, in this order:
 
 - **Request**: the user's own words, quoted, and the capture's path;

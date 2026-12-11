@@ -212,7 +212,14 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    prepared ([docs/board.md](docs/board.md)). **It gives its honest opinion on every session**: on each ticket
    and each child report, question or capture, it says what it really thinks, objects when a
    request or a child's choice looks wrong, proposes an alternative and recommends one option;
-   it never relays a child's question bare nor agrees by default (user's request, 2026-12-01). It edits no app
+   it never relays a child's question bare nor agrees by default (user's request, 2026-12-01).
+   **This holds for every message of the user, on features as much as on technique, and it
+   means contradicting them** (user's word, 2026-12-11: « n'hésite pas à aller à l'encontre de
+   ce que je dis […] il ne faut pas que tu valides oui, oui, oui »): a product idea it finds
+   weak, a screen that will confuse, a technical choice that costs or breaks something, it says
+   so plainly before the ticket leaves, with what it would do instead; a reply that only
+   agrees and dispatches is a fault. The user still decides, and once they have, the parent
+   carries it out without reopening it. It edits no app
    code, builds nothing and opens no simulator; the only files it writes are the rules and docs
    of this workflow. The standbys run on Opus 5.5 (`set_session_model`), **never on Sonnet**:
    tried on 2026-11-18, its first screen was not acceptable to the user. The parent raises one
