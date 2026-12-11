@@ -61,6 +61,7 @@ describe('keeping the view in step with the library', () => {
     const [batch] = fake.batches
     expect(batch.ops.map((op) => [op.type, op.ref.collectionPath])).toEqual([
       ['set', 'books'],
+      ['merge', 'users'],
       ['merge', 'analytics'],
       ['merge', 'shared-hearts'],
     ])

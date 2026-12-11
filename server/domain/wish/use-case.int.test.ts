@@ -46,8 +46,10 @@ describe('the wishlist', () => {
 
     await WishUseCase.wishes(bob, 'fr')
 
-    expect(fake.queryReads - before.queries).toBe(2)
-    expect(fake.docReads - before.docs).toBe(1)
+    // The wishes scan only: the library was cached by `wish()` and validated
+    // by one `users/{bob}` read alongside the release document.
+    expect(fake.queryReads - before.queries).toBe(1)
+    expect(fake.docReads - before.docs).toBe(2)
   })
 })
 

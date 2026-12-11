@@ -578,8 +578,10 @@ describe('a nightly pass', () => {
 
     await KindleUseCase.syncLibrary(reader, NIGHT)
 
+    // The shelf and its deletions; the connection plus the reader's
+    // `users/{reader}` library-version read on a cold cache.
     expect(fake.queryReads - before.queries).toBe(2)
-    expect(fake.docReads - before.docs).toBe(1)
+    expect(fake.docReads - before.docs).toBe(2)
   })
 })
 

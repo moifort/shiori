@@ -42,6 +42,8 @@ mock.module('~/domain/suggestion/infrastructure/catalogue', () => ({
     uncovered.has(title) ? undefined : `https://covers.example/${encodeURIComponent(title)}.jpg`,
 }))
 
+const { BookCommand } = await import('~/domain/book/command')
+const { AuthorName, BookTitle, StarRating } = await import('~/domain/shared/primitives')
 const { SuggestionUseCase } = await import('~/domain/suggestion/use-case')
 
 const reader = 'reader' as UserId
@@ -220,10 +222,10 @@ describe('the month’s discoveries', () => {
     const before = fake.queryReads
     expect(titles(await read('2026-10-20T09:00:00Z'))).toHaveLength(6)
     expect(prompts).toHaveLength(1)
-    // The library, the sagas' opinions, the dismissals, the awaited editions and
-    // the wishes are five queries; the queue one get, the watches and
-    // descriptions getAlls.
-    expect(fake.queryReads - before).toBe(5)
+    // The sagas' opinions, the dismissals, the awaited editions and the wishes
+    // are four queries (the library is served from the cross-request cache);
+    // the queue one get, the watches and descriptions getAlls.
+    expect(fake.queryReads - before).toBe(4)
   })
 
   test('a dismissal lets the next one in and is told to the model next month', async () => {
@@ -280,14 +282,19 @@ describe('the month’s discoveries', () => {
 
   test('a book added or awaited leaves the line', async () => {
     await look()
-    startFakeRequest()
-    shelve('sanction', 'La Sanction', 'Trevanian', { status: 'to-read' })
+    await BookCommand.add(reader, {
+      title: BookTitle('La Sanction'),
+      authors: [AuthorName('Trevanian')],
+      format: 'audiobook',
+      status: 'to-read',
+    })
     fake.seed('awaited-editions', 'awaited-silo', {
       id: 'awaited-silo',
       userId: reader,
       watchKey: 'silo--hugh-howey--book--fr',
       format: 'book',
     })
+    startFakeRequest()
 
     expect(titles(await look())).toEqual(['Hypérion', 'Ilium', 'Seveneves', 'Expiration'])
   })
@@ -384,7 +391,13 @@ describe('the month’s discoveries', () => {
     expect(discoveries.needsRatings).toBe(true)
     expect(fake.data('suggestion-queues', reader)?.generatingSince).toBeUndefined()
 
-    shelve('shibumi', 'Shibumi', 'Trevanian', { rating: 5 })
+    await BookCommand.add(reader, {
+      title: BookTitle('Shibumi'),
+      authors: [AuthorName('Trevanian')],
+      format: 'audiobook',
+      status: 'read',
+      rating: StarRating(5),
+    })
     startFakeRequest()
     expect((await look('2026-10-16T09:00:00Z')).needsRatings).toBe(false)
     expect(prompts).toHaveLength(1)

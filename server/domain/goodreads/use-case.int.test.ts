@@ -79,7 +79,9 @@ describe('previewing an export', () => {
 
     expect(typeof preview).not.toBe('string')
     expect(fake.queryReads - before.queries).toBe(1)
-    expect(fake.docReads - before.docs).toBe(0)
+    // One `users/{reader}` read to stamp the cold cross-request cache (shared
+    // with `languageOfReader` on GraphQL requests).
+    expect(fake.docReads - before.docs).toBe(1)
     expect(await BookQuery.all(reader)).toEqual([])
   })
 

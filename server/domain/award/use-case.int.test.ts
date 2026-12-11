@@ -468,16 +468,17 @@ describe('Découvrir opening', () => {
     if (typeof awaited === 'string') throw new Error(awaited)
   }
 
-  test('one after the other, each section scans the library', async () => {
+  test('one after the other, the cross-request cache scans the library once', async () => {
     await awaitingTheTranslation()
     const before = { queries: fake.queryReads, docs: fake.queriedDocs }
 
     for (const section of opening) await inConcurrentFakeRequests<unknown>([section])
 
-    // The library, the awaited editions and the award winners, three times,
-    // and the winners turned down, twice.
-    expect(fake.queryReads - before.queries).toBe(10)
-    expect(fake.queriedDocs - before.docs).toBe(3 * library + 3 * awaitedEditions)
+    // The library once (served from the cross-request cache to the next two
+    // sections), the awaited editions and the award winners, three times, and
+    // the winners turned down, twice.
+    expect(fake.queryReads - before.queries).toBe(8)
+    expect(fake.queriedDocs - before.docs).toBe(library + 3 * awaitedEditions)
   })
 
   test('sent together, the sections scan the library once between them', async () => {

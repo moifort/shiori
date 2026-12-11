@@ -42,7 +42,7 @@ export type FakeBatch = {
 
 export type FakeTransaction = {
   get: (ref: FakeRef) => Promise<FakeSnapshot>
-  set: (ref: FakeRef, data: Doc) => FakeTransaction
+  set: (ref: FakeRef, data: Doc, options?: { merge?: boolean }) => FakeTransaction
   delete: (ref: FakeRef) => FakeTransaction
 }
 
@@ -389,8 +389,8 @@ export const createFakeFirestore = () => {
           const doc = docsOf(ref.collectionPath).get(ref.id)
           return { exists: doc !== undefined, id: ref.id, data: () => doc }
         },
-        set: (ref, data) => {
-          writes.push({ type: 'set', ref, data })
+        set: (ref, data, options) => {
+          writes.push(options?.merge ? { type: 'merge', ref, data } : { type: 'set', ref, data })
           return tx
         },
         delete: (ref) => {
@@ -402,7 +402,10 @@ export const createFakeFirestore = () => {
       // Applied only once the body succeeded — a throw leaves the store untouched.
       for (const op of writes) {
         if (op.type === 'set') docsOf(op.ref.collectionPath).set(op.ref.id, op.data)
-        else docsOf(op.ref.collectionPath).delete(op.ref.id)
+        else if (op.type === 'merge') {
+          const existing = docsOf(op.ref.collectionPath).get(op.ref.id)
+          docsOf(op.ref.collectionPath).set(op.ref.id, resolveWrite(existing, op.data, true))
+        } else docsOf(op.ref.collectionPath).delete(op.ref.id)
       }
       transactions.push(writes)
       return value
