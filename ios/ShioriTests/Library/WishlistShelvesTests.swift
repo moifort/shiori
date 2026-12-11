@@ -105,7 +105,7 @@ struct WishlistShelvesTests {
 
     @Test func anAnnouncedEditionSaysItsReleaseDayInEveryRail() {
         let dated = WishlistEntry.edition(edition("dated", state: .announced, date: "2099-02-12", recommendedBy: "Léa"))
-        let release = WishlistFoot(text: ReleaseDateText.short("2099-02-12"), isReleaseDay: true)
+        let release = WishlistFoot(text: ReleaseDateText.short("2099-02-12"))
         #expect(dated.foot(in: .recent) == release)
         #expect(dated.foot(in: .source(.friend)) == release)
     }
@@ -135,7 +135,7 @@ struct WishlistShelvesTests {
 
     @Test func theMosaicSaysAnAnnouncedEditionsDayAfterTheCalendar() {
         let dated = WishlistEntry.edition(edition("dated", state: .announced, date: "2099-02-12"))
-        #expect(dated.mosaicFoot == WishlistFoot(text: ReleaseDateText.short("2099-02-12"), isReleaseDay: true))
+        #expect(dated.mosaicFoot == WishlistFoot(text: ReleaseDateText.short("2099-02-12")))
     }
 
     @Test func theMosaicNeverLeavesAFootEmpty() {

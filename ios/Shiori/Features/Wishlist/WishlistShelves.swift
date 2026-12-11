@@ -96,7 +96,7 @@ extension WishlistEntry {
     /// the rest.
     func foot(in rail: WishlistRail, now: Date = .now, calendar: Calendar = .current) -> WishlistFoot {
         if case let .edition(edition) = self, let date = edition.announcedDate {
-            return WishlistFoot(text: ReleaseDateText.short(date), isReleaseDay: true)
+            return WishlistFoot(text: ReleaseDateText.short(date))
         }
         let listedDay = listedAt.map { $0.formatted(.dateTime.day().month(.abbreviated)) } ?? ""
         let text: String = switch rail {
@@ -217,8 +217,6 @@ enum WishlistRail: Hashable, Sendable {
 /// What a cover of the wishlist says at its foot.
 struct WishlistFoot: Hashable, Sendable {
     let text: String
-    /// A release day rather than what its rail says.
-    var isReleaseDay = false
 }
 
 /// A saga of the wishlist: the books wished for or awaited in it.

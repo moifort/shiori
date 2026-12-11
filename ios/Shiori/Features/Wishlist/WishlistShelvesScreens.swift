@@ -20,15 +20,17 @@ struct WishlistBooksScreen: View {
     @State private var source: WishlistSource?
     @State private var available = false
 
-    /// A rail's header opens it narrowed to that rail's way in, and to the
-    /// genre the list's pills hold.
+    /// A rail's header opens it narrowed to that rail's way in — or to what
+    /// can be had, for "Récemment disponibles" —, and to the genre the list's
+    /// pills hold.
     init(
         viewModel: WishlistViewModel, series: String? = nil, source: WishlistSource? = nil,
-        genre: BookGenre? = nil
+        genre: BookGenre? = nil, available: Bool = false
     ) {
         self.viewModel = viewModel
         self.series = series
         _source = State(initialValue: source)
+        _available = State(initialValue: series == nil && available)
         _genre = State(initialValue: series == nil ? genre : nil)
     }
     @State private var openedEdition: AwaitedEdition?
@@ -73,6 +75,8 @@ struct WishlistBooksScreen: View {
         }
         .pushesDetail(item: $openedWish) { WishScreen(wish: $0) }
         .pushesDetail(item: $openedEdition) { AwaitedEditionScreen(edition: $0) }
+        // Opened on "Disponibles", the list's genre may hold nothing to be had.
+        .onAppear { dropGenreLeftOut() }
     }
 
     /// A genre the new filters leave no book in lets go, as the list's does.
