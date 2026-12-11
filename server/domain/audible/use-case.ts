@@ -102,9 +102,11 @@ export namespace AudibleUseCase {
       // Each saga named as its catalogue names it, not as Audible titles it.
       const named = await SeriesUseCase.filedAfterCatalogues(chosen.map(bookFrom))
       await AnalyticsUseCase.whileStale(userId, () =>
-        bulkSave(named, async (book) => {
-          imported.push(await BookCommand.add(userId, book))
-        }),
+        BookCommand.withLibraryWrites(userId, () =>
+          bulkSave(named, async (book) => {
+            imported.push(await BookCommand.add(userId, book))
+          }),
+        ),
       )
     }
     // Ticked by hand: the reader takes their deletion back.
@@ -236,7 +238,9 @@ export namespace AudibleUseCase {
       )
     }
     // A night with nothing new leaves the dashboard as it was.
-    if (changed > 0) await AnalyticsUseCase.whileStale(userId, write)
+    if (changed > 0) {
+      await AnalyticsUseCase.whileStale(userId, () => BookCommand.withLibraryWrites(userId, write))
+    }
     await BookCommand.forgetSyncRemovals(userId, 'audible', returning)
     // Every night, not only on a new title: a library imported before the
     // sagas heard were listed from Audible is listed over the next nights.
@@ -404,21 +408,26 @@ export namespace AudibleUseCase {
     now: Date,
   ): Promise<void> => {
     let statusMoved = false
-    for (const book of await BookQuery.byAudibleAsin(userId, asin)) {
-      const move = playerMoveOf(book, positionMs, now)
-      if (!move) continue
-      const moved = move.status !== book.status
-      const shownMoved =
-        moved ||
-        listeningProgressOf({ ...book, listenedMinutes: move.listenedMinutes }) !==
-          listeningProgressOf(book)
-      await AnalyticsUseCase.afterWrite(
-        userId,
-        (batch) => BookCommand.recordListening(userId, book.id, move, now, batch),
-        () => shownMoved,
-      )
-      statusMoved ||= moved
+    const matched = await BookQuery.byAudibleAsin(userId, asin)
+    const applyAll = async () => {
+      for (const book of matched) {
+        const move = playerMoveOf(book, positionMs, now)
+        if (!move) continue
+        const moved = move.status !== book.status
+        const shownMoved =
+          moved ||
+          listeningProgressOf({ ...book, listenedMinutes: move.listenedMinutes }) !==
+            listeningProgressOf(book)
+        await AnalyticsUseCase.afterWrite(
+          userId,
+          (batch) => BookCommand.recordListening(userId, book.id, move, now, batch),
+          () => shownMoved,
+        )
+        statusMoved ||= moved
+      }
     }
+    if (matched.length > 1) await BookCommand.withLibraryWrites(userId, applyAll)
+    else await applyAll()
     if (statusMoved) await DiscoveryCommand.recordLibraryChange([userId], now)
   }
 

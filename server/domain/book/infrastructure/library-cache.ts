@@ -36,6 +36,12 @@ type CacheState = {
   /** Monotonic per-reader counter bumped on every local write, so an in-flight
    *  scan started before a write never caches stale data after it. */
   writeEpochs: Map<UserId, number>
+  /** Active bulk write sessions on THIS instance per reader (nested or
+   *  concurrent sessions share the outermost entry/exit version stamps). */
+  activeWriteSessions: Map<UserId, number>
+  /** In-flight entry stamp for a reader's bulk write session, awaited by any
+   *  concurrent session on the same instance before it begins writing. */
+  pendingSessionEntry: Map<UserId, Promise<void>>
 }
 
 const TIER_RANK: Record<LibraryTier, number> = { names: 1, shelf: 2, all: 3 }
@@ -51,6 +57,8 @@ const stateOf = (): CacheState => {
       totalBooks: 0,
       lastWrittenVersion: new Map(),
       writeEpochs: new Map(),
+      activeWriteSessions: new Map(),
+      pendingSessionEntry: new Map(),
     }
     states.set(firestore, state)
   }
@@ -179,13 +187,67 @@ export const evictCachedLibrary = (userId: UserId): void => {
 
 /** Record a write made by this instance for `userId`: drops any cached library,
  *  advances the local write epoch so concurrent pre-write scans do not cache
- *  stale data, and remembers the version token stamped. */
-export const recordLocalLibraryWrite = (userId: UserId, version: string): void => {
+ *  stale data, and (when a version token was stamped) remembers it. */
+export const recordLocalLibraryWrite = (userId: UserId, version?: string): void => {
   const state = stateOf()
   evictCachedLibrary(userId)
   const nextEpoch = (state.writeEpochs.get(userId) ?? 0) + 1
   setBounded(state.writeEpochs, userId, nextEpoch, MAX_TRACKED_READERS)
-  setBounded(state.lastWrittenVersion, userId, version, MAX_TRACKED_READERS)
+  if (version !== undefined) {
+    setBounded(state.lastWrittenVersion, userId, version, MAX_TRACKED_READERS)
+  }
+}
+
+export const forgetLastWrittenVersion = (userId: UserId): void => {
+  stateOf().lastWrittenVersion.delete(userId)
+}
+
+export const hasActiveWriteSession = (userId: UserId): boolean =>
+  (stateOf().activeWriteSessions.get(userId) ?? 0) > 0
+
+/** Enter a bulk write session for `userId` on this instance. The outermost
+ *  session runs `stampEntry` once; nested sessions proceed immediately, and
+ *  concurrent sessions wait for the same entry stamp before writing. */
+export const beginWriteSession = async (
+  userId: UserId,
+  stampEntry: () => Promise<void>,
+): Promise<void> => {
+  const state = stateOf()
+  const current = state.activeWriteSessions.get(userId) ?? 0
+  state.activeWriteSessions.set(userId, current + 1)
+  let entry: Promise<void> | undefined
+  if (current === 0) {
+    entry = stampEntry().finally(() => {
+      if (state.pendingSessionEntry.get(userId) === entry) {
+        state.pendingSessionEntry.delete(userId)
+      }
+    })
+    state.pendingSessionEntry.set(userId, entry)
+  } else {
+    entry = state.pendingSessionEntry.get(userId)
+  }
+  if (!entry) return
+  try {
+    await entry
+  } catch (error) {
+    const remaining = (state.activeWriteSessions.get(userId) ?? 1) - 1
+    if (remaining <= 0) state.activeWriteSessions.delete(userId)
+    else state.activeWriteSessions.set(userId, remaining)
+    throw error
+  }
+}
+
+/** Leave a bulk write session for `userId`. Returns true when the outermost
+ *  session just closed and must stamp the final plain UUID. */
+export const endWriteSession = (userId: UserId): boolean => {
+  const state = stateOf()
+  const remaining = (state.activeWriteSessions.get(userId) ?? 1) - 1
+  if (remaining <= 0) {
+    state.activeWriteSessions.delete(userId)
+    return true
+  }
+  state.activeWriteSessions.set(userId, remaining)
+  return false
 }
 
 export const writeEpochOf = (userId: UserId): number => stateOf().writeEpochs.get(userId) ?? 0

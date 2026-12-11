@@ -27,6 +27,7 @@ const { runMigrations } = await import('~/system/migration/runner')
 const { MigrationName, MigrationVersion } = await import('~/system/migration/primitives')
 const { AuthorName, BookTitle, PersonName, StarRating } = await import('~/domain/shared/primitives')
 const { ListeningMinutes, ReadingNote, Synopsis } = await import('~/domain/book/primitives')
+const { SeriesName, VolumeNumber, seriesKeyOf } = await import('~/domain/series/primitives')
 
 const reader = 'reader-1' as UserId
 const neighbour = 'reader-2' as UserId
@@ -571,5 +572,147 @@ describe('cross-instance invalidation for every write path', () => {
     expect(fake.data('users', reader)?.libraryVersion).toBe(versionBefore)
     await UserCommand.changeAvatar(reader, { kind: 'hero', hero: 'alice' })
     expect(fake.data('users', reader)?.libraryVersion).toBe(versionBefore)
+  })
+})
+
+describe('bulk library write sessions', () => {
+  test('stamps users/{userId} twice across nested sessions and bypasses the cache while active', async () => {
+    await addBook(reader, 'Dune')
+    startFakeRequest()
+    const warm = await BookQuery.all(reader)
+    expect(warm).toHaveLength(1)
+
+    const userWritesBefore = fake.writesTo('users', reader)
+
+    await BookCommand.withLibraryWrites(reader, async () => {
+      const duringVersion = fake.data('users', reader)?.libraryVersion
+      expect(typeof duringVersion).toBe('string')
+      expect(String(duringVersion).startsWith('writing:')).toBe(true)
+
+      await BookCommand.withLibraryWrites(reader, async () => {
+        for (let i = 0; i < 15; i += 1) {
+          await addBook(reader, `Volume ${i + 1}`)
+        }
+      })
+
+      // A second request during the session never serves from cache and never
+      // populates it (neither on this instance nor on another instance seeing
+      // the `writing:` marker).
+      startFakeRequest()
+      const beforeMid = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+      const midRead = await BookQuery.all(reader)
+      expect(midRead).toHaveLength(16)
+      expect(fake.queryReads - beforeMid.queries).toBe(1)
+      expect(fake.queriedDocs - beforeMid.queriedDocs).toBe(16)
+      expect(peekCachedLibrary(reader)).toBeUndefined()
+    })
+
+    // Exactly two writes to users/{reader}: entry marker + final plain UUID.
+    expect(fake.writesTo('users', reader) - userWritesBefore).toBe(2)
+    const afterVersion = fake.data('users', reader)?.libraryVersion
+    expect(typeof afterVersion).toBe('string')
+    expect(String(afterVersion).startsWith('writing:')).toBe(false)
+
+    // Next request sees all 16 books and populates the cache.
+    startFakeRequest()
+    const reloaded = await BookQuery.all(reader)
+    expect(reloaded).toHaveLength(16)
+
+    // Request after that hits the cache with 0 book reads.
+    startFakeRequest()
+    const beforeHit = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+    const cachedAgain = await BookQuery.all(reader)
+    expect(cachedAgain).toHaveLength(16)
+    expect(fake.queryReads - beforeHit.queries).toBe(0)
+    expect(fake.queriedDocs - beforeHit.queriedDocs).toBe(0)
+  })
+
+  test('still stamps a fresh plain UUID in finally when the session throws', async () => {
+    await addBook(reader, 'Dune')
+    const versionBefore = fake.data('users', reader)?.libraryVersion
+
+    await expect(
+      BookCommand.withLibraryWrites(reader, async () => {
+        await addBook(reader, 'Partial Book')
+        throw new Error('boom mid-session')
+      }),
+    ).rejects.toThrow('boom mid-session')
+
+    const versionAfter = fake.data('users', reader)?.libraryVersion
+    expect(typeof versionAfter).toBe('string')
+    expect(String(versionAfter).startsWith('writing:')).toBe(false)
+    expect(versionAfter).not.toBe(versionBefore)
+
+    // Next request sees the book written before the throw, and the one after hits cache.
+    startFakeRequest()
+    const after = await BookQuery.all(reader)
+    expect(after.map((b) => String(b.title)).sort()).toEqual(['Dune', 'Partial Book'])
+
+    startFakeRequest()
+    const beforeHit = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+    expect(await BookQuery.all(reader)).toHaveLength(2)
+    expect(fake.queryReads - beforeHit.queries).toBe(0)
+    expect(fake.queriedDocs - beforeHit.queriedDocs).toBe(0)
+  })
+
+  test('disables the cache when a crash leaves a writing: marker behind, and re-enables on next write', async () => {
+    await addBook(reader, 'Dune')
+    startFakeRequest()
+    await BookQuery.all(reader)
+    expect(peekCachedLibrary(reader)).toBeDefined()
+
+    // Simulate a crash mid-session leaving `writing:x` on users/{reader}.
+    fake.seed('users', reader, { libraryVersion: 'writing:x' })
+
+    // Warm instance sees the marker: never serves from cache, evicts it, never stores.
+    startFakeRequest()
+    const beforeFirst = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+    expect(await BookQuery.all(reader)).toHaveLength(1)
+    expect(fake.queryReads - beforeFirst.queries).toBe(1)
+    expect(fake.queriedDocs - beforeFirst.queriedDocs).toBe(1)
+    expect(peekCachedLibrary(reader)).toBeUndefined()
+
+    // Cold instance also sees the marker: scans Firestore and never stores into cache.
+    clearLibraryCache()
+    startFakeRequest()
+    const beforeSecond = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+    expect(await BookQuery.all(reader)).toHaveLength(1)
+    expect(fake.queryReads - beforeSecond.queries).toBe(1)
+    expect(fake.queriedDocs - beforeSecond.queriedDocs).toBe(1)
+    expect(peekCachedLibrary(reader)).toBeUndefined()
+
+    // The next interactive write stamps a fresh plain UUID and re-enables caching.
+    startFakeRequest()
+    await addBook(reader, 'Le Messie de Dune')
+    const recoveredVersion = fake.data('users', reader)?.libraryVersion
+    expect(typeof recoveredVersion).toBe('string')
+    expect(String(recoveredVersion).startsWith('writing:')).toBe(false)
+
+    startFakeRequest()
+    expect(await BookQuery.all(reader)).toHaveLength(2)
+
+    startFakeRequest()
+    const beforeHit = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+    expect(await BookQuery.all(reader)).toHaveLength(2)
+    expect(fake.queryReads - beforeHit.queries).toBe(0)
+    expect(fake.queriedDocs - beforeHit.queriedDocs).toBe(0)
+  })
+
+  test('nameSeries writes users/{userId} at most twice when renaming many volumes of one reader', async () => {
+    const saga = seriesKeyOf('Dune', 'Frank Herbert', 'book')
+    let seriesId: NonNullable<Book['series']>['id'] | undefined
+    for (let i = 1; i <= 12; i += 1) {
+      const book = await addBook(reader, `Dune ${i}`, {
+        series: { saga, name: SeriesName('Dune [Old]'), volume: VolumeNumber(i), kind: 'main' },
+      })
+      if (book.series) seriesId = book.series.id
+    }
+    if (!seriesId) throw new Error('expected seriesId')
+
+    const userWritesBefore = fake.writesTo('users', reader)
+    startFakeRequest()
+    const readers = await BookCommand.nameSeries(seriesId, SeriesName('Dune'))
+    expect(readers).toEqual([reader])
+    expect(fake.writesTo('users', reader) - userWritesBefore).toBeLessThanOrEqual(2)
   })
 })

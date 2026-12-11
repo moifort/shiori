@@ -68,6 +68,18 @@ export const readLibraryVersion = async (userId: UserId): Promise<string | undef
  *  collide, avoiding clock-skew and same-millisecond hazards. */
 export const newLibraryVersion = (): string => randomUUID()
 
+const WRITING_VERSION_PREFIX = 'writing:'
+
+/** A marker stamped onto `users/{userId}.libraryVersion` while a bulk write
+ *  session is in flight. Every instance sees it and bypasses the library cache
+ *  until the session exits and stamps a fresh plain UUID. */
+export const newWritingLibraryVersion = (): string => `${WRITING_VERSION_PREFIX}${randomUUID()}`
+
+/** Whether `version` marks an active (or crashed) bulk write session, during
+ *  which no instance may serve from or populate the library cache. */
+export const isWritingLibraryVersion = (version: string | undefined): boolean =>
+  version?.startsWith(WRITING_VERSION_PREFIX) === true
+
 /** Readers already stamped inside a given `WriteBatch`, mapped to the version
  *  token written for them, so a batch writing twenty volumes of one saga stamps
  *  `users/{userId}` once and every write in that batch shares the same token. */
