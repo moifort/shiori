@@ -4,6 +4,9 @@ import UserNotifications
 extension Notification.Name {
     /// A release alert was tapped: the app opens on the Actu tab.
     static let shioriOpenNews = Notification.Name("ShioriOpenNews")
+    /// « Voir ma bibliothèque » at the end of a flow shown over a tab: the
+    /// flow closes and the Library tab comes forward.
+    static let shioriOpenLibrary = Notification.Name("ShioriOpenLibrary")
 }
 
 /// Where the app meets APNs: asking permission, handing the device token to

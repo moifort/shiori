@@ -114,6 +114,9 @@ struct GoodreadsImportScreen: View {
             GoodreadsDonePage(outcome: outcome, preview: preview, choices: choices) {
                 importer.reset()
                 onFinished(true)
+                // The button promises the library: from the settings, the
+                // import closes onto that tab, wherever it was opened from.
+                if mode == .settings { NotificationCenter.default.post(name: .shioriOpenLibrary, object: nil) }
             }
         } else if case let .failed(message) = importer.phase {
             failure(nil, message: message)

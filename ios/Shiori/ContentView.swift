@@ -268,6 +268,9 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .shioriOpenNews)) { _ in
                 selectedTab = .news
             }
+            .onReceive(NotificationCenter.default.publisher(for: .shioriOpenLibrary)) { _ in
+                selectedTab = .library
+            }
             .onChange(of: selectedTab) { _, tab in
                 // The scan tab is a button, not a destination: it opens the add
                 // sheet — the camera, and the photos the camera alone would not

@@ -457,6 +457,7 @@ struct ScanReviewPage: View {
                 title: "ISBN",
                 value: book.isbn13,
                 valueFont: .subheadline.weight(.semibold).monospacedDigit(),
+                fitsOneLine: true,
                 action: { editedField = .isbn13 }
             ))
         }

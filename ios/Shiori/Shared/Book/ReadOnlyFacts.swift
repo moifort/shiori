@@ -24,7 +24,8 @@ extension Book {
                 id: "isbn13",
                 title: "ISBN",
                 value: isbn13,
-                valueFont: .subheadline.weight(.semibold).monospacedDigit()
+                valueFont: .subheadline.weight(.semibold).monospacedDigit(),
+                fitsOneLine: true
             ))
         }
         return tiles

@@ -2614,7 +2614,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Added yesterday"
+            "value" : "Yesterday"
           }
         },
         "fr" : {
@@ -11366,7 +11366,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read yesterday"
+            "value" : "Yesterday"
           }
         },
         "fr" : {
@@ -14230,7 +14230,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Award winner"
+            "value" : "Awarded"
           }
         },
         "fr" : {
@@ -19844,9 +19844,21 @@
     "depuis %lldj" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "for %lldd"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "for %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "for %lld days"
+                }
+              }
+            }
           }
         },
         "fr" : {
@@ -19878,7 +19890,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "since yesterday"
+            "value" : "for 1 day"
           }
         },
         "fr" : {
@@ -21076,9 +21088,21 @@
     "à lire depuis %lldj" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "to read for %lldd"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "to read for %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "to read for %lld days"
+                }
+              }
+            }
           }
         },
         "fr" : {

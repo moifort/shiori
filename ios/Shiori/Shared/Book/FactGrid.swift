@@ -14,6 +14,9 @@ struct FactTile: Identifiable {
     /// Takes the whole width of the grid rather than a column.
     var isWide = false
     var valueFont: Font = .body.weight(.semibold)
+    /// Kept on one line, shrunk rather than wrapped: a code read as a whole,
+    /// an ISBN, that a break in two would make look like two numbers.
+    var fitsOneLine = false
     /// What an unknown value reads as: "Non renseigné" for a fact, a dash
     /// for a day not reached yet.
     var placeholder: String = String(localized: "Non renseigné")
@@ -198,7 +201,8 @@ struct FactGrid: View {
             Text(tile.value ?? tile.placeholder)
                 .font(tile.value == nil ? .body : tile.valueFont)
                 .foregroundStyle(tile.value == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
-                .lineLimit(2)
+                .lineLimit(tile.fitsOneLine ? 1 : 2)
+                .minimumScaleFactor(tile.fitsOneLine ? 0.6 : 1)
                 .multilineTextAlignment(.leading)
             if tile.showsChevron {
                 Image(systemName: tile.chevronSymbol)
