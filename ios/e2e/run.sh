@@ -80,7 +80,8 @@ fi
 
 # 1. The simulator to this run alone: one simulator on this Mac, every session in turn.
 LOCK=$MAIN_CHECKOUT/build/ios-simulator.lock
-SLOT=$MAIN_CHECKOUT/build/build-slot-1.lock
+SLOT=${BUILD_SLOT:-$HOME/.cache/build-slot-1.lock}
+mkdir -p "$(dirname "$SLOT")"
 [ -n "$MAIN_CHECKOUT" ] && mkdir -p "$MAIN_CHECKOUT/build" || abort "cannot create the lock folder $MAIN_CHECKOUT/build"
 take_lock() { # <dir> <label> <max seconds>: mkdir lock, a dead owner's lock taken over
   local dir=$1 label=$2 max=$3 waited=0 owner

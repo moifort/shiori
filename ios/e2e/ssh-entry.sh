@@ -45,7 +45,7 @@ case $action in
     ;;
   status)
     printf 'console user: %s (expected %s)\n' "$(stat -f %Su /dev/console)" "$(id -un)"
-    printf 'build slot: %s\n' "$(cat "$WORKING/build/build-slot-1.lock/owner" 2>/dev/null || echo free)"
+    printf 'build slot: %s\n' "$(cat "${BUILD_SLOT:-$HOME/.cache/build-slot-1.lock}/owner" 2>/dev/null || echo free)"
     printf 'simulator lock: %s\n' "$(cat "$WORKING/build/ios-simulator.lock/owner" 2>/dev/null || echo free)"
     printf 'booted: %s\n' "$(DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun simctl list devices booted | grep -c Booted)"
     printf 'passwords file: %s\n' "$([ -f "$HOME/Code/.shiori-e2e.env" ] && echo present || echo missing)"

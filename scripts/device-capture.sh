@@ -91,26 +91,14 @@ case "$OUT" in
 esac
 
 cd "$(dirname "$0")/.."
-WORKTREE="$PWD"
-MAIN_CHECKOUT="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+# Where the build goes, its settings and the Mac's build slot: the same for every script.
+. scripts/ios-lib.sh
+ios_lib_init
 
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 DEVICE="${SHIORI_DEVICE:-TiPhone junior}"
 BUNDLE_ID="com.polyforms.shiori.app"
 SETTLE="${SETTLE:-5}"
-# Xcode's own DerivedData for the main checkout, as every other build of it
-# uses; a fixed folder per worktree otherwise. Never a fresh path, never /tmp.
-MAIN_DERIVED_DATA=""
-for info in "$HOME"/Library/Developer/Xcode/DerivedData/Shiori-*/info.plist; do
-  if [ "$(plutil -extract WorkspacePath raw "$info" 2>/dev/null)" = "$MAIN_CHECKOUT/ios/Shiori.xcodeproj" ]; then
-    MAIN_DERIVED_DATA="$(dirname "$info")"
-  fi
-done
-if [ "$WORKTREE" = "$MAIN_CHECKOUT" ] && [ -n "$MAIN_DERIVED_DATA" ]; then
-  DERIVED_DATA="$MAIN_DERIVED_DATA"
-else
-  DERIVED_DATA="$WORKTREE/build/dd"
-fi
+DERIVED_DATA="$IOS_DERIVED_DATA"
 APP="$DERIVED_DATA/Build/Products/Debug-iphoneos/Shiori.app"
 COVERS_ON_DEVICE="Library/Caches/showcase-covers"
 
@@ -181,37 +169,13 @@ fi
 if [ "${SKIP_BUILD:-}" != 1 ]; then
   step "Building (Debug, generic iOS device)"
   t=$(date +%s)
-  packages="${MAIN_DERIVED_DATA:+$MAIN_DERIVED_DATA/SourcePackages}"
-  log="$WORKTREE/build/device-capture-build.log"
-  # One heavy build at a time on this Mac, Gradle and xcodebuild alike: the
-  # shared slot is taken for the build alone and released the moment it ends.
-  SLOT="$MAIN_CHECKOUT/build/build-slot-1.lock"
-  slot_waited=0
-  until mkdir "$SLOT" 2>/dev/null; do
-    if [ "$slot_waited" -eq 0 ]; then
-      echo "    the build slot is taken, waiting:" >&2
-      sed 's/^/      /' "$SLOT/owner" >&2 2>/dev/null || true
-    fi
-    sleep 15
-    slot_waited=$((slot_waited + 15))
-  done
-  printf 'device-capture.sh pid=%s worktree=%s started=%s\n' \
-    "$$" "$WORKTREE" "$(date '+%Y-%m-%d %H:%M:%S')" >"$SLOT/owner"
-  trap 'rm -rf "$SLOT" "$LOCK"' EXIT
-  if ! xcodebuild -jobs 4 -project ios/Shiori.xcodeproj -scheme Shiori \
-    -destination "generic/platform=iOS" \
-    -derivedDataPath "$DERIVED_DATA" \
-    ${packages:+-clonedSourcePackagesDirPath "$packages"} \
-    -allowProvisioningUpdates \
-    SWIFT_ENABLE_EXPLICIT_MODULES=NO \
-    build >"$log" 2>&1; then
-    rm -rf "$SLOT"
-    grep -E "error:" "$log" | head -20 >&2
-    echo "error: build failed, see $log" >&2
+  # scripts/ios-build.sh: the shared settings and compilation cache, the gitignored files and
+  # the Apollo code of a slot, and the Mac's build slot, released the moment the build ends.
+  if ! built=$(scripts/ios-build.sh device); then
+    echo "$built" >&2
     exit 1
   fi
-  rm -rf "$SLOT"
-  trap 'rm -rf "$LOCK"' EXIT
+  APP=$(echo "$built" | tail -1)
   elapsed "$t"
 fi
 [ -d "$APP" ] || { echo "error: no build at $APP" >&2; exit 1; }

@@ -106,7 +106,7 @@ The e2e build signs the test readers in by **Firebase email and password** inste
 
 `run.sh` keeps the Mac awake while it runs (`caffeinate -w`), stops with a clear message when
 there is no GUI session, takes the build slot for the build alone
-(`build/build-slot-1.lock` in the main checkout) and the simulator for the whole run
+(`~/.cache/build-slot-1.lock`, shared by every project on the Mac) and the simulator for the whole run
 (`build/ios-simulator.lock`), and never creates a simulator: it uses the booted one, else the
 existing `iPhone 17`, booted with DeviceHub open (`open -g`). pi6 reads exit 2 as "not run" and
 an SSH failure as "Mac unreachable (asleep, off, or off the network)".

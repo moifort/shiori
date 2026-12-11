@@ -5,24 +5,23 @@
 #
 # Usage: scripts/install-device.sh
 #
+# The build is scripts/ios-build.sh device: the checkout's own DerivedData (the one
+# device-capture.sh builds into, so the two never compile the same thing twice), the shared
+# settings and compilation cache, and the Mac's build slot. A generic destination builds
+# without the iPhone: a device destination waits for it to be unlocked, while devicectl
+# installs on a locked one.
 set -euo pipefail
 
+cd "$(dirname "$0")/.."
 DEVICE_ID="8F972B31-AA93-5250-B1BA-21912EF9733E" # TiPhone junior (iPhone 15 Pro)
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
-echo "==> Building for device ${DEVICE_ID}"
-# -allowProvisioningUpdates lets automatic signing register the device and mint
-# the profile on first run; without it a fresh App ID fails with "no profile
-# matching" and says nothing about why.
-# A generic destination builds without the iPhone: a device destination waits
-# for it to be unlocked, while devicectl installs on a locked one.
-xcodebuild -project ios/Shiori.xcodeproj -scheme Shiori \
-  -destination "generic/platform=iOS" \
-  -derivedDataPath build/device \
-  -allowProvisioningUpdates \
-  build
-
-APP="build/device/Build/Products/Debug-iphoneos/Shiori.app"
+echo "==> Building for the iPhone"
+if ! built=$(scripts/ios-build.sh device); then
+  echo "$built" >&2
+  exit 1
+fi
+APP=$(echo "$built" | tail -1)
 
 echo "==> Installing ${APP}"
 xcrun devicectl device install app "$APP" --device "$DEVICE_ID"

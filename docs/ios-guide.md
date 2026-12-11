@@ -384,16 +384,17 @@ scripts/device-capture.sh home light out.png -- -showcase-prompts audible,kindle
 SKIP_BUILD=1 scripts/device-capture.sh news out.png   # the build already on the phone
 ```
 
-The script builds (Debug, `generic/platform=iOS`, in Xcode's own DerivedData from the main
-checkout, at `<worktree>/build/dd` with the main checkout's `SourcePackages` from a worktree), installs only when the binary changed, copies
+The script builds with `scripts/ios-build.sh device` (Debug, `generic/platform=iOS`, in Xcode's
+own DerivedData from the main checkout, at `<slot>/build/dd` with the main checkout's
+`SourcePackages` from a build slot; see [Build](#build)), installs only when the binary changed, copies
 `screenshots/covers/` once into the app's caches (the iPhone cannot read the Mac's disk as a
 simulator does), opens the screen with `-showcase -showcase-tab <screen>
 [-showcase-appearance light|dark]`, captures with `devicectl device capture screenshot`, and
 closes the app. One session at a time: the lock is `build/ios-device.lock` in the main
 checkout, with an `owner` file; a session waits for it, and a dead owner's lock is taken over.
-The build itself also takes the Mac's single heavy-build slot, `build/build-slot-1.lock`
-(shared with Gradle and every `xcodebuild`), runs with `-jobs 4`, and releases it the moment
-it ends.
+The build itself also takes the Mac's single heavy-build slot, `~/.cache/build-slot-1.lock`
+(shared with every `xcodebuild` of every project on the Mac), and releases it the moment it
+ends.
 
 Measured on 2026-11-25 (iPhone 15 Pro, iOS 27.2.1):
 
@@ -443,18 +444,15 @@ What the iPhone cannot do, and the way round:
   cannot wait uses the simulator.
 - **A locked phone.** Installing works locked, launching does not: the script stops and says
   to unlock it. Auto-Lock set to Never keeps it ready while plugged in.
-- **Unit tests** run on the iPhone too, with no simulator: under `build/build-slot-1.lock` and
-  `build/ios-device.lock`,
-  `xcodebuild test -jobs 4 -project ios/Shiori.xcodeproj -scheme Shiori
-  -destination 'id=00008130-000A2068029A001C' -only-testing:ShioriTests
-  SWIFT_ENABLE_EXPLICIT_MODULES=NO -resultBundlePath <path>`, then
-  `xcrun xcresulttool get test-results summary --path <xcresult>` for the count. The host app
+- **Unit tests** run on the iPhone too, with no simulator: `scripts/ios-test.sh` (every unit
+  test), `scripts/ios-test.sh HomeViewModelTests` (one suite), `--rerun` to run again without
+  compiling. It compiles once for `generic/platform=iOS` (`build-for-testing`, under the build
+  slot), then runs on the phone without building (`test-without-building`, under
+  `build/ios-device.lock`), and prints the count and the failures. The host app
   stays an empty screen while XCTest drives it (`ShioriApp.hostsUnitTests`), so it neither
   reads the account nor registers the phone; the tests write only to throwaway defaults
-  suites. On 2026-11-25: 337 tests passed in 196 s with the build, about 300 CPU-seconds
-  (173 % on average, 396 % at the peak). Building for `id=<udid>` and for
-  `generic/platform=iOS` do not share their products: the next `device-capture.sh` rebuilds
-  (about 3.5 min, 310 CPU-seconds).
+  suites. The tests and `device-capture.sh` share one build: after the tests, the capture's
+  build takes 22 s. With no iPhone the same command runs on the simulator.
 - **The status bar** shows the phone's real time and battery, not Apple's 9:41: the App Store
   captures stay on the simulator (`scripts/screenshots.sh`).
 
@@ -604,22 +602,96 @@ and commit the catalogue with the UI. CI runs the same check without `--write`.
 ## GraphQL
 
 - `{Domain}API` enums wrap the generated operations and return app models.
-- After a schema change: `bun run generate:graphql`, then `apollo-ios-cli generate` from
-  `ios/`.
+- After a schema change: `bun run generate:graphql`. The build scripts regenerate the Apollo
+  code themselves when the schema or an operation changed (`ios_generate_graphql` in
+  `scripts/ios-lib.sh`, with the CLI that matches the Apollo package, 2.2.0, at
+  `~/.cache/apollo-cli/apollo-ios-cli`; `build/apollo-cli/` holds 2.5.0, which Apollo 2.2.0
+  refuses). By hand: `cd ios && ~/.cache/apollo-cli/apollo-ios-cli generate`.
 - The schema is not versioned: a field the app stops using is deprecated, never removed in the
   same change ([api-evolution.md](api-evolution.md)).
 
 ## Build
 
+Never a hand-written `xcodebuild` line. Three scripts, one set of settings
+(`scripts/ios-lib.sh`):
+
 ```bash
-xcodebuild -project ios/Shiori.xcodeproj -scheme Shiori \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=27.0' build
+scripts/ios-build.sh                 # Debug for the iPhone (what device-capture.sh installs)
+scripts/ios-build.sh sim             # Debug for the shared simulator
+scripts/ios-build.sh release         # Release, unsigned: bun run ios:release-check
+scripts/ios-test.sh [Suite…]         # the unit tests, on the iPhone, else on the simulator
+scripts/ios-test.sh --rerun Suite    # again, without compiling
 ```
 
-A build into a fresh `-derivedDataPath` needs `SWIFT_ENABLE_EXPLICIT_MODULES=NO` (else
-`import Sentry` fails on CoreTelephony). A fresh worktree also lacks the gitignored
-`Generated/GraphQL/*`, `Secrets.swift`, `GoogleService-Info.plist` and `Package.resolved`:
-copy them from the main checkout. Never clear the build cache to unblock a broken build.
+Each one copies the gitignored files a slot lacks from the main checkout
+(`GoogleService-Info.plist`, `Secrets.swift`, `Package.resolved`), regenerates the Apollo code
+when the schema or an operation changed and only then, waits for the Mac's build slot, prints
+the errors alone on failure and writes the full log under `build/`. Why one place:
+
+- **A changed build setting recompiles everything.** `xcodebuild` reruns every task whose
+  command line changed: a line with one more setting than the last one rebuilt the whole app.
+  The settings live in `ios-lib.sh` and nowhere else.
+- **The compilation cache is shared by every checkout**
+  (`COMPILATION_CACHE_ENABLE_CACHING=YES`, the store beside Xcode's DerivedData, prefix
+  mappings that take the checkout's path out of the keys). A slot that reaches a tree another
+  checkout already compiled replays it. It needs explicit modules: the old
+  `SWIFT_ENABLE_EXPLICIT_MODULES=NO` is gone, and the CoreTelephony error it worked around did
+  not come back in six builds from nothing on Xcode 27.2.
+- **One build at a time on the Mac, every project included.** The slot is
+  `~/.cache/build-slot-1.lock`; each wait is written to `~/.cache/build-slot.log`.
+- **The Apollo code keeps its time.** `apollo-ios-cli` rewrites every file it generates;
+  the scripts regenerate only when an input changed and stamp the files by content
+  (`scripts/stable-mtimes.py --by-content`).
+
+### Build times
+
+Measured on 2026-12-11 and 12 (MacBook Pro M1 Pro, 8 cores, 16 GB, Xcode 27.2; 1,382 Swift
+files in the app target). "Quiet" is the Mac with nothing else compiling; "busy" is the same
+command while another session ran its checks or the other app (Palier) built, the swap full
+(13 to 16 GB used).
+
+| Build (Debug, simulator, in a slot) | Quiet | Busy |
+|---|---|---|
+| From nothing, old settings | 3 min 27 | 14 min 15 |
+| From nothing, cache on, nothing in it | 2 min 37 | 12 min 44 |
+| From nothing, the tree already in the cache (same slot or another) | 53 s | 1 min 39 to 4 min 55 |
+| Nothing changed | 16 to 38 s | 1 min 35 |
+| 5 files edited (bodies) | not measured | 11 min 34 (beside `install-device.sh`, which took no slot) |
+| 50 files edited | 1 min 28 | |
+| 105 files differ (`git switch` across 20 commits) | 2 min 27 to 3 min 37 | |
+| Apollo regenerated, nothing changed (391 files' times moved) | 50 s | |
+| The same, times stamped by content | 16 s | |
+
+| Other | Time |
+|---|---|
+| Unit tests on the iPhone: compile from nothing for the device (busy) | 5 min 50 |
+| The run itself, 509 tests | 52 s |
+| One suite (19 tests): compile 16 s, run | 55 s |
+| One suite again, `--rerun` | 36 s |
+| `ios-build.sh device` after the tests (same products) | 22 s |
+| Release from nothing (busy) | 6 min 01 |
+| Release, the tree already in the cache | 23 s |
+| Unit tests on the simulator after a simulator build: compile 41 s, run | 66 s |
+
+What they say:
+
+- **The Mac, not the code, makes a build long.** The same build takes four times longer
+  beside another one. Whatever compiles or tests heavily takes the slot; nothing heavy runs
+  outside it (`install-device.sh` did until 2026-12-12).
+- **A slot kept warm costs one to four minutes a ticket**, a fresh worktree a whole build:
+  never create one.
+- **A targeted test run saves nothing.** Compiling is the cost, and the run has a floor of
+  about 35 s (install, launch): one suite takes as long as the 509 tests. Run them all.
+- **One destination per ticket: the iPhone.** Captures and tests share its build. The
+  simulator is the fallback, and costs a second build (41 s to several minutes).
+- **Disk.** A slot's `build/dd` holds 1.4 GB per destination and configuration (3.5 GB with
+  simulator, iPhone and Release); the shared cache grew to 3.7 GB over this study and is
+  purged with Xcode's DerivedData by the weekly cleaning.
+- **Not done: splitting the app target into one package per feature.** Every build pays the
+  module's interface again (25 to 50 s) and an interface change recompiles across features
+  (105 files changed, about 900 recompiled). Packages would bring a one-feature ticket from
+  1 to 3 min 30 down to under a minute, for weeks of work on 950 files (access control on
+  every shared type). Not worth it while the Mac's load is the larger cost.
 
 ## Known divergences
 

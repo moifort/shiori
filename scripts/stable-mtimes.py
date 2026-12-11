@@ -86,6 +86,11 @@ def stamp_by_content(path: str) -> int:
 
 
 def main() -> None:
+    # --by-content <files…>: only the files named, by their content. What a developer's
+    # checkout wants after a code generator rewrote files it did not change.
+    if sys.argv[1:2] == ['--by-content']:
+        print(f'{sum(stamp_by_content(path) for path in sys.argv[2:])} files stamped from their content')
+        return
     top = root()
     tracked = stamp_tracked_files(top)
     generated = sum(stamp_by_content(path) for path in sys.argv[1:])
