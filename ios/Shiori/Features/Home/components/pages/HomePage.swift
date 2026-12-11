@@ -126,7 +126,6 @@ struct HomePage: View {
                     // drawn above the backdrop that runs up under them. Not
                     // before the first book: four zeros greet no one.
                     figures
-                        .environment(\.colorScheme, .dark)
                         .padding(.horizontal, 24)
                         .padding(.top, 6)
                         .padding(.bottom, 12)

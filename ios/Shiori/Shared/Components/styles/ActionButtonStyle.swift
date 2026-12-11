@@ -82,9 +82,11 @@ private struct ActionButtonBody<Label: View>: View {
                     .modifier(ActionFill(fill: style.fill, isRaised: style.isRaised, shape: Circle()))
             }
         }
-        .foregroundStyle(style.fill == .white ? Color.black : Color.white)
+        // The page's ink inverted on the solid fill, the ink itself on glass:
+        // white and black in dark, black and white in light.
+        .foregroundStyle(style.fill == .white ? Color(.systemBackground) : Color.primary)
         // A spinner in the button (AsyncButton) in the label's own colour.
-        .tint(style.fill == .white ? Color.black : Color.white)
+        .tint(style.fill == .white ? Color(.systemBackground) : Color.primary)
         .environment(\.workingRingSize, (side * 0.44).rounded())
         .opacity(isEnabled ? 1 : 0.45)
         .pressEffect(isPressed: isPressed && isEnabled, depth: style.spansWidth ? 0.96 : 0.92)
@@ -131,7 +133,7 @@ private struct ActionFill<S: Shape>: ViewModifier {
         content
             .glassEffect(fill == .glass ? .regular : .identity, in: shape)
             .background {
-                shape.fill(.white)
+                shape.fill(Color.primary)
                     .shadow(color: .black.opacity(isRaised ? 0.45 : 0), radius: 11, y: 8)
                     .opacity(fill == .white ? 1 : 0)
             }

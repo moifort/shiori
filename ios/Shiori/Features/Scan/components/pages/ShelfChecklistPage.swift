@@ -121,7 +121,7 @@ struct ShelfChecklistPage: View {
                 Image(systemName: isTicked ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(isTicked ? Color.black : .secondary, isTicked ? Color.white : .clear)
+                    .foregroundStyle(isTicked ? Color(.systemBackground) : .secondary, isTicked ? Color.primary : .clear)
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)

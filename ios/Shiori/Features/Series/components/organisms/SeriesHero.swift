@@ -43,7 +43,7 @@ struct SeriesHero<Actions: View>: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 20)
         .padding(.bottom, 24)
-        .environment(\.colorScheme, .dark)
+        
         .background {
             CoverBackdrop(url: fan.middle?.coverURL, fadeHeight: Self.fadeHeight)
                 .saturation(isSetAside ? 0 : 1)
@@ -90,7 +90,7 @@ struct SeriesHero<Actions: View>: View {
         VStack(spacing: 6) {
             Text(name)
                 .font(.largeTitle.weight(.heavy))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.primary)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
@@ -100,7 +100,7 @@ struct SeriesHero<Actions: View>: View {
             if let language, language.isForeign {
                 Text(language.label)
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(Color.primary.opacity(0.75))
                     .accessibilityIdentifier("series-language")
             }
         }
@@ -111,7 +111,7 @@ struct SeriesHero<Actions: View>: View {
     @ViewBuilder private var authorLine: some View {
         let line = Text(author)
             .font(.subheadline.weight(.medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.primary)
             .lineLimit(2)
             .multilineTextAlignment(.center)
         if let onOpenAuthor {
@@ -120,7 +120,7 @@ struct SeriesHero<Actions: View>: View {
                     line
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(Color.primary.opacity(0.6))
                         .accessibilityHidden(true)
                 }
                 .contentShape(.rect)

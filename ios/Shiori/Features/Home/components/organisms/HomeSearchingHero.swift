@@ -43,14 +43,14 @@ struct HomeSearchingHero: View {
                 .padding(.top, 10)
             Text("D’après vos \(bookCount) livres")
                 .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Color.primary.opacity(0.85))
                 .padding(.top, 6)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.primary)
         .padding(.horizontal, 28)
         .padding(.bottom, 44)
         .frame(maxWidth: .infinity)
-        .environment(\.colorScheme, .dark)
+        
         .background {
             CoverBackdrop(url: backdropCover, fadeHeight: Self.fadeHeight)
                 // Up under the bars and the status bar, as the carousel's.

@@ -18,10 +18,19 @@ struct CoverBackdrop: View {
     /// under its last line.
     static let fadeHeight: CGFloat = 36
 
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// A pale wash in light: a page's hero. A card's ground (`ground: .clear`)
+    /// sits over the page like the cover it shows, and stays dark in both.
+    private var washes: Bool { colorScheme == .light && ground != .clear }
+
     var body: some View {
         // Overlays on a plain ground, so the filled image never grows the
         // backdrop past the frame it is given: it bled under the page.
-        Color(white: 0.12)
+        // In light, the cover is a pale wash over the page and the text over
+        // it reads in the page's own ink; in dark, a darkened ground under
+        // white text.
+        (washes ? ground : Color(white: 0.12))
             .overlay {
                 if let url {
                     CoverEffectImage(url: url, effect: .backdrop) { tint ?? .clear }
@@ -32,7 +41,11 @@ struct CoverBackdrop: View {
                 }
             }
             .overlay {
-                if url != nil || tint == nil {
+                if washes {
+                    // A wash of the page over the cover: its hue stays, its
+                    // depth goes, so dark text reads over any cover.
+                    Color(.systemBackground).opacity(url != nil || tint == nil ? 0.62 : 0.7)
+                } else if url != nil || tint == nil {
                     LinearGradient(
                         colors: [.black.opacity(0.45), .black.opacity(0.25), .black.opacity(0.4)],
                         startPoint: .top,

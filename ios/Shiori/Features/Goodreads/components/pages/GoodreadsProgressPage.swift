@@ -26,7 +26,7 @@ struct GoodreadsProgressPage: View {
                 .monospacedDigit()
                 .padding(.top, 36)
             ProgressView(value: progress)
-                .tint(.white)
+                .tint(Color.primary)
                 .padding(.top, 16)
             Text("Vos livres arrivent dans la bibliothèque au fil de l'import. Vous pouvez fermer cet écran : l'import continue.")
                 .font(.subheadline)

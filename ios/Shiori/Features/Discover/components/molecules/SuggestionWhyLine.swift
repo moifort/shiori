@@ -20,7 +20,7 @@ struct SuggestionWhyLine: View {
         if references.isEmpty {
             Text(fallback)
                 .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Color.primary.opacity(0.85))
                 .lineLimit(3)
                 .accessibilityIdentifier("home-discovery-why")
         } else {
@@ -28,7 +28,7 @@ struct SuggestionWhyLine: View {
                 if !covers.isEmpty { coverStack }
                 Text("Parce que vous avez aimé \(names)")
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.primary.opacity(0.7))
                     .lineLimit(4)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -49,7 +49,7 @@ struct SuggestionWhyLine: View {
     private var names: Text {
         let named = Self.named(references.map(\.title))
         let titles = named.titles.map {
-            Text($0).fontWeight(.semibold).foregroundStyle(.white.opacity(0.95))
+            Text($0).fontWeight(.semibold).foregroundStyle(Color.primary.opacity(0.95))
         }
         switch (titles.count, named.others) {
         case (1, _):

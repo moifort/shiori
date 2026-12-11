@@ -304,7 +304,7 @@ struct ShowcaseScreen: View {
         // The imports and the scan are drawn dark (`GoodreadsImportScreen`,
         // `KindleImportScreen`, `ScanScreen`…); the settings pages follow the phone.
         Group {
-            if Self.drawnDark.contains(name) || (name.hasPrefix("goodreads") && name != "goodreads-source") {
+            if Self.drawnDark.contains(name) {
                 page
                     .background(Color(.systemBackground).ignoresSafeArea())
                     .environment(\.colorScheme, .dark)
@@ -318,7 +318,7 @@ struct ShowcaseScreen: View {
     /// Pages whose screen is always drawn dark, whatever the phone is set to.
     private static let drawnDark: Set<String> = [
         "kindle", "audible", "kindle-library", "audible-library", "kindle-source", "audible-source",
-        "review", "add-sheet", "scan-no-result", "scan-failed", "shelf-checklist",
+        "add-sheet", "scan-no-result", "scan-failed",
     ]
 
     /// The review's saga, after `-showcase-review cataloguing|held|held-edition|later`:
@@ -697,7 +697,6 @@ struct ShowcaseScreen: View {
                     ticked: ShelfImportFixtures.ticked, crop: ShelfImportFixtures.crop(of:)
                 ) { _ in }
             }
-            .preferredColorScheme(.dark)
         // A shelf book the AI import has not described yet.
         case "book-awaiting":
             NavigationStack {

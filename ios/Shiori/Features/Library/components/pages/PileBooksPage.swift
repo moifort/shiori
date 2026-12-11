@@ -152,7 +152,6 @@ private struct PileMosaicFoot: View {
             .background(alignment: .bottom) {
                 Rectangle()
                     .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
                     .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .center))
             }
     }

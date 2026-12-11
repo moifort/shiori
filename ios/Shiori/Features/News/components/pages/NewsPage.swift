@@ -72,9 +72,6 @@ struct NewsPage: View {
                 .accessibilityIdentifier("discover-alerts")
                 AccountSettingsButton()
             }
-            // The title sits on the day's first cover colours, white in
-            // either appearance, as the home's hero carries it.
-            .toolbarColorScheme(.dark, for: .navigationBar)
     }
 
     @ViewBuilder
@@ -111,7 +108,6 @@ struct NewsPage: View {
                             )
                         }
                     }
-                    .environment(\.colorScheme, .dark)
                     // The first cover's colours run up under the title and
                     // fade into the page.
                     .background(alignment: .top) {
@@ -226,7 +222,7 @@ struct NewsAgendaSection: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("L'agenda")
                 .font(.title2.weight(.bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.primary)
                 .padding(.horizontal, 20)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 10) {
@@ -235,7 +231,7 @@ struct NewsAgendaSection: View {
                             Text(Self.opensMonth(index, in: days) ? Self.month(day.day) : " ")
                                 .font(.system(size: 11, weight: .bold))
                                 .tracking(0.6)
-                                .foregroundStyle(.white.opacity(0.6))
+                                .foregroundStyle(Color.primary.opacity(0.6))
                                 .fixedSize()
                                 .frame(width: 45, alignment: .leading)
                                 .accessibilityHidden(true)
@@ -340,27 +336,27 @@ private struct NewsDayLeaf: View {
                 VStack(spacing: 1) {
                     Text(day.day.formatted(.dateTime.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "").localizedUppercase)
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(isPicked ? AnyShapeStyle(.black.opacity(0.6)) : AnyShapeStyle(.white.opacity(0.8)))
+                        .foregroundStyle(isPicked ? AnyShapeStyle(Color(.systemBackground).opacity(0.6)) : AnyShapeStyle(Color.primary.opacity(0.8)))
                     Text(day.day.formatted(.dateTime.day()))
                         .font(.headline.weight(.bold))
                         .monospacedDigit()
                 }
-                .foregroundStyle(isPicked ? .black : .white)
+                .foregroundStyle(isPicked ? Color(.systemBackground) : Color.primary)
                 .frame(width: 45, height: 58)
                 .background {
                     if isPicked {
-                        RoundedRectangle(cornerRadius: 12).fill(.white)
+                        RoundedRectangle(cornerRadius: 12).fill(Color.primary)
                     } else {
                         RoundedRectangle(cornerRadius: 12).fill(.ultraThinMaterial).opacity(0.5)
                     }
                 }
                 .overlay {
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(.white.opacity(isPicked ? 0 : isToday ? 1 : 0.34), lineWidth: isToday ? 1.5 : 1)
+                        .stroke(Color.primary.opacity(isPicked ? 0 : isToday ? 1 : 0.34), lineWidth: isToday ? 1.5 : 1)
                 }
                 HStack(spacing: 3) {
                     ForEach(0..<min(day.cards.count, 3), id: \.self) { _ in
-                        Circle().fill(.white).frame(width: 5, height: 5)
+                        Circle().fill(Color.primary).frame(width: 5, height: 5)
                     }
                 }
                 .frame(height: 5)

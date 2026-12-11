@@ -19,7 +19,7 @@ struct FriendsEmptyInvite: View {
                     place(size: 66, faded: false)
                     AccountAvatarView(avatar: avatar, firstName: firstName, size: 84)
                         .padding(3)
-                        .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
+                        .overlay { Circle().strokeBorder(Color(.systemBackground), lineWidth: 3) }
                     place(size: 66, faded: false)
                     place(size: 54, faded: true)
                 }
@@ -45,13 +45,12 @@ struct FriendsEmptyInvite: View {
                         .frame(height: 36)
                 }
                 .buttonStyle(.glassProminent)
-                .tint(.white)
-                .foregroundStyle(.black)
+                .tint(Color.primary)
+                .foregroundStyle(Color(.systemBackground))
                 .disabled(isInviting)
                 .padding(.top, 24)
             }
             .padding(.horizontal, 20)
-            .environment(\.colorScheme, .dark)
             .frame(maxWidth: .infinity)
             .background(alignment: .top) {
                 CoverBackdrop(url: shown.first?.book.coverURL, fadeHeight: 160, ground: Color(.systemBackground))
@@ -103,7 +102,7 @@ struct FriendsEmptyInvite: View {
             .frame(width: size, height: size)
             .background(.black.opacity(0.25), in: .circle)
             .overlay {
-                Circle().strokeBorder(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                Circle().strokeBorder(Color.primary.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
             }
             .opacity(faded ? 0.6 : 1)
     }

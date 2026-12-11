@@ -24,12 +24,12 @@ struct GoodreadsDonePage: View {
                             Image("goodreads-logo").resizable().scaledToFit().frame(width: 15, height: 15)
                         }
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Color.primary.opacity(0.85))
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 4)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.primary)
 
                 FiguresLine(items: [
                     .init(value: FiguresLine.compact(count(.read)), label: String(localized: "Lus")),

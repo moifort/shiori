@@ -28,9 +28,13 @@ struct RowHeader: View {
     }
 
     @ViewBuilder private var inline: some View {
+        // One line, cut short at its end: a long series name wrapped onto a
+        // second line pushed the rail down and left the chevron dangling.
         let name = Text(title)
             .font(.title2.weight(.bold))
             .foregroundStyle(.primary)
+            .lineLimit(1)
+            .truncationMode(.tail)
         if let action {
             Button(action: action) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -38,6 +42,8 @@ struct RowHeader: View {
                     Image(systemName: "chevron.right")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(.secondary)
+                        // The chevron stays whole when the name is cut.
+                        .layoutPriority(1)
                 }
                 .contentShape(.rect)
             }
@@ -52,6 +58,7 @@ struct RowHeader: View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .font(.title3.weight(.bold))
+                .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 12)
             if let action {

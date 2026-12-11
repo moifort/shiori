@@ -98,7 +98,6 @@ struct FriendsPage: View {
                         .transition(.opacity)
                     }
                 }
-                .environment(\.colorScheme, .dark)
                 // Over the rails, so a welcome's confetti fall in front of them.
                 .zIndex(1)
                 if sharesNothing {

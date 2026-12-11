@@ -96,7 +96,7 @@ struct BookHero<Actions: View>: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .padding(.bottom, 28)
-        .environment(\.colorScheme, .dark)
+        
         .background {
             CoverBackdrop(url: book.coverURL, fadeHeight: Self.fadeHeight, tint: book.coverGround)
                 .saturation(isSetAside ? 0 : 1)
@@ -124,7 +124,7 @@ struct BookHero<Actions: View>: View {
                     }
                 }
                 .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(Color.primary.opacity(0.8))
                 .lineLimit(1)
                 .padding(.trailing, besideLeaf)
                 .accessibilityElement(children: .combine)
@@ -136,7 +136,7 @@ struct BookHero<Actions: View>: View {
                     .lineLimit(4)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.primary)
             .padding(.trailing, besideLeaf)
             authorLine
             narratorLine
@@ -170,7 +170,7 @@ struct BookHero<Actions: View>: View {
     @ViewBuilder private var authorLine: some View {
         let line = Text(book.authorLine)
             .font(.subheadline)
-            .foregroundStyle(.white.opacity(0.85))
+            .foregroundStyle(Color.primary.opacity(0.85))
             .lineLimit(2)
         let authors = book.authorDestinations
         if let onOpenAuthor, let first = authors.first {
@@ -178,7 +178,7 @@ struct BookHero<Actions: View>: View {
                 line
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Color.primary.opacity(0.6))
                     .accessibilityHidden(true)
             }
             .contentShape(.rect)
@@ -208,7 +208,7 @@ struct BookHero<Actions: View>: View {
         if let narratorLine = book.narratorLine {
             let line = Text("Lu par \(narratorLine)")
                 .font(.caption)
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.primary.opacity(0.7))
                 .lineLimit(1)
             let narrators = book.narratorDestinations
             if let onOpenNarrator, let first = narrators.first {
@@ -216,7 +216,7 @@ struct BookHero<Actions: View>: View {
                     line
                     Image(systemName: "chevron.right")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(Color.primary.opacity(0.5))
                         .accessibilityHidden(true)
                 }
                 .contentShape(.rect)
@@ -280,7 +280,7 @@ struct BookHero<Actions: View>: View {
                 if !line.isEmpty {
                     Text(line)
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.75))
+                        .foregroundStyle(Color.primary.opacity(0.75))
                         .lineLimit(2)
                         .accessibilityIdentifier("book-state")
                 }

@@ -568,6 +568,21 @@ Previews check how a view looks; unit tests check what the app decides. They do 
   (https://icon-sets.iconify.design/arcticons/kindle/). The board uses the same files, under
   `project/logos/`. Amazon keeps `amazon-logo`.
 
+- **Light mode is designed, not inherited** (user's decision, 2026-12-11: most readers use it).
+  A page's hero follows the scheme: `CoverBackdrop` is a pale wash of the cover in light (the
+  page's ground under the blurred cover, then 62 % of `systemBackground` over it) and a darkened
+  ground in dark; its text uses `Color.primary`, never `.white`. A card's backdrop
+  (`ground: .clear`) sits over the page like a cover and stays dark in both schemes, with
+  white text. Restated for light:
+  - **Labels on or under a cover** stay white: they sit on the cover or its blur.
+  - **Pills** stay white on glass over a cover; on the page's ground they take `Color.primary`.
+  - **The solid action button** (`ActionButtonStyle` `.white`) is the page's ink inverted:
+    white with black text in dark, black with white text in light. Glass carries `Color.primary`.
+  - **Blur, never darken** still holds: in light the blur is washed out, never darkened.
+  - **The white dot** for news takes `Color.primary` on the page's ground.
+  Never force `.environment(\.colorScheme, .dark)` on a section that lies on the page; only on
+  what lies on a cover.
+
 ## Localisation
 
 Strings are written in French in Swift and are the catalogue keys (`sourceLanguage: fr`); the

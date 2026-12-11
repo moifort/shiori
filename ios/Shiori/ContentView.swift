@@ -121,6 +121,7 @@ struct ContentView: View {
 
     var body: some View {
         root
+            .modifier(LightBarEdge())
             .sheet(isPresented: $showAddSheet, onDismiss: actOnPendingSource) {
                 AddBookSheet(
                     searchTitle: ScanClient.live.searchTitle,
@@ -594,5 +595,20 @@ struct ContentView: View {
         case .library: showPhotoPicker = true
         case let .title(title): scanStart = ScanStart(start: .title(title))
         }
+    }
+}
+
+/// In light, a page scrolled under the bar fades into a hard edge: the soft
+/// one left the text readable under the time and the back button, two lines
+/// over each other (a tester's recording, 2026-12-11). In dark the covers'
+/// colours run up under the bar, and the soft edge stays. A page that sets
+/// its own edge (the bars that scroll away) keeps it.
+private struct LightBarEdge: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        // One view either way: a switch of appearance must not rebuild the
+        // tabs and lose where the reader stands.
+        content.scrollEdgeEffectStyle(colorScheme == .light ? .hard : .automatic, for: .top)
     }
 }

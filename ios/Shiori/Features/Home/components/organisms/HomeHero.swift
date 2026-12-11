@@ -31,7 +31,7 @@ struct HomeHero: View {
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, CoverBackdrop.fadeHeight + 4)
-            .environment(\.colorScheme, .dark)
+            
             .background {
                 CoverBackdrop(url: lead.coverURL)
                     // Up under the bars, the toolbar's glass floating over it.
@@ -69,19 +69,19 @@ struct HomeHero: View {
                             .font(.caption.weight(.bold))
                             .textCase(.uppercase)
                             .tracking(0.5)
-                            .foregroundStyle(.white.opacity(0.75))
+                            .foregroundStyle(Color.primary.opacity(0.75))
                         Text(suggestion.title)
                             .font(.title2.weight(.bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.primary)
                             .lineLimit(3)
                             .minimumScaleFactor(0.8)
                         Text(suggestion.authors.joined(separator: ", "))
                             .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.85))
+                            .foregroundStyle(Color.primary.opacity(0.85))
                             .lineLimit(1)
                         Text(suggestion.reason)
                             .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.75))
+                            .foregroundStyle(Color.primary.opacity(0.75))
                             .lineLimit(3)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 2)
@@ -110,7 +110,7 @@ struct HomeHero: View {
                 .font(.caption.weight(.bold))
                 .textCase(.uppercase)
                 .tracking(0.5)
-                .foregroundStyle(.white.opacity(0.75))
+                .foregroundStyle(Color.primary.opacity(0.75))
             ForEach(suggestions) { suggestion in
                 Button { onOpen(suggestion) } label: {
                     HStack(spacing: 10) {
@@ -118,10 +118,10 @@ struct HomeHero: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(suggestion.title)
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Color.primary)
                             Text(suggestion.short)
                                 .font(.caption)
-                                .foregroundStyle(.white.opacity(0.65))
+                                .foregroundStyle(Color.primary.opacity(0.65))
                         }
                         .lineLimit(1)
                     }

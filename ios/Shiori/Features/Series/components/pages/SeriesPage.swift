@@ -227,7 +227,7 @@ struct SeriesPage: View {
             }
         }
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.primary)
         .lineLimit(1)
         .fixedSize()
         .padding(.horizontal, 16)
@@ -705,13 +705,13 @@ private struct ProgressCapsule: View {
     var body: some View {
         HStack(spacing: 12) {
             Capsule()
-                .fill(.black.opacity(0.16))
+                .fill(Color(.systemBackground).opacity(0.16))
                 .frame(minWidth: 40, maxWidth: .infinity)
                 .frame(height: 6)
                 .overlay(alignment: .leading) {
                     GeometryReader { proxy in
                         Capsule()
-                            .fill(.black)
+                            .fill(Color(.systemBackground))
                             .frame(width: proxy.size.width * fraction)
                     }
                 }
@@ -719,18 +719,18 @@ private struct ProgressCapsule: View {
                 Text(read.formatted()).font(.title3.weight(.bold))
                 Text(verbatim: "/\(total.formatted())")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.black.opacity(0.5))
+                    .foregroundStyle(Color(.systemBackground).opacity(0.5))
             }
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(Color(.systemBackground))
         .padding(.leading, 20)
         .padding(.trailing, 18)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
-        .background(.white, in: .capsule)
+        .background(Color.primary, in: .capsule)
         .shadow(color: .black.opacity(0.45), radius: 11, y: 8)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(read) tomes lus sur \(total)"))
