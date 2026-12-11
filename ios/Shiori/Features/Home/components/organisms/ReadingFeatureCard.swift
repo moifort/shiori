@@ -162,42 +162,30 @@ struct ReadingFeatureCard: View {
         return book.pageCount.map { String(localized: "\($0) pages") }
     }
 
-    /// The next step white, the saga on glass. Held to the column the card
-    /// leaves them: a row wider than it pushed the card past its slot in the
-    /// row, over the next one (an iPhone 12 in English, "Progress" and "See
-    /// the series", or a larger text size). Where the words do not fit, the
-    /// saga's button turns round, its symbol alone, as the hero's "+" does;
-    /// the next step's words are cut last.
+    /// The next step white, the saga a round glass button, its symbol alone.
+    /// Held to the column the card leaves them: a row wider than it pushed
+    /// the card past its slot in the row, over the next one (an iPhone 12 in
+    /// English, or a larger text size). Where even that does not fit, the
+    /// next step's words are cut last.
     private var actions: some View {
         ViewThatFits(in: .horizontal) {
-            actionRow(seriesIsRound: false, fitsWords: true)
-            actionRow(seriesIsRound: true, fitsWords: true)
-            actionRow(seriesIsRound: true, fitsWords: false)
+            actionRow(fitsWords: true)
+            actionRow(fitsWords: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func actionRow(seriesIsRound: Bool, fitsWords: Bool) -> some View {
+    private func actionRow(fitsWords: Bool) -> some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 nextStepButton(fitsWords: fitsWords)
                 if let onOpenSeries {
-                    if seriesIsRound {
-                        Button(action: onOpenSeries) {
-                            Image(systemName: "square.stack")
-                                .font(.caption.weight(.semibold))
-                        }
-                        .buttonStyle(.actionRound())
-                        .accessibilityLabel(Text("Voir la série"))
-                    } else {
-                        Button(action: onOpenSeries) {
-                            Text("Voir la série")
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                                .fixedSize()
-                        }
-                        .buttonStyle(.actionGlass)
+                    Button(action: onOpenSeries) {
+                        Image(systemName: "square.stack")
+                            .font(.caption.weight(.semibold))
                     }
+                    .buttonStyle(.actionRound())
+                    .accessibilityLabel(Text("Voir la série"))
                 }
             }
             .controlSize(.small)
