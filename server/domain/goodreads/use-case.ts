@@ -120,64 +120,68 @@ export namespace GoodreadsUseCase {
     // The export holds one row per title and author, so no two rows join one
     // record: they are written side by side.
     await AnalyticsUseCase.whileStale(userId, () =>
-      eachWithAtMostInFlight(rows, WRITES_IN_FLIGHT, async (row) => {
-        const held =
-          row.heldBookId && (row.verdict === 'held' || same.has(row.key))
-            ? owned.get(row.heldBookId)
-            : undefined
-        const destination = destinationOf(row, choices)
-        const status = statusOf(row)
+      rows.length === 0
+        ? Promise.resolve()
+        : BookCommand.withLibraryWrites(userId, () =>
+            eachWithAtMostInFlight(rows, WRITES_IN_FLIGHT, async (row) => {
+              const held =
+                row.heldBookId && (row.verdict === 'held' || same.has(row.key))
+                  ? owned.get(row.heldBookId)
+                  : undefined
+              const destination = destinationOf(row, choices)
+              const status = statusOf(row)
 
-        if (held) {
-          const completion = completionOf(held, bookFrom(row, status, choices))
-          if (!completion) return
-          const joined = await BookCommand.join(userId, held.id, completion, now)
-          if (joined !== 'not-found') completed += 1
-          return
-        }
+              if (held) {
+                const completion = completionOf(held, bookFrom(row, status, choices))
+                if (!completion) return
+                const joined = await BookCommand.join(userId, held.id, completion, now)
+                if (joined !== 'not-found') completed += 1
+                return
+              }
 
-        if (destination === 'wish' && room > 0) {
-          const id = wishIdOf(userId, row)
-          if (wishIds.has(id)) return
-          wishIds.add(id)
-          room -= 1
-          await WishCommand.save({
-            id,
-            userId,
-            title: row.title,
-            authors: row.authors,
-            format: row.format,
-            language: row.language,
-            series: row.series,
-            coverUrl: row.coverGuess,
-            isbn13: row.isbn13,
-            origin: { kind: 'goodreads' },
-            wishedAt: row.addedOn ?? now,
-          })
-          wished += 1
-          return
-        }
+              if (destination === 'wish' && room > 0) {
+                const id = wishIdOf(userId, row)
+                if (wishIds.has(id)) return
+                wishIds.add(id)
+                room -= 1
+                await WishCommand.save({
+                  id,
+                  userId,
+                  title: row.title,
+                  authors: row.authors,
+                  format: row.format,
+                  language: row.language,
+                  series: row.series,
+                  coverUrl: row.coverGuess,
+                  isbn13: row.isbn13,
+                  origin: { kind: 'goodreads' },
+                  wishedAt: row.addedOn ?? now,
+                })
+                wished += 1
+                return
+              }
 
-        // A full wishlist sends the rest to the pile rather than losing them.
-        const input = { ...(namedOf.get(row.key) ?? bookFrom(row, status, choices)), status }
-        const joined = recordJoinedBy(library, {
-          title: input.title,
-          authors: input.authors ?? [],
-          isbn13: input.isbn13,
-          format: input.format ?? 'book',
-          media: input.media ?? ['print'],
-          language: input.language,
-          series: input.series,
-        })
-        if (joined) {
-          const book = await BookCommand.join(userId, joined.id, input, now)
-          if (book !== 'not-found') completed += 1
-          return
-        }
-        const book = await BookCommand.add(userId, input, now)
-        owned.set(book.id, book)
-        created.push(book.id)
-      }),
+              // A full wishlist sends the rest to the pile rather than losing them.
+              const input = { ...(namedOf.get(row.key) ?? bookFrom(row, status, choices)), status }
+              const joined = recordJoinedBy(library, {
+                title: input.title,
+                authors: input.authors ?? [],
+                isbn13: input.isbn13,
+                format: input.format ?? 'book',
+                media: input.media ?? ['print'],
+                language: input.language,
+                series: input.series,
+              })
+              if (joined) {
+                const book = await BookCommand.join(userId, joined.id, input, now)
+                if (book !== 'not-found') completed += 1
+                return
+              }
+              const book = await BookCommand.add(userId, input, now)
+              owned.set(book.id, book)
+              created.push(book.id)
+            }),
+          ),
     )
 
     const pendingCovers = created.filter((id) => {
@@ -210,26 +214,29 @@ export namespace GoodreadsUseCase {
     const batch = record.pendingCovers.slice(0, COVERS_PER_PASS)
     let found = 0
     const missed: BookId[] = []
-    await eachWithAtMostInFlight(batch, COVERS_IN_FLIGHT, async (bookId) => {
-      const book = await BookQuery.byId(userId, bookId)
-      if (!book || !drawsStandIn(book)) return
-      const cover = await BookQuery.coverOfBook({
-        isbn13: book.isbn13,
-        title: book.title,
-        author: book.authors[0],
-        volume: book.series?.volume,
-        language: book.language ?? DEFAULT_BOOK_LANGUAGE,
-      })
-      if (!cover) {
-        missed.push(bookId)
-        // Remembered, so the book's page does not seek it again on opening.
-        await BookCommand.edit(userId, bookId, { coverSoughtAt: now }, now)
-        return
-      }
-      const edited = await BookCommand.edit(userId, bookId, { publishedCoverUrl: cover }, now)
-      if (typeof edited === 'string') logger.warn('cover not written', { outcome: edited, bookId })
-      else found += 1
-    })
+    await BookCommand.withLibraryWrites(userId, () =>
+      eachWithAtMostInFlight(batch, COVERS_IN_FLIGHT, async (bookId) => {
+        const book = await BookQuery.byId(userId, bookId)
+        if (!book || !drawsStandIn(book)) return
+        const cover = await BookQuery.coverOfBook({
+          isbn13: book.isbn13,
+          title: book.title,
+          author: book.authors[0],
+          volume: book.series?.volume,
+          language: book.language ?? DEFAULT_BOOK_LANGUAGE,
+        })
+        if (!cover) {
+          missed.push(bookId)
+          // Remembered, so the book's page does not seek it again on opening.
+          await BookCommand.edit(userId, bookId, { coverSoughtAt: now }, now)
+          return
+        }
+        const edited = await BookCommand.edit(userId, bookId, { publishedCoverUrl: cover }, now)
+        if (typeof edited === 'string')
+          logger.warn('cover not written', { outcome: edited, bookId })
+        else found += 1
+      }),
+    )
     // Written against the import as it is now: another pass may have sought
     // this batch, or further, since this one read it.
     const settled = await GoodreadsCommand.settleCoverPass(userId, batch, missed)

@@ -85,8 +85,10 @@ describe('the friends’ hearts, asked for together', () => {
     await inConcurrentFakeRequests([favorites])
     await inConcurrentFakeRequests([recommendations])
 
-    expect(fake.queryReads - before.queries).toBe(2 * 2)
-    expect(fake.queriedDocs - before.docs).toBe(2 * (1 + 2))
+    // `favorites` hits the cached `names` tier (1 friendships query);
+    // `recommendations` upgrades to the shelf tier once (friendships + library).
+    expect(fake.queryReads - before.queries).toBe(1 + 2)
+    expect(fake.queriedDocs - before.docs).toBe(1 + (1 + 2))
   })
 
   test('sent together, they read each library once between them', async () => {

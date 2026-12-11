@@ -82,9 +82,11 @@ describe('the recommendations received', () => {
     const received = await RecommendationUseCase.received(reader, {}, when)
 
     expect(received.map((item) => item.book.title)).toEqual(['Projet', 'Silo'] as never)
-    // Recommendations, friendships, library, wishes; the sender's profile by id.
+    // Recommendations, friendships, library, wishes; the sender's profile and
+    // the reader's `users/{reader}` library-version read on a cold cache
+    // (shared with `languageOfReader` on GraphQL requests).
     expect(fake.queryReads - before.queries).toBe(4)
-    expect(fake.docReads - before.docs).toBe(1)
+    expect(fake.docReads - before.docs).toBe(2)
   })
 
   test('leave once the sender is no longer a friend', async () => {

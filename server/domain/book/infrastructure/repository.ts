@@ -1,6 +1,21 @@
 import type { WriteBatch } from 'firebase-admin/firestore'
 import type { AudibleAsin } from '~/domain/audible/types'
 import { inItsEdition, mediaFor, shelfDateOf } from '~/domain/book/business-rules'
+import {
+  type BookName,
+  beginWriteSession,
+  endWriteSession,
+  evictCachedLibrary,
+  forgetLastWrittenVersion,
+  hasActiveWriteSession,
+  type LibraryTier,
+  lastWrittenVersionOf,
+  peekCachedLibrary,
+  readCachedLibrary,
+  recordLocalLibraryWrite,
+  storeCachedLibrary,
+  writeEpochOf,
+} from '~/domain/book/infrastructure/library-cache'
 import type {
   Book,
   BookFormat,
@@ -15,6 +30,17 @@ import type { SagaKey, SeriesId } from '~/domain/series/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import {
+  enlistLibraryVersionStamp,
+  evictUserDocCache,
+  isUserDocInRequestCache,
+  isWritingLibraryVersion,
+  newLibraryVersion,
+  newWritingLibraryVersion,
+  readLibraryVersion,
+  stampLibraryVersion,
+  stampLibraryVersionInTransaction,
+} from '~/system/library-version'
+import {
   evictFromRequestCache,
   isInRequestCache,
   isJoinableInFlight,
@@ -22,6 +48,7 @@ import {
   reviseInRequestCache,
 } from '~/system/request-cache'
 import {
+  atomically,
   compositeId,
   deleteAllOwnedBy,
   deleteInBatches,
@@ -145,18 +172,134 @@ const seen = (read: Book[]): Book[] => {
   return read
 }
 
+/** Read the reader's library at `tier` through the cross-request cache,
+ *  validated on every warm read against `users/{userId}.libraryVersion` (which
+ *  shares the per-request profile read already started for the reader's
+ *  language). On a cold miss, avoids an extra document read when the profile
+ *  is not already in the request cache and this instance holds the version it
+ *  last wrote — safe because any write elsewhere writes a distinct UUID. */
+async function loadLibrary(
+  userId: UserId,
+  tier: 'all',
+  scan: () => Promise<Book[]>,
+): Promise<Book[]>
+async function loadLibrary(
+  userId: UserId,
+  tier: 'shelf',
+  scan: () => Promise<ShelfBook[]>,
+): Promise<ShelfBook[]>
+async function loadLibrary(
+  userId: UserId,
+  tier: 'names',
+  scan: () => Promise<BookName[]>,
+): Promise<BookName[]>
+async function loadLibrary(
+  userId: UserId,
+  tier: LibraryTier,
+  scan: () => Promise<Book[] | ShelfBook[] | BookName[]>,
+): Promise<Book[] | ShelfBook[] | BookName[]> {
+  if (hasActiveWriteSession(userId)) return scan()
+
+  const store = (version: string | undefined, scanned: Book[] | ShelfBook[] | BookName[]) => {
+    if (tier === 'all')
+      storeCachedLibrary(userId, { tier: 'all', version, books: scanned as Book[] })
+    else if (tier === 'shelf')
+      storeCachedLibrary(userId, { tier: 'shelf', version, books: scanned as ShelfBook[] })
+    else storeCachedLibrary(userId, { tier: 'names', version, books: scanned as BookName[] })
+  }
+
+  const cached = peekCachedLibrary(userId)
+  if (cached) {
+    const version = await readLibraryVersion(userId)
+    if (isWritingLibraryVersion(version)) {
+      evictCachedLibrary(userId)
+      forgetLastWrittenVersion(userId)
+      return scan()
+    }
+    const hit =
+      tier === 'all'
+        ? readCachedLibrary(userId, 'all', version)
+        : tier === 'shelf'
+          ? readCachedLibrary(userId, 'shelf', version)
+          : readCachedLibrary(userId, 'names', version)
+    if (hit) return hit
+    const epochBefore = writeEpochOf(userId)
+    const scanned = await scan()
+    if (writeEpochOf(userId) === epochBefore && !hasActiveWriteSession(userId)) {
+      store(version, scanned)
+    }
+    return scanned
+  }
+
+  // On a cold miss: if the request already started reading `users/{userId}`
+  // (as every GraphQL request does), reuse it at zero cost; else if this
+  // instance holds the version it last wrote, tag with that (any write
+  // elsewhere wrote a distinct UUID, so the next request safely misses rather
+  // than serving stale data); otherwise read `users/{userId}` before scanning
+  // so the very next request hits the cache.
+  const version = isUserDocInRequestCache(userId)
+    ? await readLibraryVersion(userId)
+    : (lastWrittenVersionOf(userId) ?? (await readLibraryVersion(userId)))
+
+  if (isWritingLibraryVersion(version)) {
+    evictCachedLibrary(userId)
+    forgetLastWrittenVersion(userId)
+    return scan()
+  }
+
+  const epochBefore = writeEpochOf(userId)
+  const scanned = await scan()
+  if (writeEpochOf(userId) === epochBefore && !hasActiveWriteSession(userId)) {
+    store(version, scanned)
+  }
+  return scanned
+}
+
+/** Run a bulk sequence of book writes for one reader without stamping
+ *  `users/{userId}.libraryVersion` on every write, avoiding Firestore's ~1/s
+ *  single-document write contention ceiling. Stamps `writing:<uuid>` on entry
+ *  so every instance bypasses the library cache while writes are in flight,
+ *  skips per-book stamps on this instance (nested and concurrent sessions for
+ *  the same reader share the outermost stamps), and stamps a fresh plain UUID
+ *  in `finally`.
+ *
+ *  Known acceptable edge: a single interactive write on another instance
+ *  during the session overwrites the `writing:` marker with a plain UUID, so
+ *  another instance may cache a mid-session library until this session's final
+ *  stamp invalidates it. */
+export const withLibraryWrites = async <T>(userId: UserId, run: () => Promise<T>): Promise<T> => {
+  await beginWriteSession(userId, async () => {
+    const marker = newWritingLibraryVersion()
+    await stampLibraryVersion(userId, marker)
+    recordLocalLibraryWrite(userId, marker)
+  })
+  try {
+    return await run()
+  } finally {
+    if (endWriteSession(userId)) {
+      const version = newLibraryVersion()
+      await stampLibraryVersion(userId, version)
+      recordLocalLibraryWrite(userId, version)
+    }
+  }
+}
+
 // The library list, the series sections and the home screen all want the same
 // rows in one request. Memoizing the scan means they cost one query between
 // them rather than one each. Shared in flight too: the app opens on some ten
 // requests at once — Découvrir's sections, the dashboard — each of which wants
-// the whole library, and a friend's shelf is read by two of them.
+// the whole library, and a friend's shelf is read by two of them. Across
+// requests, `loadLibrary` serves the cached copy when `libraryVersion` matches.
 export const findAllByUser = (userId: UserId): Promise<Book[]> =>
   memoizedPerRequest(
     allCacheKey(userId),
     async () => {
-      const snapshot = await ownedBy(userId).get()
+      const read = await loadLibrary(userId, 'all', async () => {
+        const snapshot = await ownedBy(userId).get()
+        return snapshot.docs.map((doc) => asBook(doc.data()))
+      })
       readWithoutSynopsis(userId).clear()
-      return snapshot.docs.map((doc) => asBook(doc.data()))
+      return read
     },
     { shareInFlight: true },
   )
@@ -175,12 +318,14 @@ export const findShelfByUser = async (userId: UserId): Promise<ShelfBook[]> => {
   return memoizedPerRequest(
     shelfCacheKey(userId),
     async () => {
-      // `select` drops the converter: put back, or the dates would come back raw.
-      const snapshot = await ownedBy(userId)
-        .select(...SHELF_FIELDS)
-        .withConverter(genericDataConverter<StoredBook>())
-        .get()
-      const read = snapshot.docs.map((doc) => asBook(doc.data()))
+      const read = await loadLibrary(userId, 'shelf', async () => {
+        // `select` drops the converter: put back, or the dates would come back raw.
+        const snapshot = await ownedBy(userId)
+          .select(...SHELF_FIELDS)
+          .withConverter(genericDataConverter<StoredBook>())
+          .get()
+        return snapshot.docs.map((doc) => asBook(doc.data()))
+      })
       const withoutSynopsis = readWithoutSynopsis(userId)
       for (const book of read) if (!seenCopies(userId).has(book.id)) withoutSynopsis.add(book.id)
       return read
@@ -205,13 +350,17 @@ export const findNamesByUser = async (
     return findShelfByUser(userId)
   return memoizedPerRequest(
     namesCacheKey(userId),
-    async () => {
-      const snapshot = await books().where('userId', '==', userId).select('title', 'authors').get()
-      return snapshot.docs.map((doc) => {
-        const { title, authors } = doc.data()
-        return { title, authors }
-      })
-    },
+    async () =>
+      loadLibrary(userId, 'names', async () => {
+        const snapshot = await books()
+          .where('userId', '==', userId)
+          .select('title', 'authors')
+          .get()
+        return snapshot.docs.map((doc) => {
+          const { title, authors } = doc.data()
+          return { title, authors }
+        })
+      }),
     { shareInFlight: true },
   )
 }
@@ -346,15 +495,29 @@ export const save = async (written: Book, batch?: WriteBatch): Promise<Book> => 
     throw new Error('A book read without its synopsis cannot be saved: read it whole first')
   const book = inItsEdition(written)
   const ref = books().doc(book.id)
+  const inSession = hasActiveWriteSession(book.userId)
   if (batch) {
     batch.set(ref, stored(book))
+    const version = inSession ? undefined : enlistLibraryVersionStamp(book.userId, batch)
+    recordLocalLibraryWrite(book.userId, version)
     seenCopies(book.userId).delete(book.id)
     forgetLibrary(book.userId)
     return book
   }
   const base = await copyRead(book.userId, book.id)
-  const saved = base ? await savedOver(base, book) : await ref.set(stored(book)).then(() => book)
+  const version = inSession ? undefined : newLibraryVersion()
+  const saved = base
+    ? await savedOver(base, book, version)
+    : version === undefined
+      ? await ref.set(stored(book)).then(() => book)
+      : await atomically(async (own) => {
+          own.set(ref, stored(book))
+          enlistLibraryVersionStamp(book.userId, own, version)
+          return book
+        })
   if (!saved) return book
+  if (version !== undefined) evictUserDocCache(book.userId)
+  recordLocalLibraryWrite(book.userId, version)
   seenCopies(book.userId).set(saved.id, saved)
   reviseLibrary(book.userId, (library) =>
     library.some((other) => other.id === saved.id)
@@ -375,14 +538,21 @@ const copyRead = async (userId: UserId, bookId: BookId): Promise<Book | undefine
 }
 
 /** The fields the writer changed from the copy it read, applied to the record
- *  as it stands, in one transaction. Undefined when the book is gone. */
-const savedOver = (base: Book, written: Book): Promise<Book | undefined> =>
+ *  as it stands, in one transaction — with `libraryVersion` stamped atomically
+ *  beside it outside a bulk write session. Undefined when the book is gone. */
+const savedOver = (
+  base: Book,
+  written: Book,
+  version: string | undefined,
+): Promise<Book | undefined> =>
   transactionally(async (transaction) => {
     const ref = books().doc(written.id)
     const current = (await transaction.get(ref)).data()
     if (current?.userId !== written.userId) return undefined
     const book = inItsEdition(withChangesOf(base, written, asBook(current)))
     transaction.set(ref, stored(book))
+    if (version !== undefined)
+      stampLibraryVersionInTransaction(written.userId, version, transaction)
     return book
   })
 
@@ -401,13 +571,25 @@ const withChangesOf = (base: Book, written: Book, current: Book): Book => {
 
 export const remove = async (userId: UserId, bookId: BookId, batch?: WriteBatch): Promise<void> => {
   const ref = books().doc(bookId)
+  const inSession = hasActiveWriteSession(userId)
   if (batch) {
     batch.delete(ref)
+    const version = inSession ? undefined : enlistLibraryVersionStamp(userId, batch)
+    recordLocalLibraryWrite(userId, version)
     seenCopies(userId).delete(bookId)
     forgetLibrary(userId)
     return
   }
-  await ref.delete()
+  const version = inSession ? undefined : newLibraryVersion()
+  if (version === undefined) {
+    await ref.delete()
+  } else {
+    await atomically(async (own) => {
+      own.delete(ref)
+      enlistLibraryVersionStamp(userId, own, version)
+    })
+  }
+  recordLocalLibraryWrite(userId, version)
   seenCopies(userId).delete(bookId)
   reviseLibrary(userId, (library) => library.filter((book) => book.id !== bookId))
 }
@@ -430,6 +612,13 @@ const forgetLibrary = (userId: UserId) => {
 // the 500 writes one batch accepts.
 export const removeAllByUser = async (userId: UserId): Promise<void> => {
   await deleteAllOwnedBy(books(), userId)
+  if (hasActiveWriteSession(userId)) {
+    recordLocalLibraryWrite(userId)
+  } else {
+    const version = newLibraryVersion()
+    await stampLibraryVersion(userId, version)
+    recordLocalLibraryWrite(userId, version)
+  }
   forgetLibrary(userId)
 }
 

@@ -289,6 +289,12 @@ const advisedByFriend = async (userId: UserId, book: Book): Promise<Book> => {
 }
 
 export namespace BookCommand {
+  /** Run a bulk sequence of book writes for one reader without stamping
+   *  `users/{userId}.libraryVersion` on every book. Nested sessions share the
+   *  outermost entry (`writing:<uuid>`) and exit (plain UUID) stamps. */
+  export const withLibraryWrites = <T>(userId: UserId, run: () => Promise<T>): Promise<T> =>
+    repository.withLibraryWrites(userId, run)
+
   export const add = async (
     userId: UserId,
     input: NewBook,
@@ -428,18 +434,23 @@ export namespace BookCommand {
     }
     // A book renamed after a story wished for or awaited at a friend's takes
     // that friend with it, as an arrival does, before the wish is deleted.
-    const edited = await repository.save(
-      renamed ? await advisedByFriend(userId, corrected) : corrected,
-      batch,
-    )
-    if (renamed) await WishCommand.forgetHeld(userId, [edited], batch)
-    const classification = {
-      ...('genre' in edit ? { genre: edit.genre } : {}),
-      ...('subgenres' in edit ? { subgenres: edited.subgenres } : {}),
+    const writeAll = async () => {
+      const edited = await repository.save(
+        renamed ? await advisedByFriend(userId, corrected) : corrected,
+        batch,
+      )
+      if (renamed) await WishCommand.forgetHeld(userId, [edited], batch)
+      const classification = {
+        ...('genre' in edit ? { genre: edit.genre } : {}),
+        ...('subgenres' in edit ? { subgenres: edited.subgenres } : {}),
+      }
+      for (const sibling of siblings)
+        await repository.save({ ...sibling, ...classification, updatedAt: now }, batch)
+      return edited
     }
-    for (const sibling of siblings)
-      await repository.save({ ...sibling, ...classification, updatedAt: now }, batch)
-    return edited
+    return !batch && siblings.length > 0
+      ? repository.withLibraryWrites(userId, writeAll)
+      : writeAll()
   }
 
   /** Record which Audible title a book stands for.
@@ -814,8 +825,22 @@ export namespace BookCommand {
         { ...book, series: { ...book.series, name, ...(volume !== undefined ? { volume } : {}) } },
       ]
     })
-    for (const book of rewritten) await repository.save(book)
-    return [...new Set(rewritten.map((book) => book.userId))]
+    const byReader = new Map<UserId, Book[]>()
+    for (const book of rewritten) {
+      const list = byReader.get(book.userId)
+      if (list) list.push(book)
+      else byReader.set(book.userId, [book])
+    }
+    for (const [readerId, volumes] of byReader) {
+      if (volumes.length === 1) {
+        await repository.save(volumes[0])
+      } else {
+        await repository.withLibraryWrites(readerId, async () => {
+          for (const volume of volumes) await repository.save(volume)
+        })
+      }
+    }
+    return [...byReader.keys()]
   }
 
   /** The removals a sync has to honour are forgotten once it brings the title

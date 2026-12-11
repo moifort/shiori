@@ -13,7 +13,34 @@ import { FieldValue, type Firestore, Timestamp } from 'firebase-admin/firestore'
 
 type Doc = Record<string, unknown>
 
-export type FakeSnapshot = { exists: boolean; id: string; data: () => Doc | undefined }
+export type FakeSnapshot = {
+  exists: boolean
+  id: string
+  ref: FakeRef
+  data: () => Doc | undefined
+}
+
+export type FakeQueryDocSnapshot = { id: string; data: () => Doc; ref: FakeRef }
+
+export class FakeQuerySnapshot {
+  readonly docs: FakeQueryDocSnapshot[]
+
+  constructor(docs: FakeQueryDocSnapshot[]) {
+    this.docs = docs
+  }
+
+  get size(): number {
+    return this.docs.length
+  }
+
+  get empty(): boolean {
+    return this.docs.length === 0
+  }
+
+  forEach(callback: (doc: FakeQueryDocSnapshot) => void): void {
+    for (const doc of this.docs) callback(doc)
+  }
+}
 
 export type FakeRef = {
   /** The collection holding this document. Collections are flat, never nested. */
@@ -42,7 +69,7 @@ export type FakeBatch = {
 
 export type FakeTransaction = {
   get: (ref: FakeRef) => Promise<FakeSnapshot>
-  set: (ref: FakeRef, data: Doc) => FakeTransaction
+  set: (ref: FakeRef, data: Doc, options?: { merge?: boolean }) => FakeTransaction
   delete: (ref: FakeRef) => FakeTransaction
 }
 
@@ -57,7 +84,7 @@ type FakeQuery = {
   select: (...fields: string[]) => FakeQuery
   /** A no-op, as on the collection: the fake stores what the converter would. */
   withConverter: (converter: unknown) => FakeQuery
-  get: () => Promise<{ docs: Array<{ data: () => Doc; ref: FakeRef }> }>
+  get: () => Promise<FakeQuerySnapshot>
   count: () => { get: () => Promise<{ data: () => { count: number } }> }
 }
 
@@ -153,38 +180,41 @@ export const createFakeFirestore = () => {
     }
   }
 
-  const makeRef = (collection: string, id: string): FakeRef => ({
-    collectionPath: collection,
-    id,
-    get: async () => {
-      docReads += 1
-      const doc = docsOf(collection).get(id)
-      return { exists: doc !== undefined, id, data: () => doc }
-    },
-    set: async (data, options) => {
-      rejectUndefined(data, `${collection}/${id}`)
-      directWrites.push({ type: 'set', collection, id })
-      docsOf(collection).set(
-        id,
-        resolveWrite(docsOf(collection).get(id), data, options?.merge === true),
-      )
-    },
-    // Like Firestore's update: merges into an existing document, and refuses to
-    // create one. A caller racing with a deletion must fail, not resurrect a
-    // ghost document holding only the field it wrote.
-    update: async (data) => {
-      const existing = docsOf(collection).get(id)
-      if (existing === undefined) {
-        throw new Error(`NOT_FOUND: no document to update at ${collection}/${id}`)
-      }
-      directWrites.push({ type: 'update', collection, id })
-      docsOf(collection).set(id, resolveWrite(existing, data, true))
-    },
-    delete: async () => {
-      directWrites.push({ type: 'delete', collection, id })
-      docsOf(collection).delete(id)
-    },
-  })
+  const makeRef = (collection: string, id: string): FakeRef => {
+    const ref: FakeRef = {
+      collectionPath: collection,
+      id,
+      get: async () => {
+        docReads += 1
+        const doc = docsOf(collection).get(id)
+        return { exists: doc !== undefined, id, ref, data: () => doc }
+      },
+      set: async (data, options) => {
+        rejectUndefined(data, `${collection}/${id}`)
+        directWrites.push({ type: 'set', collection, id })
+        docsOf(collection).set(
+          id,
+          resolveWrite(docsOf(collection).get(id), data, options?.merge === true),
+        )
+      },
+      // Like Firestore's update: merges into an existing document, and refuses to
+      // create one. A caller racing with a deletion must fail, not resurrect a
+      // ghost document holding only the field it wrote.
+      update: async (data) => {
+        const existing = docsOf(collection).get(id)
+        if (existing === undefined) {
+          throw new Error(`NOT_FOUND: no document to update at ${collection}/${id}`)
+        }
+        directWrites.push({ type: 'update', collection, id })
+        docsOf(collection).set(id, resolveWrite(existing, data, true))
+      },
+      delete: async () => {
+        directWrites.push({ type: 'delete', collection, id })
+        docsOf(collection).delete(id)
+      },
+    }
+    return ref
+  }
 
   // A `select` returns only the fields it names, as Firestore's projection does.
   const selected = (data: Doc, fields: readonly string[]): Doc =>
@@ -292,12 +322,13 @@ export const createFakeFirestore = () => {
       if (state.limit !== undefined) matching = matching.slice(0, state.limit)
       queriedDocs += matching.length
       if (queryMsPerDocument > 0) await Bun.sleep(queryMsPerDocument * matching.length)
-      return {
-        docs: matching.map(([id, data]) => ({
+      return new FakeQuerySnapshot(
+        matching.map(([id, data]) => ({
+          id,
           data: () => (state.fields ? selected(data, state.fields) : data),
           ref: makeRef(collection, id),
         })),
-      }
+      )
     },
     // Aggregation count: like Firestore, one billed query round-trip, no documents.
     count: () => ({
@@ -387,10 +418,10 @@ export const createFakeFirestore = () => {
         get: async (ref) => {
           docReads += 1
           const doc = docsOf(ref.collectionPath).get(ref.id)
-          return { exists: doc !== undefined, id: ref.id, data: () => doc }
+          return { exists: doc !== undefined, id: ref.id, ref, data: () => doc }
         },
-        set: (ref, data) => {
-          writes.push({ type: 'set', ref, data })
+        set: (ref, data, options) => {
+          writes.push(options?.merge ? { type: 'merge', ref, data } : { type: 'set', ref, data })
           return tx
         },
         delete: (ref) => {
@@ -402,7 +433,10 @@ export const createFakeFirestore = () => {
       // Applied only once the body succeeded — a throw leaves the store untouched.
       for (const op of writes) {
         if (op.type === 'set') docsOf(op.ref.collectionPath).set(op.ref.id, op.data)
-        else docsOf(op.ref.collectionPath).delete(op.ref.id)
+        else if (op.type === 'merge') {
+          const existing = docsOf(op.ref.collectionPath).get(op.ref.id)
+          docsOf(op.ref.collectionPath).set(op.ref.id, resolveWrite(existing, op.data, true))
+        } else docsOf(op.ref.collectionPath).delete(op.ref.id)
       }
       transactions.push(writes)
       return value
@@ -413,17 +447,50 @@ export const createFakeFirestore = () => {
     return result
   }
 
+  const docByPath = (path: string): FakeRef => {
+    const [collection, id, ...rest] = path.split('/')
+    if (!collection || !id || rest.length > 0) {
+      throw new Error(`fake-firestore doc() expects "collection/id", got "${path}"`)
+    }
+    return makeRef(collection, id)
+  }
+
   const getAll = async (...refs: FakeRef[]) => {
     docReads += refs.length
     return refs.map((ref) => {
       const doc = docsOf(ref.collectionPath).get(ref.id)
-      return { exists: doc !== undefined, id: ref.id, data: () => doc }
+      return { exists: doc !== undefined, id: ref.id, ref, data: () => doc }
     })
+  }
+
+  /** Total document writes applied (direct writes, committed batch ops, and
+   *  committed transaction ops), optionally filtered by collection and doc id. */
+  const writesTo = (collection?: string, id?: string): number => {
+    const matches = (targetCollection: string, targetId: string) =>
+      (collection === undefined || targetCollection === collection) &&
+      (id === undefined || targetId === id)
+    let count = 0
+    for (const write of directWrites) {
+      if (matches(write.collection, write.id)) count += 1
+    }
+    for (const batch of batches) {
+      if (batch.commits === 0) continue
+      for (const op of batch.ops) {
+        if (matches(op.ref.collectionPath, op.ref.id)) count += batch.commits
+      }
+    }
+    for (const tx of transactions) {
+      for (const op of tx) {
+        if (matches(op.ref.collectionPath, op.ref.id)) count += 1
+      }
+    }
+    return count
   }
 
   return {
     db: {
       collection: makeCollection,
+      doc: docByPath,
       batch: makeBatch,
       getAll,
       runTransaction,
@@ -454,6 +521,10 @@ export const createFakeFirestore = () => {
     get queriedDocs() {
       return queriedDocs
     },
+    get docWrites() {
+      return writesTo()
+    },
+    writesTo,
     failCommitsWith: (error: Error) => {
       commitError = error
     },

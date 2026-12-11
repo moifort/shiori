@@ -106,6 +106,7 @@ describe('hearting a saga', () => {
     expect(fake.batches.at(-1)?.ops.map((op) => op.ref.collectionPath)).toEqual([
       'series-opinions',
       'books',
+      'users',
       'books',
       'analytics',
       'shared-hearts',

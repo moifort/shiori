@@ -1118,8 +1118,11 @@ describe('what the friends love, for Découvrir', () => {
     const before = { docs: fake.docReads, queries: fake.queryReads }
     await as(bob)(query)
 
-    expect(fake.queryReads - before.queries).toBe(2)
-    expect(fake.docReads - before.docs).toBe(1 + 1 + 2)
+    // Friendships only: bob's library was cached by the first opening and
+    // validated by one `users/{bob}` read alongside alice's profile, hearts
+    // projection and two author catalogues.
+    expect(fake.queryReads - before.queries).toBe(1)
+    expect(fake.docReads - before.docs).toBe(1 + 1 + 1 + 2)
   })
 })
 

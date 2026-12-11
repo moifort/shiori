@@ -4,6 +4,7 @@ import type { UserId } from '~/domain/shared/types'
 import {
   type FakeFirestore,
   fakeDb,
+  inConcurrentFakeRequests,
   resetFakeFirestore,
   startFakeRequest,
 } from '~/test/fake-firestore'
@@ -35,6 +36,7 @@ const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
 const { Synopsis } = await import('~/domain/book/primitives')
 const { COVERS_PER_PASS, COVER_CHAIN_IDLE_MS } = await import('~/domain/goodreads/use-case')
 const { GoodreadsCommand } = await import('~/domain/goodreads/command')
+const { peekCachedLibrary } = await import('~/domain/book/infrastructure/library-cache')
 
 const reader = 'reader-1' as UserId
 const now = new Date('2026-11-25T10:00:00Z')
@@ -79,7 +81,9 @@ describe('previewing an export', () => {
 
     expect(typeof preview).not.toBe('string')
     expect(fake.queryReads - before.queries).toBe(1)
-    expect(fake.docReads - before.docs).toBe(0)
+    // One `users/{reader}` read to stamp the cold cross-request cache (shared
+    // with `languageOfReader` on GraphQL requests).
+    expect(fake.docReads - before.docs).toBe(1)
     expect(await BookQuery.all(reader)).toEqual([])
   })
 
@@ -504,5 +508,117 @@ describe('one chain per reader', () => {
     expect(after?.pendingCovers).toEqual(rest)
     expect(after?.withoutCover).toBe(1)
     lookup.mockRestore()
+  })
+})
+
+describe('bulk library version writes', () => {
+  const largeGoodreadsCsv = (count: number) => {
+    const header =
+      'Book Id,Title,Author,Author l-f,Additional Authors,ISBN,ISBN13,My Rating,Average Rating,Publisher,Binding,Number of Pages,Year Published,Original Publication Year,Date Read,Date Added,Bookshelves,Bookshelves with positions,Exclusive Shelf,My Review,Spoiler,Private Notes,Read Count,Owned Copies'
+    const rows = Array.from(
+      { length: count },
+      (_, i) =>
+        `${100000 + i},Roman ${i + 1},Auteur ${i + 1},"Auteur ${i + 1}",,"=""""","=""""",4,4.1,Folio,Paperback,300,2020,2020,2024/05/12,2024/04/01,,,read,,,,1,0`,
+    )
+    return `${header}\n${rows.join('\n')}\n`
+  }
+
+  test('importing 200+ rows writes users/{userId} at most twice, bypasses cache during import, and caches cleanly after', async () => {
+    const count = 210
+    const csv = largeGoodreadsCsv(count)
+    const preview = await GoodreadsUseCase.preview(reader, csv)
+    if (typeof preview === 'string') throw new Error(preview)
+    expect(preview.rows).toHaveLength(count)
+
+    // Warm the cache before import so we can verify a concurrent request during
+    // the import never serves stale cached data.
+    startFakeRequest()
+    expect(await BookQuery.all(reader)).toEqual([])
+
+    const userWritesBefore = fake.writesTo('users', reader)
+    let checkedMidImport = false
+    let midImportCount = 0
+    let midImportCachedAfter: unknown = 'unchecked'
+    const origAdd = BookCommand.add
+    const addSpy = spyOn(BookCommand, 'add').mockImplementation(async (...args) => {
+      const added = await origAdd(...args)
+      if (!checkedMidImport) {
+        checkedMidImport = true
+        expect(String(fake.data('users', reader)?.libraryVersion)).toStartWith('writing:')
+        const [midShelf] = await inConcurrentFakeRequests([() => BookQuery.shelf(reader)])
+        midImportCount = midShelf?.length ?? 0
+        midImportCachedAfter = peekCachedLibrary(reader)
+      }
+      return added
+    })
+
+    startFakeRequest()
+    const outcome = await GoodreadsUseCase.importExport(
+      reader,
+      csv,
+      {
+        keys: preview.rows.map((row) => row.key),
+        toRead: 'pile',
+        keepRatings: true,
+        keepDates: true,
+        keepReviews: true,
+        sameBooks: [],
+      },
+      now,
+    )
+    addSpy.mockRestore()
+
+    expect(outcome).toEqual({ imported: count, completed: 0, wished: 0, pendingCovers: count })
+    expect(checkedMidImport).toBe(true)
+    // Pre-import cache held 0 books; seeing >= 1 book proves the second request
+    // bypassed the cache rather than serving stale data, and left nothing cached.
+    expect(midImportCount).toBeGreaterThanOrEqual(1)
+    expect(midImportCachedAfter).toBeUndefined()
+    expect(fake.writesTo('users', reader) - userWritesBefore).toBeLessThanOrEqual(2)
+    expect(String(fake.data('users', reader)?.libraryVersion)).not.toStartWith('writing:')
+
+    // Next request sees every imported book.
+    startFakeRequest()
+    const allBooks = await BookQuery.all(reader)
+    expect(allBooks).toHaveLength(count)
+
+    // The request after that hits the cache and reads no book.
+    startFakeRequest()
+    const beforeHit = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+    const again = await BookQuery.all(reader)
+    expect(again).toHaveLength(count)
+    expect(fake.queryReads - beforeHit.queries).toBe(0)
+    expect(fake.queriedDocs - beforeHit.queriedDocs).toBe(0)
+  })
+
+  test('seeking covers across a full pass writes users/{userId} at most twice', async () => {
+    const lookup = spyOn(BookQuery, 'coverOfBook').mockImplementation(
+      async ({ title }) => `https://covers.example/${encodeURIComponent(title)}.jpg` as CoverUrl,
+    )
+    const pendingCovers: BookId[] = []
+    for (let i = 0; i < COVERS_PER_PASS; i += 1) {
+      const book = await BookCommand.add(reader, {
+        title: BookTitle(`Livre ${i}`),
+        authors: [AuthorName(`Auteur ${i}`)],
+      })
+      pendingCovers.push(book.id)
+    }
+    await GoodreadsCommand.recordImport({
+      userId: reader,
+      importedAt: now,
+      imported: COVERS_PER_PASS,
+      completed: 0,
+      wished: 0,
+      pendingCovers,
+      withoutCover: 0,
+    })
+
+    const userWritesBefore = fake.writesTo('users', reader)
+    startFakeRequest()
+    const pass = await GoodreadsUseCase.seekCovers(reader, now)
+    lookup.mockRestore()
+
+    expect(pass).toEqual({ remaining: 0, found: COVERS_PER_PASS })
+    expect(fake.writesTo('users', reader) - userWritesBefore).toBeLessThanOrEqual(2)
   })
 })
