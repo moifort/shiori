@@ -41,7 +41,7 @@ struct NewsLargeCardTests {
         let day = calendar.date(from: DateComponents(year: 2026, month: 10, day: 3))!
         let card = item(.released(.release(release("author~piranesi"), day: day)))
 
-        #expect(card.word == String(localized: "Sorti"))
+        #expect(card.word == String(localized: "Disponible"))
         #expect(NewsShelfItem.isoDay(day, calendar: calendar) == "2026-10-03")
     }
 
