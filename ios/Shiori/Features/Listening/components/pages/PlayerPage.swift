@@ -142,6 +142,7 @@ struct PlayerPage: View {
         }
         .foregroundStyle(.white)
         .background { backdrop }
+        // Dark in both schemes: over the cover backdrop, the player is immersive.
         .environment(\.colorScheme, .dark)
     }
 

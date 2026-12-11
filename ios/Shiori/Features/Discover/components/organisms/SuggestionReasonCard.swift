@@ -46,6 +46,7 @@ struct SuggestionReasonCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Dark in both schemes: white over the colours of a cover.
         .environment(\.colorScheme, .dark)
         .background {
             // Darkened past the hero's veil: a pale cover — a white Folio —

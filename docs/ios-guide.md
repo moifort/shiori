@@ -581,7 +581,13 @@ Previews check how a view looks; unit tests check what the app decides. They do 
   - **Blur, never darken** still holds: in light the blur is washed out, never darkened.
   - **The white dot** for news takes `Color.primary` on the page's ground.
   Never force `.environment(\.colorScheme, .dark)` on a section that lies on the page; only on
-  what lies on a cover.
+  what lies on a cover. A forcing the app ships says why just above it,
+  `// Dark in both schemes: <why>` (on a cover, the camera on black, an immersive wall, a
+  floating HUD), and `bun scripts/check-ios-dark.ts` fails on one that does not; it runs in
+  `ios:release-check` and in CI. Sheets, imports and the scan's pages follow the scheme like
+  any page; only the camera and the photo analysis stay on black.
+  **Every new or changed screen is captured in both schemes** (`-showcase-appearance light`
+  and `dark`) before it is shown for validation, and gets a showcase screen if it has none.
 
 ## Localisation
 

@@ -72,6 +72,7 @@ struct StatisticsPage: View {
         .showcaseDemoScroll("statistics")
         #endif
         .background(.black)
+        // Dark in both schemes: on black, under the cover wall.
         .environment(\.colorScheme, .dark)
         // The figures roll to their new values when a refresh lands.
         .contentTransition(.numericText())

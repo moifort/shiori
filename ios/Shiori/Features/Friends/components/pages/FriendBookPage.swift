@@ -183,11 +183,12 @@ struct FriendBookPage: View {
             // in for the stars rather than sitting beside them.
             if book.favorite {
                 glassChip {
-                    // White, as every mark on glass, and said in words: the
-                    // heart alone read as a button to heart it oneself.
+                    // In the page's ink, as the stars beside it, and said in
+                    // words: the heart alone read as a button to heart it
+                    // oneself. White vanished on the pale glass of light.
                     Label("Coup de cœur", systemImage: "heart.fill")
                         .labelStyle(.titleAndIcon)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
                 }
                 .accessibilityLabel(Text("Coup de cœur de \(friendName)"))
                 .accessibilityIdentifier("friend-book-favorite")

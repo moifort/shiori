@@ -63,6 +63,7 @@ struct GeneratingPill: View {
         .scaleEffect(scale)
         .opacity(stage == .open ? 1 : 0)
         .blur(radius: stage == .open ? 0 : 6)
+        // Dark in both schemes: a floating pill, dark as the system draws one.
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))

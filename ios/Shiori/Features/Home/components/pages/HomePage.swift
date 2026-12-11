@@ -229,7 +229,9 @@ struct HomePage: View {
             // At the very top, or bouncing above it, the bar has its room
             // over the page: it shows. Scrolling down sends it away; scrolling
             // up calls it back once below the figures, where it covers none.
-            onLeftTop(offset > 6)
+            // The page opens with its figures tucked under the time: that is
+            // still its top, and no edge veils them there.
+            onLeftTop(offset > Self.openingOffset + 6)
             if offset <= 6 {
                 onBarCalled(true)
             } else if offset > old + 4 {

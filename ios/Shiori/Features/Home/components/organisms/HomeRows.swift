@@ -128,6 +128,7 @@ struct ReadingLeadCard: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Dark in both schemes: a card drawn over its cover.
         .environment(\.colorScheme, .dark)
         .background {
             CoverBackdrop(url: book.coverURL, ground: .clear, tint: book.coverGround)
@@ -337,6 +338,7 @@ struct NewsTile: View {
             }
             .padding(6)
             .padding(.trailing, 4)
+            // Dark in both schemes: a card drawn over its cover.
             .environment(\.colorScheme, .dark)
             .background { CoverBackdrop(url: book.coverURL, ground: .clear, tint: book.coverGround) }
             .clipShape(.rect(cornerRadius: 12))
@@ -433,6 +435,7 @@ struct SeriesShowCard: View {
                     .strokeBorder(.white.opacity(0.22), lineWidth: 1)
             }
             .contentShape(.rect(cornerRadius: 18))
+            // Dark in both schemes: a card drawn over its cover.
             .environment(\.colorScheme, .dark)
         }
         .buttonStyle(.plain)

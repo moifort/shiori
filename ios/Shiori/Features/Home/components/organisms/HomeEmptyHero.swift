@@ -34,6 +34,7 @@ struct HomeEmptyHero: View {
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity)
         .containerRelativeFrame(.vertical) { height, _ in height }
+        // Dark in both schemes: white over the baked cover wall, the first look is immersive.
         .environment(\.colorScheme, .dark)
         .background(alignment: .top) { wall }
         .accessibilityElement(children: .contain)

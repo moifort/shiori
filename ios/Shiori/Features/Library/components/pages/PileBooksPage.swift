@@ -150,8 +150,10 @@ private struct PileMosaicFoot: View {
             .padding(.top, 10)
             .padding(.bottom, 4)
             .background(alignment: .bottom) {
+                // Dark in both schemes: the line is white, over the cover.
                 Rectangle()
                     .fill(.ultraThinMaterial)
+                    .environment(\.colorScheme, .dark)
                     .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .center))
             }
     }

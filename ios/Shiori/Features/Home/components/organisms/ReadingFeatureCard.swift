@@ -85,6 +85,7 @@ struct ReadingFeatureCard: View {
         // Sized to its tallest side, so the text column can fill the cover's height.
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Dark in both schemes: a card drawn over its cover.
         .environment(\.colorScheme, .dark)
         .background {
             CoverBackdrop(url: book.coverURL, ground: .clear, tint: book.coverGround)

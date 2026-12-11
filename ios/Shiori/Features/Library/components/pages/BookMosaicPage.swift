@@ -228,6 +228,7 @@ private struct MosaicRating: View {
                 }
             }
             .foregroundStyle(.white)
+            // Dark in both schemes: white stars on a cover.
             .environment(\.colorScheme, .dark)
             .shadow(color: .black.opacity(0.45), radius: 2)
             .frame(maxWidth: .infinity)

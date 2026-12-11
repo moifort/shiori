@@ -20,6 +20,7 @@ struct FriendCoverTag: View {
         .background(.black.opacity(0.35), in: .capsule)
         .background(.ultraThinMaterial, in: .capsule)
         .overlay { Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 0.5) }
+        // Dark in both schemes: a tag on a cover.
         .environment(\.colorScheme, .dark)
     }
 }

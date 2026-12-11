@@ -85,11 +85,19 @@ extension View {
 private struct ScrollBarGround: ViewModifier {
     let bar: ScrollBarState
     let always: Bool
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
+        // In light, a page off its top always fades into a hard edge, bar
+        // called or sent away: text running under the time is two lines over
+        // each other on a pale ground. At the top nothing runs under the
+        // time, and a hard edge would only veil the page's first line. In
+        // dark the covers run up under the clock, and the soft edge shows
+        // only under a called bar.
+        let light = colorScheme == .light
         content
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectHidden(!always && !bar.coversPage, for: .top)
+            .scrollEdgeEffectStyle(light ? .hard : .soft, for: .top)
+            .scrollEdgeEffectHidden(light ? !bar.isOffTop : !always && !bar.coversPage, for: .top)
     }
 }
 

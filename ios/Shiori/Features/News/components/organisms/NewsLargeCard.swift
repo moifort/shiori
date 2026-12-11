@@ -51,6 +51,7 @@ struct NewsCardRow: View {
         .contentMargins(.horizontal, 20, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
+        // Dark in both schemes: over a cover.
         .environment(\.colorScheme, .dark)
     }
 }
@@ -155,6 +156,7 @@ struct NewsLargeCard: View {
         }
         .contentShape(.rect)
         .onTapGesture { Task { await onAction(.open(card)) } }
+        // Dark in both schemes: over a cover.
         .environment(\.colorScheme, .dark)
         .background { CoverBackdrop(url: card.cover.coverURL, ground: .clear, tint: card.cover.coverGround) }
         // Turned down from its eye: black and white until the reader comes
@@ -311,6 +313,7 @@ struct NewsPersonPill: View {
         .foregroundStyle(.white)
         .glassEffect(.regular, in: .capsule)
         .contentShape(.capsule)
+        // Dark in both schemes: over a cover.
         .environment(\.colorScheme, .dark)
         .frame(maxWidth: maxWidth, alignment: .leading)
     }

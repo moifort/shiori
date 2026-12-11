@@ -32,6 +32,7 @@ struct GoodreadsReadingPage: View {
             }
             .padding(.horizontal, 20)
         }
+        // Dark in both schemes: over the cover wall, the import is immersive.
         .environment(\.colorScheme, .dark)
         .accessibilityIdentifier("goodreads-reading")
     }

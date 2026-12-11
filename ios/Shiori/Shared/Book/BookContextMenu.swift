@@ -161,6 +161,7 @@ private struct BookContextPreview: View {
             .frame(width: 150, alignment: .leading)
         }
         .padding(16)
+        // Dark in both schemes: white over the blurred cover the menu lifts.
         .environment(\.colorScheme, .dark)
     }
 

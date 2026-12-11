@@ -168,6 +168,7 @@ private struct MosaicFoot: View {
             .background(alignment: .bottom) {
                 Rectangle()
                     .fill(.ultraThinMaterial)
+                    // Dark in both schemes: the line is white, over the cover.
                     .environment(\.colorScheme, .dark)
                     .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .center))
             }

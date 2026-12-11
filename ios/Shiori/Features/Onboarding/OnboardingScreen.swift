@@ -93,6 +93,7 @@ struct OnboardingScreen: View {
             }
         }
         .background { CoverVeil(covering: true) }
+        // Dark in both schemes: over the cover veil, the onboarding is immersive.
         .environment(\.colorScheme, .dark)
         // Amazon's page, named after the library it is for: the step said
         // what it brings before it opened. Closing it goes back to that step.

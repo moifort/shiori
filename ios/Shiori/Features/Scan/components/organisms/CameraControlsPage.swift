@@ -45,6 +45,7 @@ struct CameraControlsPage<Accessory: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.black)
         // The camera's controls, on black in either appearance.
+        // Dark in both schemes: the camera on black.
         .environment(\.colorScheme, .dark)
     }
 }

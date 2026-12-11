@@ -26,6 +26,7 @@ struct SubscriptionWallScreen: View {
             onAccount: { showsAccount = true }
         )
         .background { CoverVeil(covering: true) }
+        // Dark in both schemes: over the cover veil, the wall is immersive.
         .environment(\.colorScheme, .dark)
         .sheet(isPresented: $showsAccount) {
             NavigationStack { ProfileSettingsScreen() }

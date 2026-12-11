@@ -119,6 +119,7 @@ struct SeriesReleaseCard: View {
                     .padding(10)
             }
         }
+        // Dark in both schemes: a card drawn over its cover.
         .environment(\.colorScheme, .dark)
         .background {
             CoverBackdrop(url: volume.coverURL, ground: .clear)

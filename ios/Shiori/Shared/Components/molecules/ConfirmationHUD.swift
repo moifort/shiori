@@ -32,6 +32,7 @@ struct ConfirmationHUD: View {
                         .strokeBorder(.white.opacity(0.22), lineWidth: 0.5)
                 }
         }
+        // Dark in both schemes: a floating HUD, dark as the system draws one.
         .environment(\.colorScheme, .dark)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)

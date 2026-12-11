@@ -17,6 +17,7 @@ struct ScanAnalyzingPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black.ignoresSafeArea())
+        // Dark in both schemes: over the black photo.
         .environment(\.colorScheme, .dark)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .navigationBarBackButtonHidden()

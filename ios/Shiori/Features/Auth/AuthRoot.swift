@@ -157,6 +157,7 @@ struct AuthRoot: View {
                 CoverVeil(covering: true)
                 OpeningProgress(label: "Préparation de votre bibliothèque…")
             }
+            // Dark in both schemes: over the cover veil, the opening is immersive.
             .environment(\.colorScheme, .dark)
         case .required:
             OnboardingScreen(onCompleted: {
@@ -190,6 +191,7 @@ struct AuthRoot: View {
                         CoverVeil(covering: true)
                         LibraryPreparationView()
                     }
+                    // Dark in both schemes: over the cover veil, the opening is immersive.
                     .environment(\.colorScheme, .dark)
                     .transition(.opacity)
                 }

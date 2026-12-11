@@ -98,6 +98,7 @@ struct LoginPage<SignInButton: View>: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
+        // Dark in both schemes: over the cover wall, the sign-in is immersive.
         .environment(\.colorScheme, .dark)
     }
 }

@@ -16,7 +16,7 @@ struct ShelfDetectingPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black.ignoresSafeArea())
         // Over the black photo in either appearance.
-        .environment(\.colorScheme, .dark)
+        // Dark in both schemes: over the black photo.
         .environment(\.colorScheme, .dark)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .navigationBarBackButtonHidden()

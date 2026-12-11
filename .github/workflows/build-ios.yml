@@ -287,3 +287,8 @@ jobs:
         # Shared/Book calls the server, reads a singleton or holds a ViewModel,
         # and every view there has a #Preview.
         run: bun scripts/check-ios-components.ts
+
+      - name: Every forced dark says why
+        # docs/ios-guide.md: light is designed, not inherited. A view forced dark
+        # carries `// Dark in both schemes: <why>` above it, or follows the scheme.
+        run: bun scripts/check-ios-dark.ts

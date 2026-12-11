@@ -447,6 +447,7 @@ private struct NewsAgendaCard: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
             .onTapGesture { Task { await onAction(.open(card)) } }
+            // Dark in both schemes: a card drawn over its cover.
             .environment(\.colorScheme, .dark)
             .background { CoverBackdrop(url: card.cover.coverURL, ground: .clear, tint: card.cover.coverGround) }
             .clipShape(.rect(cornerRadius: 18))
@@ -507,6 +508,7 @@ struct NewsPrizesSlider: View {
             .contentMargins(.horizontal, 20, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+            // Dark in both schemes: a card drawn over its cover.
             .environment(\.colorScheme, .dark)
         }
     }
@@ -756,7 +758,6 @@ private struct NewsPagePreview: View {
                 onAction: { _ in }
             )
         }
-        .preferredColorScheme(.dark)
     }
 }
 

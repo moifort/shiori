@@ -25,6 +25,7 @@ struct ShowcaseScreen: View {
         "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "announced-volume-out-audio", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
+        "author", "author-empty", "narrator", "search", "search-empty", "search-results", "search-none",
     ]
 
     /// The friend the friends' pages open on.
@@ -301,25 +302,8 @@ struct ShowcaseScreen: View {
     }()
 
     var body: some View {
-        // The imports and the scan are drawn dark (`GoodreadsImportScreen`,
-        // `KindleImportScreen`, `ScanScreen`…); the settings pages follow the phone.
-        Group {
-            if Self.drawnDark.contains(name) {
-                page
-                    .background(Color(.systemBackground).ignoresSafeArea())
-                    .environment(\.colorScheme, .dark)
-            } else {
-                page
-            }
-        }
-        .defaultScrollAnchor(Self.anchor)
+        page.defaultScrollAnchor(Self.anchor)
     }
-
-    /// Pages whose screen is always drawn dark, whatever the phone is set to.
-    private static let drawnDark: Set<String> = [
-        "kindle", "audible", "kindle-library", "audible-library", "kindle-source", "audible-source",
-        "add-sheet", "scan-no-result", "scan-failed",
-    ]
 
     /// The review's saga, after `-showcase-review cataloguing|held|held-edition|later`:
     /// its catalogue being built, a book the reader holds already (another
@@ -425,11 +409,13 @@ struct ShowcaseScreen: View {
                 onBuy: { _ in }, onRestore: {}, onAccount: {}
             )
             .background { CoverVeil(covering: true) }
+            // Dark in both schemes: the showcase draws what the app draws dark.
             .environment(\.colorScheme, .dark)
         case "premium", "premium-spent", "premium-member", "premium-member-store":
             // The member screens are the same sheet: `Showcase.entitlement` answers Premium.
             PremiumSheet(trigger: name == "premium-spent" ? .scanAllowanceSpent : .discover)
                 .environment(subscriptions)
+                // Dark in both schemes: the showcase draws what the app draws dark.
                 .environment(\.colorScheme, .dark)
         case "libraries", "libraries-all":
             LibrariesOfferPage(
@@ -450,6 +436,7 @@ struct ShowcaseScreen: View {
                 onPrimary: {}, onSecondary: {}
             )
             .background { CoverVeil(covering: true) }
+            // Dark in both schemes: the showcase draws what the app draws dark.
             .environment(\.colorScheme, .dark)
         case "onboarding-audible-connected", "onboarding-audible-failed":
             LibraryStepPage(
@@ -458,12 +445,14 @@ struct ShowcaseScreen: View {
                 onPrimary: {}, onSecondary: {}
             )
             .background { CoverVeil(covering: true) }
+            // Dark in both schemes: the showcase draws what the app draws dark.
             .environment(\.colorScheme, .dark)
         case "onboarding-amazon":
             // Amazon's sheet over the Audible step, its page left blank: the
             // showcase never reaches Amazon.
             LibraryStepPage(library: .audible, number: 1, count: 3, next: .kindle, onPrimary: {}, onSecondary: {})
                 .background { CoverVeil(covering: true) }
+                // Dark in both schemes: the showcase draws what the app draws dark.
                 .environment(\.colorScheme, .dark)
                 .sheet(isPresented: .constant(true)) {
                     AmazonSignInSheet(
@@ -471,10 +460,12 @@ struct ShowcaseScreen: View {
                         onCode: { _ in }, onCancel: {},
                         source: .audible, subtitle: "sur amazon.fr · étape 1 sur 3"
                     )
+                    // Dark in both schemes: the showcase draws what the app draws dark.
                     .environment(\.colorScheme, .dark)
                 }
         case "player-sleep":
             PlayerPage(item: .preview.withSleep(20)) { _ in }
+                // Dark in both schemes: the showcase draws what the app draws dark.
                 .environment(\.colorScheme, .dark)
         case "settings", "settings-blocked", "settings-free":
             // A subscriber's settings: behind the wall, every reader is one
@@ -516,6 +507,7 @@ struct ShowcaseScreen: View {
                 }
                 .padding(.horizontal, 20)
             }
+            // Dark in both schemes: the showcase draws what the app draws dark.
             .environment(\.colorScheme, .dark)
         case "kindle":
             NavigationStack { KindleConnectPage(marketplace: .constant(.fr), isWorking: false, onConnect: {}) }
@@ -898,6 +890,30 @@ struct ShowcaseScreen: View {
                     sagaCurrentId: row.currentId
                 ) { _ in }
             } }
+        case "author", "author-empty":
+            inTab(.library) { NavigationStack {
+                AuthorDetailPage(
+                    name: "Robin Hobb", page: name == "author" ? .preview : nil,
+                    isLoading: false, errorMessage: nil
+                ) { _ in }
+            } }
+        case "narrator":
+            inTab(.library) { NavigationStack {
+                NarratorDetailPage(name: "Bernard Gabay", page: .preview, isLoading: false, errorMessage: nil) { _ in }
+            } }
+        case "search", "search-empty", "search-results", "search-none":
+            inTab(.home) {
+                switch name {
+                case "search-results": LibrarySearchPreview(query: "dungeon crawler card")
+                case "search-none": LibrarySearchPreview(query: "dungeon", filter: SearchFilter(favorites: true))
+                case "search-empty": LibrarySearchPreview(query: "")
+                default:
+                    LibrarySearchPreview(
+                        query: "", recents: ["sanderson", "frieren"],
+                        viewed: Array(SearchFixtures.library.prefix(8))
+                    )
+                }
+            }
         case "suggestion":
             if let suggestion = Showcase.monthlyDiscoveries.suggestions.first {
                 inTab(.home) { NavigationStack {

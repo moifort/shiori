@@ -38,6 +38,7 @@ struct OutlinedTag: View {
                 if isFrosted {
                     RoundedRectangle(cornerRadius: 3)
                         .fill(.ultraThinMaterial)
+                        // Dark in both schemes: frosted, on a cover.
                         .environment(\.colorScheme, .dark)
                 }
             }
@@ -73,6 +74,7 @@ struct DownloadedTag: View {
             .background {
                 RoundedRectangle(cornerRadius: 3)
                     .fill(.ultraThinMaterial)
+                    // Dark in both schemes: frosted, on a cover.
                     .environment(\.colorScheme, .dark)
             }
             .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.75), lineWidth: 1) }

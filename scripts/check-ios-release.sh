@@ -52,6 +52,7 @@ trap 'rm -rf "$SLOT"' EXIT
 
 log="$WORKTREE/build/ios-release-check.log"
 start=$SECONDS
+bun "$(dirname "$0")/check-ios-dark.ts" || exit 1
 echo "Compiling $scheme in Release (generic iOS device, unsigned)…"
 xcodebuild -project "$project" -scheme "$scheme" \
   -configuration Release \

@@ -106,6 +106,7 @@ struct ShowcaseDemoSync: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 70)
         }
+        // Dark in both schemes: the showcase draws what the app draws dark.
         .environment(\.colorScheme, .dark)
     }
 }
@@ -171,6 +172,7 @@ struct ShowcaseDemoScan<Review: View>: View {
         .onAppear {
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { sweeping = true }
         }
+        // Dark in both schemes: the showcase draws what the app draws dark.
         .environment(\.colorScheme, .dark)
     }
 }
