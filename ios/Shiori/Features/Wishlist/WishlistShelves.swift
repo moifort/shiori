@@ -91,7 +91,7 @@ extension WishlistEntry {
     /// At its foot in one rail of the list, and in the "Livres" mosaic under
     /// its own way in: what that way in wants to know of it — the friend, the
     /// award, the author, else the genre —, the header saying the rest. An edition announced says its release
-    /// day everywhere, after the calendar, so it never reads as a day added;
+    /// day everywhere, in plain white like every foot;
     /// one not to be had yet says what its neighbours say, the grey telling
     /// the rest.
     func foot(in rail: WishlistRail, now: Date = .now, calendar: Calendar = .current) -> WishlistFoot {
@@ -205,7 +205,7 @@ enum WishlistRail: Hashable, Sendable {
 /// What a cover of the wishlist says at its foot.
 struct WishlistFoot: Hashable, Sendable {
     let text: String
-    /// A release day: drawn after the calendar.
+    /// A release day rather than what its rail says.
     var isReleaseDay = false
 }
 

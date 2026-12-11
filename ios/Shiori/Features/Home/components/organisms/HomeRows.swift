@@ -189,12 +189,10 @@ struct PosterRow: View {
 
         /// `greyed` draws it in black and white and dimmed, as a volume a
         /// series still lacks: on the wishlist, an edition not to be had yet.
-        /// `captionSymbol` is drawn before the line, `spokenState` read out
-        /// after it.
+        /// `spokenState` is read out after the line.
         init(
             book: Book,
             caption: String,
-            captionSymbol: String? = nil,
             greyed: Bool = false,
             spokenState: String? = nil,
             open: (() -> Void)? = nil,
@@ -204,7 +202,6 @@ struct PosterRow: View {
             var label = greyed
                 ? PosterLabel(caption: caption, dimming: PosterLabel.setAsideDimming, isGreyed: true)
                 : PosterLabel(caption: caption)
-            label.captionSymbol = captionSymbol
             label.spokenState = spokenState
             self.label = label
             self.open = open

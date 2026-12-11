@@ -95,17 +95,15 @@ struct WishlistPage: View {
 
     /// A cover with what its rail wants at its foot: the time since it was
     /// added, the friend, the award, the author, the genre — or an edition's
-    /// release day after the calendar. One not to be had yet is greyed, and
+    /// release day. One not to be had yet is greyed, and
     /// VoiceOver says so.
     private func item(_ entry: WishlistEntry, in rail: WishlistRail) -> PosterRow.Item {
         let foot = entry.foot(in: rail, now: now)
-        let symbol = foot.isReleaseDay ? "calendar" : nil
         switch entry {
         case let .wish(wish):
             return PosterRow.Item(
                 book: wish.cover,
                 caption: foot.text,
-                captionSymbol: symbol,
                 open: { onAction(.openWish(wish)) },
                 dropWished: { onAction(.dropWish(wish)) }
             )
@@ -113,7 +111,6 @@ struct WishlistPage: View {
             return PosterRow.Item(
                 book: edition.cover,
                 caption: foot.text,
-                captionSymbol: symbol,
                 greyed: edition.isUnavailable,
                 spokenState: edition.isUnavailable ? String(localized: "Indisponible") : nil,
                 open: { onAction(.openEdition(edition)) },

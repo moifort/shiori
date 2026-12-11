@@ -23,10 +23,6 @@ struct PosterLabel: Hashable, Sendable {
     /// An outlined word in the top corner in place of "Audio": a release's
     /// date, its own line then free for the person it is announced for.
     var cornerTag: String?
-    /// A symbol drawn before the line, in its own size and colour: the
-    /// calendar before an edition's release day on the wishlist, so it never
-    /// reads as the day it was added.
-    var captionSymbol: String?
     /// What VoiceOver says after the line that the cover's look says
     /// without words: "Indisponible" for a greyed edition of the wishlist.
     var spokenState: String?
