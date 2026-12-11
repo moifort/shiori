@@ -158,6 +158,9 @@ extension WishlistEntry {
         return false
     }
 
+    /// To be had now: a wish, or an edition out. What "Disponibles" keeps.
+    var isAvailable: Bool { availabilityRank == 0 }
+
     /// Where it falls in a rail: to be had now — a wish, an edition out —,
     /// then announced for a day, then not to be had yet.
     fileprivate var availabilityRank: Int {
@@ -274,10 +277,11 @@ extension Wishlist {
         )
     }
 
-    /// The list narrowed to the editions not to be had yet; false keeps it whole.
-    func narrowed(unavailable: Bool) -> Wishlist {
-        guard unavailable else { return self }
-        return Wishlist(wishes: [], awaited: awaited.filter(\.isUnavailable))
+    /// The list narrowed to what can be had now — every wish, the editions
+    /// out —, as the "Disponibles" pill asks; false keeps it whole.
+    func narrowed(available: Bool) -> Wishlist {
+        guard available else { return self }
+        return Wishlist(wishes: wishes, awaited: awaited.filter { $0.state == .available })
     }
 
     /// The list narrowed to one saga.

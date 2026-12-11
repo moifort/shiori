@@ -802,10 +802,7 @@ struct ShowcaseScreen: View {
             } }
         case "wishlist-books":
             inTab(.library) { NavigationStack {
-                WishlistBooksPage(
-                    title: String(localized: "Livres"), months: Self.wishlist.months(),
-                    genres: Self.wishlist.genres, sources: Self.wishlist.sources, unavailable: false
-                ) { _ in }
+                ShowcaseWishlistBooks(wishlist: Self.wishlist)
             } }
         case "wishlist":
             inTab(.library) { NavigationStack {
@@ -1118,6 +1115,28 @@ private struct ShowcaseFriends: View {
             myShelf: nil, hasNoFriend: false, isWaiting: false, loadFailed: nil, isInviting: false
         ) { action in
             if case .toggle(let id) = action { picked = picked == id ? nil : id }
+        }
+    }
+}
+
+/// The wishlist's "Livres" with its pills live, so "Disponibles" and a genre
+/// can be tried on the showcase's list.
+private struct ShowcaseWishlistBooks: View {
+    let wishlist: Wishlist
+    @State private var available = false
+    @State private var genre: BookGenre?
+
+    var body: some View {
+        let shown = wishlist.narrowed(available: available)
+        WishlistBooksPage(
+            title: String(localized: "Livres"), months: shown.narrowed(format: nil, genre: genre).months(),
+            genres: shown.genres, selectedGenre: genre, sources: wishlist.sources, available: available
+        ) { action in
+            switch action {
+            case let .selectAvailable(on): withAnimation(.smooth) { available = on }
+            case let .selectGenre(picked): withAnimation(.smooth) { genre = picked }
+            default: break
+            }
         }
     }
 }

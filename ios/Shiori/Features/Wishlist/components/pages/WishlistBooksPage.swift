@@ -7,16 +7,16 @@ enum WishlistBooksAction {
     case drop(WishlistEntry)
     case selectGenre(BookGenre?)
     case selectSource(WishlistSource?)
-    /// "Non disponible", the menu's switch: the editions not to be had yet alone.
-    case selectUnavailable(Bool)
+    /// "Disponibles", the pill after "Tout": what can be had now alone.
+    case selectAvailable(Bool)
 }
 
 /// The wishlist's "Livres", as the library's: the covers alone, five by row,
 /// edge to edge, under the month each came onto the list. Every cover says at
 /// its foot what the rail of its way in says, an edition announced its day; one
-/// not to be had yet is greyed. The pills narrow it to a genre; the toolbar's
-/// menu to a way in and to what is not to be had yet. A saga's own page draws
-/// it bare, without either.
+/// not to be had yet is greyed. The pills narrow it to what can be had now and
+/// to a genre; the toolbar's menu to a way in. A saga's own page draws it bare,
+/// without either.
 struct WishlistBooksPage: View {
     let title: String
     let months: [WishlistMonth]
@@ -24,9 +24,9 @@ struct WishlistBooksPage: View {
     var selectedGenre: BookGenre?
     var sources: [WishlistSource] = []
     var selectedSource: WishlistSource?
-    /// The menu's "Non disponible" switch; nil offers none, as on a saga's
-    /// page or a list with nothing to wait for.
-    var unavailable: Bool?
+    /// The "Disponibles" pill; nil offers none, as on a saga's page or a list
+    /// with nothing to wait for.
+    var available: Bool?
     /// "Partager" beside the filter; a saga's page offers none.
     var sharesLists = true
     let onAction: (WishlistBooksAction) -> Void
@@ -36,11 +36,15 @@ struct WishlistBooksPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if genres.count > 1 {
+                if genres.count > 1 || available != nil {
                     FilterPills(
-                        pills: genres.map { FilterPills.Pill(id: $0.rawValue, label: $0.label) },
-                        selected: selectedGenre?.rawValue
-                    ) { onAction(.selectGenre($0.flatMap(BookGenre.init(rawValue:)))) }
+                        pills: genres.count > 1
+                            ? genres.map { FilterPills.Pill(id: $0.rawValue, label: $0.label) } : [],
+                        selected: selectedGenre?.rawValue,
+                        onSelect: { onAction(.selectGenre($0.flatMap(BookGenre.init(rawValue:)))) },
+                        toggle: available.map { FilterPills.Switch(label: String(localized: "Disponibles"), isOn: $0) },
+                        onToggle: { onAction(.selectAvailable($0)) }
+                    )
                     .padding(.bottom, 8)
                 }
                 ForEach(months) { month in
@@ -68,6 +72,7 @@ struct WishlistBooksPage: View {
             .padding(.bottom, 32)
             .animation(.smooth, value: months)
             .animation(.smooth, value: selectedGenre)
+            .animation(.smooth, value: available)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(title)
@@ -112,31 +117,22 @@ struct WishlistBooksPage: View {
         return parts.joined(separator: ", ")
     }
 
-    /// The way in, then what is not to be had yet, as the library's menu
-    /// puts "Coups de cœur" under the statuses: the genres hold the pills.
-    /// Only what the list holds is offered; nothing to choose offers no menu.
+    /// The way in: the pills hold what can be had and the genres. Only what
+    /// the list holds is offered; a single way in offers no menu.
     @ToolbarContentBuilder private var filterMenu: some ToolbarContent {
-        if sources.count > 1 || unavailable != nil {
+        if sources.count > 1 {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    if sources.count > 1 {
-                        Section("Provenance") {
-                            choice(String(localized: "Toutes"), isOn: selectedSource == nil) { onAction(.selectSource(nil)) }
-                            ForEach(sources) { source in
-                                choice(source.label, isOn: selectedSource == source) { onAction(.selectSource(source)) }
-                            }
-                        }
-                    }
-                    if let unavailable {
-                        Divider()
-                        Toggle(isOn: Binding(get: { unavailable }, set: { onAction(.selectUnavailable($0)) })) {
-                            Label("Non disponible", systemImage: "hourglass")
+                    Section("Provenance") {
+                        choice(String(localized: "Toutes"), isOn: selectedSource == nil) { onAction(.selectSource(nil)) }
+                        ForEach(sources) { source in
+                            choice(source.label, isOn: selectedSource == source) { onAction(.selectSource(source)) }
                         }
                     }
                 } label: {
                     ShelfFilterLabel(
-                        symbol: unavailable == true ? "hourglass" : "line.3.horizontal.decrease",
-                        title: filterTitle
+                        symbol: "line.3.horizontal.decrease",
+                        title: selectedSource?.label ?? String(localized: "Tout")
                     )
                 }
                 .accessibilityIdentifier("wishlist-books-filter")
@@ -150,26 +146,16 @@ struct WishlistBooksPage: View {
             if isOn { Label(title, systemImage: "checkmark") } else { Text(title) }
         }
     }
-
-    /// What the menu's button says: what narrows the page, "Tout" when nothing does.
-    private var filterTitle: String {
-        [selectedSource?.label, unavailable == true ? String(localized: "Non disponible") : nil]
-            .compactMap { $0 }.joined(separator: " · ")
-            .nilIfEmpty ?? String(localized: "Tout")
-    }
 }
 
 /// A line at a cover's foot, in white on a blur of the cover, as the library's
 /// mosaic draws its stars: what the book's way in says of it, or the day an
-/// edition comes, after the calendar as in the rails.
+/// edition comes.
 private struct MosaicFoot: View {
     let foot: WishlistFoot
 
     var body: some View {
-        HStack(spacing: 3) {
-            if foot.isReleaseDay { Image(systemName: "calendar").font(.system(size: 9, weight: .semibold)) }
-            Text(foot.text)
-        }
+        Text(foot.text)
             .font(.system(size: 10, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -188,10 +174,6 @@ private struct MosaicFoot: View {
     }
 }
 
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
-}
-
 #Preview {
     NavigationStack {
         WishlistBooksPage(
@@ -199,7 +181,19 @@ private extension String {
             months: Wishlist.preview.months(),
             genres: Wishlist.preview.genres,
             sources: Wishlist.preview.sources,
-            unavailable: false
+            available: false
+        ) { _ in }
+    }
+    .environment(\.colorScheme, .dark)
+}
+
+#Preview("Disponibles, une seule provenance") {
+    NavigationStack {
+        WishlistBooksPage(
+            title: "Livres",
+            months: Wishlist.preview.narrowed(available: true).months(),
+            genres: Wishlist.preview.narrowed(available: true).genres,
+            available: true
         ) { _ in }
     }
     .environment(\.colorScheme, .dark)

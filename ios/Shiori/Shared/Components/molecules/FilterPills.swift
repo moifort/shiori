@@ -15,12 +15,31 @@ struct FilterPills: View {
     /// Leads the row with "Tout", which selects nothing.
     var allLabel: String? = String(localized: "Tout")
     let onSelect: (String?) -> Void
+    /// An on/off pill right after "Tout", set apart by a hairline: it combines
+    /// with whichever pill is picked, and "Tout" turns it off too.
+    var toggle: Switch?
+    var onToggle: (Bool) -> Void = { _ in }
+
+    struct Switch: Hashable {
+        let label: String
+        let isOn: Bool
+    }
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 if let allLabel {
-                    pill(allLabel, isOn: selected == nil) { onSelect(nil) }
+                    pill(allLabel, isOn: selected == nil && toggle?.isOn != true) {
+                        if toggle?.isOn == true { onToggle(false) }
+                        onSelect(nil)
+                    }
+                }
+                if let toggle {
+                    pill(toggle.label, isOn: toggle.isOn) { onToggle(!toggle.isOn) }
+                    Capsule()
+                        .fill(.secondary.opacity(0.5))
+                        .frame(width: 1, height: 20)
+                        .padding(.horizontal, 2)
                 }
                 ForEach(pills) { item in
                     pill(item.label, isOn: selected == item.id) { onSelect(item.id) }
@@ -59,6 +78,12 @@ struct FilterPills: View {
             selected: "all",
             allLabel: nil
         ) { _ in }
+        FilterPills(
+            pills: [.init(id: "fantasy", label: "Fantastique"), .init(id: "sf", label: "Science-fiction")],
+            selected: "fantasy",
+            onSelect: { _ in },
+            toggle: .init(label: "Disponibles", isOn: true)
+        )
     }
     .padding(.vertical)
     .background(.black)

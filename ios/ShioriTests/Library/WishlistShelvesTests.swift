@@ -179,14 +179,15 @@ struct WishlistShelvesTests {
         #expect(list.narrowed(source: .scan).entries.availableFirst.count == 2)
     }
 
-    @Test func theUnavailableFilterKeepsOnlyWhatCannotBeHad() {
+    @Test func theAvailableFilterKeepsOnlyWhatCanBeHadNow() {
         let list = Wishlist(awaited: [
             edition("none", state: .unannounced),
             edition("dated", state: .announced, date: "2099-02-12"),
             edition("out", state: .available),
         ])
-        #expect(list.narrowed(unavailable: true).awaited.map(\.id) == ["none"])
-        #expect(list.narrowed(unavailable: false) == list)
+        #expect(list.narrowed(available: true).awaited.map(\.id) == ["out"])
+        #expect(list.narrowed(available: true).entries.allSatisfy { $0.isAvailable })
+        #expect(list.narrowed(available: false) == list)
     }
 
     @Test func everySourceIsWordedForOneBook() {

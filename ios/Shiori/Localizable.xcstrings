@@ -3779,16 +3779,16 @@
     },
     "Aucune idée cadeau" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune idée cadeau"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No gift ideas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune idée cadeau"
           }
         }
       }
@@ -6961,6 +6961,22 @@
         }
       }
     },
+    "Disponibles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponibles"
+          }
+        }
+      }
+    },
     "Dites-nous ce qui manque ou ce qui gagnerait à changer." : {
       "localizations" : {
         "en" : {
@@ -10023,16 +10039,16 @@
     },
     "La liste n'a pas pu être lue. Réessayez dans un instant." : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La liste n'a pas pu être lue. Réessayez dans un instant."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The list could not be read. Try again in a moment."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste n'a pas pu être lue. Réessayez dans un instant."
           }
         }
       }
@@ -11443,16 +11459,16 @@
     },
     "Lus ces 12 derniers mois" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lus ces 12 derniers mois"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Read in the last 12 months"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lus ces 12 derniers mois"
           }
         }
       }
@@ -12333,22 +12349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre de tomes"
-          }
-        }
-      }
-    },
-    "Non disponible" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non disponible"
           }
         }
       }
@@ -13379,16 +13379,16 @@
     },
     "Partage impossible" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Partage impossible"
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Can't share"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partage impossible"
           }
         }
       }
@@ -15539,16 +15539,16 @@
     },
     "Rien à partager pour l'instant." : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien à partager pour l'instant."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing to share yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à partager pour l'instant."
           }
         }
       }

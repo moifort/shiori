@@ -9,7 +9,7 @@ extension Wishlist {
 }
 
 /// The wishlist's "Livres", connected: the list the wishlist screen loaded,
-/// narrowed here by genre, way in and what is not to be had yet; a cover
+/// narrowed here by what can be had now, genre and way in; a cover
 /// opens its page. Given a saga, it shows that saga's books alone, without
 /// filters.
 struct WishlistBooksScreen: View {
@@ -18,7 +18,7 @@ struct WishlistBooksScreen: View {
 
     @State private var genre: BookGenre?
     @State private var source: WishlistSource?
-    @State private var unavailable = false
+    @State private var available = false
 
     /// A rail's header opens it narrowed to that rail's way in, and to the
     /// genre the list's pills hold.
@@ -38,10 +38,10 @@ struct WishlistBooksScreen: View {
         series.map { viewModel.wishlist.narrowed(series: $0) } ?? viewModel.wishlist
     }
 
-    /// What the menu leaves, before the genre.
-    private var filtered: Wishlist { base.narrowed(source: source).narrowed(unavailable: unavailable) }
+    /// What the menu and "Disponibles" leave, before the genre.
+    private var filtered: Wishlist { base.narrowed(source: source).narrowed(available: available) }
 
-    /// The pills: the genres left once the menu's filters are picked.
+    /// The pills: the genres left once the other filters are picked.
     private var genres: [BookGenre] {
         guard series == nil else { return [] }
         let genres = filtered.genres
@@ -56,9 +56,9 @@ struct WishlistBooksScreen: View {
             selectedGenre: genre,
             sources: series == nil ? base.sources : [],
             selectedSource: source,
-            // Offered while there is something to wait for, or it is on.
-            unavailable: series == nil && (unavailable || base.awaited.contains(where: \.isUnavailable))
-                ? unavailable : nil,
+            // Offered while something cannot be had yet, or it is on.
+            available: series == nil && (available || base.entries.contains { !$0.isAvailable })
+                ? available : nil,
             sharesLists: series == nil
         ) { action in
             switch action {
@@ -68,7 +68,7 @@ struct WishlistBooksScreen: View {
             case let .drop(.edition(edition)): Task { await viewModel.stopAwaiting(edition) }
             case let .selectGenre(genre): withAnimation(.smooth) { self.genre = genre }
             case let .selectSource(source): withAnimation(.smooth) { self.source = source; dropGenreLeftOut() }
-            case let .selectUnavailable(on): withAnimation(.smooth) { unavailable = on; dropGenreLeftOut() }
+            case let .selectAvailable(on): withAnimation(.smooth) { available = on; dropGenreLeftOut() }
             }
         }
         .pushesDetail(item: $openedWish) { WishScreen(wish: $0) }
