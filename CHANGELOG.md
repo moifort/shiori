@@ -7,6 +7,21 @@ subtitle has no impact on anyone and stays out.
 Each version heading carries the App Store version and its release date: `## 1.0 (2026.10.01)`.
 Entries are written when an App Store release is cut, never ahead of it.
 
+## 1.3 (2026.12.12)
+
+- A light mode, redesigned from the ground up.
+- Your books in every language: each edition keeps the language and the title printed on its cover.
+- Photograph a shelf: every book comes with its cover, without using up your scan allowance.
+- A reworked wish list: sorted by where each book came from, with what you can get right now and what just became available.
+- The to-read pile has a page of its own, with its books and its series.
+- The next volumes of your favourite authors show in News and on the home page.
+- A book's comments read as a conversation with the friends who read it.
+- Your friends' reading statistics.
+- The month's discoveries take into account what you wrote about your books, and tell you why they were picked for you.
+- A book you are reading shows how far you got, at the foot of its cover.
+- Pages open without waiting, and a book with no cover shows its title neatly.
+- A downloaded audiobook starts playing at once.
+
 ## 1.2 (2026.12.01)
 
 - An alert for every new volume in your series: when it's announced, then on the day it comes out, in print, in audio or in translation.

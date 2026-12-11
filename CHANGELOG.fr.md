@@ -2,6 +2,21 @@
 
 Traduction française de `CHANGELOG.md`, qui fait foi. Les deux fichiers avancent ensemble.
 
+## 1.3 (2026.12.12)
+
+- Un mode clair entièrement redessiné.
+- Vos livres dans toutes les langues : chaque édition garde la langue et le titre imprimés sur sa couverture.
+- Photographiez une étagère : chaque livre arrive avec sa couverture, sans entamer votre quota de scans.
+- La liste d’envies repensée : rangée par provenance, avec ce qui est disponible tout de suite et ce qui vient de le devenir.
+- La pile à lire a sa propre page, avec ses livres et ses séries.
+- Les prochains tomes de vos auteurs préférés apparaissent dans Actualité et sur l’accueil.
+- Les commentaires d’un livre se lisent comme une conversation avec les amis qui l’ont lu.
+- Les statistiques de lecture de vos amis.
+- Les découvertes du mois tiennent compte de ce que vous avez écrit sur vos livres, et vous disent pourquoi elles vous sont proposées.
+- Un livre en cours indique où vous en êtes, au pied de sa couverture.
+- Les pages s’ouvrent sans attendre, et un livre sans couverture affiche proprement son titre.
+- Un livre audio téléchargé se lance immédiatement.
+
 ## 1.2 (2026.12.01)
 
 - Une alerte à chaque nouveau tome de vos séries : à l’annonce, puis le jour de la sortie, en livre, en audio ou en traduction.
