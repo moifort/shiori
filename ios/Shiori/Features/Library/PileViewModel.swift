@@ -19,6 +19,7 @@ final class PileViewModel {
         let pile = Self.cache(for: view, caching: caching)?.read() ?? Pile()
         self.pile = pile
         genres = pile.genres
+        shownGenre = view.genre
     }
 
     private let client: LibraryClient
@@ -38,6 +39,21 @@ final class PileViewModel {
     private var loaded = false
     private var generation = 0
 
+    /// The genre the sections on screen were cut for. It trails the pill by
+    /// the time the server takes when that pill was never shown before: the
+    /// page then dims the sections it still holds rather than pass them off
+    /// as the new genre's, and replaces them in one beat when the answer comes.
+    private(set) var shownGenre: BookGenre?
+    var isSwitching: Bool { shownGenre != view.genre }
+
+    /// The view the sections on screen answer, for what the screen narrows
+    /// beside them — "Séries à continuer" — to change in the same beat.
+    var shownView: ShelvesView {
+        var shown = view
+        shown.genre = shownGenre
+        return shown
+    }
+
     /// The genre pills, shown only when there are two to choose from and the
     /// pile was not opened from a genre page.
     var shownGenres: [BookGenre] {
@@ -53,7 +69,12 @@ final class PileViewModel {
     func select(genre: BookGenre?) async {
         guard view.genre != genre else { return }
         view.genre = genre
-        if let snapshot = Self.cache(for: view, caching: caching)?.read() { pile = snapshot }
+        if let snapshot = Self.cache(for: view, caching: caching)?.read() {
+            withAnimation(.smooth) {
+                pile = snapshot
+                shownGenre = genre
+            }
+        }
         await load()
     }
 
@@ -75,6 +96,7 @@ final class PileViewModel {
             guard requested == generation else { return }
             withAnimation(pile.sections.isEmpty ? nil : .smooth) {
                 pile = fetched
+                shownGenre = asked.genre
                 let unpicked = asked.genre == openedGenre
                 if unpicked || genres.isEmpty { genres = fetched.genres }
             }
@@ -87,6 +109,13 @@ final class PileViewModel {
             guard requested == generation else { return }
             isLoading = false
             guard !isCancellation(error) else { return }
+            // The pill goes back to the genre still on screen: its sections
+            // must not stay dimmed under a pill nothing answered.
+            if isSwitching {
+                withAnimation(.smooth) { view.genre = shownGenre }
+                _ = reportError(error)
+                return
+            }
             errorMessage = reportError(error)
             return
         }

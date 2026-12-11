@@ -30,6 +30,10 @@ struct PilePage: View {
     var upNext: [(series: FollowedSeries, volume: FollowedSeries.NextVolume)] = []
     var genres: [BookGenre] = []
     var selectedGenre: BookGenre?
+    /// The genre the rails on screen were cut for, which trails the pill
+    /// while a genre never shown is on its way: they dim until it arrives,
+    /// then give way in one beat. Nil follows the pill.
+    var shownGenre: BookGenre?? = nil
     let isLoading: Bool
     let errorMessage: String?
     let onAction: (PileAction) -> Void
@@ -42,19 +46,41 @@ struct PilePage: View {
                 if sections.isEmpty, upNext.isEmpty {
                     empty
                 } else {
-                    if sections.first?.kind != .toFinish { followOn }
-                    ForEach(sections) { section in
-                        rail(section)
-                        if section.kind == .toFinish { followOn }
+                    // Another genre is another set of rails, not the same
+                    // ones retouched: the old ones leave at once and the new
+                    // ones fade in where they stand, so no rail slides
+                    // through another on its way out.
+                    VStack(alignment: .leading, spacing: 28) {
+                        if sections.first?.kind != .toFinish { followOn }
+                        ForEach(sections) { section in
+                            rail(section)
+                            if section.kind == .toFinish { followOn }
+                        }
+                        // The sagas to continue came first, from their own
+                        // snapshot: the books' rails are still on their way.
+                        if sections.isEmpty, isLoading {
+                            ProgressView()
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 12)
+                        }
                     }
+                    .id(railsGenre)
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                    .opacity(isSwitching ? 0.35 : 1)
+                    .allowsHitTesting(!isSwitching)
+                    .animation(.smooth, value: isSwitching)
                 }
             }
             .padding(.bottom, 32)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(BookShelf.toRead.title)
-        .refreshable { onAction(.refresh) }
+        .refreshable(until: isLoading) { onAction(.refresh) }
     }
+
+    /// The genre the rails are those of.
+    private var railsGenre: BookGenre? { shownGenre ?? selectedGenre }
+    private var isSwitching: Bool { railsGenre != selectedGenre }
 
     /// The server's sections but its "La suite", which "Séries à continuer" replaces.
     private var sections: [PileSection] {

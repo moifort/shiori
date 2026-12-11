@@ -108,6 +108,40 @@ struct PileViewModelTests {
         #expect(viewModel.shownGenres.isEmpty)
     }
 
+    @Test func theRailsFollowThePillOnceItsGenreAnswers() async {
+        let client = LibraryClient(pile: { view in
+            Pile(sections: [PileSection(kind: .toFinish, picks: [PilePick(book: book(view.genre?.rawValue ?? "all", status: .reading))])])
+        })
+        let viewModel = PileViewModel(client: client, caching: false)
+        await viewModel.load()
+        #expect(viewModel.shownGenre == nil)
+        #expect(viewModel.isSwitching == false)
+
+        await viewModel.select(genre: .fantasy)
+
+        #expect(viewModel.shownGenre == .fantasy)
+        #expect(viewModel.shownView.genre == .fantasy)
+        #expect(viewModel.isSwitching == false)
+        #expect(viewModel.pile.sections.first?.picks.first?.book.id == BookGenre.fantasy.rawValue)
+    }
+
+    @Test func aGenreThatFailsGivesThePillBack() async {
+        let client = LibraryClient(pile: { view in
+            if view.genre != nil { throw Boom() }
+            return Pile(sections: [PileSection(kind: .toFinish, picks: [PilePick(book: book("a", status: .reading))])])
+        })
+        let viewModel = PileViewModel(client: client, caching: false)
+        await viewModel.load()
+
+        await viewModel.select(genre: .fantasy)
+
+        // The rails still on screen are the whole pile's: so is the pill.
+        #expect(viewModel.view.genre == nil)
+        #expect(viewModel.isSwitching == false)
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.pile.sections.map(\.kind) == [.toFinish])
+    }
+
     @Test func aFailureOverSectionsKeepsThem() async {
         let fails = Flag()
         let client = LibraryClient(pile: { _ in

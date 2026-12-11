@@ -29,9 +29,10 @@ struct PileScreen: View {
     var body: some View {
         PilePage(
             pile: viewModel.pile,
-            upNext: series.upNext.filter(viewModel.view.keeps),
+            upNext: series.upNext.filter(viewModel.shownView.keeps),
             genres: viewModel.shownGenres,
             selectedGenre: viewModel.view.genre,
+            shownGenre: viewModel.shownGenre,
             isLoading: viewModel.isLoading,
             errorMessage: viewModel.errorMessage,
             onAction: handle
@@ -66,7 +67,7 @@ struct PileScreen: View {
     private func handle(_ action: PileAction) {
         switch action {
         case let .openBook(book): destination = .book(book)
-        case let .openSeries(saga): destination = .series(saga.seriesId)
+        case let .openSeries(saga): destination = .series(saga.seriesId, opening: SeriesOpening(saga))
         case let .openVolume(volume): self.volume = volume
         case let .selectGenre(genre): Task { await viewModel.select(genre: genre) }
         case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
