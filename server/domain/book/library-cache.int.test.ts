@@ -406,6 +406,125 @@ describe('cross-instance invalidation for every write path', () => {
     expect(reloaded?.title).toBe(BookTitle('Dune'))
   })
 
+  test('sees a db.doc("books/x") write made by a migration on another instance', async () => {
+    const book = await addBook(reader, 'Dune (old)')
+    startFakeRequest()
+    const cached = await BookQuery.all(reader)
+
+    await onAnotherInstance(reader, cached, async () => {
+      const outcome = await runMigrations([
+        {
+          version: MigrationVersion(1001),
+          name: MigrationName('direct-doc-path-update'),
+          migrate: async ({ db }) => {
+            await db.doc(`books/${book.id}`).update({ title: 'Dune (via doc)' })
+            return { ok: true, transformed: 1 }
+          },
+        },
+      ])
+      expect(outcome.outcome).toBe('migrated')
+    })
+
+    startFakeRequest()
+    const [reloaded] = await BookQuery.all(reader)
+    expect(reloaded?.title).toBe(BookTitle('Dune (via doc)'))
+  })
+
+  test('sees a db.getAll-based write made by a migration on another instance', async () => {
+    const book = await addBook(reader, 'Dune (before getAll)')
+    startFakeRequest()
+    const cached = await BookQuery.all(reader)
+
+    await onAnotherInstance(reader, cached, async () => {
+      const outcome = await runMigrations([
+        {
+          version: MigrationVersion(1002),
+          name: MigrationName('getall-books-update'),
+          migrate: async ({ db }) => {
+            const [snap] = await db.getAll(db.doc(`books/${book.id}`))
+            expect(snap?.exists).toBe(true)
+            await snap?.ref.update({ title: 'Dune (via getAll)' })
+            return { ok: true, transformed: 1 }
+          },
+        },
+      ])
+      expect(outcome.outcome).toBe('migrated')
+    })
+
+    startFakeRequest()
+    const [reloaded] = await BookQuery.all(reader)
+    expect(reloaded?.title).toBe(BookTitle('Dune (via getAll)'))
+  })
+
+  test('passes the real Firestore snapshot to migrations (size, empty, forEach work)', async () => {
+    await addBook(reader, 'Dune')
+    await addBook(reader, 'Le Messie de Dune')
+    const visited: string[] = []
+    let seenSize = -1
+    let seenEmpty = true
+    let emptyQuerySize = -1
+    let emptyQueryEmpty = false
+
+    const outcome = await runMigrations([
+      {
+        version: MigrationVersion(1003),
+        name: MigrationName('uses-query-snapshot-members'),
+        migrate: async ({ db }) => {
+          const allSnap = await db.collection('books').get()
+          seenSize = allSnap.size
+          seenEmpty = allSnap.empty
+          allSnap.forEach((doc) => {
+            visited.push(String((doc.data() as { title?: unknown }).title))
+          })
+
+          const noneSnap = await db.collection('books').where('userId', '==', 'nobody').get()
+          emptyQuerySize = noneSnap.size
+          emptyQueryEmpty = noneSnap.empty
+          return { ok: true, transformed: 0 }
+        },
+      },
+    ])
+
+    expect(outcome.outcome).toBe('migrated')
+    expect(seenSize).toBe(2)
+    expect(seenEmpty).toBe(false)
+    expect(visited.sort()).toEqual(['Dune', 'Le Messie de Dune'])
+    expect(emptyQuerySize).toBe(0)
+    expect(emptyQueryEmpty).toBe(true)
+  })
+
+  test('bumps nothing and keeps the cache warm when no migration is pending', async () => {
+    await addBook(reader, 'Dune')
+    fake.seed('migration-meta', 'state', {
+      version: MigrationVersion(10),
+      appliedAt: NOW,
+    })
+    startFakeRequest()
+    await BookQuery.all(reader)
+
+    const versionBefore = fake.data('users', reader)?.libraryVersion
+    const userWritesBefore = fake.writesTo('users')
+
+    const outcome = await runMigrations([
+      {
+        version: MigrationVersion(10),
+        name: MigrationName('already-applied'),
+        migrate: async () => ({ ok: true, transformed: 0 }),
+      },
+    ])
+
+    expect(outcome).toEqual({ outcome: 'up-to-date' })
+    expect(fake.writesTo('users') - userWritesBefore).toBe(0)
+    expect(fake.data('users', reader)?.libraryVersion).toBe(versionBefore)
+
+    // Local cache stayed warm: next request reads no book.
+    startFakeRequest()
+    const before = { queries: fake.queryReads, queriedDocs: fake.queriedDocs }
+    expect(await BookQuery.all(reader)).toHaveLength(1)
+    expect(fake.queryReads - before.queries).toBe(0)
+    expect(fake.queriedDocs - before.queriedDocs).toBe(0)
+  })
+
   test('invalidates even when a migration writes to books and then fails partway', async () => {
     await addBook(reader, 'Before')
     startFakeRequest()
