@@ -13,22 +13,44 @@ struct ListeningProgressLine: View {
 
     private static let width: CGFloat = 56
 
+    /// The bar and every figure; where the column is too narrow for them (the
+    /// home's card, at the default size already in some languages), the share
+    /// goes first, the bar saying it, then the bar: the figures are never cut.
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(label: full, withBar: true)
+            if let remaining {
+                line(label: remaining, withBar: true)
+                line(label: remaining, withBar: false)
+            } else {
+                line(label: full, withBar: false)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(full))
+    }
+
+    private var full: String {
+        remaining.map { "\($0) · \(clamped)%" } ?? String(localized: "\(progress)% écouté")
+    }
+
+    private func line(label: String, withBar: Bool) -> some View {
         HStack(spacing: 8) {
-            Capsule()
-                .fill(.white.opacity(0.3))
-                .frame(width: Self.width, height: 4)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(.white)
-                        .frame(width: Self.width * CGFloat(clamped) / 100, height: 4)
-                }
-            Text(remaining.map { "\($0) · \(clamped)%" } ?? String(localized: "\(progress)% écouté"))
+            if withBar {
+                Capsule()
+                    .fill(.white.opacity(0.3))
+                    .frame(width: Self.width, height: 4)
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(.white)
+                            .frame(width: Self.width * CGFloat(clamped) / 100, height: 4)
+                    }
+            }
+            Text(label)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var clamped: Int { min(max(progress, 0), 100) }

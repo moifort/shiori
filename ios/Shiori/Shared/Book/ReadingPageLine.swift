@@ -40,12 +40,12 @@ struct ReadingPageLine: View {
         Group {
             if let shown {
                 if let onOpen {
-                    Button(action: onOpen) { line(shown).contentShape(.rect) }
+                    Button(action: onOpen) { fitted(shown).contentShape(.rect) }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("Modifie la page où vous en êtes"))
                         .accessibilityIdentifier("book-reading-page")
                 } else {
-                    line(shown)
+                    fitted(shown)
                 }
             }
         }
@@ -58,10 +58,21 @@ struct ReadingPageLine: View {
         }
     }
 
-    private func line(_ page: Int) -> some View {
+    /// The line with its bar, else the figures alone where the bar would
+    /// leave them too little room (a narrow column at a large text size),
+    /// so the figures are never cut.
+    private func fitted(_ page: Int) -> some View {
+        ViewThatFits(in: .horizontal) {
+            line(page, withBar: true)
+            line(page, withBar: false)
+        }
+    }
+
+    private func line(_ page: Int, withBar: Bool) -> some View {
         let progress = progress(of: page)
+        let drawsBar = withBar && progress != nil
         return HStack(spacing: 8) {
-            if let progress {
+            if drawsBar, let progress {
                 Capsule()
                     .fill(.white.opacity(0.3))
                     .frame(width: Self.width, height: 4)
@@ -87,7 +98,7 @@ struct ReadingPageLine: View {
                     .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
                     .fixedSize()
                     .scaleEffect(gainPhase == .low ? 0.6 : 1, anchor: .leading)
-                    .offset(x: progress == nil ? 0 : Self.width + 8, y: gainPhase.offset)
+                    .offset(x: drawsBar ? Self.width + 8 : 0, y: gainPhase.offset)
                     .opacity(gainPhase == .shown ? 1 : 0)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)

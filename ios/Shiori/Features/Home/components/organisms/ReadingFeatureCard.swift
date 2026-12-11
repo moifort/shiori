@@ -109,16 +109,39 @@ struct ReadingFeatureCard: View {
         // book without one, so every card of the row stands as tall.
         ZStack(alignment: .leading) {
             CoverTags(language: nil, isAudio: true).hidden()
-            HStack(spacing: 6) {
-                Text([caption, length].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(1)
-                CoverTags(book: book)
-                if isDownloaded {
-                    DownloadedTag()
+            // The tags keep their width and the figures used to be cut in the
+            // room left ("since 17d · 512 pa…", an audiobook in English at the
+            // default size already): where the line does not fit, the time
+            // since it was opened goes first, then the tags drop under it.
+            ViewThatFits(in: .horizontal) {
+                detailRow(figures: [caption, length])
+                detailRow(figures: [length ?? caption])
+                VStack(alignment: .leading, spacing: 4) {
+                    detailFigures([caption, length])
+                    HStack(spacing: 6) { detailTags }
                 }
             }
+        }
+    }
+
+    private func detailRow(figures: [String?]) -> some View {
+        HStack(spacing: 6) {
+            detailFigures(figures)
+            detailTags
+        }
+    }
+
+    private func detailFigures(_ figures: [String?]) -> some View {
+        Text(figures.compactMap { $0 }.joined(separator: " · "))
+            .font(.caption)
+            .foregroundStyle(.white.opacity(0.75))
+            .lineLimit(1)
+    }
+
+    @ViewBuilder private var detailTags: some View {
+        CoverTags(book: book)
+        if isDownloaded {
+            DownloadedTag()
         }
     }
 

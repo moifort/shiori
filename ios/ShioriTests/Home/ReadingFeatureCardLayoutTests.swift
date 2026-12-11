@@ -45,4 +45,43 @@ struct ReadingFeatureCardLayoutTests {
         #expect(width(of: card(Self.coverless, series: true), in: slot, size: size) <= slot)
         #expect(width(of: card(Self.coverless, series: false), in: slot, size: size) <= slot)
     }
+
+    /// The column the card leaves its text: the slot less the cover, the
+    /// gap beside it and the trailing margin.
+    private static func column(onPhone width: CGFloat) -> CGFloat {
+        slot(onPhone: width) - ReadingFeatureCard.coverWidth - 14 - 14
+    }
+
+    private func idealWidth(of view: some View, size: DynamicTypeSize, language: String) -> CGFloat {
+        UIHostingController(
+            rootView: view
+                .fixedSize()
+                .environment(\.dynamicTypeSize, size)
+                .environment(\.locale, Locale(identifier: language))
+        )
+        .sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+        .width
+    }
+
+    /// The figures under the title were cut in the room the tags left
+    /// (« 17 PAG », an audiobook in English already at the default size):
+    /// the card's last resort, the figures on their line and the tags under
+    /// them, and the page or the time left without its bar, fit the column
+    /// at every size.
+    @Test(arguments: [375, 390] as [CGFloat], [DynamicTypeSize.large, .xLarge, .xxLarge, .xxxLarge])
+    func theFiguresAreNeverCut(phoneWidth: CGFloat, size: DynamicTypeSize) {
+        let column = Self.column(onPhone: phoneWidth)
+        for (language, caption) in [("fr", "depuis 17j"), ("en", "since 17d")] {
+            for figures in ["\(caption) · 512 pages", "\(caption) · 21 h 50 min"] {
+                let line = Text(figures).font(.caption)
+                #expect(idealWidth(of: line, size: size, language: language) <= column, "\(figures) at \(size)")
+            }
+            let tags = HStack(spacing: 6) { CoverTags(language: .en, isAudio: true); DownloadedTag() }
+            #expect(idealWidth(of: tags, size: size, language: language) <= column, "tags at \(size)")
+            for progress in ["page 1 247 · 100%", "11h47 restantes", "11h47 remaining"] {
+                let line = Text(verbatim: progress).font(.caption.weight(.semibold)).monospacedDigit()
+                #expect(idealWidth(of: line, size: size, language: language) <= column, "\(progress) at \(size)")
+            }
+        }
+    }
 }
