@@ -488,6 +488,13 @@ struct Book: Identifiable, Hashable, Codable, Sendable {
     /// recording keeps "Marquer lu" and its Audible progress.
     var tracksPages: Bool { format != .audiobook && status == .reading }
 
+    /// Whether this is a library row as the server lists it, fit to open the
+    /// book's page on while the record loads. A cover drawn for a strip or a
+    /// card — a saga's volume, a tile made up for a release — names no author
+    /// and may guess the rest: a page opened on it would say "Auteur inconnu"
+    /// of a book whose author is known.
+    var isWholeRow: Bool { !authors.isEmpty && shelvedAt != nil }
+
     /// Authors as one line. Falls back to a placeholder rather than an empty
     /// string so a row never collapses to a bare title with a gap under it.
     var authorLine: String {

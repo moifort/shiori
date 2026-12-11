@@ -51,7 +51,7 @@ struct NarratorScreen: View {
         .reloadsOnWideChange { await viewModel.load() }
         .pushesDetail(item: $selectedBook) { book in
             BookScreen(
-                bookId: book.id,
+                book: book,
                 onChanged: { _ in Task { await viewModel.load() } },
                 onDeleted: { _ in Task { await viewModel.load() } }
             )

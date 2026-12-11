@@ -145,7 +145,7 @@ extension View {
         navigationDestination(item: item) { destination in
             switch destination {
             case let .volume(book):
-                BookScreen(bookId: book.id)
+                BookScreen(book: book)
                     .closesAsPushed()
             case let .lacking(volume):
                 if let discovery = saga.discovery {

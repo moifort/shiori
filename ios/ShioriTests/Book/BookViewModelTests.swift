@@ -13,6 +13,56 @@ struct BookViewModelTests {
         #expect(viewModel.isLoading == false)
     }
 
+    /// A library row as the server lists it: what a list hands the page.
+    private var row: Book {
+        var row = Book(id: "preview", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], status: .reading)
+        row.shelvedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        return row
+    }
+
+    @Test func opensOnTheRowThatWasTappedThenCompletes() async {
+        let viewModel = BookViewModel(bookId: "preview", seed: row, client: .preview, caching: false)
+
+        #expect(viewModel.book?.title == "Le Nom du vent")
+        #expect(viewModel.isPartial)
+        #expect(viewModel.completion == .loading)
+
+        await viewModel.load()
+
+        #expect(viewModel.book == Book.preview)
+        #expect(viewModel.isPartial == false)
+        #expect(viewModel.completion == nil)
+    }
+
+    @Test func aCoverDrawnForAStripIsNoRowToOpenOn() {
+        // A saga's volume as its strip draws it: no author, no shelving day.
+        let cover = Book(id: "preview", title: "Tome 2", authors: [], status: .toRead)
+
+        let viewModel = BookViewModel(bookId: "preview", seed: cover, client: .preview, caching: false)
+
+        #expect(viewModel.book == nil)
+        #expect(viewModel.isPartial == false)
+    }
+
+    @Test func aFailedLoadOverTheRowIsSaid() async {
+        var client = BookClient.preview
+        client.book = { _ in throw Boom() }
+        let viewModel = BookViewModel(bookId: "preview", seed: row, client: client, caching: false)
+
+        await viewModel.load()
+
+        #expect(viewModel.isPartial)
+        #expect(viewModel.errorMessage != nil)
+    }
+
+    @Test func aWriteOverTheRowBringsTheWholeRecord() async {
+        let viewModel = BookViewModel(bookId: "preview", seed: row, client: .preview, caching: false)
+
+        await viewModel.setStatus(.read)
+
+        #expect(viewModel.isPartial == false)
+    }
+
     @Test func aFailedRefreshOverTheBookSaysNothing() async {
         let fails = Flag()
         var client = BookClient.preview

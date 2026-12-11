@@ -26,7 +26,7 @@ struct SeriesShelfScreen: View {
             errorMessage: viewModel.errorMessage
         ) { action in
             switch action {
-            case let .openSeries(saga): openSeries = SeriesDestinationID(id: saga.seriesId)
+            case let .openSeries(saga): openSeries = SeriesDestinationID(id: saga.seriesId, opening: SeriesOpening(saga))
             case let .openBook(book): openBook = book
             case let .openVolume(volume): openVolume = volume
             case let .selectFilter(filter): withAnimation(.smooth) { viewModel.filter = filter }
@@ -36,8 +36,8 @@ struct SeriesShelfScreen: View {
             }
         }
         .scrollAwayBar(String(localized: "Séries"))
-        .pushesDetail(item: $openSeries) { SeriesScreen(seriesId: $0.id) }
-        .pushesDetail(item: $openBook) { BookScreen(bookId: $0.id) }
+        .pushesDetail(item: $openSeries) { SeriesScreen(seriesId: $0.id, opening: $0.opening) }
+        .pushesDetail(item: $openBook) { BookScreen(book: $0) }
         .pushesDetail(item: $openVolume) { AnnouncedVolumeScreen(saga: $0.saga, volume: $0.volume) }
         .task { await viewModel.loadOnAppear() }
         .onReceive(NotificationCenter.default.publisher(for: .shioriDataDidChange)) { _ in
@@ -62,11 +62,11 @@ struct SetAsideSeriesScreen: View {
         SetAsideSeriesPage(
             series: viewModel.setAside,
             isLoading: viewModel.isLoading,
-            onOpen: { openSeries = SeriesDestinationID(id: $0.seriesId) },
+            onOpen: { openSeries = SeriesDestinationID(id: $0.seriesId, opening: SeriesOpening($0)) },
             onFollow: { saga in Task { await viewModel.follow(saga) } }
         )
         .scrollAwayBar(String(localized: "Non suivies"))
-        .pushesDetail(item: $openSeries) { SeriesScreen(seriesId: $0.id) }
+        .pushesDetail(item: $openSeries) { SeriesScreen(seriesId: $0.id, opening: $0.opening) }
         .task { await viewModel.loadOnAppear() }
     }
 }
@@ -74,6 +74,7 @@ struct SetAsideSeriesScreen: View {
 /// The saga a card opens.
 struct SeriesDestinationID: Identifiable, Hashable {
     let id: String
+    var opening: SeriesOpening? = nil
 }
 
 #if DEBUG

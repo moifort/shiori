@@ -27,6 +27,10 @@ struct FactTile: Identifiable {
     /// values, as a pop-up button marks one.
     var chevronSymbol = "chevron.right"
     var action: (() -> Void)?
+    /// The value is on its way — the record is still loading, or the AI is
+    /// writing it: a grey bar stands where it will, and the tile answers no
+    /// tap, rather than "Non renseigné" over a fact about to be known.
+    var isPending = false
 }
 
 /// A way out of Shiori at the foot of the grid, across its width: the
@@ -158,7 +162,7 @@ struct FactGrid: View {
         .padding(.vertical, 12)
         .background(Color(.secondarySystemGroupedBackground))
 
-        if let action = tile.action {
+        if let action = tile.action, !tile.isPending {
             Button(action: action) { content.contentShape(.rect) }
                 .buttonStyle(.plain)
                 .copyable(tile.value ?? "")
@@ -196,7 +200,22 @@ struct FactGrid: View {
         .accessibilityIdentifier("book-store-link-\(link.id)")
     }
 
+    @ViewBuilder
     private func value(_ tile: FactTile) -> some View {
+        if tile.isPending {
+            // As wide as a short value, at the value's own height.
+            Text(verbatim: "0000 0000")
+                .font(tile.valueFont)
+                .redacted(reason: .placeholder)
+                .accessibilityHidden(true)
+                .transition(.opacity)
+        } else {
+            known(tile)
+                .transition(.opacity)
+        }
+    }
+
+    private func known(_ tile: FactTile) -> some View {
         HStack(alignment: .center, spacing: 4) {
             Text(tile.value ?? tile.placeholder)
                 .font(tile.value == nil ? .body : tile.valueFont)
@@ -223,6 +242,12 @@ struct FactGrid: View {
                 FactTile(id: "first-published", title: "Parution", value: "2007", action: {}),
                 FactTile(id: "pages", title: "Pages", value: "662", action: {}),
                 FactTile(id: "isbn", title: "ISBN", value: nil, action: {}),
+            ])
+            // Facts on their way: the record loading, or the AI writing it.
+            FactGrid(tiles: [
+                FactTile(id: "genre", title: "Genre", value: nil, isWide: true, isPending: true),
+                FactTile(id: "format", title: "Format", value: "Livre · papier"),
+                FactTile(id: "publisher", title: "Éditeur", value: nil, isPending: true),
             ])
             FactGrid(groups: [
                 FactGroup(tiles: [

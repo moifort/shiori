@@ -48,7 +48,7 @@ struct LibrarySearchScreen: View {
             // Pushed over the results, as the saga is; closed, the book leads
             // the recently viewed.
             .pushesDetail(item: $selectedBook, onClose: { _ in viewModel.refreshViewed() }) { book in
-                BookScreen(bookId: book.id)
+                BookScreen(book: book)
             }
             .pushesPlayerBook()
         }

@@ -33,10 +33,12 @@ struct AuthorDetailPage: View {
     var body: some View {
         Group {
             if isLoading && page == nil {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Opened by name: the hero is there on the first frame.
+                PersonLoadingHero(name: name, portraitSize: Self.portraitSize)
+                    .transition(.opacity)
             } else if let page {
                 content(page)
+                    .transition(.opacity)
             } else {
                 EmptyState.failure(
                     "Fiche indisponible",
@@ -257,5 +259,11 @@ struct AuthorDetailPage: View {
 #Preview("Holds nothing of them") {
     NavigationStack {
         AuthorDetailPage(name: "Robin Hobb", page: nil, isLoading: false, errorMessage: nil) { _ in }
+    }
+}
+
+#Preview("Loading") {
+    NavigationStack {
+        AuthorDetailPage(name: "Robin Hobb", page: nil, isLoading: true, errorMessage: nil) { _ in }
     }
 }

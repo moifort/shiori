@@ -8,7 +8,8 @@ enum LibraryDestination: Identifiable, Hashable {
     case shelf(BookShelf, ShelvesView = ShelvesView(), status: ReadingStatus? = nil, formats: [BookFormat] = [])
     case seriesShelf(SeriesShelfFilter = .all)
     case setAsideSeries
-    case series(String)
+    /// `opening` is what the card that opened it knew, drawn while it loads.
+    case series(String, opening: SeriesOpening? = nil)
     /// The authors, in the order asked: Découvrir opens them on "Préférés".
     case authors(AuthorListOrder = .recent)
     case author(AuthorDestination)
@@ -23,7 +24,7 @@ enum LibraryDestination: Identifiable, Hashable {
         case let .shelf(shelf, view, status, _): "shelf-\(shelf.rawValue)-\(view.cacheKey)-\(status?.rawValue ?? "")"
         case let .seriesShelf(filter): "series-shelf-\(filter.rawValue)"
         case .setAsideSeries: "series-set-aside"
-        case let .series(id): "series-\(id)"
+        case let .series(id, _): "series-\(id)"
         case let .authors(order): "authors-\(order.rawValue)"
         case let .author(author): "author-\(author.key)"
         case let .narrators(order): "narrators-\(order.rawValue)"
@@ -63,7 +64,7 @@ struct LibraryDestinationScreen: View {
     var body: some View {
         switch destination {
         case let .book(book):
-            BookScreen(bookId: book.id)
+            BookScreen(book: book)
         case let .shelf(.toRead, view, nil, _):
             PileScreen(view: view, client: client)
         case let .shelf(shelf, view, status, formats):
@@ -72,8 +73,8 @@ struct LibraryDestinationScreen: View {
             SeriesShelfScreen(filter: filter)
         case .setAsideSeries:
             SetAsideSeriesScreen()
-        case let .series(id):
-            SeriesScreen(seriesId: id)
+        case let .series(id, opening):
+            SeriesScreen(seriesId: id, opening: opening)
         case let .authors(order):
             AuthorShelfScreen(order: order)
         case let .author(author):

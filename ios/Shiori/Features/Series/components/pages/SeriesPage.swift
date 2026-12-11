@@ -38,6 +38,9 @@ struct SeriesPage: View {
     let opinion: SeriesOpinion?
     let isLoading: Bool
     let errorMessage: String?
+    /// What the card or the book that opened the saga knew of it: the hero
+    /// stands on it while the first answer is on its way.
+    var opening: SeriesOpening? = nil
     /// The language of the edition opened; nil until it has loaded.
     let language: BookLanguage?
     /// The friend whose shelf it is: read-only.
@@ -77,10 +80,31 @@ struct SeriesPage: View {
         if isLoading && series == nil && owned.isEmpty {
             // Reading what is stored: the AI building a catalogue nobody
             // had is said in the bar, over the volumes held.
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle(String(localized: "Série"))
-                .navigationBarTitleDisplayMode(.inline)
+            Group {
+                if let opening {
+                    // Its name, author and covers on the first frame, a
+                    // loader where the capsule and the stars will stand.
+                    ScrollView {
+                        SeriesHero(
+                            name: opening.name,
+                            author: opening.author,
+                            fan: SeriesFan(volumes: opening.covers, centredOn: 0)
+                        ) {
+                            ProgressView()
+                                .tint(.white)
+                                .frame(height: 44)
+                        }
+                    }
+                    .background(Color(.systemGroupedBackground))
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .navigationTitle(String(localized: "Série"))
+            .navigationBarTitleDisplayMode(.inline)
+            // The hero names the saga: no word in the bar to flash over it.
+            .toolbar(removing: opening == nil ? nil : .title)
         } else if let series {
             // No title in the bar: the hero names the saga under it, as the
             // book page names its book.

@@ -64,11 +64,32 @@ struct BookScreen: View {
         onDeleted: @escaping (String) -> Void = { _ in },
         client: BookClient = .live
     ) {
+        self.init(bookId: bookId, seed: nil, onChanged: onChanged, onDeleted: onDeleted, client: client)
+    }
+
+    /// Opened from a list: the page draws the row that was tapped on its
+    /// first frame — cover, title, author, status — and completes itself.
+    init(
+        book: Book,
+        onChanged: @escaping (Book) -> Void = { _ in },
+        onDeleted: @escaping (String) -> Void = { _ in },
+        client: BookClient = .live
+    ) {
+        self.init(bookId: book.id, seed: book, onChanged: onChanged, onDeleted: onDeleted, client: client)
+    }
+
+    private init(
+        bookId: String,
+        seed: Book?,
+        onChanged: @escaping (Book) -> Void,
+        onDeleted: @escaping (String) -> Void,
+        client: BookClient
+    ) {
         self.bookId = bookId
         self.onChanged = onChanged
         self.onDeleted = onDeleted
         self.client = client
-        _viewModel = State(wrappedValue: BookViewModel(bookId: bookId, client: client))
+        _viewModel = State(wrappedValue: BookViewModel(bookId: bookId, seed: seed, client: client))
     }
 
     var body: some View {
@@ -81,7 +102,7 @@ struct BookScreen: View {
                     onRate: { showRatingPrompt = true },
                     onOpenSeries: {
                         openSeries = book.series.map {
-                            SeriesDestination(seriesId: $0.id)
+                            SeriesDestination(seriesId: $0.id, opening: SeriesOpening(of: book))
                         }
                     },
                     onEdit: { showEditor = true },
@@ -122,7 +143,8 @@ struct BookScreen: View {
                     isDownloaded: ListeningTitle(book: book).map { player?.downloads.isDownloaded($0.asin) == true } ?? false,
                     onRecommendToFriend: canRecommend(book) ? { openRecommendToFriend() } : nil,
                     hasRecommended: hasRecommended,
-                    friendOpinions: viewModel.friendOpinions
+                    friendOpinions: viewModel.friendOpinions,
+                    completion: viewModel.completion
                 )
                 .safeAreaInset(edge: .bottom) {
                     if isComposingNote {
@@ -303,13 +325,13 @@ struct BookScreen: View {
         .onShowcaseDemo("recommend-open") { _ in openRecommendToFriend() }
         #endif
         .pushesDetail(item: $openSeries) { destination in
-            SeriesScreen(seriesId: destination.seriesId)
+            SeriesScreen(seriesId: destination.seriesId, opening: destination.opening)
         }
         .pushesDetail(item: $openLacking) { lacking in
             AnnouncedVolumeScreen(saga: lacking.saga, volume: lacking.volume)
         }
         .pushesDetail(item: $openVolume) { volume in
-            BookScreen(bookId: volume.id, client: client)
+            BookScreen(book: volume, client: client)
         }
         .pushesDetail(item: $openAuthor) { author in
             AuthorScreen(key: author.key, name: author.name)
@@ -332,9 +354,10 @@ struct BookScreen: View {
             // What the search offers first, before a word is typed.
             RecentlyViewed().remember(bookId)
             await viewModel.load()
-            await viewModel.loadSagaVolumes()
+            // The description first: it is what names a shelf book's saga.
             // The row behind the page follows: a shelf book's cover may change.
             if await viewModel.describeIfAwaiting(), let book = viewModel.book { onChanged(book) }
+            await viewModel.loadSagaVolumes()
         }
         .task { await viewModel.loadOffer() }
         .task { await viewModel.loadFriendOpinions() }
@@ -394,7 +417,9 @@ struct BookScreen: View {
                 .accessibilityIdentifier("book-favorite")
             }
             ToolbarItem(placement: .primaryAction) {
-                menu(for: book)
+                // The menu edits, shares and deletes the whole record: not
+                // over the row's worth the page opened on.
+                menu(for: book).disabled(viewModel.isPartial)
             }
         }
     }

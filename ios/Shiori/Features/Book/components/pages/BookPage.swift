@@ -62,6 +62,9 @@ struct BookPage: View {
     /// What the reader's friends said of the story, set among the reader's
     /// own note at the foot of the page. Nobody until it arrives.
     var friendOpinions = FriendOpinions()
+    /// What of the book is still on its way, drawn as placeholders where it
+    /// will stand. Nil once the page holds everything.
+    var completion: BookCompletion? = nil
 
     /// The comment the page holding it scrolls to: the reader's remarks on
     /// "Remarques" once written, rather than the form again, and a comment
@@ -375,6 +378,9 @@ struct BookPage: View {
                 .accessibilityLabel("Remarques")
         }
         .buttonStyle(.actionRound())
+        // The row that opened the page does not say whether a note exists:
+        // writing one now could replace it.
+        .disabled(completion == .loading)
         .accessibilityIdentifier("book-hero-note")
     }
 
@@ -383,13 +389,19 @@ struct BookPage: View {
     @ViewBuilder private var synopsis: some View {
         if let synopsis = book.synopsis {
             BookSynopsisBlock(synopsis: synopsis)
+                .transition(.opacity)
         }
     }
 
+    /// A fact the page does not hold yet and is about to.
+    private func isPending(_ value: Any?) -> Bool { value == nil && completion != nil }
+
     private var facts: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // The form over a row's worth of the book would save its blanks.
             RowHeader(title: "Informations", detail: String(localized: "modifier"), action: onEdit)
                 .accessibilityIdentifier("book-edit-facts")
+                .disabled(completion == .loading)
             // When the reader added, started and finished it, over what the
             // book is: one table, the reading's days three to a row.
             FactGrid(
@@ -414,15 +426,20 @@ struct BookPage: View {
                 placeholder: book.awaitingDescription
                     ? String(localized: "Fiche IA à venir") : String(localized: "Non renseigné"),
                 showsChevron: true,
-                action: onEditGenre
+                action: onEditGenre,
+                isPending: isPending(book.genre)
             ),
-            FactTile(id: "format", title: "Format", value: formatValue, action: onEdit),
-            FactTile(id: "publisher", title: "Éditeur", value: book.publisher, action: onEdit),
+            FactTile(id: "format", title: "Format", value: formatValue, action: completion == .loading ? nil : onEdit),
+            FactTile(
+                id: "publisher", title: "Éditeur", value: book.publisher, action: onEdit,
+                isPending: isPending(book.publisher)
+            ),
             FactTile(
                 id: "firstPublishedIn",
                 title: "Parution",
                 value: book.firstPublishedIn.map(String.init),
-                action: { onEditField(.firstPublishedIn) }
+                action: { onEditField(.firstPublishedIn) },
+                isPending: isPending(book.firstPublishedIn)
             ),
         ]
         if let duration = book.durationLabel {
@@ -432,7 +449,8 @@ struct BookPage: View {
                 id: "pageCount",
                 title: "Pages",
                 value: book.pageCount.map(String.init),
-                action: { onEditField(.pageCount) }
+                action: { onEditField(.pageCount) },
+                isPending: isPending(book.pageCount)
             ))
         }
         if BookFact.editionYear.applies(to: book), let year = book.editionYear {
@@ -445,7 +463,8 @@ struct BookPage: View {
                 value: book.isbn13,
                 valueFont: .subheadline.weight(.semibold).monospacedDigit(),
                 fitsOneLine: true,
-                action: { onEditField(.isbn13) }
+                action: { onEditField(.isbn13) },
+                isPending: isPending(book.isbn13)
             ))
         }
         // Read only: how the book arrived is not the reader's to correct.
@@ -565,12 +584,22 @@ struct BookPage: View {
         let edit: (BookField) -> (() -> Void)? = { field in
             field.isEditable(on: book) ? { onEditField(field) } : nil
         }
+        // The row that opened the page carries none of the three days.
+        let loading = completion == .loading
         return [
-            FactTile(id: "addedAt", title: "Ajouté", value: day(book.addedAt), placeholder: "—", action: edit(.addedAt)),
-            FactTile(id: "startedAt", title: "Commencé", value: day(book.startedAt), placeholder: "—", action: edit(.startedAt)),
-            FactTile(id: "finishedAt", title: "Terminé", value: day(book.finishedAt), placeholder: "—", action: edit(.finishedAt)),
+            FactTile(id: "addedAt", title: "Ajouté", value: day(book.addedAt), placeholder: "—", action: edit(.addedAt), isPending: loading),
+            FactTile(id: "startedAt", title: "Commencé", value: day(book.startedAt), placeholder: "—", action: edit(.startedAt), isPending: loading),
+            FactTile(id: "finishedAt", title: "Terminé", value: day(book.finishedAt), placeholder: "—", action: edit(.finishedAt), isPending: loading),
         ]
     }
+}
+
+/// What of a book its page is still waiting for.
+enum BookCompletion: Equatable {
+    /// Opened on the row that was tapped: the rest of the record is being read.
+    case loading
+    /// A book added from a shelf photo, which the AI is describing.
+    case describing
 }
 
 /// The step a book waits for, which the hero's first button takes. None for a
@@ -688,7 +717,8 @@ extension BookPage {
     init(
         previewing book: Book, volumes: [SeriesStripItem] = [], isComposingNote: Bool = false,
         recommends: Bool = false, hasRecommended: Bool = false,
-        friendOpinions: FriendOpinions = FriendOpinions()
+        friendOpinions: FriendOpinions = FriendOpinions(),
+        completion: BookCompletion? = nil
     ) {
         self.init(
             book: book,
@@ -705,7 +735,8 @@ extension BookPage {
             isComposingNote: isComposingNote,
             onRecommendToFriend: recommends ? {} : nil,
             hasRecommended: hasRecommended,
-            friendOpinions: friendOpinions
+            friendOpinions: friendOpinions,
+            completion: completion
         )
     }
 }
@@ -746,6 +777,22 @@ extension BookPage {
 #Preview("From a shelf") {
     NavigationStack {
         BookPage(previewing: .previewFromShelf)
+    }
+}
+
+#Preview("From a shelf, being described") {
+    NavigationStack {
+        BookPage(previewing: .previewFromShelf, completion: .describing)
+    }
+}
+
+#Preview("Opened on its row") {
+    // What a list knows of a book: the rest is on its way.
+    NavigationStack {
+        BookPage(
+            previewing: Book(id: "row", title: "Le Nom du vent", authors: ["Patrick Rothfuss"], status: .reading),
+            completion: .loading
+        )
     }
 }
 

@@ -132,7 +132,7 @@ struct PileSeriesScreen: View {
             }
         }
         .scrollAwayBar(String(localized: "Séries"))
-        .pushesDetail(item: $opened) { SeriesScreen(seriesId: $0.seriesId) }
+        .pushesDetail(item: $opened) { SeriesScreen(seriesId: $0.seriesId, opening: SeriesOpening($0)) }
         .task { await viewModel.loadOnAppear() }
         .onReceive(NotificationCenter.default.publisher(for: .shioriDataDidChange)) { _ in
             Task { await viewModel.load() }

@@ -544,7 +544,7 @@ private struct OwnedCopyBlock: View {
 
     var body: some View {
         NavigationLink {
-            BookScreen(bookId: copy.id)
+            BookScreen(book: copy)
                 .closesAsPushed()
         } label: {
             HStack(alignment: .top, spacing: 12) {

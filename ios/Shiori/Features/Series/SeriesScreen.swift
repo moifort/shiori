@@ -46,8 +46,10 @@ struct SeriesScreen: View {
         seriesId: String,
         proposal: SeriesProposal? = nil,
         friend: SeriesFriend? = nil,
+        opening: SeriesOpening? = nil,
         client: SeriesClient = .live
     ) {
+        self.opening = opening
         _viewModel = State(initialValue: SeriesViewModel(
             seriesId: seriesId,
             proposal: proposal,
@@ -55,6 +57,9 @@ struct SeriesScreen: View {
             client: client
         ))
     }
+
+    /// What its opener knew of the saga, drawn while the first answer comes.
+    private let opening: SeriesOpening?
 
     var body: some View {
         // On an unfolded iPhone Duo the volumes keep the first page and the
@@ -182,7 +187,7 @@ struct SeriesScreen: View {
             FriendBookScreen(friendId: friend.id, bookId: book.id, friendName: friend.name)
         } else {
             BookScreen(
-                bookId: book.id,
+                book: book,
                 onChanged: { _ in Task { await viewModel.load() } },
                 onDeleted: { _ in Task { await viewModel.load() } }
             )
@@ -230,6 +235,7 @@ struct SeriesScreen: View {
             opinion: viewModel.opinion,
             isLoading: viewModel.isLoading,
             errorMessage: viewModel.errorMessage,
+            opening: opening,
             language: viewModel.language,
             friend: viewModel.friend,
             isFollowed: viewModel.isFollowed,
@@ -318,12 +324,40 @@ struct SeriesFriend: Hashable, Sendable {
 struct SeriesDestination: Identifiable, Hashable {
     let seriesId: String
     var proposal: SeriesProposal? = nil
+    var opening: SeriesOpening? = nil
 
     var id: String { seriesId }
 }
 
 /// A saga the reader holds nothing of, as whoever offered it names it: what its
 /// catalogue is asked for with, since no volume of theirs can say.
+/// What the card, row or book that opens a saga already knows of it: its
+/// name, its author and a few covers, which the page stands on while its first
+/// answer is on its way, rather than on a blank page.
+struct SeriesOpening: Hashable, Sendable {
+    let name: String
+    let author: String
+    /// Up to three covers, in reading order: the hero's fan.
+    var covers: [Book] = []
+
+    init(name: String, author: String, covers: [Book] = []) {
+        self.name = name
+        self.author = author
+        self.covers = Array(covers.prefix(3))
+    }
+
+    /// The saga as a shelf lists it.
+    init(_ saga: FollowedSeries) {
+        self.init(name: saga.name, author: saga.author ?? "", covers: saga.volumes)
+    }
+
+    /// The saga of a book, from that book's page.
+    init?(of book: Book) {
+        guard let series = book.series, !series.name.isEmpty else { return nil }
+        self.init(name: series.name, author: book.authors.joined(separator: ", "), covers: [book])
+    }
+}
+
 struct SeriesProposal: Hashable, Sendable {
     let name: String
     let author: String

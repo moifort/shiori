@@ -78,7 +78,7 @@ struct AnnouncedVolumeScreen: View {
         .task { await viewModel.loadOffer() }
         .reloadsOnWideChange { await viewModel.loadSaga() }
         .navigationDestination(item: $openedVolume) { book in
-            BookScreen(bookId: book.id)
+            BookScreen(book: book)
                 .closesAsPushed()
         }
         .navigationDestination(item: $openedLacking) { volume in

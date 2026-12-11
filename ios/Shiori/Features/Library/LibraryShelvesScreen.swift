@@ -67,7 +67,7 @@ struct LibraryShelvesScreen: View {
             case let .openShelf(shelf):
                 destination = .shelf(shelf, viewModel.view, formats: viewModel.formats)
             case .openSeriesShelf: destination = .seriesShelf()
-            case let .openSeries(series): destination = .series(series.seriesId)
+            case let .openSeries(series): destination = .series(series.seriesId, opening: SeriesOpening(series))
             case .openAuthors: destination = .authors()
             case let .openAuthor(author): destination = .author(AuthorDestination(author))
             case .openNarrators: destination = .narrators()
