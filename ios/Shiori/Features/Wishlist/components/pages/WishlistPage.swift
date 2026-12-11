@@ -14,8 +14,9 @@ enum WishlistAction {
     case refresh
 }
 
-/// "Liste d'envies", cut as the pile is: what came on last — an edition
-/// awaited coming back up the day the watch sees it announced, dated or out —
+/// "Liste d'envies", cut as the pile is: what came on last, each at the day it
+/// was added, then the editions awaited that are out, the one the reader could
+/// have last first —
 /// then a rail per way a book came onto the list: the reader's own shelf, a
 /// friend's, the discoveries, the award winners, a followed author's, the
 /// scans, the Goodreads import. An edition awaited sits in the rail of the
@@ -64,6 +65,7 @@ struct WishlistPage: View {
                 // Each header opens "Livres", the latest added first: the
                 // whole list from the newest rail, else its own way in.
                 rail("Récemment ajoutés", wishlist.recentlyAdded(now: now).map { item($0, in: .recent) }, id: "recent", opens: .openBooks(nil))
+                rail("Récemment disponibles", wishlist.recentlyAvailable.map { item(.edition($0), in: .available) }, id: "available", opens: .openBooks(nil))
                 rail("De votre bibliothèque", items(of: .library), id: "library", opens: .openBooks(.library))
                 rail("Conseillés par vos amis", items(of: .friend), id: "friends", opens: .openBooks(.friend))
                 rail("Découvertes", items(of: .discovery), id: "discovered", opens: .openBooks(.discovery))

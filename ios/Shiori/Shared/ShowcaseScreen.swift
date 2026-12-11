@@ -255,6 +255,7 @@ struct ShowcaseScreen: View {
             )
             edition.recommendedBy = friend
             edition.seenAt = seen.map(Showcase.daysAgo)
+            if state == .available { edition.availableSince = seen.map(Showcase.daysAgo) ?? edition.awaitedAt }
             edition.origin = origin
             edition.release.genre = genres[slug]
             return edition
@@ -279,7 +280,7 @@ struct ShowcaseScreen: View {
                 awaited("one-piece-114", local("One Piece, tome 114", "One Piece, Vol. 114"), "Eiichiro Oda", .book, .announced, dayFromNow(9)),
                 awaited("frieren-15", local("Frieren, tome 15", "Frieren, Vol. 15"), "Kanehito Yamada", .book, .announced, dayFromNow(23)),
                 awaited("golden-son", "Golden Son", "Pierce Brown", .audiobook, .available, dayFromNow(-6), seen: 0.5),
-                awaited("morning-star", "Morning Star", "Pierce Brown", .audiobook, .available, dayFromNow(-20)),
+                awaited("morning-star", "Morning Star", "Pierce Brown", .audiobook, .available, dayFromNow(-20), seen: 20),
                 awaited("mort-immortelle", local("La Mort immortelle", "Death's End"), "Liu Cixin", .audiobook, .unannounced, nil, scanned: true, origin: .discovery),
                 awaited("dcc-06", local("Dungeon Crawler Carl, tome 6", "The Butcher's Masquerade"), "Matt Dinniman", .audiobook, .unannounced, nil),
                 awaited("projet-derniere-chance", local("Projet Dernière Chance", "Project Hail Mary"), "Andy Weir", .audiobook, .unannounced, nil, scanned: true),

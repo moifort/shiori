@@ -136,6 +136,16 @@ struct PosterLabel: Hashable, Sendable {
         }
     }
 
+    /// How long ago something happened, said bare: "Aujourd'hui", "Hier",
+    /// "Il y a 3j", "Il y a 2 sem.", "Il y a 4 mois", "Il y a 1 an".
+    static func since(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
+        switch Span(from: date, to: now, calendar: calendar) {
+        case .today: String(localized: "Aujourd'hui")
+        case .yesterday: String(localized: "Hier")
+        default: added(date, now: now, calendar: calendar)
+        }
+    }
+
     /// Since when a book is open: "Commencé", "depuis hier", "depuis 6j",
     /// "depuis 3 sem.", "depuis 2 mois", "depuis 1 an".
     static func open(_ date: Date, now: Date, calendar: Calendar = .current) -> String {

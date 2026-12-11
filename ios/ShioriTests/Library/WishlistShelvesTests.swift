@@ -12,7 +12,8 @@ struct WishlistShelvesTests {
         bookId: String? = "book",
         awaitedAt: Date? = Date(timeIntervalSince1970: 1_000),
         recommendedBy: String? = nil,
-        seenAt: Date? = nil
+        seenAt: Date? = nil,
+        availableSince: Date? = nil
     ) -> AwaitedEdition {
         var edition = AwaitedEdition(
             id: id, format: .audiobook, state: state, title: id, originalTitle: id,
@@ -21,6 +22,7 @@ struct WishlistShelvesTests {
         )
         edition.recommendedBy = recommendedBy
         edition.seenAt = seenAt
+        edition.availableSince = availableSince
         return edition
     }
 
@@ -201,11 +203,36 @@ struct WishlistShelvesTests {
         #expect(WishlistSource.award.caption(award: "Prix Hugo") == "Prix Hugo")
     }
 
-    @Test func anEditionComesBackUpWhenTheWatchSeesItAgain() {
+    @Test func anEditionStaysAtTheDayItWasAwaited() {
         let seen = Date(timeIntervalSince1970: 5_000)
-        #expect(edition("seen", state: .available, seenAt: seen).addedAt == seen)
-        #expect(edition("older", state: .available, seenAt: Date(timeIntervalSince1970: 10)).addedAt == Date(timeIntervalSince1970: 1_000))
+        #expect(edition("seen", state: .announced, seenAt: seen).addedAt == Date(timeIntervalSince1970: 1_000))
         #expect(edition("never", state: .unannounced).addedAt == Date(timeIntervalSince1970: 1_000))
+    }
+
+    @Test func anEditionOutLeavesRecentlyAddedForRecentlyAvailable() {
+        let now = Date(timeIntervalSince1970: 10_000)
+        let list = Wishlist(awaited: [
+            edition("waiting", state: .unannounced, awaitedAt: now),
+            edition("out", state: .available, awaitedAt: now, availableSince: now),
+        ])
+        #expect(list.recentlyAdded(now: now).map(\.id) == ["edition-waiting"])
+        #expect(list.recentlyAvailable.map(\.id) == ["out"])
+    }
+
+    @Test func recentlyAvailableListsTheLastHadFirstAndKeepsTen() {
+        let editions = (0..<12).map {
+            edition("out-\($0)", state: .available, availableSince: Date(timeIntervalSince1970: Double($0) * 1_000))
+        }
+        let list = Wishlist(awaited: editions + [edition("coming", state: .announced, date: "2099-01-01")])
+        #expect(list.recentlyAvailable.map(\.id) == (2..<12).reversed().map { "out-\($0)" })
+    }
+
+    @Test func recentlyAvailableSaysHowLongAgo() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let today = WishlistEntry.edition(edition("today", state: .available, availableSince: now))
+        let days = WishlistEntry.edition(edition("days", state: .available, availableSince: now.addingTimeInterval(-4 * 86_400)))
+        #expect(today.foot(in: .available, now: now).text == String(localized: "Aujourd'hui"))
+        #expect(days.foot(in: .available, now: now).text == String(localized: "Il y a \(4)j"))
     }
 
     @Test func aWayInNarrowsTheEditionsToo() {

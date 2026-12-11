@@ -101,12 +101,19 @@ extension WishlistEntry {
         let listedDay = listedAt.map { $0.formatted(.dateTime.day().month(.abbreviated)) } ?? ""
         let text: String = switch rail {
         case .recent: addedAt.map { PosterLabel.added($0, now: now, calendar: calendar) } ?? listedDay
+        case .available: availableSince.map { PosterLabel.since($0, now: now, calendar: calendar) } ?? listedDay
         case .source(.friend): friendName.map(PileSection.firstName) ?? listedDay
         case .source(.award): awardName ?? listedDay
         case .source(.author): authors.first.map { NewsPersonTile.shortName($0) } ?? listedDay
         case .source(.library), .source(.discovery), .source(.scan), .source(.goodreads): genre?.shortLabel ?? listedDay
         }
         return WishlistFoot(text: text)
+    }
+
+    /// Once out, when the reader could have it: an edition's alone.
+    private var availableSince: Date? {
+        if case let .edition(edition) = self { return edition.availableSince }
+        return nil
     }
 
     /// The day it went on the list: wished for, or awaited.
@@ -198,6 +205,8 @@ extension AwaitedEdition {
 enum WishlistRail: Hashable, Sendable {
     /// "Récemment ajoutés".
     case recent
+    /// "Récemment disponibles".
+    case available
     /// One way in's rail.
     case source(WishlistSource)
 }

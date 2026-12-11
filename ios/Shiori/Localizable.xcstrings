@@ -15737,6 +15737,22 @@
         }
       }
     },
+    "Récemment disponibles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently available"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récemment disponibles"
+          }
+        }
+      }
+    },
     "Récents" : {
       "localizations" : {
         "en" : {

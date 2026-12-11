@@ -103,6 +103,7 @@ fragment AwaitedEditionFields on AwaitedEdition {
   storeUrl
   awaitedAt
   seenAt
+  availableSince
   sourceBookId
   ownerId
   recommendedBy
