@@ -8361,22 +8361,6 @@
         }
       }
     },
-    "Guetter la sortie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch for release"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Guetter la sortie"
-          }
-        }
-      }
-    },
     "Guetter la sortie audio" : {
       "localizations" : {
         "en" : {

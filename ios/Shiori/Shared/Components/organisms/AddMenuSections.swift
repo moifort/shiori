@@ -1,39 +1,54 @@
 import SwiftUI
 
 /// What one format's section of a "+ Ajouter" offers: taking the book in that
-/// format (on the pile or among the books read), wishing for it, awaiting its
-/// edition. Every add menu of the app draws its sections from these
-/// (validated on the board on 2026-12-09): « Livre », then « Livre audio »,
-/// each with its own wish and its own watch.
+/// format (on the pile or among the books read) and wishing for it. Every add
+/// menu of the app draws its sections from these (validated on the board on
+/// 2026-12-09, the wish standing for the await on 2026-12-11): « Livre »,
+/// then « Livre audio », each with its own wish.
 struct AddMenuSection: Identifiable, Equatable {
     let format: ReleaseFormat
     /// The format the book is taken in from here — a manga stays a manga in
     /// « Livre » — offering "À lire" / "À écouter" and "Déjà lu" /
     /// "Déjà écouté". Nil when it may not be taken.
     var taken: BookFormat? = nil
-    /// "Ajouter aux envies".
+    /// The edition exists: "Ajouter aux envies" puts it on the wish list.
     var wishes = false
-    /// "Guetter la traduction" / "Guetter la sortie".
+    /// The edition is still to come: "Ajouter aux envies" awaits it, which
+    /// shows it among the wishes and says when it is out.
     var awaits = false
 
     var id: ReleaseFormat { format }
 
+    /// What "Ajouter aux envies" does here: a wish for an edition that
+    /// exists, an await for one to come. Nil when the section offers neither.
+    var wishRow: AddMenuRow? {
+        if wishes { return .wish }
+        if awaits { return .await }
+        return nil
+    }
+
     /// The sections a book's menu holds, the book first: a format appears
-    /// once it has something to offer, and with nothing else than that. A
-    /// wish needs the edition to exist; an await, an edition still to come.
+    /// once it has something to offer. A wish needs the edition to exist, an
+    /// await an edition still to come; both read "Ajouter aux envies".
+    /// `takesEveryFormat`: where the menu takes the book in any format, each
+    /// section offers its own "À lire" / "Déjà lu" or "À écouter" /
+    /// "Déjà écouté", the edition out or not (the user's word of 2026-12-11).
     static func of(
         taken: [BookFormat],
         wishable: [ReleaseFormat],
-        awaitable: [ReleaseFormat]
+        awaitable: [ReleaseFormat],
+        takesEveryFormat: Bool = false
     ) -> [AddMenuSection] {
         ReleaseFormat.allCases.compactMap { format in
-            let section = AddMenuSection(
+            var section = AddMenuSection(
                 format: format,
                 taken: taken.first { ($0 == .audiobook) == (format == .audiobook) },
                 wishes: wishable.contains(format),
                 awaits: awaitable.contains(format)
             )
-            return section.taken != nil || section.wishes || section.awaits ? section : nil
+            guard section.taken != nil || section.wishes || section.awaits else { return nil }
+            if takesEveryFormat, section.taken == nil { section.taken = format.bookFormat }
+            return section
         }
     }
 }
@@ -45,20 +60,13 @@ enum AddMenuRow: Hashable {
     case reading
     case read
     case wish
+    /// "Ajouter aux envies" for an edition still to come: it is awaited.
     case await
 }
 
 extension ReleaseFormat {
     /// The book's format this edition stands for.
     var bookFormat: BookFormat { self == .audiobook ? .audiobook : .book }
-
-    /// The await in this format's own section, whose title says the format.
-    var sectionAwaitLabel: String {
-        switch self {
-        case .book: String(localized: "Guetter la traduction")
-        case .audiobook: String(localized: "Guetter la sortie")
-        }
-    }
 }
 
 /// The sections of a "+ Ajouter": « Livre » and « Livre audio », each holding
@@ -95,13 +103,10 @@ struct AddMenuSections: View {
             }
             row(.read, section, isAudio ? String(localized: "Déjà écouté") : String(localized: "Déjà lu"), "checkmark")
         }
-        if section.wishes {
-            let isWished = wished.contains(format)
-            row(.wish, section, String(localized: "Ajouter aux envies"), isWished ? "checkmark" : "bookmark")
+        if let wishRow = section.wishRow {
+            let isWished = section.wishes && wished.contains(format)
+            row(wishRow, section, String(localized: "Ajouter aux envies"), isWished ? "checkmark" : "bookmark")
                 .disabled(isWished)
-        }
-        if section.awaits {
-            row(.await, section, format.sectionAwaitLabel, "binoculars")
         }
     }
 
@@ -114,7 +119,7 @@ struct AddMenuSections: View {
 #Preview("Menu « + Ajouter »") {
     Menu("Ajouter") {
         AddMenuSections(
-            sections: AddMenuSection.of(taken: [.book, .audiobook], wishable: [.book, .audiobook], awaitable: [.audiobook]),
+            sections: AddMenuSection.of(taken: [.book], wishable: [.book], awaitable: [.audiobook], takesEveryFormat: true),
             identifier: { _, _ in "" },
             onChoose: { _, _ in }
         )

@@ -221,16 +221,17 @@ struct ScanReviewPage: View {
 
     /// Every way in, under "Ajouter" and under the bar's "+", as every
     /// "+ Ajouter" draws them: « Livre », with "En cours" since the book is in
-    /// hand, then « Livre audio » once its recording exists — a reader may
-    /// hold both — each with its wish and its edition to await.
+    /// hand, then « Livre audio » once its recording exists or is awaited — a
+    /// reader may hold both — each with its "Ajouter aux envies", which
+    /// awaits an edition still to come.
     @ViewBuilder private var addChoices: some View {
         let scanned: ReleaseFormat = draft.format == .audiobook ? .audiobook : .book
         AddMenuSections(
             sections: AddMenuSection.of(
-                taken: [draft.format] + (wishable.contains(scanned == .book ? .audiobook : .book)
-                    ? [scanned == .book ? .audiobook : .book] : []),
+                taken: [draft.format],
                 wishable: Array(Set(wishable + [scanned])),
-                awaitable: awaitable
+                awaitable: awaitable,
+                takesEveryFormat: true
             ),
             offersReading: draft.format != .audiobook,
             identifier: identifier

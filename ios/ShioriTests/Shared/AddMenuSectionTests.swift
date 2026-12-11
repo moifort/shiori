@@ -10,13 +10,29 @@ struct AddMenuSectionTests {
         #expect(sections.map(\.taken) == [.book, .audiobook])
     }
 
-    @Test func aRecordingToComeIsAwaitedInItsSectionWithNoWish() {
+    @Test func aRecordingToComeIsWishedForByAwaitingIt() {
         let sections = AddMenuSection.of(taken: [.book], wishable: [.book], awaitable: [.audiobook])
 
         #expect(sections == [
             AddMenuSection(format: .book, taken: .book, wishes: true),
             AddMenuSection(format: .audiobook, awaits: true),
         ])
+        #expect(sections.map(\.wishRow) == [.wish, .await])
+    }
+
+    @Test func whereEveryFormatMayBeTakenARecordingToComeIsTakenToo() {
+        let sections = AddMenuSection.of(
+            taken: [.book], wishable: [.book], awaitable: [.audiobook], takesEveryFormat: true
+        )
+
+        #expect(sections.last == AddMenuSection(format: .audiobook, taken: .audiobook, awaits: true))
+    }
+
+    @Test func anEditionOutIsWishedForRatherThanAwaited() {
+        let section = AddMenuSection(format: .book, taken: .book, wishes: true, awaits: true)
+
+        #expect(section.wishRow == .wish)
+        #expect(AddMenuSection(format: .audiobook, taken: .audiobook).wishRow == nil)
     }
 
     @Test func aMangaIsTakenAsAMangaFromTheBookSection() {
@@ -30,9 +46,7 @@ struct AddMenuSectionTests {
         #expect(AddMenuSection.of(taken: [], wishable: [], awaitable: []).isEmpty)
     }
 
-    @Test func awaitLabelsSayTheFormatOnlyOutsideASection() {
-        #expect(ReleaseFormat.book.sectionAwaitLabel == "Guetter la traduction")
-        #expect(ReleaseFormat.audiobook.sectionAwaitLabel == "Guetter la sortie")
+    @Test func awaitLabelsSayTheFormatOutsideASection() {
         #expect(ReleaseFormat.audiobook.awaitLabel == "Guetter la sortie audio")
         #expect(ReleaseFormat.audiobook.stopAwaitLabel == "Ne plus guetter la sortie audio")
     }

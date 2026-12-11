@@ -296,7 +296,8 @@ struct DiscoveryAddActions<Item: Discovery>: View {
             sections: AddMenuSection.of(
                 taken: item.takenFormats,
                 wishable: item.wishableFormats,
-                awaitable: item.awaitableFormats
+                awaitable: item.awaitableFormats,
+                takesEveryFormat: true
             ),
             identifier: Self.identifier
         ) { row, section in

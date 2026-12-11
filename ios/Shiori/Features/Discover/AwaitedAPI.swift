@@ -240,7 +240,7 @@ extension AwaitedEdition {
 extension ReleaseFormat {
     /// The action that awaits a book's edition in this format, in a menu
     /// with no format sections — a book the reader holds. In a "+ Ajouter"
-    /// section it is `sectionAwaitLabel`.
+    /// section it reads "Ajouter aux envies".
     var awaitLabel: String {
         switch self {
         case .book: String(localized: "Guetter la traduction")

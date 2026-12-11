@@ -122,7 +122,8 @@ struct BookAddMenuItems: View {
                 sections: AddMenuSection.of(
                     taken: formats,
                     wishable: wishable ?? formats.map { $0 == .audiobook ? .audiobook : .book },
-                    awaitable: awaitable
+                    awaitable: awaitable,
+                    takesEveryFormat: !formats.isEmpty
                 ),
                 wished: wished ? Set(ReleaseFormat.allCases) : [],
                 identifier: Self.identifier
