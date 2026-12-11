@@ -26,6 +26,19 @@ export const MAX_DIGEST_LINES = 300
  *  filtered out, however old. */
 export const TOLD_DISMISSALS = 100
 
+/** How long a reader's note runs in the digest at most: its first sentences,
+ *  enough to say why a book was loved or not without a ten-page review. */
+export const NOTE_EXCERPT_LENGTH = 280
+
+/** How many notes the digest carries at most, the strongest verdicts first:
+ *  a library annotated throughout costs a bounded prompt. */
+export const MAX_DIGEST_NOTES = 40
+
+/** What fences a reader's note in the digest. Stripped from the note itself,
+ *  so a note cannot close its fence and speak as the prompt. */
+const NOTE_OPEN = '⟦'
+const NOTE_CLOSE = '⟧'
+
 /** How the digest heads each kind of dismissal: what the reader does not
  *  like, a taste the model steers clear of, then what they merely passed on. */
 const DISMISSAL_TITLES: readonly (readonly [DismissalReason, string])[] = [
@@ -101,7 +114,45 @@ const tierOf = (
   return 'low'
 }
 
-type DigestLine = { tier: Tier | 'dropped'; text: string; sagaWide: boolean }
+/** The notes worth reading first when there are too many: the hearts and the
+ *  disappointments say the most about a taste, a 3-star the least. */
+const NOTE_PRIORITY: readonly (Tier | 'dropped')[] = ['favorite', 'low', 'dropped', '5', '4', '3']
+
+/** A reader's note as one line of the digest: on one line, its fence marks
+ *  taken out, cut after its first sentences — or its first words when the
+ *  first sentence alone runs too long. */
+export const noteExcerptOf = (note: string): string => {
+  const flat = note.replaceAll(NOTE_OPEN, '').replaceAll(NOTE_CLOSE, '').replace(/\s+/g, ' ').trim()
+  if (flat.length <= NOTE_EXCERPT_LENGTH) return flat
+  let kept = ''
+  for (const sentence of flat.split(/(?<=[.!?…])\s+/)) {
+    const next = kept ? `${kept} ${sentence}` : sentence
+    if (next.length > NOTE_EXCERPT_LENGTH) break
+    kept = next
+  }
+  if (kept) return kept
+  const cut = flat.slice(0, NOTE_EXCERPT_LENGTH - 1)
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 0 ? cut.lastIndexOf(' ') : cut.length)}…`
+}
+
+/** A note waiting for its place on a line: who wrote it is said by `label`
+ *  ("tome 3" on a saga's line), and only the kept ones are written. */
+type DigestNote = { label?: string; text: string; tier: Tier | 'dropped' }
+
+type DigestLine = {
+  tier: Tier | 'dropped'
+  text: string
+  sagaWide: boolean
+  notes: DigestNote[]
+}
+
+const noteOf = (book: Pick<Book, 'note'>, tier: Tier | 'dropped', label?: string): DigestNote[] => {
+  const text = book.note ? noteExcerptOf(book.note) : ''
+  return text ? [{ text, tier, ...(label ? { label } : {}) }] : []
+}
+
+const volumeLabelOf = (volume: Pick<Book, 'series'>) =>
+  volume.series?.volume ? `tome ${volume.series.volume}` : 'un tome'
 
 const authorsOf = (book: Pick<Book, 'authors'>) => book.authors.join(', ')
 
@@ -124,38 +175,49 @@ export const tasteDigestOf = (
   )
   for (const book of books.filter((book) => !book.series)) {
     const line = `« ${book.title} » — ${authorsOf(book)}`
-    if (book.status === 'dropped') lines.push({ tier: 'dropped', text: line, sagaWide: false })
+    if (book.status === 'dropped')
+      lines.push({ tier: 'dropped', text: line, sagaWide: false, notes: noteOf(book, 'dropped') })
     const tier = tierOf(book.favorite, book.rating)
-    if (tier && book.status !== 'dropped') lines.push({ tier, text: line, sagaWide: false })
+    if (tier && book.status !== 'dropped')
+      lines.push({ tier, text: line, sagaWide: false, notes: noteOf(book, tier) })
   }
   for (const [seriesId, volumes] of sagas) {
     const first = volumes[0]
     if (!first?.series) continue
     const name = `« ${first.series.name} » — ${authorsOf(first)}`
-    if (volumes.some((volume) => volume.status === 'dropped'))
+    const droppedVolumes = volumes.filter((volume) => volume.status === 'dropped')
+    if (droppedVolumes.length)
       lines.push({
         tier: 'dropped',
         text: `${name} (série abandonnée en cours de route)`,
         sagaWide: true,
+        notes: droppedVolumes.flatMap((volume) => noteOf(volume, 'dropped', volumeLabelOf(volume))),
       })
     const opinion = opinionOf.get(seriesId as SeriesOpinion['seriesId'])
     const sagaTier = tierOf(opinion?.favorite, opinion?.rating)
     const read = volumes.filter((volume) => volume.status === 'read')
     const borrowing = read.filter((volume) => !tierOf(volume.favorite, volume.rating))
+    // A read volume ranked like its saga, or not at all, speaks on the saga's
+    // line: its note goes there.
+    const foldedIn = read.filter((volume) => {
+      const tier = tierOf(volume.favorite, volume.rating)
+      return !tier || tier === sagaTier
+    })
     if (sagaTier)
       lines.push({
         tier: sagaTier,
         text: `${name} · ${read.length} tome(s) lu(s)${borrowing.length ? ` (dont ${borrowing.length} sans note propre)` : ''}`,
         sagaWide: true,
+        notes: foldedIn.flatMap((volume) => noteOf(volume, sagaTier, volumeLabelOf(volume))),
       })
     for (const volume of volumes) {
       const tier = tierOf(volume.favorite, volume.rating)
       if (!tier || tier === sagaTier) continue
-      const number = volume.series?.volume ? `tome ${volume.series.volume}` : 'un tome'
       lines.push({
         tier,
-        text: `« ${volume.title} » — ${authorsOf(volume)} (${number} de ${first.series.name})`,
+        text: `« ${volume.title} » — ${authorsOf(volume)} (${volumeLabelOf(volume)} de ${first.series.name})`,
         sagaWide: false,
+        notes: volume.status === 'dropped' ? [] : noteOf(volume, tier),
       })
     }
   }
@@ -165,6 +227,21 @@ export const tasteDigestOf = (
       ...lines.filter((line) => line.tier === tier && line.sagaWide),
     ])
     .slice(0, MAX_DIGEST_LINES)
+  const told = new Set(
+    NOTE_PRIORITY.flatMap((tier) =>
+      kept.flatMap((line) => line.notes.filter((note) => note.tier === tier)),
+    ).slice(0, MAX_DIGEST_NOTES),
+  )
+  const write = (line: DigestLine) =>
+    [
+      `- ${line.text}`,
+      ...line.notes
+        .filter((note) => told.has(note))
+        .map(
+          (note) =>
+            `${note.label ? `${note.label}, ` : ''}son avis : ${NOTE_OPEN}${note.text}${NOTE_CLOSE}`,
+        ),
+    ].join(' · ')
   const sections = TIERS.flatMap((tier) => {
     const own = kept.filter((line) => line.tier === tier && !line.sagaWide)
     const wide = kept.filter((line) => line.tier === tier && line.sagaWide)
@@ -172,21 +249,18 @@ export const tasteDigestOf = (
     return [
       [
         `## ${TIER_TITLES[tier]}`,
-        ...own.map((line) => `- ${line.text}`),
-        ...(wide.length
-          ? ['Et ces séries, notées dans leur ensemble :', ...wide.map((line) => `- ${line.text}`)]
-          : []),
+        ...own.map(write),
+        ...(wide.length ? ['Et ces séries, notées dans leur ensemble :', ...wide.map(write)] : []),
       ].join('\n'),
     ]
   })
   const dropped = kept.filter((line) => line.tier === 'dropped')
-  if (dropped.length)
-    sections.push(['## ✗ Abandonnés', ...dropped.map((line) => `- ${line.text}`)].join('\n'))
-  const told = [...dismissals]
+  if (dropped.length) sections.push(['## ✗ Abandonnés', ...dropped.map(write)].join('\n'))
+  const latest = [...dismissals]
     .sort((left, right) => right.dismissedAt.getTime() - left.dismissedAt.getTime())
     .slice(0, TOLD_DISMISSALS)
   for (const [reason, title] of DISMISSAL_TITLES) {
-    const said = told.filter((dismissal) => (dismissal.reason ?? 'not-interested') === reason)
+    const said = latest.filter((dismissal) => (dismissal.reason ?? 'not-interested') === reason)
     if (said.length)
       sections.push(
         [

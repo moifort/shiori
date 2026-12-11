@@ -213,6 +213,32 @@ describe('the month’s discoveries', () => {
     expect(fake.data('suggestion-queues', reader)?.generatingSince).toBeUndefined()
   })
 
+  test('the reader’s notes reach the model from the library already read, at no extra read', async () => {
+    startFakeRequest()
+    const docsBefore = fake.docReads
+    const queriesBefore = fake.queryReads
+    await look()
+    const unnoted = { docs: fake.docReads - docsBefore, queries: fake.queryReads - queriesBefore }
+    expect(prompts[0]).not.toContain('son avis : ⟦')
+
+    fake = resetFakeFirestore()
+    prompts.length = 0
+    shelve('shibumi', 'Shibumi', 'Trevanian', {
+      rating: 5,
+      favorite: true,
+      note: 'Le go comme une philosophie.',
+    })
+    shelve('dune', 'Dune', 'Frank Herbert', { rating: 4 })
+    startFakeRequest()
+    await look()
+
+    expect(prompts[0]).toContain(
+      '« Shibumi » — Trevanian · son avis : ⟦Le go comme une philosophie.⟧',
+    )
+    expect(fake.docReads).toBe(unnoted.docs)
+    expect(fake.queryReads).toBe(unnoted.queries)
+  })
+
   test('the home page reads what there is and never asks', async () => {
     expect(titles(await read())).toEqual([])
     expect(prompts).toHaveLength(0)
