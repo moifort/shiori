@@ -212,7 +212,12 @@ struct HomeScreen: View {
                         .sharedBackgroundVisibility(.hidden)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        ScrollBarItem(bar: bar) { avatarButton }
+                        ScrollBarItem(bar: bar) {
+                            HStack(spacing: 10) {
+                                ShareListsButton(look: .glass)
+                                avatarButton
+                            }
+                        }
                     }
                     .sharedBackgroundVisibility(.hidden)
                 } else {
@@ -249,6 +254,8 @@ struct HomeScreen: View {
                 .accessibilityIdentifier("home-admin")
             }
         }
+        ToolbarItem(placement: .topBarTrailing) { ShareListsButton() }
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
         ToolbarItem(placement: .topBarTrailing) { avatarButton }
             .sharedBackgroundVisibility(.hidden)
     }

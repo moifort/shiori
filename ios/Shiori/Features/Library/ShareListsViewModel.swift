@@ -17,26 +17,37 @@ extension ShareListsClient {
     static let live = ShareListsClient(library: .live, wishlist: .live)
 }
 
-/// Where one list of "Partager" stands: being read, its message ready, or
-/// failed and offered again.
-enum ShareListState: Equatable {
-    case loading
-    case ready(ShareMessage)
+/// What "Partager" tells the reader instead of opening the share sheet.
+enum ShareListNotice: Identifiable, Equatable {
+    /// The list holds nothing to send.
+    case empty(ShareList)
+    /// The list could not be read.
     case failed
+
+    var id: String {
+        switch self {
+        case let .empty(list): "empty-\(list.rawValue)"
+        case .failed: "failed"
+        }
+    }
 }
 
-/// The three lists of "Partager", each read whole when the sheet first opens
-/// — not the page "Livres" has scrolled to — and kept while the page lives,
-/// so the sheet opened again reads nothing. What each costs the server:
-/// "Coups de cœur" one scan of the library and the saga opinions, as its page;
-/// "Lus en 12 mois" the books read, newest first, a page of 200 at a time,
-/// stopped at the first one older than a year; "Liste d'envies" the wish
-/// list, as its page.
+/// A message on its way to the system's share sheet.
+struct SharedText: Identifiable, Equatable {
+    let id = UUID()
+    let text: String
+}
+
+/// The "Partager" menu's lists, read only when the reader picks one — nothing
+/// is read when the page opens, and nothing is kept: a list picked again is
+/// read again, so it says what the library holds now. What each costs the
+/// server: "Idées cadeaux" the wish list, as its page; "Coups de cœur" one
+/// scan of the library and the saga opinions, as its page; "Lus ces 12 derniers mois"
+/// the books read, newest first, a page of 200 at a time, stopped at the
+/// first one older than a year.
 @MainActor
 @Observable
 final class ShareListsViewModel {
-    typealias State = ShareListState
-
     init(client: ShareListsClient, now: @escaping @Sendable () -> Date = { .now }) {
         self.client = client
         self.now = now
@@ -44,28 +55,31 @@ final class ShareListsViewModel {
 
     private let client: ShareListsClient
     private let now: @Sendable () -> Date
-    private(set) var states: [ShareList: State] = [:]
 
-    func state(of list: ShareList) -> State { states[list] ?? .loading }
+    /// The list being read, while the button turns.
+    private(set) var reading: ShareList?
+    /// Said in an alert when the list cannot be sent.
+    var notice: ShareListNotice?
+    /// The message handed to the system's share sheet.
+    var shared: SharedText?
 
-    /// Reads the lists not read yet, or failed, all three at once.
-    func load() async {
-        await withTaskGroup(of: Void.self) { group in
-            for list in ShareList.allCases {
-                if case .ready = states[list] { continue }
-                states[list] = .loading
-                group.addTask { await self.read(list) }
-            }
-        }
-    }
-
-    private func read(_ list: ShareList) async {
+    /// Reads the list, then hands its message on, or says it is empty. A
+    /// second pick while one is read is ignored.
+    func share(_ list: ShareList) async {
+        guard reading == nil else { return }
+        reading = list
+        defer { reading = nil }
         do {
-            states[list] = .ready(try await message(of: list))
+            let message = try await message(of: list)
+            if message.isEmpty {
+                notice = .empty(list)
+            } else {
+                shared = SharedText(text: message.text)
+            }
         } catch {
             guard !isCancellation(error) else { return }
             _ = reportError(error)
-            states[list] = .failed
+            notice = .failed
         }
     }
 

@@ -10,7 +10,6 @@ enum BookShelfAction {
     case reached(String)
     case loadMore
     case refresh
-    case share
 }
 
 /// "Livres", as Photos lays out a library: the covers alone, five by
@@ -138,13 +137,7 @@ struct BookMosaicPage: View {
         .refreshable { onAction(.refresh) }
         .toolbar {
             if favorite != nil {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { onAction(.share) } label: {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .accessibilityLabel("Partager")
-                    .accessibilityIdentifier("all-books-share")
-                }
+                ToolbarItem(placement: .primaryAction) { ShareListsButton() }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             ToolbarItem(placement: .primaryAction) {

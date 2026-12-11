@@ -27,6 +27,8 @@ struct WishlistBooksPage: View {
     /// The menu's "Non disponible" switch; nil offers none, as on a saga's
     /// page or a list with nothing to wait for.
     var unavailable: Bool?
+    /// "Partager" beside the filter; a saga's page offers none.
+    var sharesLists = true
     let onAction: (WishlistBooksAction) -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 5)
@@ -69,7 +71,13 @@ struct WishlistBooksPage: View {
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(title)
-        .toolbar { filterMenu }
+        .toolbar {
+            if sharesLists {
+                ToolbarItem(placement: .primaryAction) { ShareListsButton() }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+            filterMenu
+        }
         .overlay {
             if months.isEmpty {
                 EmptyState(systemImage: "bookmark", title: "Aucune envie", message: "Aucun livre ne correspond à ces filtres.")

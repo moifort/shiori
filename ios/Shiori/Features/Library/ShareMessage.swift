@@ -1,14 +1,14 @@
 import Foundation
 
-/// The lists the reader can send a friend from "Livres": whatever the page it
-/// is opened from, the same three.
+/// The lists the reader can send a friend from the "Partager" menu: whatever
+/// the page it is opened from, the same three, in the menu's order.
 enum ShareList: String, CaseIterable, Identifiable, Sendable {
-    /// "Coups de cœur": the hearted books and sagas.
-    case loved
-    /// "Lus en 12 mois": every book finished over the last year, with its stars.
-    case readLastYear
     /// "Idées cadeaux": the wishes a friend can buy now, from the wish list.
     case wishlist
+    /// "Coups de cœur": the hearted books and sagas.
+    case loved
+    /// "Lus ces 12 derniers mois": every book finished over the last year, with its stars.
+    case readLastYear
 
     var id: String { rawValue }
 }
@@ -24,8 +24,6 @@ struct ShareMessage: Equatable, Sendable {
     let text: String
     /// Every book the list holds, a saga's volumes each counted.
     let bookCount: Int
-    /// The sagas among its lines.
-    let seriesCount: Int
 
     var isEmpty: Bool { bookCount == 0 }
 
@@ -43,12 +41,11 @@ struct ShareMessage: Equatable, Sendable {
         let lines = [String(localized: "Mes coups de cœur 📚")] + entries.body(showing: { $0.line })
         return ShareMessage(
             text: (lines + footer(String(localized: "Télécharge Boukin pour suivre tes lectures :"))).joined(separator: "\n"),
-            bookCount: books.count,
-            seriesCount: entries.seriesCount
+            bookCount: books.count
         )
     }
 
-    /// "Lus en 12 mois": every book finished since `since`, a saga with the
+    /// "Lus ces 12 derniers mois": every book finished since `since`, a saga with the
     /// number of its volumes read, each line with its stars. A book read with
     /// no date counts by the day it was shelved, as "Livres" files it.
     static func readLastYear(books: [Book], since: Date) -> ShareMessage {
@@ -60,8 +57,7 @@ struct ShareMessage: Equatable, Sendable {
             + entries.body(showing: { $0.lineWithVolumesAndStars })
         return ShareMessage(
             text: (lines + footer(String(localized: "Télécharge Boukin pour suivre tes lectures :"))).joined(separator: "\n"),
-            bookCount: read.count,
-            seriesCount: entries.seriesCount
+            bookCount: read.count
         )
     }
 
@@ -80,8 +76,7 @@ struct ShareMessage: Equatable, Sendable {
         let lines = [String(localized: "Mes idées cadeaux 🎁")] + entries.body(showing: { $0.lineWithSaga })
         return ShareMessage(
             text: (lines + footer(String(localized: "Télécharge Boukin :"))).joined(separator: "\n"),
-            bookCount: entries.count,
-            seriesCount: entries.sagaCount
+            bookCount: entries.count
         )
     }
 
@@ -91,8 +86,7 @@ struct ShareMessage: Equatable, Sendable {
         let line = book.authorList.map { "\(book.title) — \($0)" } ?? book.title
         return ShareMessage(
             text: ([line] + footer(String(localized: "Télécharge Boukin pour suivre tes lectures :"))).joined(separator: "\n"),
-            bookCount: 1,
-            seriesCount: 0
+            bookCount: 1
         )
     }
 
@@ -107,8 +101,6 @@ private struct Entries {
 
     var count: Int { all.count }
     var seriesCount: Int { all.filter(\.isSeries).count }
-    /// The distinct sagas the wished volumes belong to.
-    var sagaCount: Int { Set(all.compactMap { $0.saga?.folded }).count }
 
     /// A second volume of a saga already listed joins its line.
     mutating func add(_ entry: Entry) {

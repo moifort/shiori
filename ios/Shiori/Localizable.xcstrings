@@ -1189,46 +1189,6 @@
         }
       }
     },
-    "%lld livres de votre liste d'envies" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld book from your wishlist"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld books from your wishlist"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld livre de votre liste d'envies"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld livres de votre liste d'envies"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld livres importés" : {
       "localizations" : {
         "en" : {
@@ -3817,6 +3777,22 @@
         }
       }
     },
+    "Aucune idée cadeau" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune idée cadeau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No gift ideas"
+          }
+        }
+      }
+    },
     "Aucune session" : {
       "localizations" : {
         "en" : {
@@ -5269,22 +5245,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chargement de plus de vins"
-          }
-        }
-      }
-    },
-    "Chargement…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chargement…"
           }
         }
       }
@@ -9405,22 +9365,6 @@
         }
       }
     },
-    "Indisponible, toucher pour réessayer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unavailable, tap to try again"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indisponible, toucher pour réessayer"
-          }
-        }
-      }
-    },
     "Informations" : {
       "localizations" : {
         "en" : {
@@ -10073,6 +10017,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La durée s'écrit comme 14h30, 14 h ou 45 min."
+          }
+        }
+      }
+    },
+    "La liste n'a pas pu être lue. Réessayez dans un instant." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste n'a pas pu être lue. Réessayez dans un instant."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The list could not be read. Try again in a moment."
           }
         }
       }
@@ -11033,22 +10993,6 @@
         }
       }
     },
-    "Liste d'envies vide" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Empty wishlist"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liste d'envies vide"
-          }
-        }
-      }
-    },
     "Liste d'envies · %@" : {
       "localizations" : {
         "en" : {
@@ -11497,18 +11441,18 @@
         }
       }
     },
-    "Lus en 12 mois" : {
+    "Lus ces 12 derniers mois" : {
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lus ces 12 derniers mois"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Read in the last 12 months"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lus en 12 mois"
           }
         }
       }
@@ -13429,6 +13373,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partage"
+          }
+        }
+      }
+    },
+    "Partage impossible" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partage impossible"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't share"
           }
         }
       }
@@ -15573,6 +15533,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien n'a été gardé"
+          }
+        }
+      }
+    },
+    "Rien à partager pour l'instant." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien à partager pour l'instant."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to share yet."
           }
         }
       }

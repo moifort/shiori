@@ -21,24 +21,11 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended", "book-friend-comments", "friend-book-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile", "pile-books", "pile-series",
-        "books", "books-pile", "share-lists", "share-lists-empty",
+        "books", "books-pile",
         "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "announced-volume-out-audio", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
     ]
-
-    private static let shareClient = ShareListsClient(library: .preview, wishlist: .preview)
-
-    /// The sheet's lines as the showcase library fills them, or with two empty.
-    private static func shareState(empty: Bool) -> (ShareList) -> ShareListState {
-        { list in
-            switch list {
-            case .loved: .ready(ShareMessage(text: "", bookCount: empty ? 0 : 24, seriesCount: empty ? 0 : 7))
-            case .readLastYear: .ready(ShareMessage(text: "", bookCount: empty ? 6 : 48, seriesCount: empty ? 1 : 9))
-            case .wishlist: .ready(ShareMessage(text: "", bookCount: empty ? 0 : 12, seriesCount: empty ? 0 : 2))
-            }
-        }
-    }
 
     /// The friend the friends' pages open on.
     private static var camille: Friend {
@@ -806,20 +793,13 @@ struct ShowcaseScreen: View {
             ShowcaseDemoScan(cover: Showcase.cover("dcc-06")) { scanReview }
         case "player":
             ShowcasePlayer()
-        // "Livres", whole or opened from the pile, and its "Partager" sheet.
+        // "Livres", whole or opened from the pile.
         case "books":
-            inTab(.library) { NavigationStack { BookShelfScreen(client: .preview, shareClient: Self.shareClient) } }
+            inTab(.library) { NavigationStack { BookShelfScreen(client: .preview) } }
         case "books-pile":
             inTab(.library) { NavigationStack {
-                BookShelfScreen(status: .toRead, client: .preview, shareClient: Self.shareClient)
+                BookShelfScreen(status: .toRead, client: .preview)
             } }
-        case "share-lists", "share-lists-empty":
-            inTab(.library) { NavigationStack { BookShelfScreen(client: .preview, shareClient: Self.shareClient) } }
-                .sheet(isPresented: .constant(true)) {
-                    ShareListsSheet(
-                        state: Self.shareState(empty: name == "share-lists-empty"), onShare: { _ in }, onRetry: {}
-                    )
-                }
         case "wishlist-books":
             inTab(.library) { NavigationStack {
                 WishlistBooksPage(

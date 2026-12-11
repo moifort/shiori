@@ -124,7 +124,7 @@ struct FriendLibraryScreen: View {
                 noteFormats()
             }
         case .refresh: Task { await model.load(query: query, fetch: fetch) }
-        case .menu, .selectFavorite, .share: break
+        case .menu, .selectFavorite: break
         }
     }
 

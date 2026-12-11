@@ -141,7 +141,6 @@ struct ShareMessageTests {
         )
 
         #expect(message.bookCount == 3)
-        #expect(message.seriesCount == 1)
         #expect(message.text == """
         Mes lectures des 12 derniers mois 📚
         3 livres, dont 1 série

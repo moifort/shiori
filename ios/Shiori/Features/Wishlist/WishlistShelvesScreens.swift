@@ -58,7 +58,8 @@ struct WishlistBooksScreen: View {
             selectedSource: source,
             // Offered while there is something to wait for, or it is on.
             unavailable: series == nil && (unavailable || base.awaited.contains(where: \.isUnavailable))
-                ? unavailable : nil
+                ? unavailable : nil,
+            sharesLists: series == nil
         ) { action in
             switch action {
             case let .open(.wish(wish)): openedWish = wish
