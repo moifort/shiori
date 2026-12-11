@@ -313,8 +313,9 @@ struct ScanReviewPage: View {
                 .padding(.bottom, 32)
             }
         }
-        // The bar keeps its edge: its title stays readable over the text
-        // scrolled under it, which the colours above the hero blur away.
+        // Clear over the hero, as every hero page's bar; once the page
+        // scrolls under it, an edge keeps its title readable.
+        .heroBarEdge()
         .background(Color(.systemGroupedBackground))
         .navigationTitle("Vérifier")
         .navigationBarTitleDisplayMode(.inline)

@@ -48,6 +48,7 @@ struct AuthorWorkPage: View {
                 CoverBackdrop(url: work.coverURL)
             }
         }
+        .heroBarEdge()
         .ignoresSafeArea(edges: .top)
         .background(Color(.systemGroupedBackground))
         .navigationTitle(work.title)

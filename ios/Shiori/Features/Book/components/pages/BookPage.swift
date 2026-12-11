@@ -162,6 +162,7 @@ struct BookPage: View {
             .onChange(of: commentRequest) {
                 withAnimation(.smooth) { proxy.scrollTo(commentRequest.anchor, anchor: commentRequest.unitPoint) }
             }
+            .heroBarEdge()
         }
         .background(Color(.systemGroupedBackground))
         .disabled(isSaving)

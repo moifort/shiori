@@ -95,6 +95,7 @@ struct SeriesPage: View {
                                 .frame(height: 44)
                         }
                     }
+                    .heroBarEdge()
                     .background(Color(.systemGroupedBackground))
                 } else {
                     ProgressView()
@@ -176,6 +177,7 @@ struct SeriesPage: View {
                 .padding(.bottom, 32)
             }
         }
+        .heroBarEdge()
         .background(Color(.systemGroupedBackground))
         #if DEBUG
         .showcaseDemoScroll("series")
