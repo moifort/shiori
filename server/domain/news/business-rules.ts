@@ -113,7 +113,7 @@ const newestFirst = (left: FeedEvent, right: FeedEvent): number =>
   right.at.getTime() - left.at.getTime() || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)
 
 /** The cursor of the event a page ended on: its instant, then its id. */
-export const cursorOf = (event: FeedEvent): string => `${event.at.getTime()}|${event.id}`
+const cursorOf = (event: FeedEvent): string => `${event.at.getTime()}|${event.id}`
 
 /** One page of the feed after a cursor. A cursor that does not parse restarts
  *  from the top, as the other cursors of the API do. */
@@ -339,7 +339,7 @@ export const yearReleasesOf = (
   ].sort((left, right) => soonestFirst(right, left))
 
 /** How long an awaited edition out stays on Actualités' wish list rail. */
-export const WISHLIST_RECENT_DAYS = 30
+const WISHLIST_RECENT_DAYS = 30
 
 /** What Actualités' wish list rail shows of the editions the reader awaits,
  *  in three groups: the ones announced for a date still to come, the soonest

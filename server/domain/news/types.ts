@@ -45,7 +45,7 @@ export type FeedPage = {
 }
 
 /** Where an upcoming release comes from among the things the reader follows. */
-export type ReleaseSource = 'saga' | 'author' | 'awaited' | 'narrator'
+type ReleaseSource = 'saga' | 'author' | 'awaited' | 'narrator'
 
 /** One book announced, as the calendar and the feed's author card draw it.
  *  Merged from what the existing release watches already hold: a saga's next
