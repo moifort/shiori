@@ -58,6 +58,7 @@ struct PlayerAccessoryScreen: View {
                 onTogglePlay: { player.togglePlayPause() },
                 onSkipBack: { player.skip(by: -AudiblePlayer.skipInterval) }
             )
+            .equatable()
         }
     }
 }

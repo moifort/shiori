@@ -6,8 +6,8 @@ import SwiftUI
 /// scan button, and it keeps the cover, the title and pause.
 ///
 /// The system draws the glass; this draws what sits on it.
-struct PlayerAccessory: View {
-    struct Item: Hashable {
+struct PlayerAccessory: View, Equatable {
+    struct Item: Hashable, Sendable {
         let title: String
         /// "Chapitre 12 · 11h47 restantes", or why it does not play.
         let line: String?
@@ -22,6 +22,13 @@ struct PlayerAccessory: View {
     let onOpen: () -> Void
     let onTogglePlay: () -> Void
     let onSkipBack: () -> Void
+
+    // Closures are left out: they call the player and open the sheet, and do
+    // not depend on `item`. Comparing `item` alone keeps half-second progress
+    // ticks from rebuilding the pill until its text or state actually changes.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.item == rhs.item
+    }
 
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 

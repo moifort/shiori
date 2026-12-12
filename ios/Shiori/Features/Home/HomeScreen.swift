@@ -180,7 +180,8 @@ struct HomeScreen: View {
     /// The dashboard, its toolbar and its first load: the root of the stack
     /// on a phone, the leading column beside a detail on an unfolded Duo.
     private var dashboard: some View {
-        content
+        let opensOnHero = self.opensOnHero
+        return content
             // The hero names the page, with the day: the bar keeps the title
             // for VoiceOver and the Back button, and draws none of its own.
             .navigationTitle("Accueil")
@@ -326,11 +327,13 @@ struct HomeScreen: View {
                 onChoice: viewModel.choose
             )
         case let .recommendation(recommendation):
+            // Adding the book posts `.shioriDataDidChange`, which already
+            // reloads this screen (and closing reloads again), so `onAdded`
+            // does not need to trigger a duplicate full refresh.
             FriendBookScreen(
                 friendId: recommendation.friendId,
                 bookId: recommendation.bookId,
                 friendName: recommendation.friendName,
-                onAdded: { Task { await viewModel.load() } },
                 isRecommended: true
             )
         case .genres:

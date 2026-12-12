@@ -39,8 +39,6 @@ struct SeriesShelfPage: View {
     var selectedFormat: BookFormat?
     let onAction: (SeriesShelfAction) -> Void
 
-    @State private var releaseInView: String?
-
     private let columns = [GridItem(.flexible(), spacing: 13), GridItem(.flexible(), spacing: 13)]
 
     var body: some View {
@@ -52,7 +50,7 @@ struct SeriesShelfPage: View {
                 if !releases.isEmpty {
                     VStack(alignment: .leading, spacing: SeriesReleaseCard.headerSpacing) {
                         RowHeader(title: "Prochaines sorties", style: .inline).padding(.horizontal, 20)
-                        releaseRail
+                        SeriesReleaseRail(releases: releases) { onAction(.openVolume($0)) }
                     }
                 }
                 allSeries
@@ -75,56 +73,6 @@ struct SeriesShelfPage: View {
                 } else if let errorMessage {
                     EmptyState.failure("Séries indisponibles", message: errorMessage) { onAction(.refresh) }
                 }
-            }
-        }
-    }
-
-    /// The release cards side by side, the next one showing at the edge; a
-    /// lone card takes the full width. The dots say which one is in view.
-    private var releaseRail: some View {
-        VStack(spacing: 10) {
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(releases, id: \.series.id) { entry in
-                        SeriesReleaseCard(
-                            volume: entry.volume,
-                            author: entry.series.author ?? entry.series.name,
-                            isAudio: entry.series.isAudio,
-                            language: entry.series.language
-                        ) {
-                            // The volume's page, as the card says: its saga is
-                            // a tap away from there.
-                            onAction(.openVolume(DiscoveryVolume(
-                                saga: SagaDiscovery(
-                                    series: entry.series,
-                                    releases: SagaReleases(watched: true, next: entry.volume)
-                                ),
-                                volume: entry.volume
-                            )))
-                        }
-                        .containerRelativeFrame(.horizontal) { width, _ in
-                            SeriesReleaseCard.railWidth(width, count: releases.count)
-                        }
-                        .id(entry.series.id)
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
-            .scrollPosition(id: $releaseInView)
-            if releases.count > 1 {
-                HStack(spacing: 6) {
-                    ForEach(releases, id: \.series.id) { entry in
-                        Circle()
-                            .fill(entry.series.id == (releaseInView ?? releases.first?.series.id)
-                                ? Color.primary : Color.secondary.opacity(0.4))
-                            .frame(width: 6, height: 6)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
             }
         }
     }
@@ -207,6 +155,64 @@ struct SeriesShelfPage: View {
             : String(localized: "\(missing) tomes à ajouter")
     }
 
+}
+
+/// The release cards side by side, the next one showing at the edge; a
+/// lone card takes the full width. The dots say which one is in view.
+/// Owns `releaseInView` so swiping a card does not re-run the whole page.
+private struct SeriesReleaseRail: View {
+    let releases: [(series: FollowedSeries, volume: DiscoveredVolume)]
+    let onOpenVolume: (DiscoveryVolume) -> Void
+
+    @State private var releaseInView: String?
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(releases, id: \.series.id) { entry in
+                        SeriesReleaseCard(
+                            volume: entry.volume,
+                            author: entry.series.author ?? entry.series.name,
+                            isAudio: entry.series.isAudio,
+                            language: entry.series.language
+                        ) {
+                            // The volume's page, as the card says: its saga is
+                            // a tap away from there.
+                            onOpenVolume(DiscoveryVolume(
+                                saga: SagaDiscovery(
+                                    series: entry.series,
+                                    releases: SagaReleases(watched: true, next: entry.volume)
+                                ),
+                                volume: entry.volume
+                            ))
+                        }
+                        .containerRelativeFrame(.horizontal) { width, _ in
+                            SeriesReleaseCard.railWidth(width, count: releases.count)
+                        }
+                        .id(entry.series.id)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
+            .scrollPosition(id: $releaseInView)
+            if releases.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(releases, id: \.series.id) { entry in
+                        Circle()
+                            .fill(entry.series.id == (releaseInView ?? releases.first?.series.id)
+                                ? Color.primary : Color.secondary.opacity(0.4))
+                            .frame(width: 6, height: 6)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
+            }
+        }
+    }
 }
 
 #if DEBUG

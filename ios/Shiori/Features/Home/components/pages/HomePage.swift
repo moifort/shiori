@@ -119,6 +119,13 @@ struct HomePage: View {
     private static let figuresClearance: CGFloat = 70
 
     var body: some View {
+        // Compute hero items once per body pass rather than re-running
+        // `HomeHeroItem.items(...)` for each branch below.
+        let heroItems = isCompact ? self.heroItems : []
+        let showsCarousel = isCompact && !heroItems.isEmpty
+        let doneMonth = discoveries?.doneMonth(today: today)
+        let opensOnHero = isCompact && (dashboard.libraryIsEmpty || !heroItems.isEmpty || isSearchingDiscoveries || doneMonth != nil)
+        let opensOnBareBackdrop = opensOnHero && !showsCarousel && !dashboard.libraryIsEmpty && !isSearchingDiscoveries && doneMonth != nil
         ScrollView {
             VStack(spacing: 0) {
                 if opensOnHero, !dashboard.libraryIsEmpty {
@@ -271,39 +278,10 @@ struct HomePage: View {
         )
     }
 
-    private var showsCarousel: Bool {
-        isCompact && !heroItems.isEmpty
-    }
-
-    /// The month's discoveries all answered and nothing else to put forward
-    /// on a phone: no hero, the bar's title and the figures over the colours
-    /// of the book read now, melting into the rows.
-    private var opensOnBareBackdrop: Bool {
-        opensOnHero && !showsCarousel && !dashboard.libraryIsEmpty && !isSearchingDiscoveries
-            && discoveries?.doneMonth(today: today) != nil
-    }
-
     /// How far down the bare backdrop reaches: the head and the figures.
     private static let bareBackdropHeight: CGFloat = 250
     /// How tall its fade into the page is, down to the first row.
     private static let bareFadeHeight: CGFloat = 110
-
-    /// Whether the page opens on a hero that runs up under the bar: the
-    /// carousel, the empty shelf's prompt before the first book, the wait
-    /// on the month's selection, or the bare backdrop once it is all answered.
-    private var opensOnHero: Bool {
-        Self.opensOnHero(
-            dashboard: dashboard,
-            recommendations: recommendations,
-            releases: releases,
-            seenReleases: seenReleases,
-            discoveries: discoveries,
-            isSearchingDiscoveries: isSearchingDiscoveries,
-            isCompact: isCompact,
-            prompt: prompt,
-            today: today
-        )
-    }
 
     /// The same test for the coordinator, which sets the bar up for a hero:
     /// on a phone, the carousel once a release is due this week or the

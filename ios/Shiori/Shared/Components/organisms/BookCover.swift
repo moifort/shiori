@@ -210,22 +210,44 @@ enum CoverPrint {
         return String(letter).uppercased()
     }
 
+    /// Bounded cache of measured sizes: `NSCache` is thread-safe by contract,
+    /// though not marked `Sendable`.
+    private nonisolated(unsafe) static let sizeCache: NSCache<NSString, NSNumber> = {
+        let cache = NSCache<NSString, NSNumber>()
+        cache.countLimit = 1024
+        return cache
+    }()
+
     /// The largest size, up to `ceiling`, at which the text's widest
     /// unbreakable run fits the print's width. Measured at the size itself:
     /// New York switches to wider optical designs at small sizes, so a width
     /// taken at 100 pt and scaled down came out too narrow, and the word broke.
     static func fittingSize(of text: String, weight: UIFont.Weight, width: CGFloat, ceiling: CGFloat) -> CGFloat {
+        let key = "\(Double(weight.rawValue).bitPattern):\(Double(width).bitPattern):\(Double(ceiling).bitPattern):\(text)" as NSString
+        if let cached = sizeCache.object(forKey: key) {
+            return CGFloat(cached.doubleValue)
+        }
         let units = units(of: text)
         guard !units.isEmpty else { return ceiling }
         let target = printWidth(of: width)
-        let widest = { (size: CGFloat) in units.map { self.width(of: $0, size: size, weight: weight) }.max() ?? 0 }
+        let widest = { (size: CGFloat) -> CGFloat in
+            // Build the serif font once per size tried rather than once per word.
+            let attributes: [NSAttributedString.Key: Any] = [.font: font(size: size, weight: weight)]
+            return units.reduce(CGFloat(0)) { max($0, ($1 as NSString).size(withAttributes: attributes).width) }
+        }
         var size = ceiling
+        var result: CGFloat?
         for _ in 0..<6 {
             let measured = widest(size)
-            guard measured > target else { return size }
+            if !(measured > target) {
+                result = size
+                break
+            }
             size *= target / measured
         }
-        return size * 0.97
+        let finalSize = result ?? size * 0.97
+        sizeCache.setObject(NSNumber(value: Double(finalSize)), forKey: key)
+        return finalSize
     }
 
     /// The runs a line may not break inside: words, cut after a hyphen as
