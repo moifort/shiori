@@ -40,7 +40,7 @@ export const COVERS_PER_PASS = 40
 const COVERS_IN_FLIGHT = 6
 
 /** The route a queued cover pass calls (`server/routes/admin`). */
-export const COVER_PASS_PATH = '/admin/seek-goodreads-covers'
+const COVER_PASS_PATH = '/admin/seek-goodreads-covers'
 
 /** How long a chain waits between two of its links: enough for the link that
  *  queued it to answer, short enough that a library is done within the hour. */
