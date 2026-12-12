@@ -300,21 +300,22 @@ extension Wishlist {
     /// The covers by month added, the latest first; those with no date last.
     /// Within a month, what can be had comes first, as in a rail.
     func months(calendar: Calendar = .current) -> [WishlistMonth] {
-        cutByMonth().map { WishlistMonth(title: $0.title, entries: $0.entries.availableFirst) }
+        cutByMonth(calendar: calendar).map { WishlistMonth(title: $0.title, entries: $0.entries.availableFirst) }
     }
 
-    private func cutByMonth() -> [WishlistMonth] {
-        var months: [WishlistMonth] = []
+    private func cutByMonth(calendar: Calendar) -> [WishlistMonth] {
+        var months: [(month: ShelfMonth?, title: String, entries: [WishlistEntry])] = []
         for entry in entries {
-            let title = entry.addedAt.map {
-                $0.formatted(.dateTime.month(.wide).year()).capitalized(with: .current)
-            } ?? String(localized: "Plus ancien")
-            if let last = months.last, last.title == title {
-                months[months.count - 1] = WishlistMonth(title: title, entries: last.entries + [entry])
+            let month = entry.addedAt.map { ShelfMonth($0, calendar: calendar) }
+            if let last = months.indices.last, months[last].month == month {
+                months[last].entries.append(entry)
             } else {
-                months.append(WishlistMonth(title: title, entries: [entry]))
+                let title = entry.addedAt.map {
+                    $0.formatted(.dateTime.month(.wide).year()).capitalized(with: .current)
+                } ?? String(localized: "Plus ancien")
+                months.append((month, title, [entry]))
             }
         }
-        return months
+        return months.map { WishlistMonth(title: $0.title, entries: $0.entries) }
     }
 }

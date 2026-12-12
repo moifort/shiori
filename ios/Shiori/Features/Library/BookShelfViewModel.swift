@@ -22,14 +22,25 @@ final class BookShelfViewModel {
         query = ShelfQuery(view: view, status: status, favorite: favorite)
         self.formats = formats
         if let snapshot = Self.cache(for: query, caching: caching)?.read() { show(snapshot) }
+        // `didSet` does not run for assignments in `init`, so build `sections` explicitly.
+        rebuildSections()
     }
 
     private let client: LibraryClient
     /// Off in tests, which must neither read nor leave a snapshot.
     private let caching: Bool
 
-    private(set) var query: ShelfQuery
-    private(set) var books: [Book] = []
+    private(set) var query = ShelfQuery() {
+        didSet {
+            if oldValue.favorite != query.favorite { rebuildSections() }
+        }
+    }
+    private(set) var books: [Book] = [] {
+        didSet { rebuildSections() }
+    }
+    /// The books under the month each was shelved in; the favourites under
+    /// their year.
+    private(set) var sections: [ListSection<Book>] = []
     private(set) var isLoading = false
     private(set) var errorMessage: String?
     private(set) var hasMore = false
@@ -76,10 +87,8 @@ final class BookShelfViewModel {
         if formats.isEmpty { formats = snapshot.formats }
     }
 
-    /// The books under the month each was shelved in; the favourites under
-    /// their year.
-    var sections: [ListSection<Book>] {
-        query.favorite
+    private func rebuildSections() {
+        sections = query.favorite
             ? ListSection.byYear(books, on: \.shelvedAt)
             : ListSection.byMonth(books, on: \.shelvedAt)
     }

@@ -40,21 +40,20 @@ struct WishlistBooksScreen: View {
         series.map { viewModel.wishlist.narrowed(series: $0) } ?? viewModel.wishlist
     }
 
-    /// What the menu and "Disponibles" leave, before the genre.
-    private var filtered: Wishlist { base.narrowed(source: source).narrowed(available: available) }
-
     /// The pills: the genres left once the other filters are picked.
-    private var genres: [BookGenre] {
+    private func genres(in filtered: Wishlist) -> [BookGenre] {
         guard series == nil else { return [] }
         let genres = filtered.genres
         return genres.count > 1 ? genres : []
     }
 
     var body: some View {
+        let base = self.base
+        let filtered = base.narrowed(source: source).narrowed(available: available)
         WishlistBooksPage(
             title: series ?? String(localized: "Livres"),
             months: filtered.narrowed(format: nil, genre: genre).months(),
-            genres: genres,
+            genres: genres(in: filtered),
             selectedGenre: genre,
             sources: series == nil ? base.sources : [],
             selectedSource: source,
@@ -81,7 +80,8 @@ struct WishlistBooksScreen: View {
 
     /// A genre the new filters leave no book in lets go, as the list's does.
     private func dropGenreLeftOut() {
-        if let genre, !genres.contains(genre) { self.genre = nil }
+        let filtered = base.narrowed(source: source).narrowed(available: available)
+        if let genre, !genres(in: filtered).contains(genre) { self.genre = nil }
     }
 }
 

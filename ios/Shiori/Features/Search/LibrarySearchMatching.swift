@@ -124,9 +124,14 @@ enum LibrarySearchMatcher {
     /// Whether a word of the book's title matches one of the query's: what the
     /// row highlights.
     static func highlights(_ titleWord: String, for query: String) -> Bool {
+        highlights(titleWord, for: SearchText.words(query))
+    }
+
+    static func highlights(_ titleWord: String, for queryWords: [SearchWord]) -> Bool {
+        guard !queryWords.isEmpty else { return false }
         let candidate = SearchWord(SearchText.normalized(titleWord))
         guard !candidate.text.isEmpty else { return false }
-        return SearchText.words(query).contains { quality(of: $0, against: candidate) != nil }
+        return queryWords.contains { quality(of: $0, against: candidate) != nil }
     }
 
     // MARK: - Scoring

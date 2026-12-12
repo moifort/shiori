@@ -14,17 +14,20 @@ struct GenrePosters: View {
     static let width: CGFloat = 132
 
     var body: some View {
+        let covers = coversByGenre()
         ScrollView(.horizontal) {
             HStack(spacing: 10) {
                 ForEach(Array(genres.enumerated()), id: \.element.id) { index, slice in
+                    let book = covers[slice.genre]
+                        ?? Book(id: "genre-\(slice.id)", title: name(of: slice), authors: [], status: .read)
                     Group {
                         if let onOpen {
                             Button(action: onOpen) {
-                                poster(slice, color: color(of: slice, at: index))
+                                poster(slice, book: book, color: color(of: slice, at: index))
                             }
                             .buttonStyle(.plain)
                         } else {
-                            poster(slice, color: color(of: slice, at: index))
+                            poster(slice, book: book, color: color(of: slice, at: index))
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -37,9 +40,9 @@ struct GenrePosters: View {
         .accessibilityIdentifier("home-genres")
     }
 
-    private func poster(_ slice: Dashboard.GenreSlice, color: Color) -> some View {
+    private func poster(_ slice: Dashboard.GenreSlice, book: Book, color: Color) -> some View {
         PosterCover(
-            book: cover(of: slice),
+            book: book,
             caption: "",
             width: Self.width,
             showsEditionTags: false,
@@ -73,18 +76,23 @@ struct GenrePosters: View {
         slice.genre == nil ? DashboardPalette.others : DashboardPalette.genres[index % DashboardPalette.genres.count]
     }
 
-    /// The last book read of the genre with a cover, else its last book; for
-    /// "Autres", of the genres not named. None at all leaves a stand-in
-    /// printed with the genre's name.
-    private func cover(of slice: Dashboard.GenreSlice) -> Book {
+    /// The last book read of each genre with a cover, else its last book; for
+    /// "Autres" (nil key), of the genres not named. Built in one pass over
+    /// `books` rather than filtering them once per poster.
+    private func coversByGenre() -> [BookGenre?: Book] {
         let named = Set(genres.compactMap(\.genre))
-        let ofGenre = books.filter { book in
-            if let genre = slice.genre { return book.genre == genre }
-            return book.genre.map { !named.contains($0) } ?? true
+        var chosen: [BookGenre?: Book] = [:]
+        for book in books {
+            let bucket: BookGenre? = book.genre.flatMap { named.contains($0) ? $0 : nil }
+            if let existing = chosen[bucket] {
+                if existing.coverURL == nil, book.coverURL != nil {
+                    chosen[bucket] = book
+                }
+            } else {
+                chosen[bucket] = book
+            }
         }
-        return ofGenre.first { $0.coverURL != nil }
-            ?? ofGenre.first
-            ?? Book(id: "genre-\(slice.id)", title: name(of: slice), authors: [], status: .read)
+        return chosen
     }
 }
 

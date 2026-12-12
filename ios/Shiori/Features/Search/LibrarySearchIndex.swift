@@ -21,7 +21,14 @@ final class LibrarySearchIndex {
         let fetchedAt: Date
     }
 
-    private(set) var entries: [SearchEntry] = []
+    private(set) var entries: [SearchEntry] = [] {
+        didSet {
+            booksById = Dictionary(entries.map { ($0.id, $0.book) }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+    /// The index's books keyed by id, built once when `entries` changes so
+    /// search recomputation does not rebuild it on every keystroke.
+    private(set) var booksById: [String: Book] = [:]
     /// Something to search: the disk or the server has answered once.
     private(set) var isReady = false
     /// The first load, with nothing on disk to answer from, failed.

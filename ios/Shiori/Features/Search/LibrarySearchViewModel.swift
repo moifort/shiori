@@ -108,8 +108,7 @@ final class LibrarySearchViewModel {
 
     private func recompute() {
         results = LibrarySearchMatcher.results(for: query, in: index.entries, filter: filter)
-        let byId = Dictionary(index.entries.map { ($0.id, $0.book) }, uniquingKeysWith: { first, _ in first })
-        recentlyViewed = viewed.ids.compactMap { byId[$0] }
+        recentlyViewed = viewed.ids.compactMap { index.booksById[$0] }
         scheduleCovers()
     }
 

@@ -10,18 +10,27 @@ import SwiftUI
 final class SeriesShelfViewModel {
     init(client: SeriesClient, filter: SeriesShelfFilter = .all, caching: Bool = true) {
         self.client = client
-        self.filter = filter
         cache = caching ? SnapshotCache("series-shelf", version: 1) : nil
+        self.filter = filter
         series = cache?.read() ?? []
+        // `didSet` does not run in `init`, so build the derived lists from the snapshot explicitly.
+        rebuildFromSeries()
     }
 
     private let client: SeriesClient
     private let cache: SnapshotCache<[FollowedSeries]>?
 
-    private(set) var series: [FollowedSeries]
+    private(set) var series: [FollowedSeries] = [] {
+        didSet { rebuildFromSeries() }
+    }
     private(set) var isLoading = false
     private(set) var errorMessage: String?
-    var filter: SeriesShelfFilter
+    var filter: SeriesShelfFilter = .all {
+        didSet {
+            guard oldValue != filter else { return }
+            filtered = series.filter(filter.keeps)
+        }
+    }
 
     private var loaded = false
     /// The most sagas asked for: a page of the server's cap, then the next.
@@ -29,9 +38,7 @@ final class SeriesShelfViewModel {
     private static let maxPages = 5
 
     /// The sagas being read, the next volume of each: what to pick up next.
-    var upNext: [(series: FollowedSeries, volume: FollowedSeries.NextVolume)] {
-        followed.upNext
-    }
+    private(set) var upNext: [(series: FollowedSeries, volume: FollowedSeries.NextVolume)] = []
 
     /// The volumes announced, as the saga screen announces each, the nearest
     /// first; one announced for a date nobody found comes last. Only the
@@ -52,13 +59,21 @@ final class SeriesShelfViewModel {
         volume.date.map(ReleaseDateText.lastDay) ?? "\u{FFFF}"
     }
 
-    var filters: [SeriesShelfFilter] { SeriesShelfFilter.offered(for: series) }
+    private(set) var filters: [SeriesShelfFilter] = [.all]
 
-    var filtered: [FollowedSeries] { series.filter(filter.keeps) }
+    private(set) var filtered: [FollowedSeries] = []
 
-    var setAside: [FollowedSeries] { series.filter(\.isSetAside) }
+    private(set) var setAside: [FollowedSeries] = []
 
-    private var followed: [FollowedSeries] { series.filter { !$0.isSetAside } }
+    private var followed: [FollowedSeries] = []
+
+    private func rebuildFromSeries() {
+        followed = series.filter { !$0.isSetAside }
+        upNext = followed.upNext
+        filters = SeriesShelfFilter.offered(for: series)
+        filtered = series.filter(filter.keeps)
+        setAside = series.filter(\.isSetAside)
+    }
 
     func loadOnAppear() async {
         guard !loaded, !isLoading else { return }
