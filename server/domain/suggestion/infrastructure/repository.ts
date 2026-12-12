@@ -124,7 +124,6 @@ export const endGeneration = async (userId: UserId): Promise<void> =>
 
 export const {
   findAllByUser: findDismissals,
-  save: saveDismissal,
   findOne: findDismissal,
   remove: removeDismissal,
 } = dismissals
