@@ -6,6 +6,7 @@ import {
   fakeDb,
   inConcurrentFakeRequests,
   resetFakeFirestore,
+  startFakeRequest,
 } from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
@@ -66,7 +67,8 @@ mock.module('~/domain/book/infrastructure/published-cover', () => ({
 const { AwardUseCase } = await import('~/domain/award/use-case')
 const { AwaitedEditionUseCase } = await import('~/domain/awaited-edition/use-case')
 const { AuthorName, BookTitle } = await import('~/domain/shared/primitives')
-const { watchKeyOf } = await import('~/domain/award/business-rules')
+const { releaseShownOf, watchKeyOf } = await import('~/domain/award/business-rules')
+const { releaseViewOf } = await import('~/domain/release/business-rules')
 
 const reader = 'reader' as UserId
 const now = new Date('2026-10-08T08:00:00Z')
@@ -236,6 +238,67 @@ describe('the award sections', () => {
     )
     expect(winners.length).toBeGreaterThan(0)
     expect(winners.every((view) => view.inLibrary)).toBe(true)
+  })
+
+  test('draws a winner with no cover found with the one its page described', async () => {
+    sfReader()
+    const key = 'everlasting--alix-e-harrow--book--fr'
+    fake.seed('releases', key, {
+      key,
+      title: 'The Everlasting',
+      author: 'Alix E. Harrow',
+      originalLanguage: 'en',
+      format: 'book',
+      language: 'fr',
+      descriptions: {
+        fr: {
+          description: {
+            book: { title: 'The Everlasting', coverUrl: 'https://covers.example/everlasting.jpg' },
+            narrators: [],
+          },
+          describedAt: now,
+          describedFrom: 'everlasting~en',
+        },
+      },
+    })
+
+    const [section] = await AwardUseCase.sections(reader, 'book', 'fr', now)
+    const [described, bare] = (section?.winners ?? []).map((view) =>
+      releaseViewOf(
+        releaseShownOf(view),
+        fake.snapshot('releases').get(view.watchKey) as never,
+        'fr',
+        now,
+      ),
+    )
+
+    expect(described?.describedCoverUrl).toBe('https://covers.example/everlasting.jpg' as never)
+    expect(described?.described).toBe(true)
+    expect(bare?.describedCoverUrl).toBeUndefined()
+  })
+
+  test('offers to await what is not out, and not what is awaited already', async () => {
+    sfReader()
+    const awaited = await AwaitedEditionUseCase.awaitScannedBook(
+      reader,
+      { ...deathOfTheAuthor, language: 'en', format: 'book' },
+      'book',
+      'fr',
+      now,
+    )
+    if (typeof awaited === 'string') throw new Error(awaited)
+    startFakeRequest()
+
+    const [section] = await AwardUseCase.sections(reader, 'book', 'fr', now)
+    const views = section?.winners ?? []
+    const death = views.find((view) => view.work.title === 'Death of the Author')
+    const annie = views.find((view) => view.work.title === 'Annie Bot')
+
+    expect(death?.awaitedId).toBe(awaited.id)
+    expect(death?.awaitableFormats).toEqual(['audiobook'])
+    expect(annie?.awaitedId).toBeUndefined()
+    expect(annie?.awaitableFormats).toEqual(['book', 'audiobook'])
+    expect(annie?.state).toBe('unannounced')
   })
 })
 
