@@ -6,7 +6,7 @@ import type { Plan } from '~/domain/shared/types'
 
 // What the `quota` query answers: the plan, this month's consumption under it,
 // and the scans granted outside the month.
-export type QuotaState = { plan: Plan; quota: Quota; credit: ScanCredit }
+type QuotaState = { plan: Plan; quota: Quota; credit: ScanCredit }
 
 export const QuotaType = builder.objectRef<QuotaState>('Quota').implement({
   description:
