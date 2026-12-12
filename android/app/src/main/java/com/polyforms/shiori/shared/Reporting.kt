@@ -23,7 +23,7 @@ fun reportError(error: Throwable): String {
         (error as? ApiError)?.opensSubscription == true
     if (!ignored && Sentry.isEnabled()) Sentry.captureException(error)
     // A debug build has no Sentry: the failure goes to logcat, so a device test can read it.
-    if (com.polyforms.shiori.BuildConfig.DEBUG) android.util.Log.w("Shiori", "reported error", error)
+    if (BuildConfig.DEBUG) android.util.Log.w("Shiori", "reported error", error)
     return readerMessage(error)
 }
 

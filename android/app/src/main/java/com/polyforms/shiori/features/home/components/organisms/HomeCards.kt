@@ -109,13 +109,6 @@ fun CardProminentButton(title: String, symbol: String?, onClick: () -> Unit) {
     ActionButton(onClick, size = ActionSize.SMALL) { ActionLabel(title, symbol, ActionSize.SMALL.side) }
 }
 
-/** A glass capsule button of a card over a cover, small. */
-@Composable
-fun CardGlassButton(title: String, onClick: () -> Unit) {
-    ActionButton(onClick, fill = ActionFill.GLASS, size = ActionSize.SMALL) { ActionLabel(title, null, ActionSize.SMALL.side) }
-}
-
-
 /** A book under way, as the Home's reading rail shows it: its cover's wash, where the reader is. */
 @Composable
 fun ReadingFeatureCard(
@@ -197,7 +190,7 @@ fun ReadingFeatureCard(
 }
 
 /** As tall as its parent plus `rise`, drawn from `rise` above it: a hero's wash up under the bar and the figures. */
-private fun Modifier.risingAbove(rise: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.risingAbove(rise: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
     val up = rise.roundToPx()
     val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight + up))
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -up) }
@@ -285,7 +278,6 @@ private fun HomeCardsPreview() = PreviewSurface {
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CardProminentButton("Terminé", "checkmark") {}
-            CardGlassButton("Page") {}
         }
     }
 }

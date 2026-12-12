@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -46,7 +45,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.polyforms.shiori.PreviewSurface
@@ -199,13 +197,6 @@ private fun ImportCard(@DrawableRes icon: Int, title: String, line: String, modi
         Text(title, style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
         Text(line, style = Shiori.type.caption, color = Color.White.copy(alpha = 0.85f))
     }
-}
-
-/** As tall as its parent plus `rise`, drawn from `rise` above it: the wall up under the bars. */
-private fun Modifier.risingAbove(rise: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
-    val up = rise.roundToPx()
-    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight + up))
-    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -up) }
 }
 
 @Preview(showBackground = true)

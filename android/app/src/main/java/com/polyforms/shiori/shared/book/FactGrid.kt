@@ -171,8 +171,6 @@ enum class BookFact {
             ISBN13 -> "barcode"
         }
 
-    val isNumeric: Boolean get() = this != PUBLISHER
-
     /** The edition year is a recording's fact; a printed book shows it only when it has one. */
     fun applies(book: Book): Boolean = this != EDITION_YEAR || book.format == BookFormat.AUDIOBOOK || book.editionYear != null
 

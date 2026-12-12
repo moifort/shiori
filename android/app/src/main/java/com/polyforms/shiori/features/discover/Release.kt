@@ -11,7 +11,6 @@ import com.polyforms.shiori.graphql.type.ReleaseItemInput
 import com.polyforms.shiori.graphql.type.SagaVolumeReleaseInput
 import com.polyforms.shiori.graphql.type.SuggestionReleaseInput
 import com.polyforms.shiori.graphql.type.AwaitedState as GAwaitedState
-import com.polyforms.shiori.graphql.type.ReleaseFormat as GReleaseFormat
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookGenre
@@ -135,7 +134,7 @@ val ReleaseFields.asRelease: Release
         originalTitle = originalTitle,
         authors = authors,
         format = format.asDomain,
-        releaseFormat = if (releaseFormat == GReleaseFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK,
+        releaseFormat = releaseFormat.asRelease(),
         language = language?.asDomain,
         originalLanguage = originalLanguage?.asDomain,
         state = when (state) {
