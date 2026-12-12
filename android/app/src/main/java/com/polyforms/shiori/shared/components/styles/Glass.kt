@@ -6,10 +6,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.polyforms.shiori.shared.SystemTint
@@ -89,16 +94,49 @@ fun Modifier.saturation(amount: Float): Modifier =
     if (amount >= 1f) {
         this
     } else {
-        drawWithContent {
-            val paint = androidx.compose.ui.graphics.Paint().apply {
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                    androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(amount.coerceIn(0f, 1f)) },
+        drawWithCache {
+            val paint = Paint().apply {
+                colorFilter = ColorFilter.colorMatrix(
+                    ColorMatrix().apply { setToSaturation(amount.coerceIn(0f, 1f)) },
                 )
             }
-            drawIntoCanvas { canvas ->
-                canvas.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), paint)
+            val bounds = Rect(Offset.Zero, size)
+            onDrawWithContent {
+                drawIntoCanvas { canvas ->
+                    canvas.saveLayer(bounds, paint)
+                    drawContent()
+                    canvas.restore()
+                }
+            }
+        }
+    }
+
+/**
+ * Draw-phase overload of [saturation]: reads [amount] only when drawing so an animated transition
+ * never recomposes its host, and skips the offscreen layer once [amount] reaches 1.
+ */
+fun Modifier.saturation(amount: () -> Float): Modifier =
+    drawWithCache {
+        val paint = Paint()
+        val matrix = ColorMatrix()
+        val bounds = Rect(Offset.Zero, size)
+        var last = Float.NaN
+        onDrawWithContent {
+            val current = amount()
+            if (current >= 1f) {
                 drawContent()
-                canvas.restore()
+            } else {
+                val clamped = current.coerceIn(0f, 1f)
+                if (clamped != last) {
+                    matrix.setToSaturation(clamped)
+                    paint.colorFilter = ColorFilter.colorMatrix(matrix)
+                    last = clamped
+                }
+                drawIntoCanvas { canvas ->
+                    canvas.saveLayer(bounds, paint)
+                    drawContent()
+                    canvas.restore()
+                }
             }
         }
     }
