@@ -32,8 +32,9 @@ final class AudibleDownloads {
     static let sessionIdentifier = "com.polyforms.shiori.audible-downloads"
 
     init() {
-        records = Self.loadRecords()
-        saveRecords()
+        let (loaded, repaired) = Self.loadRecords()
+        records = loaded
+        if repaired { saveRecords() }
         relay.owner = self
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         configuration.sessionSendsLaunchEvents = true
@@ -54,7 +55,12 @@ final class AudibleDownloads {
     // MARK: - Reading
 
     /// Whether a title is wholly on the iPhone.
-    func isDownloaded(_ asin: String) -> Bool { localAsset(asin) != nil }
+    func isDownloaded(_ asin: String) -> Bool {
+        guard let record = records[asin], record.isComplete,
+              let path = record.relativePath else { return false }
+        let url = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(path)
+        return FileManager.default.fileExists(atPath: url.path)
+    }
 
     /// The title's stream on the iPhone, once wholly downloaded.
     func localAsset(_ asin: String) -> AVURLAsset? {
@@ -190,17 +196,25 @@ final class AudibleDownloads {
         return path.hasPrefix(prefix) ? String(path.dropFirst(prefix.count)) : path
     }
 
-    private static func loadRecords() -> [String: Record] {
+    private static func loadRecords() -> (records: [String: Record], repaired: Bool) {
         guard let data = try? Data(contentsOf: indexURL),
               let records = try? JSONDecoder().decode([String: Record].self, from: data)
-        else { return [:] }
+        else { return ([:], false) }
         // Paths recorded in whole, before they were kept relative, are repaired.
         let home = NSHomeDirectory()
-        return records.mapValues { record in
+        var repaired = false
+        let normalized = records.mapValues { record in
             var record = record
-            record.relativePath = record.relativePath.map { relativePath(of: $0, home: home) }
+            if let path = record.relativePath {
+                let relative = relativePath(of: path, home: home)
+                if relative != path {
+                    record.relativePath = relative
+                    repaired = true
+                }
+            }
             return record
         }
+        return (normalized, repaired)
     }
 
     private func saveRecords() {

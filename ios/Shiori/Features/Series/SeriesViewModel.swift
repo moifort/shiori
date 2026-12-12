@@ -77,11 +77,25 @@ final class SeriesViewModel {
         var releases: SagaReleases?
     }
 
+    @ObservationIgnored private var snapshotPending = false
+
     /// Whatever the screen now shows goes to disk, for its next opening.
+    /// Coalesced onto the next turn of the main actor so a load that updates
+    /// several fields in a row encodes and writes once.
     private func keepSnapshot() {
-        guard let cache, series != nil || !owned.isEmpty else { return }
-        let snapshot = Snapshot(series: series, owned: owned, opinion: opinion, releases: releases)
-        Task.detached { cache.write(snapshot) }
+        guard cache != nil, !snapshotPending else { return }
+        snapshotPending = true
+        Task { @MainActor in
+            self.snapshotPending = false
+            guard let cache = self.cache, self.series != nil || !self.owned.isEmpty else { return }
+            let snapshot = Snapshot(
+                series: self.series,
+                owned: self.owned,
+                opinion: self.opinion,
+                releases: self.releases
+            )
+            Task.detached { cache.write(snapshot) }
+        }
     }
 
     /// Something on screen already, the snapshot or an earlier load: a

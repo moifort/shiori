@@ -1157,9 +1157,7 @@ final class AudiblePlayer {
     private func loadArtwork(for title: ListeningTitle) {
         guard let url = title.coverURL else { return }
         Task { [weak self] in
-            guard let (data, _) = try? await URLSession.shared.data(from: url),
-                  let image = UIImage(data: data)
-            else { return }
+            guard let image = try? await CoverImages.load(url) else { return }
             guard let self, self.title?.asin == title.asin else { return }
             self.artwork = Self.artwork(of: image)
             self.updateNowPlaying()
