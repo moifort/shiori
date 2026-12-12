@@ -66,7 +66,7 @@ fragment BookSummary on Book {
 
 # The Library tab's entry screen, in one request and one scan of the library:
 # the format pills, the rails of books, the genre tiles, and the series and
-# authors rails. Under a genre page, its subgenre pills too.
+# authors rails.
 query LibraryShelves($format: BookFormat, $genre: Genre, $subgenre: Subgenre) {
   libraryShelves(format: $format, genre: $genre, subgenre: $subgenre) {
     formats
@@ -90,6 +90,9 @@ query LibraryShelves($format: BookFormat, $genre: Genre, $subgenre: Subgenre) {
         coverUrl
       }
     }
+    # The genre page's pills: iOS no longer has that page, Android still reads
+    # them until its catch-up ports the genre tiles opening "Livres". Drop it,
+    # and deprecate `LibraryShelves.subgenres`, in the commit that does.
     subgenres
     series {
       ...FollowedSeriesRow

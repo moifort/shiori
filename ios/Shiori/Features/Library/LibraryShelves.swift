@@ -1,8 +1,7 @@
 import Foundation
 
-/// What the Library tab's entry screen is narrowed to: a format pill, and on a
-/// genre page its genre and one of its subgenres. Every shelf it opens keeps
-/// the same view.
+/// What a shelf is narrowed to: a format pill, a genre pill, and for the
+/// pile a subgenre. Every shelf the entry screen opens keeps its format.
 struct ShelvesView: Hashable, Codable, Sendable {
     var format: BookFormat?
     var genre: BookGenre?
@@ -26,8 +25,6 @@ struct LibraryShelves: Codable, Sendable {
     var readRecently: [Book] = []
     var favorites: [Book] = []
     var genres: [GenreShelf] = []
-    /// Under a genre page, the subgenres the reader used, the most used first.
-    var subgenres: [String] = []
     var series: [FollowedSeries] = []
     var authors: [FollowedAuthor] = []
     /// Who reads the view's recordings, the one shelved last first. Empty

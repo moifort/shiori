@@ -1,14 +1,11 @@
 import SwiftUI
 
-/// The Library tab's entry screen, connected — or a genre page, the same
-/// screen narrowed to a genre and pushed from "Par genre". Owns the view
-/// model, the search sheet and what a tap or a long press opens.
+/// The Library tab's entry screen, connected. Owns the view model, the search
+/// sheet and what a tap or a long press opens.
 ///
-/// The entry screen roots the tab: what it opens is pushed over it on a phone
-/// and set beside it on an unfolded iPhone Duo. A genre page lives on its
-/// opener's stack and pushes on it.
+/// It roots the tab: what it opens is pushed over it on a phone and set
+/// beside it on an unfolded iPhone Duo.
 struct LibraryShelvesScreen: View {
-    var genre: BookGenre?
     /// A view another tab asked the Library to open, taken and cleared as soon
     /// as the entry screen shows it.
     var request: Binding<LibraryRequest?>?
@@ -21,34 +18,25 @@ struct LibraryShelvesScreen: View {
     @State private var quick: BookQuickRequest?
 
     init(
-        genre: BookGenre? = nil,
         request: Binding<LibraryRequest?>? = nil,
         seriesRequest: Binding<SeriesRequest?>? = nil,
         client: LibraryClient = .live
     ) {
-        self.genre = genre
         self.request = request
         self.seriesRequest = seriesRequest
         self.client = client
-        _viewModel = State(initialValue: LibraryShelvesViewModel(client: client, genre: genre))
+        _viewModel = State(initialValue: LibraryShelvesViewModel(client: client))
     }
 
     var body: some View {
-        if genre == nil {
-            DetailSplit(item: $destination) {
-                page
-                    .pushesPlayerBook()
-            } detail: { opened in
-                LibraryDestinationScreen(destination: opened, client: client)
-            }
-            .onChange(of: request?.wrappedValue, initial: true) { takeRequest() }
-            .onChange(of: seriesRequest?.wrappedValue, initial: true) { takeSeriesRequest() }
-        } else {
+        DetailSplit(item: $destination) {
             page
-                .pushesDetail(item: $destination) { opened in
-                    LibraryDestinationScreen(destination: opened, client: client)
-                }
+                .pushesPlayerBook()
+        } detail: { opened in
+            LibraryDestinationScreen(destination: opened, client: client)
         }
+        .onChange(of: request?.wrappedValue, initial: true) { takeRequest() }
+        .onChange(of: seriesRequest?.wrappedValue, initial: true) { takeSeriesRequest() }
     }
 
     private var page: some View {
@@ -56,9 +44,6 @@ struct LibraryShelvesScreen: View {
             shelves: viewModel.shelves,
             formats: viewModel.formats,
             selectedFormat: viewModel.view.format,
-            genre: genre,
-            subgenres: viewModel.subgenres,
-            selectedSubgenre: viewModel.view.subgenre,
             shownFilter: viewModel.shownView.cacheKey,
             isSwitching: viewModel.isSwitching,
             isLoading: viewModel.isLoading,
@@ -82,7 +67,6 @@ struct LibraryShelvesScreen: View {
                 view.genre = genre
                 destination = .shelf(.all, view, formats: viewModel.formats, genres: shelvesGenres)
             case let .selectFormat(format): Task { await viewModel.select(format: format) }
-            case let .selectSubgenre(subgenre): Task { await viewModel.select(subgenre: subgenre) }
             case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
             case .refresh: Task { await viewModel.load() }
             }

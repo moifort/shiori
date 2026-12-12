@@ -1,33 +1,29 @@
 import Foundation
 import SwiftUI
 
-/// Owns the Library tab's entry screen — or a genre page, which is the same
-/// screen narrowed to a genre — and its one load. It opens on the snapshot of
+/// Owns the Library tab's entry screen and its one load. It opens on the snapshot of
 /// its last visit, so the rails are there on the first frame and refreshed
 /// silently underneath.
 @MainActor
 @Observable
 final class LibraryShelvesViewModel {
-    /// - Parameters:
-    ///   - genre: the genre page this is, nil for the entry screen.
-    ///   - caching: off in tests, which must neither read nor leave a snapshot.
-    init(client: LibraryClient, genre: BookGenre? = nil, caching: Bool = true) {
+    /// - Parameter caching: off in tests, which must neither read nor leave a snapshot.
+    init(client: LibraryClient, caching: Bool = true) {
         self.client = client
         self.caching = caching
-        let view = ShelvesView(genre: genre)
+        let view = ShelvesView()
         self.view = view
         shownView = view
         let shelves = Self.cache(for: view, caching: caching)?.read() ?? LibraryShelves()
         self.shelves = shelves
         formats = shelves.formats
-        subgenres = shelves.subgenres
     }
 
     private let client: LibraryClient
     private let caching: Bool
 
     private(set) var shelves: LibraryShelves
-    /// The format and subgenre pills chosen; the genre never changes.
+    /// The format pill chosen.
     private(set) var view: ShelvesView
     /// The view the rails drawn are those of: it follows the pill once that
     /// pill's rails are there, from its snapshot or from the server.
@@ -40,7 +36,6 @@ final class LibraryShelvesViewModel {
     /// The pills offered, kept from the view without a pill: choosing one must
     /// not take the others away.
     private(set) var formats: [BookFormat] = []
-    private(set) var subgenres: [String] = []
 
     /// The server has answered once: coming back to the tab asks nothing.
     private var loaded = false
@@ -59,13 +54,6 @@ final class LibraryShelvesViewModel {
     func select(format: BookFormat?) async {
         guard view.format != format else { return }
         view.format = format
-        await switchView()
-    }
-
-    /// A subgenre pill of the genre page; nil is "Tout".
-    func select(subgenre: String?) async {
-        guard view.subgenre != subgenre else { return }
-        view.subgenre = subgenre
         await switchView()
     }
 
@@ -99,11 +87,9 @@ final class LibraryShelvesViewModel {
                 shelves = fetched
                 shownView = asked
                 if asked.format == nil { formats = fetched.formats }
-                if asked.subgenre == nil { subgenres = fetched.subgenres }
                 // A pill chosen on a launch whose first answer was narrowed
                 // still offers what the server says the library holds.
                 if formats.isEmpty { formats = fetched.formats }
-                if subgenres.isEmpty { subgenres = fetched.subgenres }
             }
             loaded = true
             CoverImages.prefetch(

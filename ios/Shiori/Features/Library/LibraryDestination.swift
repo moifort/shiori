@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What the Library tab pushes: a book, one of its shelves, the series, the
-/// authors, the narrators, a genre page. Each pushed screen pushes the next one on its own.
+/// authors, the narrators. Each pushed screen pushes the next one on its own.
 enum LibraryDestination: Identifiable, Hashable {
     case book(Book)
     /// The formats and genres are the opener's, offered again over the
@@ -22,7 +22,6 @@ enum LibraryDestination: Identifiable, Hashable {
     case author(AuthorDestination)
     case narrators(AuthorListOrder = .recent)
     case narrator(NarratorDestination)
-    case genre(BookGenre)
     case wishlist
 
     var id: String {
@@ -36,7 +35,6 @@ enum LibraryDestination: Identifiable, Hashable {
         case let .author(author): "author-\(author.key)"
         case let .narrators(order): "narrators-\(order.rawValue)"
         case let .narrator(narrator): "narrator-\(narrator.key)"
-        case let .genre(genre): "genre-\(genre.rawValue)"
         case .wishlist: "wishlist"
         }
     }
@@ -90,8 +88,6 @@ struct LibraryDestinationScreen: View {
             NarratorShelfScreen(order: order, library: client)
         case let .narrator(narrator):
             NarratorScreen(key: narrator.key, name: narrator.name)
-        case let .genre(genre):
-            LibraryShelvesScreen(genre: genre, client: client)
         case .wishlist:
             WishlistScreen()
         }

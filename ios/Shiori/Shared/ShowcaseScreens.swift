@@ -25,12 +25,6 @@ extension Showcase {
                 coverURL: shelf?.coverURL ?? book.coverURL
             )
         }
-        var subgenres: [String: Int] = [:]
-        if view.genre != nil {
-            for book in shelved where book.genre == view.genre {
-                for subgenre in book.subgenres { subgenres[subgenre, default: 0] += 1 }
-            }
-        }
         let keptIds = Set(kept.map(\.id))
         return LibraryShelves(
             formats: BookFormat.allCases.filter { format in inGenre.contains { $0.format == format } },
@@ -39,7 +33,6 @@ extension Showcase {
             readRecently: Array(kept.filter { $0.status == .read }.prefix(20)),
             favorites: Array(kept.filter { $0.status != .dropped && isLoved($0) }.prefix(20)),
             genres: genres.values.sorted { ($0.count, $1.genre.label) > ($1.count, $0.genre.label) },
-            subgenres: subgenres.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key),
             series: sagas.map(followed)
                 .filter { series in series.volumes.contains { keptIds.contains($0.id) } }
                 .sorted { ($0.shelvedAt ?? .distantPast) > ($1.shelvedAt ?? .distantPast) },

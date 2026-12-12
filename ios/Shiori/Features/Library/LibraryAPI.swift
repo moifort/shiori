@@ -30,7 +30,6 @@ enum LibraryAPI {
                     coverURL: $0.cover?.coverUrl.flatMap(URL.init(string:))
                 )
             },
-            subgenres: shelves.subgenres,
             series: shelves.series.map { row in
                 SeriesAPI.followedRow(
                     row.fragments.followedSeriesRow,
