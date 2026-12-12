@@ -94,7 +94,7 @@ val WishlistEntry.seriesName: String?
  * At its foot in one rail of the list, and in the "Livres" mosaic under its own way in: what that
  * way in wants to know of it — the time since it was added, the friend, the award, the author, else
  * the genre —, the header saying the rest. An edition announced says its release day everywhere,
- * after the calendar, so it never reads as a day added; one not to be had yet says what its
+ * in plain white like every foot; one not to be had yet says what its
  * neighbours say, the grey telling the rest.
  */
 fun WishlistEntry.foot(rail: WishlistRail, now: Instant = Instant.now()): WishlistFoot {
@@ -203,7 +203,7 @@ sealed interface WishlistRail {
     data class Source(val source: WishlistSource) : WishlistRail
 }
 
-/** What a cover of the wishlist says at its foot; a release day is drawn after the calendar. */
+/** What a cover of the wishlist says at its foot; [isReleaseDay]: a release day rather than what its rail says. */
 data class WishlistFoot(val text: String, val isReleaseDay: Boolean = false)
 
 /** A saga of the wishlist: the books wished for or awaited in it. */
