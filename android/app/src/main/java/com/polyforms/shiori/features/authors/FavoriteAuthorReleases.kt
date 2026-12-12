@@ -2,14 +2,13 @@ package com.polyforms.shiori.features.authors
 
 import com.polyforms.shiori.features.news.ReleaseSource
 import com.polyforms.shiori.features.news.UpcomingRelease
-import java.text.Normalizer
 import java.time.LocalDate
 
 /**
  * "Prochaines sorties" on the Authors shelf: what the authors the reader hearted have announced,
- * picked out of everything announced across their follows. A saga's volume names its author only
- * by name, so the hearted authors' names are matched too, not just the author an announcement
- * carries.
+ * picked out of everything announced across their follows. The server says which release is a
+ * hearted author's — a saga's volume and an edition awaited included — the same word Actualités'
+ * rail reads, so the two never disagree.
  */
 object FavoriteAuthorReleases {
     /**
@@ -17,14 +16,12 @@ object FavoriteAuthorReleases {
      * first, the undated last. A recording found for a narrator stays out: it belongs to the
      * narrator's news.
      */
-    fun of(releases: List<UpcomingRelease>, favorites: List<String>, today: LocalDate = LocalDate.now()): List<UpcomingRelease> {
-        val hearted = favorites.map(::folded).toSet()
+    fun of(releases: List<UpcomingRelease>, today: LocalDate = LocalDate.now()): List<UpcomingRelease> {
         val day = today.toString()
         val seen = mutableSetOf<String>()
         return releases.filter { release ->
             if (release.source == ReleaseSource.NARRATOR || isPast(release.date, day)) return@filter false
-            val byFavorite = release.author?.favorite == true || release.authors.any { folded(it) in hearted }
-            byFavorite && seen.add(release.id)
+            release.isFavoriteAuthor && seen.add(release.id)
         }
     }
 
@@ -42,7 +39,4 @@ object FavoriteAuthorReleases {
         if (date.isNullOrEmpty()) return false
         return date < today.take(date.length)
     }
-
-    private fun folded(name: String): String =
-        Normalizer.normalize(name.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").trim()
 }

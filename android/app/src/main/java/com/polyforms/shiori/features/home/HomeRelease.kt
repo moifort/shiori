@@ -1,8 +1,14 @@
 package com.polyforms.shiori.features.home
 
 import android.content.Context
+import com.polyforms.shiori.features.discover.AuthorDiscovery
 import com.polyforms.shiori.features.discover.AwaitedEdition
+import com.polyforms.shiori.features.discover.AwaitedState
 import com.polyforms.shiori.features.discover.DiscoveryVolume
+import com.polyforms.shiori.shared.ReleaseDateText
+import com.polyforms.shiori.features.news.ReleaseSource
+import com.polyforms.shiori.features.news.UpcomingRelease
+import java.text.Collator
 import com.polyforms.shiori.shared.AppContext
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
@@ -31,11 +37,110 @@ sealed interface HomeRelease {
         override val date: String? get() = edition.date
         override val name: String get() = edition.title
     }
+
+    /** A favourite author's news the rows above do not hold: opened as Actualités opens it. */
+    @Serializable
+    data class Announced(val release: UpcomingRelease) : HomeRelease {
+        override val id: String get() = "announced-${release.id}"
+        override val date: String? get() = release.date
+        override val name: String get() = release.title ?: release.seriesName ?: ""
+    }
+}
+
+/**
+ * The favourite authors' news, as Actualités' "Auteurs préférés" holds it: each hearted author's
+ * next work, in both formats, and the editions awaited of theirs, read off the Découvrir rows the
+ * server marks with the reader's hearts, so the home asks nothing more for it.
+ */
+fun favouriteAuthorsNews(
+    books: List<AuthorDiscovery>,
+    audiobooks: List<AuthorDiscovery>,
+    awaited: List<AwaitedEdition>,
+): List<UpcomingRelease> {
+    val works = listOf(books to BookFormat.BOOK, audiobooks to BookFormat.AUDIOBOOK).flatMap { (rows, format) ->
+        rows.mapNotNull { row ->
+            val next = row.next
+            if (!row.author.favorite || next == null) return@mapNotNull null
+            UpcomingRelease(
+                id = "author~${row.author.key}~${format.name.lowercase()}~${next.title}",
+                source = ReleaseSource.AUTHOR,
+                format = format,
+                title = next.title,
+                authors = listOf(row.author.name),
+                date = next.date,
+                coverURL = next.coverURL,
+                seriesName = next.seriesName,
+                volume = next.volume,
+                author = UpcomingRelease.AuthorRef(row.author.key, row.author.name, true, row.author.portraitURL),
+                sagaRating = null,
+                sagaFavorite = false,
+                favoriteAuthor = true,
+            )
+        }
+    }
+    val editions = awaited.filter { it.favoriteAuthor == true && it.state == AwaitedState.ANNOUNCED }.map { edition ->
+        UpcomingRelease(
+            id = "awaited~${edition.id}",
+            source = ReleaseSource.AWAITED,
+            format = edition.format.bookFormatOfRelease,
+            title = edition.title,
+            authors = edition.authors,
+            date = edition.date,
+            coverURL = edition.coverURL,
+            seriesName = null,
+            volume = null,
+            author = null,
+            sagaRating = null,
+            sagaFavorite = false,
+            favoriteAuthor = true,
+        )
+    }
+    return works + editions
+}
+
+private val com.polyforms.shiori.features.discover.ReleaseFormat.bookFormatOfRelease: BookFormat
+    get() = if (this == com.polyforms.shiori.features.discover.ReleaseFormat.AUDIOBOOK) BookFormat.AUDIOBOOK else BookFormat.BOOK
+
+/**
+ * The favourite authors' news the rows and the editions awaited leave out — a work their own watch
+ * found, an edition awaited still undated — slotted among the dated by their day, the undated after
+ * everything, however many: what Actualités' "Auteurs préférés" holds is on the home too. Their
+ * followed sagas' volumes and the dated editions are already there.
+ */
+fun withFavouriteAuthorsNews(releases: List<HomeRelease>, announced: List<UpcomingRelease>, today: String): List<HomeRelease> {
+    val news = announced.filter { release ->
+        if (!release.isFavoriteAuthor) return@filter false
+        when (release.source) {
+            ReleaseSource.AUTHOR -> Unit
+            ReleaseSource.AWAITED -> if (release.date != null) return@filter false
+            ReleaseSource.SAGA, ReleaseSource.NARRATOR -> return@filter false
+        }
+        val date = release.date ?: return@filter true
+        date == today || ReleaseDateText.isUpcoming(date)
+    }
+    val dated = news.filter { it.date != null }.map { HomeRelease.Announced(it) }
+    val undated = news.filter { it.date == null }.map { HomeRelease.Announced(it) }
+    if (dated.isEmpty()) return releases + undated
+    // The ones out lead, newest first; what is to come follows, soonest first: an announcement
+    // takes its place among the latter.
+    val out = releases.filter { release ->
+        val date = release.date ?: return@filter false
+        !(date == today || ReleaseDateText.isUpcoming(date))
+    }
+    val outIds = out.map { it.id }.toSet()
+    val collator = Collator.getInstance()
+    val coming = (releases.filter { it.id !in outIds } + dated).sortedWith { left, right ->
+        val l = ReleaseDateText.lastDay(left.date ?: "9999")
+        val r = ReleaseDateText.lastDay(right.date ?: "9999")
+        if (l != r) l.compareTo(r) else collator.compare(left.name, right.name)
+    }
+    return out + coming + undated
 }
 
 /** A release as a cover draws it. */
 fun releaseTile(release: HomeRelease): Book = when (release) {
     is HomeRelease.Awaited -> release.edition.cover
+    is HomeRelease.Announced -> release.release.cover
     is HomeRelease.Volume -> {
         val series = release.release.saga.series
         val volume = release.release.volume

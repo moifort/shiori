@@ -99,6 +99,8 @@ data class AwaitedEdition(
      * server kept it.
      */
     val origin: Wish.Origin? = null,
+    /** Whether the reader hearted one of its authors, as the server says: the edition is then a favourite author's news too. */
+    val favoriteAuthor: Boolean? = null,
 ) {
     /** An edition known only by what a page or a fixture says of it: nothing described yet. */
     constructor(
@@ -228,6 +230,7 @@ val AwaitedEditionFields.asDomain: AwaitedEdition
         recommendedBy = recommendedBy,
         seenAt = seenAt?.let(::parseISO8601),
         origin = origin?.let { kept -> Wish.Origin.entries.firstOrNull { it.name == kept.rawValue } },
+        favoriteAuthor = favoriteAuthor,
     )
 
 private val EditionOfferFields.asDomain: EditionOffer

@@ -160,6 +160,8 @@ fun HomeScreen(
                         is HomeRelease.Awaited -> navigator.push {
                             AwaitedEditionScreen(release.edition) { scope.launch { viewModel.stopAwaiting(release.edition) } }
                         }
+                        // A favourite author's news, opened as Actualités opens it.
+                        is HomeRelease.Announced -> navigator.push { com.polyforms.shiori.features.news.UpcomingReleaseScreen(release.release) }
                     }
                     is HomeAction.OpenDiscovery -> navigator.push {
                         SuggestionScreen(action.suggestion, viewModel.discoveryChoices, viewModel::choose)

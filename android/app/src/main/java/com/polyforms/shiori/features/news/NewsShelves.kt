@@ -19,7 +19,7 @@ import java.util.Locale
  */
 data class NewsShelfItem(
     val card: NewsCard,
-    /** "Tome 9 · 14 nov.", "Sorti · 12 oct.", "Annoncé · mars", "Il y a 3 jours". */
+    /** "Tome 9 · 14 nov.", "12 oct.", "mars", "Annoncé", "Il y a 3 jours". */
     val caption: String,
     /** The friend, the author or the narrator the pill names. */
     val person: String? = null,
@@ -28,7 +28,7 @@ data class NewsShelfItem(
     val friend: FeedEvent? = null,
     /** A friend's stars, drawn in place of the line. */
     val rating: Double? = null,
-    /** Where a wish list edition out stands, "Sorti · 6 nov." or "Disponible". */
+    /** Where a wish list edition out stands, "6 nov." or "Disponible". */
     val standing: String? = null,
 ) {
     val id: String get() = card.id
@@ -60,7 +60,7 @@ data class NewsShelfItem(
 
     /**
      * A large card's word on the foot of its cover: what happened, without the day the date leaf
-     * says — "♥ Adoré", "Tome 9", "Sorti", "Annoncé", "À paraître".
+     * says — "♥ Adoré", "Tome 9", "Disponible", "Annoncé", "À paraître".
      */
     val word: String
         get() {
@@ -68,8 +68,8 @@ data class NewsShelfItem(
             return when (val card = card) {
                 is NewsCard.Friend -> NewsShelves.action(card.move.lead)
                 is NewsCard.Released -> when (val item = card.item) {
-                    is ReleasedItem.Release -> if (item.release.source == ReleaseSource.SAGA && item.release.volume != null) L("Tome %lld", item.release.volume) else L("Sorti")
-                    is ReleasedItem.Narrator -> L("Sorti")
+                    is ReleasedItem.Release -> if (item.release.source == ReleaseSource.SAGA && item.release.volume != null) L("Tome %lld", item.release.volume) else L("Disponible")
+                    is ReleasedItem.Narrator -> L("Disponible")
                 }
                 is NewsCard.Upcoming -> when (card.release.source) {
                     ReleaseSource.SAGA -> card.release.volume?.let { L("Tome %lld", it) } ?: L("Annoncé")
@@ -119,7 +119,10 @@ data class NewsShelves(
     val loves: List<NewsShelfItem>,
     /** One card per followed series: its volume out lately, else its next. */
     val series: List<NewsShelfItem>,
-    /** The new books of the authors the reader hearted, out or announced. */
+    /**
+     * The new books of the authors the reader hearted, out or announced, whatever brought them in —
+     * their saga, their watch, an edition awaited.
+     */
     val authors: List<NewsShelfItem>,
     /** The new recordings of the narrators the reader follows. */
     val narrators: List<NewsShelfItem>,
@@ -159,7 +162,7 @@ data class NewsShelves(
             val seriesItems = mutableListOf<NewsShelfItem>()
             for (item in outRelease(ReleaseSource.SAGA)) {
                 if (seenSeries.add(item.release.seriesName ?: item.release.id)) {
-                    seriesItems += NewsShelfItem(NewsCard.Released(item), volumeTag(item.release, L("sorti")))
+                    seriesItems += NewsShelfItem(NewsCard.Released(item), volumeTag(item.release, L("disponible")))
                 }
             }
             for (release in aheadRelease(ReleaseSource.SAGA)) {
@@ -168,11 +171,14 @@ data class NewsShelves(
                 }
             }
 
-            // Favourite authors: what they brought out lately, then what they announced.
-            fun favourite(release: UpcomingRelease) = release.author?.favorite == true
-            val authorItems = outRelease(ReleaseSource.AUTHOR).filter { favourite(it.release) }.map {
+            // Favourite authors: what they brought out lately, then what they announced, the dated
+            // soonest first and the undated last — every release the server says is a hearted
+            // author's, a volume of a followed saga or an edition awaited included. A recording
+            // found for a narrator is the narrators' rail's.
+            fun favourite(release: UpcomingRelease) = release.isFavoriteAuthor && release.source != ReleaseSource.NARRATOR
+            val authorItems = out.mapNotNull { it as? ReleasedItem.Release }.filter { favourite(it.release) }.map {
                 NewsShelfItem(NewsCard.Released(it), outCaption(it.day), it.release.author?.name ?: it.release.authors.firstOrNull(), it.release.author?.portraitURL)
-            } + aheadRelease(ReleaseSource.AUTHOR).filter(::favourite).map {
+            } + ahead.filter(::favourite).map {
                 NewsShelfItem(NewsCard.Upcoming(it), announcedCaption(it.date), it.author?.name ?: it.authors.firstOrNull(), it.author?.portraitURL)
             }
 
@@ -201,7 +207,7 @@ data class NewsShelves(
             release.volume?.let { L("Tome %lld · %@", it, state) } ?: state.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
         /**
-         * A wish list edition's foot, and whether it is out: its date while to come, "Sorti · 6
+         * A wish list edition's foot, and whether it is out: its date while to come, "6
          * nov." when out within the rail's thirty days, "Disponible" when it was out already.
          */
         fun wishCaption(release: UpcomingRelease, today: LocalDate): Pair<String, Boolean> {
@@ -216,8 +222,8 @@ data class NewsShelves(
             return if (first >= since) outCaption(first) to true else available
         }
 
-        /** "Sorti · 12 oct." */
-        fun outCaption(day: LocalDate): String = L("Sorti · %@", dayMonth(day))
+        /** "12 oct.": the day alone says it came out. */
+        fun outCaption(day: LocalDate): String = dayMonth(day)
 
         /** A friend's move as a cover: their face and first name in the pill. */
         fun friendItem(move: FriendMove, caption: String, showsStars: Boolean = true): NewsShelfItem {
@@ -262,8 +268,8 @@ data class NewsShelves(
                 is ReleasedItem.Release -> {
                     val release = item.release
                     when (release.source) {
-                        ReleaseSource.SAGA -> NewsShelfItem(card, release.volume?.let { L("Tome %lld", it) } ?: L("Sorti"))
-                        ReleaseSource.AWAITED -> NewsShelfItem(card, volumeTag(release, L("sorti")))
+                        ReleaseSource.SAGA -> NewsShelfItem(card, release.volume?.let { L("Tome %lld", it) } ?: L("Disponible"))
+                        ReleaseSource.AWAITED -> NewsShelfItem(card, volumeTag(release, L("disponible")))
                         ReleaseSource.AUTHOR -> NewsShelfItem(card, outCaption(item.day), release.author?.name ?: release.authors.firstOrNull(), release.author?.portraitURL)
                         ReleaseSource.NARRATOR -> NewsShelfItem(card, outCaption(item.day), release.narrator)
                     }
@@ -281,8 +287,8 @@ data class NewsShelves(
             is NewsCard.Discovery, is NewsCard.Award -> NewsShelfItem(card, NewsCardText.label(card, long = false))
         }
 
-        /** "Annoncé · 14 nov.", "Annoncé · mars", "Annoncé". */
-        fun announcedCaption(date: String?): String = date?.let { L("Annoncé · %@", shortDate(it)) } ?: L("Annoncé")
+        /** "14 nov.", "janvier", "2027": the date alone says it is to come; "Annoncé" when no date is known. */
+        fun announcedCaption(date: String?): String = date?.let(::shortDate) ?: L("Annoncé")
 
         /** "14 nov.", "mars", "2027", from `YYYY-MM-DD`, `YYYY-MM` or `YYYY`. */
         fun shortDate(date: String): String {

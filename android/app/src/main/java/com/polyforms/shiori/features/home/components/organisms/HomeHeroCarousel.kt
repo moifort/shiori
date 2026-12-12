@@ -177,6 +177,9 @@ sealed interface HomeHeroItem {
             val coming = mutableListOf<Pair<HomeRelease, Long>>()
             for (release in releases) {
                 if (release.id in seen) continue
+                // A favourite author's news stays in "Prochaines sorties": the hero tells the sagas'
+                // volumes and the editions awaited.
+                if (release is HomeRelease.Announced) continue
                 val date = release.date ?: continue
                 if (date.length == 7) {
                     if (date == month) thisMonth += release

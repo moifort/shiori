@@ -8,8 +8,6 @@ import com.polyforms.shiori.features.news.UpcomingReleaseScreen
 import com.polyforms.shiori.features.news.UpcomingRelease
 import com.polyforms.shiori.shared.SnapshotCache
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import androidx.compose.foundation.background
@@ -55,16 +53,11 @@ fun AuthorShelfScreen(
     fun open(destination: LibraryDestination) = navigator.push { LibraryDestinationScreen(destination, library) }
     val quick = rememberBookQuickActions(library, ::open)
 
-    // Everything announced, read off the release watches with no web lookup, kept to the hearted
-    // authors. A failure leaves the section as it was: it is gone when it has nothing to show.
+    // Everything announced, read off the release watches with no web lookup, kept to what the server
+    // says is a hearted author's. A failure leaves the section as it was: it is gone when it has
+    // nothing to show.
     suspend fun loadReleases() {
-        val fresh = runCatching {
-            coroutineScope {
-                val all = async { upcoming() }
-                val loved = async { client.myAuthorsPage(200, null, AuthorListOrder.LOVED) }
-                FavoriteAuthorReleases.of(all.await(), loved.await().items.filter { it.favorite }.map { it.name })
-            }
-        }.getOrNull() ?: return
+        val fresh = runCatching { FavoriteAuthorReleases.of(upcoming()) }.getOrNull() ?: return
         if (fresh == releases) return
         releases = fresh
         scope.launch(Dispatchers.IO) { authorReleasesCache.write(fresh) }

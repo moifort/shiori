@@ -300,10 +300,11 @@ fun HomePage(
                     Section(L("Prochaines sorties")) {
                         PosterRow(
                             releases.map { release ->
-                                val upcoming = release.date?.let { ReleaseDateText.isUpcoming(it) } ?: false
+                                // Undated is still to come: a work announced with no day known.
+                                val upcoming = release.date?.let { ReleaseDateText.isUpcoming(it) } ?: true
                                 PosterRowItem(
                                     releaseTile(release),
-                                    if (upcoming) release.date?.let(ReleaseDateText::short) ?: "" else L("Disponible"),
+                                    if (upcoming) com.polyforms.shiori.features.news.NewsShelves.announcedCaption(release.date) else L("Disponible"),
                                 ) { onAction(HomeAction.OpenRelease(release)) }
                             },
                         ) {}

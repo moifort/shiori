@@ -17,7 +17,7 @@ class FavoriteAuthorReleasesTest {
         author: String,
         date: String?,
         source: ReleaseSource = ReleaseSource.SAGA,
-        hearted: Boolean = false,
+        hearted: Boolean = true,
     ) = UpcomingRelease(
         id = id,
         source = source,
@@ -28,26 +28,23 @@ class FavoriteAuthorReleasesTest {
         coverURL = null,
         seriesName = null,
         volume = null,
-        author = if (source == ReleaseSource.AUTHOR) UpcomingRelease.AuthorRef("k-$author", author, hearted, null) else null,
+        author = null,
         sagaRating = null,
         sagaFavorite = false,
         narrator = if (source == ReleaseSource.NARRATOR) "Kristen Sieh" else null,
+        favoriteAuthor = hearted,
     )
 
     @Test
-    fun keepsTheHeartedAuthorsInTheServerOrder() {
+    fun keepsWhatTheServerSaysIsAHeartedAuthorsInItsOrder() {
         val releases = listOf(
             release("a", "Pierce Brown", "2026-12-08"),
-            release("b", "Someone Else", "2026-12-09"),
-            release("c", "Brandon Sanderson", null, ReleaseSource.AUTHOR, hearted = true),
+            release("b", "Someone Else", "2026-12-09", hearted = false),
+            release("c", "Brandon Sanderson", null, ReleaseSource.AUTHOR),
+            release("w", "Adrian Tchaikovsky", null, ReleaseSource.AWAITED),
+            release("d", "Andy Weir", null, ReleaseSource.AUTHOR, hearted = false),
         )
-        assertEquals(listOf("a", "c"), FavoriteAuthorReleases.of(releases, listOf("Pierce Brown"), today).map { it.id })
-    }
-
-    @Test
-    fun matchesANameWhateverItsCaseAndAccents() {
-        val releases = listOf(release("a", "Rene Barjavel", "2027"))
-        assertEquals(listOf("a"), FavoriteAuthorReleases.of(releases, listOf("René BARJAVEL"), today).map { it.id })
+        assertEquals(listOf("a", "c", "w"), FavoriteAuthorReleases.of(releases, today).map { it.id })
     }
 
     @Test
@@ -59,7 +56,7 @@ class FavoriteAuthorReleasesTest {
             release("undated", "Pierce Brown", null),
             release("lastMonth", "Pierce Brown", "2026-10"),
         )
-        assertEquals(listOf("month", "year", "undated"), FavoriteAuthorReleases.of(releases, listOf("Pierce Brown"), today).map { it.id })
+        assertEquals(listOf("month", "year", "undated"), FavoriteAuthorReleases.of(releases, today).map { it.id })
     }
 
     @Test
@@ -69,13 +66,13 @@ class FavoriteAuthorReleasesTest {
             release("a", "Pierce Brown", "2026-12-08"),
             release("n", "Pierce Brown", "2026-12-10", ReleaseSource.NARRATOR),
         )
-        assertEquals(listOf("a"), FavoriteAuthorReleases.of(releases, listOf("Pierce Brown"), today).map { it.id })
+        assertEquals(listOf("a"), FavoriteAuthorReleases.of(releases, today).map { it.id })
         assertEquals(listOf("n"), FavoriteNarratorReleases.of(releases, today).map { it.id })
     }
 
     @Test
     fun showsNothingWithoutAHeartedAuthor() {
-        assertTrue(FavoriteAuthorReleases.of(listOf(release("a", "Pierce Brown", "2027")), emptyList(), today).isEmpty())
+        assertTrue(FavoriteAuthorReleases.of(listOf(release("a", "Pierce Brown", "2027", hearted = false)), today).isEmpty())
     }
 
     @Test
