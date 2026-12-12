@@ -502,7 +502,7 @@ export namespace ScanCommand {
    *  `taken` holds ISBNs that are known to be other books — the reader's other
    *  volumes of the saga, as for `catalogueEditionOf`: an edition that states
    *  no number passes the volume check, and one of them is no answer. */
-  export const confirmedEditionOf = async (
+  const confirmedEditionOf = async (
     book: {
       title: string
       authors: readonly string[]

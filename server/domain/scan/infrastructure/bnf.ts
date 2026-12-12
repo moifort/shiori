@@ -19,7 +19,7 @@ const LOOKUP_TIMEOUT_MS = 5000
 const MAX_RECORDS = 50
 
 /** What names a printed book to search the BnF with. */
-export type CataloguedBook = {
+type CataloguedBook = {
   title: string
   author: string
   /** The volume number, said only when the volume is titled after its saga:
@@ -38,18 +38,20 @@ export type CataloguedBook = {
  *
  *  Never throws: a catalogue that cannot be reached is a lookup the caller
  *  makes another way. */
-export const bnfEditionsOf = async (book: CataloguedBook): Promise<LibraryEdition[]> => {
-  const words = `${book.title}${book.volume !== undefined ? ` ${book.volume}` : ''}`
-  const query = `bib.title all "${cqlWords(words)}" and bib.author all "${cqlWords(surnameOf(book.author))}"`
-  const url = `https://catalogue.bnf.fr/api/SRU?${new URLSearchParams({
+const sruUrlOf = (query: string) =>
+  `https://catalogue.bnf.fr/api/SRU?${new URLSearchParams({
     version: '1.2',
     operation: 'searchRetrieve',
     recordSchema: 'unimarcxchange',
     maximumRecords: String(MAX_RECORDS),
     query,
   })}`
+
+export const bnfEditionsOf = async (book: CataloguedBook): Promise<LibraryEdition[]> => {
+  const words = `${book.title}${book.volume !== undefined ? ` ${book.volume}` : ''}`
+  const query = `bib.title all "${cqlWords(words)}" and bib.author all "${cqlWords(surnameOf(book.author))}"`
   try {
-    const response = await answered(url)
+    const response = await answered(sruUrlOf(query))
     if (!response.ok) {
       logger.warn('BnF lookup failed', { status: response.status, title: book.title })
       return []
@@ -90,15 +92,8 @@ export const bnfTranslationsOf = async (original: {
   author: string
 }): Promise<CataloguedTranslation[] | 'unreachable'> => {
   const query = `bib.title all "${cqlWords(original.title)}" and bib.author all "${cqlWords(surnameOf(original.author))}"`
-  const url = `https://catalogue.bnf.fr/api/SRU?${new URLSearchParams({
-    version: '1.2',
-    operation: 'searchRetrieve',
-    recordSchema: 'unimarcxchange',
-    maximumRecords: String(MAX_RECORDS),
-    query,
-  })}`
   try {
-    const response = await answered(url)
+    const response = await answered(sruUrlOf(query))
     if (!response.ok) {
       logger.warn('BnF translation lookup failed', {
         status: response.status,

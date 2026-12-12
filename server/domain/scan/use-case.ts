@@ -39,7 +39,7 @@ const SHELF_COVERS_IN_FLIGHT = 3
 /** Why the model gave no answer: out of credit — our bill, nothing the reader
  *  can act on but wait —, refused because the caller holds no Premium (a path the
  *  allowance gate does not stand in front of), or any other failure, named. */
-export type ModelFailure = 'ai-unavailable' | 'premium-required' | { failed: string }
+type ModelFailure = 'ai-unavailable' | 'premium-required' | { failed: string }
 
 /** What a metered scan answers: the record to review, or why there is none. */
 export type ScanOutcome = ScanResult | 'quota-exhausted' | ModelFailure
@@ -384,7 +384,7 @@ const reportFailure = (message: string, error: unknown, userId: UserId) => {
 
 /** What a reader is told of a model call that threw. Still logged by the
  *  caller: an empty credit is ours to top up, and Sentry is where we hear it. */
-export const failureOf = (error: unknown, fallback: string): ModelFailure =>
+const failureOf = (error: unknown, fallback: string): ModelFailure =>
   isSpendCapReached(error)
     ? 'ai-unavailable'
     : isSubscriptionRequired(error)
