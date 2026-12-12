@@ -57,10 +57,11 @@ struct WishlistBooksPage: View {
                         .transition(.opacity)
                     LazyVGrid(columns: columns, spacing: 2) {
                         ForEach(month.entries) { entry in
-                            Button { onAction(.open(entry)) } label: { cell(entry) }
+                            let foot = entry.mosaicFoot
+                            Button { onAction(.open(entry)) } label: { cell(entry, foot: foot) }
                                 .buttonStyle(.plain)
                                 .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(Text(accessibilityLabel(of: entry)))
+                                .accessibilityLabel(Text(accessibilityLabel(of: entry, foot: foot)))
                                 .accessibilityAddTraits(.isButton)
                                 .accessibilityIdentifier("wishlist-book")
                                 .wishContextMenu(entry.cover) { onAction(.drop(entry)) }
@@ -93,7 +94,7 @@ struct WishlistBooksPage: View {
     /// One cover, as the library's mosaic draws it, its way in's word at its
     /// foot; an edition not to be had yet in black and white and dimmed, as a
     /// volume a series lacks.
-    private func cell(_ entry: WishlistEntry) -> some View {
+    private func cell(_ entry: WishlistEntry, foot: WishlistFoot) -> some View {
         GeometryReader { proxy in
             BookCover(book: entry.cover, width: proxy.size.width, showsFormatBadge: false, cornerRadius: 0)
                 .saturation(entry.isUnavailable ? 0 : 1)
@@ -101,19 +102,19 @@ struct WishlistBooksPage: View {
         }
         .aspectRatio(2 / 3, contentMode: .fit)
         .overlay(alignment: .bottom) {
-            MosaicFoot(foot: entry.mosaicFoot)
+            MosaicFoot(foot: foot)
         }
         .clipped()
         .contentShape(.rect)
     }
 
-    private func accessibilityLabel(of entry: WishlistEntry) -> String {
+    private func accessibilityLabel(of entry: WishlistEntry, foot: WishlistFoot) -> String {
         // The grey is read out too: "Indisponible", then what the foot says,
         // then where it came from, which a genre at the foot leaves unsaid.
         var parts = [entry.cover.title]
         if case let .edition(edition) = entry, let state = edition.wishlistCaption { parts.append(state) }
         let source: String = if case let .wish(wish) = entry { wish.sourceCaption } else { entry.source.caption() }
-        for part in [entry.mosaicFoot.text, source] where !parts.contains(part) { parts.append(part) }
+        for part in [foot.text, source] where !parts.contains(part) { parts.append(part) }
         return parts.joined(separator: ", ")
     }
 

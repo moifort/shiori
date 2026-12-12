@@ -36,9 +36,10 @@ struct FriendLibraryScreen: View {
     }
 
     var body: some View {
+        let ownedIds = Set(model.rows.lazy.compactMap { $0.inLibrary ? $0.id : nil })
         BookMosaicPage(
             sections: model.loadedQuery == query ? ListSection.byMonth(books, on: \.shelvedAt) : [],
-            ownedByReader: { book in model.rows.first { $0.id == book.id }?.inLibrary == true },
+            ownedByReader: { ownedIds.contains($0.id) },
             formats: formats,
             selectedFormat: format,
             selectedStatus: status,

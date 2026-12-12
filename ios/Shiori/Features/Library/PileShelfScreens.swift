@@ -96,27 +96,28 @@ struct PileSeriesScreen: View {
 
     /// The sagas being read with a volume to read next, "Séries à continuer".
     private var toContinue: [FollowedSeries] {
-        viewModel.series.filter { !$0.isSetAside }.upNext.map(\.series)
+        viewModel.upNext.map(\.series)
     }
 
-    private var formats: [BookFormat] {
+    private func formats(in toContinue: [FollowedSeries]) -> [BookFormat] {
         let held = Set(toContinue.map(\.heldFormat))
         return BookFormat.allCases.filter(held.contains)
     }
 
-    private var genres: [BookGenre] {
+    private func genres(in toContinue: [FollowedSeries], format: BookFormat?) -> [BookGenre] {
         let held = Set(toContinue.filter { format == nil || $0.heldFormat == format }.compactMap(\.genre))
         return BookGenre.alphabetical.filter(held.contains)
     }
 
     var body: some View {
+        let toContinue = self.toContinue
         PileSeriesPage(
             series: toContinue.filter {
                 (format == nil || $0.heldFormat == format) && (genre == nil || $0.genre == genre)
             },
-            genres: genres,
+            genres: genres(in: toContinue, format: format),
             selectedGenre: genre,
-            formats: formats,
+            formats: formats(in: toContinue),
             selectedFormat: format,
             isLoading: viewModel.isLoading
         ) { action in
@@ -126,7 +127,7 @@ struct PileSeriesScreen: View {
             case let .selectFormat(format):
                 withAnimation(.smooth) {
                     self.format = format
-                    if let genre, !genres.contains(genre) { self.genre = nil }
+                    if let genre, !genres(in: self.toContinue, format: format).contains(genre) { self.genre = nil }
                 }
             case .refresh: Task { await viewModel.load() }
             }
