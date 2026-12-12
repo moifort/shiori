@@ -34,9 +34,7 @@ enum CoverImages {
 
     private static let downloads = Downloads()
 
-    private static var folder: URL {
-        URL.cachesDirectory.appending(path: "covers", directoryHint: .isDirectory)
-    }
+    private static let folder = URL.cachesDirectory.appending(path: "covers", directoryHint: .isDirectory)
 
     /// The URL without its signature: a signed Cloud Storage link keeps the
     /// object in its path and the expiry in `X-Goog-*` query items. Any other
@@ -95,8 +93,8 @@ enum CoverImages {
     /// Fetches to disk, a few at a time, the covers of rows not drawn yet, so
     /// they show at once when scrolled to. Skips the ones already stored.
     static func prefetch(_ urls: [URL]) {
-        let pending = urls.map { ($0, file(for: key(for: $0))) }
         Task.detached(priority: .utility) {
+            let pending = urls.map { ($0, file(for: key(for: $0))) }
             let missing = pending.filter { !FileManager.default.fileExists(atPath: $0.1.path()) }
             await withTaskGroup(of: Void.self) { group in
                 for (index, (url, file)) in missing.enumerated() {

@@ -96,6 +96,8 @@ enum AvatarHero: String, Codable, CaseIterable, Identifiable, Sendable {
 
     @MainActor private static var auras: [AvatarHero: Color?] = [:]
 
+    private static let context = CIContext(options: [.workingColorSpace: NSNull()])
+
     private static func cornerColor(of image: UIImage) -> Color? {
         guard let cgImage = image.cgImage else { return nil }
         let input = CIImage(cgImage: cgImage)
@@ -106,7 +108,7 @@ enum AvatarHero: String, Codable, CaseIterable, Identifiable, Sendable {
             parameters: [kCIInputImageKey: input, kCIInputExtentKey: CIVector(cgRect: corner)]
         )?.outputImage else { return nil }
         var pixel = [UInt8](repeating: 0, count: 4)
-        CIContext(options: [.workingColorSpace: NSNull()]).render(
+        context.render(
             average,
             toBitmap: &pixel,
             rowBytes: 4,

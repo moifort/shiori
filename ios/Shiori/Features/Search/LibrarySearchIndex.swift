@@ -106,7 +106,10 @@ final class LibrarySearchIndex {
             let fetched = now()
             await take(books, fetchedAt: fetched)
             failed = false
-            cache?.write(Stored(books: books, fetchedAt: fetched))
+            if let cache {
+                let stored = Stored(books: books, fetchedAt: fetched)
+                Task.detached { cache.write(stored) }
+            }
         } catch {
             guard asked == generation else { return }
             // An index on disk keeps answering; only a first load has
