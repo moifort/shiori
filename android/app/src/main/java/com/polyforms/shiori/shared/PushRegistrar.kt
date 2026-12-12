@@ -49,6 +49,9 @@ object PushRegistrar {
      *  shown while the app was closed arrives before the signed-in screen collects it. */
     val openNews = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1)
 
+    /** « Voir ma bibliothèque » at the end of a flow shown over a tab: the flow closes and the Library tab comes forward. */
+    val openLibrary = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     /** Whether the activity was opened by a tap on an alert: ours, or one the system drew
      *  while the app was closed, which carries FCM's message id and the alert's data. */
     fun isTappedAlert(intent: Intent): Boolean =

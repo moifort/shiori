@@ -48,6 +48,11 @@ data class FactTile(
     val chips: List<String> = emptyList(),
     val isWide: Boolean = false,
     val monospaced: Boolean = false,
+    /**
+     * Kept on one line rather than wrapped: a code read as a whole, an ISBN, that a break in two
+     * would make look like two numbers.
+     */
+    val fitsOneLine: Boolean = false,
     val placeholder: String = L("Non renseigné"),
     val showsChevron: Boolean = false,
     /** The chevron's symbol: up and down for a tile that opens a menu of values. */
@@ -115,7 +120,8 @@ fun FactGrid(groups: List<FactGroup>, links: List<FactLink> = emptyList()) {
                                     tile.value ?: tile.placeholder,
                                     style = style,
                                     color = if (tile.value == null) colors.tertiaryLabel else colors.label,
-                                    maxLines = 2,
+                                    maxLines = if (tile.fitsOneLine) 1 else 2,
+                                    softWrap = !tile.fitsOneLine,
                                 )
                                 if (tile.showsChevron) Icon(Symbol(tile.chevronSymbol), null, Modifier.size(12.dp), tint = colors.tertiaryLabel)
                             }
@@ -240,5 +246,5 @@ val Book.readOnlyFactTiles: List<FactTile>
         val duration = durationLabel
         if (duration != null) add(FactTile("duration", L("Durée"), duration)) else add(FactTile("pageCount", L("Pages"), pageCount?.toString()))
         if (BookFact.EDITION_YEAR.applies(this@readOnlyFactTiles) && editionYear != null) add(FactTile("editionYear", L("Année d'édition"), editionYear.toString()))
-        if (format != BookFormat.AUDIOBOOK) add(FactTile("isbn13", L("ISBN"), isbn13, monospaced = true))
+        if (format != BookFormat.AUDIOBOOK) add(FactTile("isbn13", L("ISBN"), isbn13, monospaced = true, fitsOneLine = true))
     }
