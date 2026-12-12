@@ -1,7 +1,7 @@
 /** How long a build that no longer asks for an element must have been on the
  *  App Store before the builds that still ask are sent to update: iOS automatic
  *  updates have reached nearly everyone by then. */
-export const GRACE_DAYS = 14
+const GRACE_DAYS = 14
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

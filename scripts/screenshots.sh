@@ -8,7 +8,7 @@
 #   scripts/screenshots.sh en     # into screenshots/captures/en/, the American editions
 #
 # Runs on the Mac, never in CI: the captures change when a screen does, not on
-# every release. Then: bun scripts/generate-appstore-previews.ts.
+# every release. Then: bun scripts/appstore-panels.ts.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

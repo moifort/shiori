@@ -170,6 +170,14 @@ const statusBar = `
     </svg>
   </div>`
 
+const PHONE_PARTS_CSS = `
+    .phone > img { display: block; width: 100%; border-radius: 132px; }
+    .island { position: absolute; top: ${BEZEL + 44}px; left: 50%; transform: translateX(-50%); width: 300px; height: 88px; border-radius: 44px; background: #000; z-index: 1; }
+    .edge { position: absolute; top: ${BEZEL}px; left: ${BEZEL}px; right: ${BEZEL}px; height: 210px; border-radius: 132px 132px 0 0; backdrop-filter: blur(28px); -webkit-mask-image: linear-gradient(#000 45%, transparent); }
+    .status { position: absolute; top: ${BEZEL + 54}px; left: ${BEZEL + 104}px; right: ${BEZEL + 88}px; display: flex; justify-content: space-between; align-items: center; }
+    .clock { font-size: 52px; font-weight: 600; letter-spacing: -0.5px; }
+    .icons { width: 230px; height: 40px; }`
+
 /** The panel as a page: title, phone, the callout over its own spot. */
 function page(panel: Panel, shot: string) {
   const phoneTop = panel.subtitle ? 820 : 760
@@ -201,13 +209,7 @@ function page(panel: Panel, shot: string) {
     .services img { height: 60px; filter: brightness(0) invert(1); }
     .phone { position: absolute; left: ${(WIDTH - PHONE_WIDTH) / 2}px; top: ${phoneTop}px; width: ${PHONE_WIDTH}px;
       box-sizing: border-box; padding: ${BEZEL}px; border-radius: 160px; background: #050507; isolation: isolate;
-      box-shadow: 0 0 0 12px #a7a29a, 0 120px 240px rgba(0,0,0,.45); }
-    .phone > img { display: block; width: 100%; border-radius: 132px; }
-    .island { position: absolute; top: ${BEZEL + 44}px; left: 50%; transform: translateX(-50%); width: 300px; height: 88px; border-radius: 44px; background: #000; z-index: 1; }
-    .edge { position: absolute; top: ${BEZEL}px; left: ${BEZEL}px; right: ${BEZEL}px; height: 210px; border-radius: 132px 132px 0 0; backdrop-filter: blur(28px); -webkit-mask-image: linear-gradient(#000 45%, transparent); }
-    .status { position: absolute; top: ${BEZEL + 54}px; left: ${BEZEL + 104}px; right: ${BEZEL + 88}px; display: flex; justify-content: space-between; align-items: center; }
-    .clock { font-size: 52px; font-weight: 600; letter-spacing: -0.5px; }
-    .icons { width: 230px; height: 40px; }
+      box-shadow: 0 0 0 12px #a7a29a, 0 120px 240px rgba(0,0,0,.45); }${PHONE_PARTS_CSS}
     .callout { position: absolute; left: ${CALLOUT_MARGIN}px; right: ${CALLOUT_MARGIN}px; overflow: hidden; border-radius: 64px;
       box-shadow: 0 72px 160px rgba(0,0,0,.55), 0 0 0 4px rgba(255,255,255,.18); }
     .callout img { position: absolute; }
@@ -234,22 +236,38 @@ const launch = [
   '-showcase-no-status-bar',
 ]
 
+/** Renders an HTML layout with headless Chrome and strips the alpha channel
+ *  (App Store Connect refuses images that carry one). */
+const renderPng = async (
+  name: string,
+  markup: string,
+  width: number,
+  height: number,
+  output: string,
+) => {
+  const html = join(captures, `${name}.html`)
+  await Bun.write(html, markup)
+  const rendered = join(captures, `${name}-rendered.png`)
+  await $`${chrome} --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --allow-file-access-from-files --window-size=${width},${height} --screenshot=${rendered} file://${html}`.quiet()
+  await $`ffmpeg -loglevel error -y -i ${rendered} -pix_fmt rgb24 ${output}`
+  await rm(rendered)
+  await rm(html)
+  console.log(`  ${output}`)
+}
+
 for (const panel of PANELS) {
   const shot = join(captures, `${panel.file}.png`)
   if (!COMPOSE_ONLY)
     await $`${capture} ${panel.screen} dark ${shot} -- ${[...launch, ...(panel.arguments ?? [])]}`
       .env({ ...process.env, SETTLE: String(panel.settle ?? 5) })
       .quiet()
-  const html = join(captures, `${panel.file}.html`)
-  await Bun.write(html, page(panel, shot))
-  const rendered = join(captures, `${panel.file}-rendered.png`)
-  await $`${chrome} --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --allow-file-access-from-files --window-size=${WIDTH},${HEIGHT} --screenshot=${rendered} file://${html}`.quiet()
-  // No alpha channel: App Store Connect refuses images that carry one.
-  const output = join(outputDir, `${panel.file}.png`)
-  await $`ffmpeg -loglevel error -y -i ${rendered} -pix_fmt rgb24 ${output}`
-  await rm(rendered)
-  await rm(html)
-  console.log(`  ${output}`)
+  await renderPng(
+    panel.file,
+    page(panel, shot),
+    WIDTH,
+    HEIGHT,
+    join(outputDir, `${panel.file}.png`),
+  )
 }
 
 // The header (16:9, 5244x2950; Apple crops it to 21:9 and 3:2): the player,
@@ -268,13 +286,7 @@ const headerHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
     font-family: -apple-system, 'SF Pro Display', system-ui, sans-serif; color: #fff; position: relative; }
   .phone { position: absolute; width: ${PHONE_WIDTH}px; box-sizing: border-box; padding: ${BEZEL}px;
     border-radius: 160px; background: #050507; isolation: isolate; transform-origin: top left;
-    box-shadow: 0 0 0 12px #a7a29a, 0 120px 240px rgba(0,0,0,.45); }
-  .phone > img { display: block; width: 100%; border-radius: 132px; }
-  .island { position: absolute; top: ${BEZEL + 44}px; left: 50%; transform: translateX(-50%); width: 300px; height: 88px; border-radius: 44px; background: #000; z-index: 1; }
-  .edge { position: absolute; top: ${BEZEL}px; left: ${BEZEL}px; right: ${BEZEL}px; height: 210px; border-radius: 132px 132px 0 0; backdrop-filter: blur(28px); -webkit-mask-image: linear-gradient(#000 45%, transparent); }
-    .status { position: absolute; top: ${BEZEL + 54}px; left: ${BEZEL + 104}px; right: ${BEZEL + 88}px; display: flex; justify-content: space-between; align-items: center; }
-  .clock { font-size: 52px; font-weight: 600; letter-spacing: -0.5px; }
-  .icons { width: 230px; height: 40px; }
+    box-shadow: 0 0 0 12px #a7a29a, 0 120px 240px rgba(0,0,0,.45); }${PHONE_PARTS_CSS}
 </style></head><body>
   ${headerPhones
     .map(
@@ -285,12 +297,10 @@ const headerHtml = `<!doctype html><html><head><meta charset="utf-8"><style>
     )
     .join('')}
 </body></html>`
-const headerPage = join(captures, 'header.html')
-await Bun.write(headerPage, headerHtml)
-const headerRendered = join(captures, 'header-rendered.png')
-await $`${chrome} --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --allow-file-access-from-files --window-size=${HEADER_WIDTH},${HEADER_HEIGHT} --screenshot=${headerRendered} file://${headerPage}`.quiet()
-const header = join(headerDir, `${LANGUAGE}.png`)
-await $`ffmpeg -loglevel error -y -i ${headerRendered} -pix_fmt rgb24 ${header}`
-await rm(headerRendered)
-await rm(headerPage)
-console.log(`  ${header}`)
+await renderPng(
+  'header',
+  headerHtml,
+  HEADER_WIDTH,
+  HEADER_HEIGHT,
+  join(headerDir, `${LANGUAGE}.png`),
+)

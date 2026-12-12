@@ -26,15 +26,18 @@ import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { declareAgeRating } from './appstore/age-rating'
 import {
+  all,
   api,
   appId,
   type Collection,
   editableVersion,
   patch,
   post,
+  putParts,
   type Single,
+  type UploadOperation,
 } from './appstore/connect'
-import { nameSubscriptions, pushListing } from './appstore/listing'
+import { listingText, nameSubscriptions, pushListing } from './appstore/listing'
 import { PREMIUM_PRICES_EUR } from './appstore/prices'
 
 const VINARIUM_APP_ID = '6789688303'
@@ -42,7 +45,6 @@ const VINARIUM_APP_ID = '6789688303'
 // AI-generated content service and a security assessment with the Chinese authorities,
 // which Shiori, built on Gemini and Claude, cannot obtain. Decided 2026-12-01.
 const MAINLAND_CHINA = 'CHN'
-const metadata = join(import.meta.dir, '../infra/fastlane/metadata')
 const paywall = join(import.meta.dir, '../screenshots/captures/fr/paywall.png')
 
 // In English: App Review reads it. It walks a reviewer to the subscription, which stands at
@@ -97,24 +99,9 @@ const PLANS: Plan[] = [
   },
 ]
 
-const text = async (path: string) => (await readFile(join(metadata, path), 'utf8')).trim()
-const log = (line: string) => console.log(line)
-
-/** Every page of a collection, which the API cuts at 200. */
-const all = async <T>(path: string): Promise<Collection<T>['data']> => {
-  const items: Collection<T>['data'] = []
-  let next: string | undefined = `${path}${path.includes('?') ? '&' : '?'}limit=200`
-  while (next) {
-    const page: Collection<T> & { links?: { next?: string } } = await api(next)
-    items.push(...page.data)
-    next = page.links?.next?.replace('https://api.appstoreconnect.apple.com', '')
-  }
-  return items
-}
-
 const app = await appId()
 const version = await editableVersion()
-log(`Shiori ${version.attributes.versionString} (${version.attributes.appStoreState})`)
+console.log(`Shiori ${version.attributes.versionString} (${version.attributes.appStoreState})`)
 
 // MARK: - The listing
 
@@ -125,27 +112,29 @@ await patch(`/v1/appInfos/${info.id}`, {
   type: 'appInfos',
   id: info.id,
   relationships: {
-    primaryCategory: { data: { type: 'appCategories', id: await text('primary_category.txt') } },
+    primaryCategory: {
+      data: { type: 'appCategories', id: await listingText('primary_category.txt') },
+    },
     secondaryCategory: {
-      data: { type: 'appCategories', id: await text('secondary_category.txt') },
+      data: { type: 'appCategories', id: await listingText('secondary_category.txt') },
     },
   },
 })
-log('categories set')
+console.log('categories set')
 
-await pushListing(version.id, log)
+await pushListing(version.id)
 await patch(`/v1/appStoreVersions/${version.id}`, {
   type: 'appStoreVersions',
   id: version.id,
-  attributes: { copyright: await text('copyright.txt') },
+  attributes: { copyright: await listingText('copyright.txt') },
 })
-log('copyright set')
+console.log('copyright set')
 
 // MARK: - Age rating, rights, availability
 
 // Answered on the app info a release prepares, the only one Apple lets us edit.
 const declared = await declareAgeRating()
-log(
+console.log(
   declared.length === 0 ? 'age rating already declared' : 'age rating declared: nothing to declare',
 )
 
@@ -154,13 +143,13 @@ await patch(`/v1/apps/${app}`, {
   id: app,
   attributes: { contentRightsDeclaration: 'DOES_NOT_USE_THIRD_PARTY_CONTENT' },
 })
-log('third-party content: none')
+console.log('third-party content: none')
 
-const territories = await all<{ currency: string }>('/v1/territories')
+const territories = (await all<{ currency: string }>('/v1/territories')).data
 const availability = await api<Single<unknown>>(`/v1/apps/${app}/appAvailabilityV2`).catch(
   () => undefined,
 )
-if (availability) log('availability already set')
+if (availability) console.log('availability already set')
 else {
   await api('/v2/appAvailabilities', {
     method: 'POST',
@@ -183,7 +172,7 @@ else {
       })),
     }),
   })
-  log(`available in ${territories.length - 1} territories, mainland China excluded`)
+  console.log(`available in ${territories.length - 1} territories, mainland China excluded`)
 }
 
 // MARK: - App Review
@@ -221,7 +210,7 @@ else
     attributes: reviewAttributes,
     relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } },
   })
-log('App Review contact and notes set')
+console.log('App Review contact and notes set')
 
 // MARK: - Subscriptions
 
@@ -230,9 +219,9 @@ const [group] = (
 ).data
 if (!group) throw new Error('No subscription group')
 
-const existing = await all<{ productId: string }>(
-  `/v1/subscriptionGroups/${group.id}/subscriptions`,
-)
+const existing = (
+  await all<{ productId: string }>(`/v1/subscriptionGroups/${group.id}/subscriptions`)
+).data
 
 const subscriptionOf = async (plan: Plan) => {
   const found = existing.find((s) => s.attributes.productId === plan.productId)
@@ -259,7 +248,7 @@ const subscriptionOf = async (plan: Plan) => {
     },
     relationships: { group: { data: { type: 'subscriptionGroups', id: group.id } } },
   })
-  log(`${plan.name}: created`)
+  console.log(`${plan.name}: created`)
   return created.data.id
 }
 
@@ -281,15 +270,17 @@ const makeAvailable = async (subscriptionId: string) => {
 type PricePoint = { customerPrice: string }
 
 const price = async (subscriptionId: string, plan: Plan) => {
-  const priced = await all<unknown>(`/v1/subscriptions/${subscriptionId}/prices`)
+  const priced = (await all<unknown>(`/v1/subscriptions/${subscriptionId}/prices`)).data
   if (priced.length >= territories.length) return `${priced.length} territories already priced`
   const french = (
     await all<PricePoint>(`/v1/subscriptions/${subscriptionId}/pricePoints?filter[territory]=FRA`)
-  ).find((point) => point.attributes.customerPrice === plan.price)
+  ).data.find((point) => point.attributes.customerPrice === plan.price)
   if (!french) throw new Error(`${plan.name}: France sells no ${plan.price} € price point`)
-  const equivalents = await all<PricePoint>(
-    `/v1/subscriptionPricePoints/${french.id}/equalizations?include=territory`,
-  )
+  const equivalents = (
+    await all<PricePoint>(
+      `/v1/subscriptionPricePoints/${french.id}/equalizations?include=territory`,
+    )
+  ).data
   const points = [
     { point: french.id, territory: 'FRA' },
     ...equivalents.map((point) => ({
@@ -312,9 +303,11 @@ const price = async (subscriptionId: string, plan: Plan) => {
 
 const offerTrial = async (subscriptionId: string, plan: Plan) => {
   if (!plan.freeTrial) return
-  const offers = await all<{ duration: string }>(
-    `/v1/subscriptions/${subscriptionId}/introductoryOffers?include=territory`,
-  )
+  const offers = (
+    await all<{ duration: string }>(
+      `/v1/subscriptions/${subscriptionId}/introductoryOffers?include=territory`,
+    )
+  ).data
   const offered = new Set(offers.map((offer) => offer.relationships?.territory?.data?.id))
   let added = 0
   for (const territory of territories) {
@@ -329,15 +322,7 @@ const offerTrial = async (subscriptionId: string, plan: Plan) => {
     })
     added += 1
   }
-  log(`${plan.name}: free month offered in ${added} more territories`)
-}
-
-type UploadOperation = {
-  method: string
-  url: string
-  offset: number
-  length: number
-  requestHeaders: { name: string; value: string }[]
+  console.log(`${plan.name}: free month offered in ${added} more territories`)
 }
 
 /** The paywall, as App Review asks to see it for every subscription. */
@@ -356,14 +341,7 @@ const showPaywall = async (subscriptionId: string) => {
       relationships: { subscription: { data: { type: 'subscriptions', id: subscriptionId } } },
     },
   )
-  for (const operation of reserved.data.attributes.uploadOperations) {
-    const response = await fetch(operation.url, {
-      method: operation.method,
-      headers: Object.fromEntries(operation.requestHeaders.map((h) => [h.name, h.value])),
-      body: bytes.subarray(operation.offset, operation.offset + operation.length),
-    })
-    if (!response.ok) throw new Error(`paywall upload → ${response.status}`)
-  }
+  await putParts(reserved.data.attributes.uploadOperations, bytes, 'paywall upload')
   await patch(`/v1/subscriptionAppStoreReviewScreenshots/${reserved.data.id}`, {
     type: 'subscriptionAppStoreReviewScreenshots',
     id: reserved.data.id,
@@ -377,11 +355,11 @@ const showPaywall = async (subscriptionId: string) => {
 for (const plan of PLANS) {
   const id = await subscriptionOf(plan)
   await makeAvailable(id)
-  log(`${plan.name}: ${await price(id, plan)}`)
+  console.log(`${plan.name}: ${await price(id, plan)}`)
   await offerTrial(id, plan)
   await showPaywall(id)
   const state = await api<Single<{ state: string }>>(`/v1/subscriptions/${id}`)
-  log(`${plan.name}: ${state.data.attributes.state}`)
+  console.log(`${plan.name}: ${state.data.attributes.state}`)
 }
 
-await nameSubscriptions(app, log)
+await nameSubscriptions(app)

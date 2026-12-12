@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-export const BUNDLE_ID = 'com.polyforms.shiori.app'
+const BUNDLE_ID = 'com.polyforms.shiori.app'
 
 const keyId = process.env.ASC_KEY_ID ?? 'M7447599QX'
 const issuerId = process.env.ASC_ISSUER_ID ?? '58ccb3ea-10df-4d1e-ae5c-02fba75ab425'
@@ -33,7 +33,7 @@ const token = (() => {
 })()
 
 /** What the API answers: resources carrying typed attributes. */
-export type Resource<Attributes> = {
+type Resource<Attributes> = {
   id: string
   type: string
   attributes: Attributes
@@ -61,6 +61,47 @@ export const post = <T>(path: string, data: unknown) =>
 
 export const patch = <T>(path: string, data: unknown) =>
   api<T>(path, { method: 'PATCH', body: JSON.stringify({ data }) })
+
+/** Every page of a collection, which the API cuts at 200. */
+export const all = async <T>(path: string): Promise<Collection<T>> => {
+  const data: Collection<T>['data'] = []
+  const included: NonNullable<Collection<T>['included']> = []
+  let next: string | undefined = `${path}${path.includes('?') ? '&' : '?'}limit=200`
+  while (next) {
+    const page: Collection<T> & { links?: { next?: string } } = await api(next)
+    data.push(...page.data)
+    included.push(...(page.included ?? []))
+    next = page.links?.next?.replace('https://api.appstoreconnect.apple.com', '')
+  }
+  return { data, included }
+}
+
+export type UploadOperation = {
+  method: string
+  url: string
+  offset: number
+  length: number
+  requestHeaders: { name: string; value: string }[]
+}
+
+/** Uploads the byte ranges Apple's reservation asked for. */
+export const putParts = async (
+  operations: readonly UploadOperation[],
+  bytes: Uint8Array<ArrayBuffer>,
+  label: string | ((operation: UploadOperation) => string),
+) => {
+  for (const operation of operations) {
+    const response = await fetch(operation.url, {
+      method: operation.method,
+      headers: Object.fromEntries(operation.requestHeaders.map((h) => [h.name, h.value])),
+      body: bytes.subarray(operation.offset, operation.offset + operation.length),
+    })
+    if (!response.ok) {
+      const name = typeof label === 'function' ? label(operation) : label
+      throw new Error(`${name} → ${response.status}`)
+    }
+  }
+}
 
 export const appId = async () => {
   const apps = await api<Collection<{ bundleId: string }>>(`/v1/apps?filter[bundleId]=${BUNDLE_ID}`)

@@ -17,7 +17,15 @@
  */
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { api, appId, type Collection, patch, post } from './appstore/connect'
+import {
+  api,
+  appId,
+  type Collection,
+  patch,
+  post,
+  putParts,
+  type UploadOperation,
+} from './appstore/connect'
 
 const IMAGE = join(import.meta.dir, '../infra/appstore/retention-message.jpg')
 
@@ -44,7 +52,6 @@ const TEXT: Record<string, { header: string; body: string }> = {
   },
 }
 
-const log = (line: string) => console.log(line)
 const app = await appId()
 
 type Message = { referenceName: string }
@@ -58,7 +65,7 @@ const message =
       relationships: { app: { data: { type: 'apps', id: app } } },
     })
   ).data
-log(`message ${message.id}`)
+console.log(`message ${message.id}`)
 
 // The version being edited: a draft, or a new one when the last is published or in review.
 const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'REJECTED', 'DEVELOPER_REJECTED']
@@ -72,7 +79,7 @@ const version =
       relationships: { retentionMessage: { data: { type: 'retentionMessages', id: message.id } } },
     })
   ).data
-log(`version ${version.id} (${version.attributes.state})`)
+console.log(`version ${version.id} (${version.attributes.state})`)
 
 type Localization = { locale: string; header: string | null; body: string | null }
 const localizations = await api<Collection<Localization>>(
@@ -81,7 +88,7 @@ const localizations = await api<Collection<Localization>>(
 for (const [locale, { header, body }] of Object.entries(TEXT)) {
   const existing = localizations.data.find((each) => each.attributes.locale === locale)
   if (existing?.attributes.header === header && existing.attributes.body === body) {
-    log(`${locale}: unchanged`)
+    console.log(`${locale}: unchanged`)
     continue
   }
   if (existing) {
@@ -99,34 +106,27 @@ for (const [locale, { header, body }] of Object.entries(TEXT)) {
       },
     })
   }
-  log(`${locale}: header and body set`)
+  console.log(`${locale}: header and body set`)
 }
 
 const linked = await api<Collection<unknown>>(`/v1/retentionMessages/${message.id}/subscriptions`)
 const missing = Object.values(SUBSCRIPTIONS).filter(
   (id) => !linked.data.some((each) => each.id === id),
 )
-if (missing.length === 0) log('subscriptions: unchanged')
+if (missing.length === 0) console.log('subscriptions: unchanged')
 else {
   // The message's own relationship is read-only: each subscription points at its message,
   // and one that pointed at another message leaves it.
   for (const id of missing)
-    await api(`/v1/subscriptions/${id}/relationships/retentionMessage`, {
-      method: 'PATCH',
-      body: JSON.stringify({ data: { type: 'retentionMessages', id: message.id } }),
+    await patch(`/v1/subscriptions/${id}/relationships/retentionMessage`, {
+      type: 'retentionMessages',
+      id: message.id,
     })
-  log(`subscriptions: ${missing.join(', ')} added`)
+  console.log(`subscriptions: ${missing.join(', ')} added`)
 }
 
 // MARK: - The image
 
-type UploadOperation = {
-  method: string
-  url: string
-  offset: number
-  length: number
-  requestHeaders: { name: string; value: string }[]
-}
 type Image = { fileName: string; state: string; uploadOperations?: UploadOperation[] }
 
 const uploadImage = async () => {
@@ -143,14 +143,7 @@ const uploadImage = async () => {
       relationships: { assetLibrary: { data: { type: 'appAssetLibraries', id: app } } },
     },
   )
-  for (const operation of reserved.data.attributes.uploadOperations ?? []) {
-    const response = await fetch(operation.url, {
-      method: operation.method,
-      headers: Object.fromEntries(operation.requestHeaders.map((h) => [h.name, h.value])),
-      body: bytes.subarray(operation.offset, operation.offset + operation.length),
-    })
-    if (!response.ok) throw new Error(`image upload → ${response.status}`)
-  }
+  await putParts(reserved.data.attributes.uploadOperations ?? [], bytes, 'image upload')
   // Unlike screenshots, a library image takes no checksum.
   await patch(`/v1/appAssetLibraryImages/${reserved.data.id}`, {
     type: 'appAssetLibraryImages',
@@ -168,7 +161,8 @@ const placedImage = placed.data
       `/v1/appAssetLibraryPlacements/${placed.data.id}?include=image`,
     )
   : {}
-if (placedImage.included?.[0]?.attributes.fileName === basename(IMAGE)) log('image: unchanged')
+if (placedImage.included?.[0]?.attributes.fileName === basename(IMAGE))
+  console.log('image: unchanged')
 else {
   // Reuse the library's copy when an earlier run uploaded it already.
   const library = await api<Collection<Image>>(`/v1/appAssetLibraries/${app}/images?limit=200`)
@@ -185,5 +179,5 @@ else {
       retentionMessageVersion: { data: { type: 'retentionMessageVersions', id: version.id } },
     },
   })
-  log(`image: ${basename(IMAGE)} uploaded and placed`)
+  console.log(`image: ${basename(IMAGE)} uploaded and placed`)
 }

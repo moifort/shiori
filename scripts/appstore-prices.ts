@@ -10,7 +10,7 @@
  * Usage: bun scripts/appstore-prices.ts          what would change, nothing written
  *        bun scripts/appstore-prices.ts --apply  write it
  */
-import { api, appId, type Collection, post } from './appstore/connect'
+import { all, appId, post } from './appstore/connect'
 import { PREMIUM_PRICES_EUR, type PremiumProductId } from './appstore/prices'
 
 const apply = process.argv.includes('--apply')
@@ -18,21 +18,6 @@ const apply = process.argv.includes('--apply')
 const from = process.argv.indexOf('--from')
 const startDate =
   from > 0 ? process.argv[from + 1] : new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
-const log = (line: string) => console.log(line)
-
-/** Every page of a collection, which the API cuts at 200. */
-const all = async <T>(path: string): Promise<Collection<T>> => {
-  const data: Collection<T>['data'] = []
-  const included: NonNullable<Collection<T>['included']> = []
-  let next: string | undefined = `${path}${path.includes('?') ? '&' : '?'}limit=200`
-  while (next) {
-    const page: Collection<T> & { links?: { next?: string } } = await api(next)
-    data.push(...page.data)
-    included.push(...(page.included ?? []))
-    next = page.links?.next?.replace('https://api.appstoreconnect.apple.com', '')
-  }
-  return { data, included }
-}
 
 type PricePoint = { customerPrice: string }
 
@@ -65,12 +50,12 @@ for (const subscription of subscriptions) {
   const { productId, name } = subscription.attributes
   const wanted = PREMIUM_PRICES_EUR[productId as PremiumProductId]
   if (!wanted) {
-    log(`${name}: no price decided for ${productId}, left alone`)
+    console.log(`${name}: no price decided for ${productId}, left alone`)
     continue
   }
   const current = await frenchPriceOf(subscription.id)
   if (current === wanted) {
-    log(`${name}: already ${wanted} € in France, or scheduled to be`)
+    console.log(`${name}: already ${wanted} € in France, or scheduled to be`)
     continue
   }
   const french = (
@@ -89,7 +74,7 @@ for (const subscription of subscriptions) {
     })),
   ].filter((entry) => entry.territory)
   const usa = points.find((entry) => entry.territory === 'USA')?.price
-  log(
+  console.log(
     `${name}: ${current ?? 'unpriced'} € → ${wanted} € in France, ${usa} $ in the USA, ${points.length} territories`,
   )
   if (!apply) continue
@@ -104,6 +89,6 @@ for (const subscription of subscriptions) {
         territory: { data: { type: 'territories', id: territory } },
       },
     })
-  log(`${name}: priced in ${points.length} territories`)
+  console.log(`${name}: priced in ${points.length} territories`)
 }
-if (!apply) log('Dry run: nothing written. Pass --apply to change the prices.')
+if (!apply) console.log('Dry run: nothing written. Pass --apply to change the prices.')
