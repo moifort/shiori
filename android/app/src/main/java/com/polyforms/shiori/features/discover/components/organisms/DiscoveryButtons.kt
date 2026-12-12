@@ -2,7 +2,6 @@ package com.polyforms.shiori.features.discover.components.organisms
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -11,16 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,7 +33,6 @@ import com.polyforms.shiori.shared.components.molecules.AddMenuSize
 import com.polyforms.shiori.shared.components.molecules.NotInterestedToggle
 import com.polyforms.shiori.shared.components.molecules.TakenState
 import com.polyforms.shiori.shared.components.styles.Shiori
-import com.polyforms.shiori.shared.components.styles.plainClickable
 import com.polyforms.shiori.shared.components.organisms.AddMenuRow
 import com.polyforms.shiori.shared.components.organisms.AddMenuSection
 import com.polyforms.shiori.shared.components.organisms.addMenuEntries
@@ -306,24 +299,6 @@ fun <Item : Discovery> RowScope.DiscoveryButtons(
     }
 }
 
-/** A round glass button of a hero, 52 points across: the home hero's "Vu" until its own port. */
-@Composable
-fun RoundGlass(title: String, tint: Color? = null, enabled: Boolean = true, onClick: () -> Unit, content: @Composable () -> Unit) {
-    Box(
-        Modifier.size(52.dp).clip(CircleShape).heroGlass(tint).graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .plainClickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-/** Glass over a dark hero: a light veil with a white rim, or a solid tint. */
-fun Modifier.heroGlass(tint: Color? = null, shape: androidx.compose.ui.graphics.Shape = CircleShape): Modifier =
-    if (tint != null) {
-        background(tint.copy(alpha = 0.92f), shape)
-    } else {
-        background(Color.White.copy(alpha = 0.16f), shape).border(0.5.dp, Color.White.copy(alpha = 0.28f), shape)
-    }
-
 @Preview(showBackground = true)
 @Composable
 private fun DiscoveryButtonsPreview() = PreviewSurface(dark = true) {
@@ -339,9 +314,6 @@ private fun DiscoveryButtonsPreview() = PreviewSurface(dark = true) {
         // The page: "+ Ajouter" in full, then the eye.
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             DiscoveryButtons(DebugFixtures.discoveries.suggestions[0], remember { DiscoveryChoices() }, { _, _ -> true }, look = DiscoveryAddLook.FULL)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RoundGlass("Vu", onClick = {}) { Text("✓") }
         }
     }
 }

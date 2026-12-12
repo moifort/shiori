@@ -12,7 +12,6 @@ import com.polyforms.shiori.graphql.FriendBookEditionOfferQuery
 import com.polyforms.shiori.graphql.StopAwaitingEditionMutation
 import com.polyforms.shiori.graphql.fragment.AwaitedEditionFields
 import com.polyforms.shiori.graphql.fragment.EditionOfferFields
-import com.polyforms.shiori.graphql.type.AwaitedState as GAwaitedState
 import com.polyforms.shiori.graphql.type.ReleaseFormat as GReleaseFormat
 import com.polyforms.shiori.graphql.type.ScannedBookInput
 import com.polyforms.shiori.graphql.type.WishOrigin
@@ -228,7 +227,7 @@ data class EditionOffer(val formats: List<ReleaseFormat> = emptyList(), val awai
 val AwaitedEditionFields.asDomain: AwaitedEdition
     get() = AwaitedEdition(
         id = id,
-        format = if (format == GReleaseFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK,
+        format = format.asRelease(),
         release = release.releaseFields.asRelease,
         awaitedAt = parseISO8601(awaitedAt),
         bookId = sourceBookId,

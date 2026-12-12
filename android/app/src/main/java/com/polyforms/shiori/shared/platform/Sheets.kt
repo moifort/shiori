@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
@@ -131,9 +130,6 @@ fun ShioriAlert(
         containerColor = Shiori.colors.secondaryGroupedBackground,
     )
 }
-
-@Composable
-fun HSpacer(width: androidx.compose.ui.unit.Dp) = Spacer(Modifier.width(width))
 
 /** One choice of a [ConfirmationSheet]. */
 data class ConfirmationChoice(val title: String, val destructive: Boolean = false, val action: () -> Unit)

@@ -7,7 +7,6 @@ import com.polyforms.shiori.shared.BookFormat
 import com.polyforms.shiori.shared.BookLanguage
 import com.polyforms.shiori.shared.DiscoveredVolume
 import com.polyforms.shiori.shared.FollowedSeries
-import com.polyforms.shiori.shared.ReleaseDateText
 import com.polyforms.shiori.shared.SeriesMembership
 import kotlinx.serialization.Serializable
 
@@ -82,45 +81,6 @@ data class AuthorDiscovery(
 ) {
     val id: String get() = author.id
     val isEmpty: Boolean get() = next == null && recent.isEmpty() && awaited.isEmpty() && sagas.isEmpty()
-    val awaitedOut: List<AwaitedEdition> get() = awaited.filter { it.state == AwaitedState.AVAILABLE }
-    val awaitedComing: List<AwaitedEdition> get() = awaited.filter { it.state == AwaitedState.ANNOUNCED }
-    val sagaComing: List<DiscoveryVolume> get() = sagas.mapNotNull { s -> s.releases.next?.let { DiscoveryVolume(s, it) } }
-    val sagaOut: List<DiscoveryVolume> get() = sagas.flatMap { s -> s.recent.map { DiscoveryVolume(s, it) } }
-
-    val soonestComing: String?
-        get() = (listOf(next?.date) + awaitedComing.map { it.date } + sagaComing.map { it.volume.date }).mapNotNull { it?.let(ReleaseDateText::lastDay) }.minOrNull()
-
-    val newestOut: String?
-        get() = (recent.map { it.date } + awaitedOut.map { it.date } + sagaOut.map { it.volume.date }).mapNotNull { it?.let(ReleaseDateText::lastDay) }.maxOrNull()
-}
-
-/** Which half of a news summary: what came out, or what is coming. */
-enum class ReleaseSection { RECENT, UPCOMING }
-
-/** One author's news across formats, as the Authors shelf of Découvrir lists it. */
-data class AuthorNews(val parts: List<Part>) {
-    data class Part(val format: ReleaseFormat, val row: AuthorDiscovery)
-
-    init {
-        require(parts.isNotEmpty()) { "an author on the shelf has a row in some format" }
-    }
-
-    val id: String get() = author.id
-    val author: FollowedAuthor get() = parts[0].row.author
-    private val rows: List<AuthorDiscovery> get() = parts.map { it.row }
-    val hasComing: Boolean get() = rows.any { it.next != null || it.awaitedComing.isNotEmpty() || it.sagaComing.isNotEmpty() }
-    val hasOut: Boolean get() = rows.any { it.recent.isNotEmpty() || it.awaitedOut.isNotEmpty() || it.sagaOut.isNotEmpty() }
-    val soonestComing: String? get() = rows.mapNotNull { it.soonestComing }.minOrNull()
-    val newestOut: String? get() = rows.mapNotNull { it.newestOut }.maxOrNull()
-
-    fun works(section: ReleaseSection): List<Pair<DiscoveredWork, ReleaseFormat>> = parts.flatMap { part ->
-        val works = if (section == ReleaseSection.RECENT) part.row.recent else listOfNotNull(part.row.next)
-        works.map { it to part.format }
-    }
-
-    fun volumes(section: ReleaseSection): List<DiscoveryVolume> = rows.flatMap { if (section == ReleaseSection.RECENT) it.sagaOut else it.sagaComing }
-
-    fun awaited(section: ReleaseSection): List<AwaitedEdition> = rows.flatMap { if (section == ReleaseSection.RECENT) it.awaitedOut else it.awaitedComing }
 }
 
 /** Everything Découvrir draws, kept as one snapshot. */

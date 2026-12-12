@@ -5,7 +5,6 @@ import com.polyforms.shiori.graphql.AwardSectionsQuery
 import com.polyforms.shiori.graphql.DismissAwardWinnerMutation
 import com.polyforms.shiori.graphql.ReconsiderAwardWinnerMutation
 import com.polyforms.shiori.graphql.fragment.AwardWinnerFields
-import com.polyforms.shiori.graphql.type.AwaitedState as GAwaitedState
 import com.polyforms.shiori.graphql.type.ReleaseFormat as GReleaseFormat
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookFormat
@@ -180,12 +179,6 @@ val List<AwardWinner>.latestFirst: List<AwardWinner> get() = sortedByDescending 
 @Serializable
 data class AwardSection(val genre: BookGenre, val winners: List<AwardWinner>) {
     val id: String get() = genre.name
-}
-
-fun GAwaitedState.asAwaited(): AwaitedState = when (this) {
-    GAwaitedState.AVAILABLE -> AwaitedState.AVAILABLE
-    GAwaitedState.ANNOUNCED -> AwaitedState.ANNOUNCED
-    else -> AwaitedState.UNANNOUNCED
 }
 
 fun GReleaseFormat.asRelease(): ReleaseFormat = if (this == GReleaseFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
