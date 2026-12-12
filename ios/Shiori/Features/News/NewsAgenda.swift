@@ -69,6 +69,20 @@ enum NewsCard: Identifiable, Hashable, Sendable {
         }
     }
 
+    /// A release of what the reader keeps already: a volume of a followed
+    /// saga, an edition awaited on the wish list. Its card bears no "+ Ajouter":
+    /// the book is the library's by its saga or its wish, and its page, a tap
+    /// away, still adds it. An author's or a narrator's release keeps its own.
+    var isKeptRelease: Bool {
+        let release: UpcomingRelease
+        switch self {
+        case let .upcoming(upcoming): release = upcoming
+        case let .released(.release(released, _)): release = released
+        default: return false
+        }
+        return release.source == .saga || release.source == .awaited
+    }
+
     var isDismissable: Bool {
         switch self {
         case .suggestion, .award: true

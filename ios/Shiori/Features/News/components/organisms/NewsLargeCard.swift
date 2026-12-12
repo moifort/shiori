@@ -185,6 +185,7 @@ struct NewsLargeCard: View {
 
 /// The foot of a large card: "+ Ajouter", the one button every book page
 /// shares (AddMenuButton), and for a prize or a discovery the closed eye.
+/// Nothing for a release the reader keeps already (`isKeptRelease`).
 /// Its menu offers each format the book may be taken in, the wish list, then
 /// the editions to await; the action chosen is said in its place, a second
 /// tap taking it back. A book the reader holds already says "Ajouté". The
@@ -200,6 +201,10 @@ struct NewsCardButtons: View {
     private var done: TakenState? { wishes.state(of: card, isWished: isWished) }
 
     var body: some View {
+        if !card.isKeptRelease { buttons }
+    }
+
+    private var buttons: some View {
         HStack(spacing: 8) {
             AddMenuButton(
                 done: done,
