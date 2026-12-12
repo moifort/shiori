@@ -331,7 +331,7 @@ export const isNoLongerAwaited = (
 export const lookupDeferredUntilOf = (now: Date): Date => renewsOn(monthOf(now))
 
 /** Whether an edition's first search still waits for the reader's allowance. */
-export const isLookupDeferred = (
+const isLookupDeferred = (
   edition: Pick<AwaitedEdition, 'lookupDeferredUntil'>,
   now: Date,
 ): boolean =>
@@ -471,7 +471,7 @@ export const alertOf = (
 /** How long an edition just awaited leads the strip, whatever it stands at:
  *  the reader who just asked sees it where they look first, rather than at
  *  the far end behind every dated one. */
-export const JUST_AWAITED_MS = 48 * 3_600_000
+const JUST_AWAITED_MS = 48 * 3_600_000
 
 /** The order the shelf draws them in: with `now`, the editions awaited in the
  *  last two days first, the latest awaited first; then the editions out, the
