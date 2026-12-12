@@ -95,7 +95,7 @@ class WishlistShelvesTest {
     @Test
     fun `an announced edition says its release day in every rail`() {
         val dated = WishlistEntry.OfEdition(edition("dated", AwaitedState.ANNOUNCED, date = "2099-02-12", recommendedBy = "Léa"))
-        val release = WishlistFoot(ReleaseDateText.short("2099-02-12"), isReleaseDay = true)
+        val release = WishlistFoot(ReleaseDateText.short("2099-02-12"))
         assertEquals(release, dated.foot(WishlistRail.Recent))
         assertEquals(release, dated.foot(WishlistRail.Source(WishlistSource.FRIEND)))
         assertEquals(release, dated.mosaicFoot)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,8 +27,8 @@ import com.polyforms.shiori.shared.platform.currentNavigator
 import com.polyforms.shiori.shared.platform.rememberScrollAwayState
 
 /**
- * The wishlist's "Livres", connected: the list the wishlist screen loaded, narrowed here by genre,
- * way in and what is not to be had yet; a cover opens its page. Given a saga, it shows that saga's books alone,
+ * The wishlist's "Livres", connected: the list the wishlist screen loaded, narrowed here by what can
+ * be had now, genre and way in; a cover opens its page. Given a saga, it shows that saga's books alone,
  * without filters.
  */
 @Composable
@@ -35,16 +36,18 @@ fun WishlistBooksScreen(
     viewModel: WishlistViewModel,
     series: String? = null,
     /**
-     * A rail's header opens it narrowed to that rail's way in, and to the genre the list's pills hold.
+     * A rail's header opens it narrowed to that rail's way in — or to what can be had, for "Récemment
+     * disponibles" —, and to the genre the list's pills hold.
      */
     initialSource: WishlistSource? = null,
     initialGenre: BookGenre? = null,
+    initialAvailable: Boolean = false,
 ) {
     val navigator = currentNavigator
     val bar = rememberScrollAwayState()
     var genre by remember { mutableStateOf(if (series == null) initialGenre else null) }
     var source by remember { mutableStateOf(initialSource) }
-    var available by remember { mutableStateOf(false) }
+    var available by remember { mutableStateOf(series == null && initialAvailable) }
     val base = series?.let { viewModel.wishlist.narrowed(series = it) } ?: viewModel.wishlist
     // What the menu and "Disponibles" leave, before the genre.
     fun filtered(): Wishlist = base.narrowed(source).narrowed(available = available)
@@ -58,6 +61,8 @@ fun WishlistBooksScreen(
     fun dropGenreLeftOut() {
         genre?.let { if (it !in genres()) genre = null }
     }
+    // Opened on "Disponibles", the list's genre may hold nothing to be had.
+    LaunchedEffect(Unit) { dropGenreLeftOut() }
     val onAction: suspend (WishlistBooksAction) -> Unit = { action ->
         when (action) {
             is WishlistBooksAction.Open -> when (val entry = action.entry) {

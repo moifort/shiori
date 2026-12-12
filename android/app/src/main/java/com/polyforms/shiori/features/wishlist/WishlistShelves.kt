@@ -99,7 +99,7 @@ val WishlistEntry.seriesName: String?
  */
 fun WishlistEntry.foot(rail: WishlistRail, now: Instant = Instant.now()): WishlistFoot {
     val date = (this as? WishlistEntry.OfEdition)?.edition?.announcedDate
-    if (date != null) return WishlistFoot(ReleaseDateText.short(date), isReleaseDay = true)
+    if (date != null) return WishlistFoot(ReleaseDateText.short(date))
     val listedDay = listedAt?.let { DateText.dayMonthShort(DateText.local(it)) } ?: ""
     val text = when (rail) {
         WishlistRail.Recent -> addedAt?.let { PosterLabel.added(it, now) } ?: listedDay
@@ -210,8 +210,8 @@ sealed interface WishlistRail {
     data class Source(val source: WishlistSource) : WishlistRail
 }
 
-/** What a cover of the wishlist says at its foot; [isReleaseDay]: a release day rather than what its rail says. */
-data class WishlistFoot(val text: String, val isReleaseDay: Boolean = false)
+/** What a cover of the wishlist says at its foot. */
+data class WishlistFoot(val text: String)
 
 /** A saga of the wishlist: the books wished for or awaited in it. */
 data class WishlistSeries(val name: String, val entries: List<WishlistEntry>) {
