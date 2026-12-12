@@ -135,12 +135,8 @@ export namespace NarratorUseCase {
     offered?: NarratorName,
     { waitForCatalogue = true }: { waitForCatalogue?: boolean } = {},
   ): Promise<NarratorPage | undefined> => {
-    const [books, opinions] = await Promise.all([
-      BookQuery.shelf(userId),
-      SeriesOpinionQuery.all(userId),
-    ])
     const shelved =
-      shelvedNarratorsOf(books, opinions).find((narrator) => narrator.key === key) ??
+      (await shelvedNarrator(userId, key)) ??
       (offered ? unshelvedNarratorOf<Book>(key, offered, new Date()) : undefined)
     if (!shelved) return undefined
     const [found, sagas, hearted] = await Promise.all([

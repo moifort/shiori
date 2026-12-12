@@ -1,48 +1,13 @@
 import type { Narrator, NarratorKey } from '~/domain/narrator/types'
 import { db } from '~/system/firebase'
-import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
-import {
-  findDocumentsPerRequest,
-  genericDataConverter,
-  transactionally,
-  withoutAbsentFields,
-} from '~/utils/firestore'
+import { genericDataConverter, oneDocumentByKey } from '~/utils/firestore'
 
 // A single global collection, as `authors` is: a narrator's face is a fact
 // about the world with no reference to any reader, so one document serves
 // everyone. It is never exposed through library sharing.
 const narrators = () => db().collection('narrators').withConverter(genericDataConverter<Narrator>())
 
-const cacheKey = (key: string) => `narrators:${key}`
-
-export const findByKey = (key: NarratorKey): Promise<Narrator | undefined> =>
-  memoizedPerRequest(cacheKey(key), async () => {
-    const doc = await narrators().doc(key).get()
-    return doc.data()
-  })
-
-// One getAll for the Library tab's rail rather than a lookup per face, sharing
-// the per-narrator memo with `findByKey` both ways.
-export const findManyByKeys = (keys: readonly NarratorKey[]): Promise<Narrator[]> =>
-  findDocumentsPerRequest(narrators(), keys, cacheKey)
-
-// A read-modify-write on the entry as it stands when the transaction runs:
-// a page's catalogue call, a reader's correction and a portrait lookup write
-// the same shared document, and none may write back a copy read before
-// another landed. `revise` answers undefined to leave it as it is, which is
-// then what comes back. The memo is dropped either way.
-export const revise = async (
-  key: NarratorKey,
-  revise: (current: Narrator | undefined) => Narrator | undefined,
-): Promise<Narrator | undefined> => {
-  const result = await transactionally(async (tx) => {
-    const ref = narrators().doc(key)
-    const current = (await tx.get(ref)).data()
-    const revised = revise(current)
-    if (!revised) return current
-    tx.set(ref, withoutAbsentFields(revised))
-    return revised
-  })
-  evictFromRequestCache(cacheKey(key))
-  return result
-}
+export const { findByKey, findManyByKeys, revise } = oneDocumentByKey<NarratorKey, Narrator>({
+  collection: narrators,
+  cacheKeyOf: (key) => `narrators:${key}`,
+})

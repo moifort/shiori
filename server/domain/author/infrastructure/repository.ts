@@ -1,12 +1,6 @@
 import type { Author, AuthorKey, AuthorMiss } from '~/domain/author/types'
 import { db } from '~/system/firebase'
-import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
-import {
-  findDocumentsPerRequest,
-  genericDataConverter,
-  transactionally,
-  withoutAbsentFields,
-} from '~/utils/firestore'
+import { genericDataConverter, oneDocumentByKey, withoutAbsentFields } from '~/utils/firestore'
 
 // A single global collection, as `series` is. An author catalogue is a fact
 // about the world with no reference to any reader, so one document serves
@@ -14,41 +8,10 @@ import {
 // exposed through library sharing.
 const authors = () => db().collection('authors').withConverter(genericDataConverter<Author>())
 
-const cacheKey = (key: string) => `authors:${key}`
-
-export const findByKey = (key: AuthorKey): Promise<Author | undefined> =>
-  memoizedPerRequest(cacheKey(key), async () => {
-    const doc = await authors().doc(key).get()
-    return doc.data()
-  })
-
-// One getAll for a page of the Authors tab rather than a lookup per row, sharing
-// the per-author memo with `findByKey` both ways.
-export const findManyByKeys = (keys: readonly AuthorKey[]): Promise<Author[]> =>
-  findDocumentsPerRequest(authors(), keys, cacheKey)
-
-// Drops the memoized absence, so the page that built the catalogue reads it
-// back in the same request.
-// A read-modify-write on the entry as it stands when the transaction runs:
-// a page's catalogue call, a reader's correction and a portrait lookup write
-// the same shared document, and none may write back a copy read before
-// another landed. `revise` answers undefined to leave it as it is, which is
-// then what comes back. The memo is dropped either way.
-export const revise = async (
-  key: AuthorKey,
-  revise: (current: Author | undefined) => Author | undefined,
-): Promise<Author | undefined> => {
-  const result = await transactionally(async (tx) => {
-    const ref = authors().doc(key)
-    const current = (await tx.get(ref)).data()
-    const revised = revise(current)
-    if (!revised) return current
-    tx.set(ref, withoutAbsentFields(revised))
-    return revised
-  })
-  evictFromRequestCache(cacheKey(key))
-  return result
-}
+export const { findByKey, findManyByKeys, revise } = oneDocumentByKey<AuthorKey, Author>({
+  collection: authors,
+  cacheKeyOf: (key) => `authors:${key}`,
+})
 
 const misses = () =>
   db().collection('author-misses').withConverter(genericDataConverter<AuthorMiss>())
