@@ -14,8 +14,6 @@ import { VOLUME_KINDS } from '~/domain/series/types'
 import { singleSpaced } from '~/domain/shared/primitives'
 import { slugify } from '~/utils/slug'
 
-export { AuthorName, BookTitle, Year } from '~/domain/shared/primitives'
-
 export const SagaKey = (value: unknown) => {
   const v = z.string().min(1).max(200).parse(value)
   return make<SagaKeyType>()(v)
