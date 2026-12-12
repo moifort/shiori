@@ -500,11 +500,7 @@ struct ContentView: View {
         }
         // The shelf books the AI is bringing in, counted over the tab bar
         // whatever tab is open; raised further when a title plays in its pill.
-        .generatingPill(
-            AIImport.shared.isRunning,
-            label: AIImport.shared.label,
-            bottomPadding: player.title == nil ? 64 : 120
-        )
+        .modifier(AIImportPill(bottomPadding: player.title == nil ? 64 : 120))
         .environment(\.playerBookRoute, playerBookRoute)
         // A book page starts a title from here.
         .environment(player)
@@ -610,5 +606,20 @@ private struct LightBarEdge: ViewModifier {
         // One view either way: a switch of appearance must not rebuild the
         // tabs and lose where the reader stands.
         content.scrollEdgeEffectStyle(colorScheme == .light ? .hard : .automatic, for: .top)
+    }
+}
+
+/// Reads `AIImport.shared` in its own modifier so each book the AI prepares
+/// only updates the pill instead of invalidating `ContentView.body` and every
+/// tab screen.
+private struct AIImportPill: ViewModifier {
+    let bottomPadding: CGFloat
+
+    func body(content: Content) -> some View {
+        content.generatingPill(
+            AIImport.shared.isRunning,
+            label: AIImport.shared.label,
+            bottomPadding: bottomPadding
+        )
     }
 }
