@@ -7,7 +7,7 @@ import { consola } from 'consola'
  *  Sentry gathers every occurrence of a problem into one issue. */
 export type LogContext = { error?: unknown } & Record<string, unknown>
 
-export type Report = (
+type Report = (
   level: 'warning' | 'error',
   tag: string,
   message: string,
@@ -48,7 +48,7 @@ export const flushReports = async (): Promise<void> => {
   await Sentry.flush(2000)
 }
 
-export type Severity = 'INFO' | 'WARNING' | 'ERROR'
+type Severity = 'INFO' | 'WARNING' | 'ERROR'
 
 const serializedError = (error: unknown) =>
   error instanceof Error

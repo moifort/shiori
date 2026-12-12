@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, setSystemTime, test } from 'bun:test'
 import { answerOf } from '~/system/gemini/json-answer'
+import { SpendCapReached } from '~/system/gemini/spend-cap'
 
 // The month's grounded calls are counted in Firestore; a unit test counts none.
 mock.module('~/system/gemini/repository', () => ({
@@ -7,13 +8,7 @@ mock.module('~/system/gemini/repository', () => ({
   findGroundedCalls: async () => 0,
 }))
 
-const {
-  billedSearches,
-
-  generate,
-  requestBodyOf,
-  SpendCapReached,
-} = await import('~/system/gemini')
+const { billedSearches, generate, requestBodyOf } = await import('~/system/gemini')
 type GeminiResponse = import('~/system/gemini').GeminiResponse
 
 const answered = (parts: Partial<GeminiResponse>): GeminiResponse => ({

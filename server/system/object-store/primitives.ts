@@ -1,7 +1,6 @@
 import { make } from 'ts-brand'
 import { z } from 'zod'
 import type {
-  ByteSize as ByteSizeType,
   ContentType as ContentTypeType,
   ObjectPath as ObjectPathType,
   SignedUrl as SignedUrlType,
@@ -26,9 +25,4 @@ export const SignedUrl = (value: unknown) => {
 export const ContentType = (value: unknown) => {
   const v = z.string().min(1).parse(value)
   return make<ContentTypeType>()(v)
-}
-
-export const ByteSize = (value: unknown) => {
-  const v = z.number().int().nonnegative().parse(value)
-  return make<ByteSizeType>()(v)
 }

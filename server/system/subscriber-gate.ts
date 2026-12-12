@@ -4,6 +4,8 @@
 // here, before anything is billed. Outside a request (the scheduled passes, migrations,
 // tests) nothing is asked: those passes choose their readers themselves.
 
+import { eventContextOrUndefined } from '~/system/event-context'
+
 /** What the GraphQL route leaves on a request's context. */
 export type SubscriberGateContext = { _isSubscriber?: () => Promise<boolean> }
 
@@ -20,17 +22,9 @@ export class SubscriptionRequired extends Error {
 export const isSubscriptionRequired = (error: unknown): error is SubscriptionRequired =>
   error instanceof SubscriptionRequired
 
-const contextOrUndefined = (): SubscriberGateContext | undefined => {
-  try {
-    return useEvent().context as SubscriberGateContext
-  } catch {
-    return undefined
-  }
-}
-
 /** Throws `SubscriptionRequired` when the request's caller is not a subscriber. */
 export const requireSubscriber = async (
-  context: SubscriberGateContext | undefined = contextOrUndefined(),
+  context: SubscriberGateContext | undefined = eventContextOrUndefined<SubscriberGateContext>(),
 ): Promise<void> => {
   const isSubscriber = context?._isSubscriber
   if (isSubscriber && !(await isSubscriber())) throw new SubscriptionRequired()

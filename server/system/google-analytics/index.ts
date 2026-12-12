@@ -5,9 +5,6 @@ import { type DailySessionCount, parseSessionsReport } from './sessions-report'
 
 const logger = createLogger('google-analytics')
 
-// The GA4 Data API only takes a token carrying an Analytics scope.
-const accessToken = () => scopedAccessToken('https://www.googleapis.com/auth/analytics.readonly')
-
 export namespace GoogleAnalytics {
   // How many sessions GA4 counted each day between two calendar days, both
   // included — the `session_start` events Firebase Analytics already sends. GA4
@@ -28,7 +25,8 @@ export namespace GoogleAnalytics {
       {
         method: 'POST',
         headers: {
-          authorization: `Bearer ${await accessToken()}`,
+          // The GA4 Data API only takes a token carrying an Analytics scope.
+          authorization: `Bearer ${await scopedAccessToken('https://www.googleapis.com/auth/analytics.readonly')}`,
           'content-type': 'application/json',
         },
         body: JSON.stringify({

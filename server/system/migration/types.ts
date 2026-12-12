@@ -4,7 +4,7 @@ import type { Brand } from 'ts-brand'
 export type MigrationVersion = Brand<number, 'MigrationVersion'>
 export type MigrationName = Brand<string, 'MigrationName'>
 
-export type MigrationContext = { db: Firestore }
+type MigrationContext = { db: Firestore }
 
 export type Migration = {
   version: MigrationVersion
@@ -13,4 +13,4 @@ export type Migration = {
 }
 
 export type MigrationMeta = { version: MigrationVersion; appliedAt: Date }
-export type MigrationResult = { ok: true; transformed: number } | { ok: false; error: string }
+type MigrationResult = { ok: true; transformed: number } | { ok: false; error: string }

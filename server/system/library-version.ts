@@ -26,8 +26,7 @@ export type StoredUserDoc = Record<string, unknown> & {
   libraryVersion?: string
 }
 
-const userDocs = (firestore: Firestore = db()) =>
-  firestore.collection('users').withConverter(genericDataConverter<StoredUserDoc>())
+const userDocs = () => db().collection('users').withConverter(genericDataConverter<StoredUserDoc>())
 
 const userDocCacheKey = (userId: UserId) => `user:doc:${userId}`
 

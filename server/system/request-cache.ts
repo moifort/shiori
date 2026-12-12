@@ -25,6 +25,7 @@
 // request that wrote never joins one: it reads on its own, as it always did.
 
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { eventContextOrUndefined } from '~/system/event-context'
 
 const JOINABLE_BEFORE_ARRIVAL_MS = 10
 
@@ -39,16 +40,8 @@ type RequestContext = {
  *  passed over side by side must not see, or swap out, each other's. */
 const scopes = new AsyncLocalStorage<RequestContext>()
 
-const contextOrUndefined = (): RequestContext | undefined => {
-  const scoped = scopes.getStore()
-  if (scoped) return scoped
-  try {
-    return useEvent().context as RequestContext
-  } catch {
-    // No request context (e.g. migration scripts, tests).
-    return undefined
-  }
-}
+const contextOrUndefined = (): RequestContext | undefined =>
+  scopes.getStore() ?? eventContextOrUndefined<RequestContext>()
 
 /** The reads in flight that concurrent requests share, by key. */
 const inFlight = new Map<string, { read: Promise<unknown>; startedAt: number }>()

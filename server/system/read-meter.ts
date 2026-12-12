@@ -8,6 +8,8 @@
 // of them: `DocumentReference.get()` is itself a `Firestore.getAll()` of one,
 // and a transaction reads through its own methods, never through those.
 
+import { eventContextOrUndefined } from '~/system/event-context'
+
 export type ReadMeter = {
   /** Documents fetched by reference: `get()`, `getAll()`, a transaction's read. */
   docReads: number
@@ -42,14 +44,8 @@ const readEnded = (meter: ReadMeter) => {
   meter.readMs = Math.round((meter.readMs + performance.now() - pending.since) * 10) / 10
 }
 
-const currentMeter = (): ReadMeter | undefined => {
-  try {
-    return useEvent().context._readMeter as ReadMeter | undefined
-  } catch {
-    // No request context (e.g. migration scripts, tests) — nothing to count into.
-    return undefined
-  }
-}
+const currentMeter = (): ReadMeter | undefined =>
+  eventContextOrUndefined<{ _readMeter?: ReadMeter }>()?._readMeter
 
 /** Start counting the reads of the current request, from zero. Returns the
  *  meter, which keeps counting until the request ends. */
@@ -113,7 +109,7 @@ const meter = (type: Readable, method: string, tally: Tally) => {
 }
 
 /** The Firestore client classes whose reads are metered. */
-export type FirestoreClasses = {
+type FirestoreClasses = {
   Firestore: Readable
   Query: Readable
   AggregateQuery: Readable

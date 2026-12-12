@@ -1,8 +1,8 @@
-import { createPrivateKey, sign } from 'node:crypto'
 import { gunzipSync } from 'node:zlib'
 import { chunk } from 'lodash-es'
 import type { Month } from '~/domain/shared/types'
 import { config } from '~/system/config/index'
+import { signEs256 } from '~/system/es256'
 import { createLogger } from '~/system/logger'
 import { parseSalesReport, premiumTotals } from './sales-report'
 
@@ -120,22 +120,13 @@ export namespace AppStoreConnect {
   }
 
   // A short-lived App Store Connect API token: ES256 over the issuer and key
-  // ids, signed with the .p8 private key. node:crypto emits the raw (r,s)
-  // signature JOSE wants via `ieee-p1363`, so no JWT library is needed.
+  // ids, signed with the .p8 private key.
   const apiToken = (issuerId: string, keyId: string, privateKey: string): string => {
-    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
     const now = Math.floor(Date.now() / 1000)
-    const header = encode({ alg: 'ES256', kid: keyId, typ: 'JWT' })
-    const payload = encode({
-      iss: issuerId,
-      iat: now,
-      exp: now + 10 * 60,
-      aud: 'appstoreconnect-v1',
-    })
-    const signature = sign('sha256', Buffer.from(`${header}.${payload}`), {
-      key: createPrivateKey(privateKey),
-      dsaEncoding: 'ieee-p1363',
-    }).toString('base64url')
-    return `${header}.${payload}.${signature}`
+    return signEs256(
+      { alg: 'ES256', kid: keyId, typ: 'JWT' },
+      { iss: issuerId, iat: now, exp: now + 10 * 60, aud: 'appstoreconnect-v1' },
+      privateKey,
+    )
   }
 }
