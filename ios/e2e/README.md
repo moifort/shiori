@@ -104,6 +104,19 @@ The e2e build signs the test readers in by **Firebase email and password** inste
    - FileVault: after a reboot nobody is logged in and the simulator cannot start; `run.sh`
      stops with "no graphical session" (exit 2). Log in once after any reboot.
 
+**The build** goes through `scripts/ios-lib.sh`, as every iOS build on the Mac: the build slot,
+the compilation cache, one architecture (the simulator's id; `generic/platform=iOS Simulator`
+compiled every file twice, x86_64 too) and the Apollo code regenerated only when the schema or an
+operation changed (`ssh-entry.sh` regenerated it every night, which recompiled 450 files). The
+e2e build keeps its own `build/dd` (`IOS_DERIVED_DATA_OVERRIDE`) and the working checkout's
+packages. A night with no iOS change builds in seconds.
+
+**The reset plays only after a failed night.** Before the flows, `run.sh` asks Firebase Auth
+whether the iOS reader still exists (a password sign-in with the app's API key, the password sent
+on stdin, never on a command line) and passes `RESET=0` to `00-reset` when it does not, the usual
+case: the reset then does nothing rather than sign a reader up only to delete it (90 s). No answer
+either way plays it.
+
 `run.sh` keeps the Mac awake while it runs (`caffeinate -w`), stops with a clear message when
 there is no GUI session, takes the build slot for the build alone
 (`~/.cache/build-slot-1.lock`, shared by every project on the Mac) and the simulator for the whole run

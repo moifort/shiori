@@ -19,7 +19,7 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 # Locks live in the main checkout, shared by every worktree; the night clone (ssh-entry.sh) names
 # the working checkout, so a run and the development sessions see the same locks. The absolute
 # path: git answers a bare ".git" in a plain clone, which a cd from elsewhere cannot follow.
-MAIN_CHECKOUT=${SHIORI_WORKING_CHECKOUT:-$(cd "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)}
+WORKING=${SHIORI_WORKING_CHECKOUT:-$(cd "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)}
 APP_ID=com.polyforms.shiori.app
 E2E_DATA=${E2E_DATA:-$HOME/.claude/taches-donnees/shiori-e2e-ios}
 SECRETS_ENV=${SHIORI_E2E_ENV:-$HOME/Code/.shiori-e2e.env}
@@ -79,10 +79,8 @@ if grep -rlF 'shiori.e2e.a@gmail.com' "$REPO/ios/e2e/flows" >/dev/null; then
 fi
 
 # 1. The simulator to this run alone: one simulator on this Mac, every session in turn.
-LOCK=$MAIN_CHECKOUT/build/ios-simulator.lock
-SLOT=${BUILD_SLOT:-$HOME/.cache/build-slot-1.lock}
-mkdir -p "$(dirname "$SLOT")"
-[ -n "$MAIN_CHECKOUT" ] && mkdir -p "$MAIN_CHECKOUT/build" || abort "cannot create the lock folder $MAIN_CHECKOUT/build"
+LOCK=$WORKING/build/ios-simulator.lock
+[ -n "$WORKING" ] && mkdir -p "$WORKING/build" || abort "cannot create the lock folder $WORKING/build"
 take_lock() { # <dir> <label> <max seconds>: mkdir lock, a dead owner's lock taken over
   local dir=$1 label=$2 max=$3 waited=0 owner
   until mkdir "$dir" 2>/dev/null; do
@@ -101,48 +99,59 @@ trap 'rm -rf "$LOCK"' EXIT
 # 2. The e2e build: Debug plus the E2E condition, which compiles the email sign-in in. The
 # passwords are written into the gitignored E2ESecrets.swift from ~/Code/.shiori-e2e.env, so
 # they never travel as a launch argument Maestro would log.
+#
+# Built through scripts/ios-lib.sh, like every iOS build on this Mac: the build slot, one
+# architecture (the simulator's own id: "generic/platform=iOS Simulator" compiled x86_64 too,
+# 993 files twice), the compilation cache, and the Apollo code regenerated only when the schema
+# or an operation changed (regenerated every night by ssh-entry.sh, it recompiled 450 files that
+# had not changed). A night with no iOS change builds in seconds instead of three minutes.
+E2E_PASSWORD_IOS='' E2E_PASSWORD_B=''
+# shellcheck disable=SC1090
+[ -f "$SECRETS_ENV" ] && . "$SECRETS_ENV"
+cd "$REPO" || abort "cannot enter $REPO"
+# The packages of the working checkout's own DerivedData, never a stale one of another path.
+packages=''
+for dd in "$HOME"/Library/Developer/Xcode/DerivedData/Shiori-*; do
+  [ "$(plutil -extract WorkspacePath raw "$dd/info.plist" 2>/dev/null)" = "$WORKING/ios/Shiori.xcodeproj" ] \
+    && [ -d "$dd/SourcePackages" ] && packages=$dd/SourcePackages
+done
+# shellcheck source=../../scripts/ios-lib.sh
+. "$REPO/scripts/ios-lib.sh"
+IOS_DERIVED_DATA_OVERRIDE=$DD IOS_SOURCE_PACKAGES_OVERRIDE=$packages ios_lib_init
 if [ $build = 1 ]; then
+  # A worktree takes the gitignored files from the main checkout first (the night clone has
+  # them from ssh-entry.sh); the secrets are written after, so this run's passwords win.
+  ios_copy_untracked
   secrets=$REPO/ios/Shiori/Shared/E2ESecrets.swift
-  E2E_PASSWORD_IOS='' E2E_PASSWORD_B=''
-  # shellcheck disable=SC1090
-  [ -f "$SECRETS_ENV" ] && . "$SECRETS_ENV"
   [ -n "$E2E_PASSWORD_B" ] || log "warning: no E2E_PASSWORD_B in $SECRETS_ENV: the account flows will fail at sign-in"
   esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
-  umask 077
-  cat >"$secrets" <<EOF
-#if E2E
+  contents="#if E2E
 // Written by ios/e2e/run.sh from $SECRETS_ENV. Gitignored: never commit it.
 enum E2ESecrets {
     static let passwords: [String: String] = [
-        "shiori.e2e.a+ios@gmail.com": "$(esc "$E2E_PASSWORD_IOS")",
-        "shiori.e2e.b@gmail.com": "$(esc "$E2E_PASSWORD_B")",
+        \"shiori.e2e.a+ios@gmail.com\": \"$(esc "$E2E_PASSWORD_IOS")\",
+        \"shiori.e2e.b@gmail.com\": \"$(esc "$E2E_PASSWORD_B")\",
     ]
-    static let createdOnDemand: Set<String> = ["shiori.e2e.a+ios@gmail.com"]
+    static let createdOnDemand: Set<String> = [\"shiori.e2e.a+ios@gmail.com\"]
 }
-#endif
-EOF
-  umask 022
+#endif"
+  # Rewritten only when it changed: a new time would recompile it and what depends on it.
+  if [ "$(cat "$secrets" 2>/dev/null)" != "$contents" ]; then
+    (umask 077 && printf '%s\n' "$contents" >"$secrets")
+  fi
   [ -f "$REPO/ios/Shiori/GoogleService-Info.plist" ] || abort "ios/Shiori/GoogleService-Info.plist missing (copy it from the main checkout)"
   [ -f "$REPO/ios/Shiori/Shared/Secrets.swift" ] || abort "ios/Shiori/Shared/Secrets.swift missing (copy it from the main checkout)"
-  # The packages of the main checkout's own DerivedData, never a stale one of another path.
-  packages=''
-  for dd in "$HOME"/Library/Developer/Xcode/DerivedData/Shiori-*; do
-    [ "$(plutil -extract WorkspacePath raw "$dd/info.plist" 2>/dev/null)" = "$MAIN_CHECKOUT/ios/Shiori.xcodeproj" ] \
-      && [ -d "$dd/SourcePackages" ] && packages=$dd/SourcePackages
-  done
-  take_lock "$SLOT" "the build slot" 3600 || abort "the build slot has been busy for an hour: $(cat "$SLOT/owner" 2>/dev/null)"
-  trap 'rm -rf "$LOCK" "$SLOT"' EXIT
+  ios_generate_graphql >>"$RUN/build.log" 2>&1 || abort "Apollo code generation failed (see build.log)"
+  destination=$(ios_simulator_id) || abort "no simulator named ${SHIORI_SIMULATOR:-iPhone 17}"
   log "building the e2e app (Debug + E2E)"
-  xcodebuild -jobs 4 -project "$REPO/ios/Shiori.xcodeproj" -scheme Shiori -configuration Debug \
-    -destination "generic/platform=iOS Simulator" -derivedDataPath "$DD" \
-    ${packages:+-clonedSourcePackagesDirPath "$packages"} \
-    SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) E2E' SWIFT_ENABLE_EXPLICIT_MODULES=NO \
-    CODE_SIGN_IDENTITY=- build >"$RUN/build.log" 2>&1
+  build_start=$(date +%s)
+  ios_xcodebuild "$RUN/build.log" build -configuration Debug -destination "id=$destination" \
+    'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) E2E' CODE_SIGN_IDENTITY=-
   build_status=$?
-  rm -rf "$SLOT"
+  # ios_xcodebuild clears the EXIT trap it set for the slot: the simulator lock's comes back.
   trap 'rm -rf "$LOCK"' EXIT
   [ $build_status -eq 0 ] || abort "build failed: $(grep -m3 'error:' "$RUN/build.log" | tr '\n' ' ')"
-  log "built in $(($(date +%s) - run_start)) s"
+  log "built in $(($(date +%s) - build_start)) s (${IOS_SLOT_WAITED:-0} s of it waiting for the build slot)"
 fi
 APP=$DD/Build/Products/Debug-iphonesimulator/Shiori.app
 [ -d "$APP" ] || abort "no e2e build at $APP (run without --no-build)"
@@ -183,15 +192,41 @@ xcrun simctl ui "$udid" appearance light 2>/dev/null || true
 crashes_before=$(ls ~/Library/Logs/DiagnosticReports/SpringBoard-*.ips 2>/dev/null | wc -l)
 
 # 4. The journeys
+# The reset (00-reset) signs the iOS reader in, signing it up when it is gone, only to delete it:
+# 90 s every night for a reader the previous night already deleted. It plays only when that
+# reader still exists, asked of Firebase Auth the way the app signs in (the app's API key, the
+# password read from the env file and sent on stdin, never on a command line): a sign-in that
+# works means a failed night left it. No answer either way plays the reset, to be safe.
+reader_survived() {
+  local key
+  key=$(plutil -extract API_KEY raw "$REPO/ios/Shiori/GoogleService-Info.plist" 2>/dev/null) || { echo unknown; return; }
+  [ -n "$E2E_PASSWORD_IOS" ] || { echo unknown; return; }
+  E2E_PASSWORD_IOS=$E2E_PASSWORD_IOS python3 -c '
+import json, os
+print(json.dumps({"email": "shiori.e2e.a+ios@gmail.com", "password": os.environ["E2E_PASSWORD_IOS"], "returnSecureToken": False}))' |
+    curl -s --max-time 15 -X POST -H 'Content-Type: application/json' -H "X-Ios-Bundle-Identifier: $APP_ID" \
+      --data-binary @- "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$key" |
+    python3 -c '
+import json, sys
+try:
+    answer = json.load(sys.stdin)
+except ValueError:
+    print("unknown"); sys.exit()
+error = answer.get("error", {}).get("message", "")
+print("yes" if "localId" in answer else "no" if error in ("EMAIL_NOT_FOUND", "INVALID_LOGIN_CREDENTIALS") else "unknown")'
+}
+survivor=$(reader_survived)
+reset=$([ "$survivor" = no ] && echo 0 || echo 1)
+log "iOS reader left by a previous night: $survivor ($([ $reset = 1 ] && echo 'reset played' || echo 'reset skipped'))"
 log "Maestro: ${flows[*]}"
-maestro --device "$udid" test "${flows[@]}" -e APP_ID=$APP_ID \
+maestro --device "$udid" test "${flows[@]}" -e APP_ID=$APP_ID -e RESET=$reset \
   --format junit --output "$RUN/junit.xml" --test-output-dir "$RUN/artifacts" \
   >>"$RUN/maestro.log" 2>&1
 status=$?
 log "Maestro exit $status"
 # A whole night ends with A's deletion, as on Android, whatever the journeys did.
 if [ $showcase = 0 ] && [ $explicit_flows = 0 ]; then
-  maestro --device "$udid" test "$REPO/ios/e2e/flows/end" -e APP_ID=$APP_ID \
+  maestro --device "$udid" test "$REPO/ios/e2e/flows/end" -e APP_ID=$APP_ID -e RESET=1 \
     --format junit --output "$RUN/junit-end.xml" --test-output-dir "$RUN/artifacts" \
     >>"$RUN/maestro.log" 2>&1 || status=1
   log "A deleted: exit $status"

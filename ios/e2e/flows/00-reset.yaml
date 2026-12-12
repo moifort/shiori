@@ -1,7 +1,13 @@
 # Whatever a failed night left: the iOS reader signs in (signed up again if it is gone) and is
 # deleted, so tonight starts from a reader that does not exist. Never Android's A, never B.
+# run.sh asks Firebase first and passes RESET=0 when no reader survived the previous night (the
+# usual case): the reset then does nothing, rather than signing a reader up to delete it (90 s).
 appId: ${APP_ID}
 name: Remise à zéro du lecteur iOS
 ---
-- runFlow: common/back-to-ios-reader.yaml
-- runFlow: common/delete-account.yaml
+- runFlow:
+    when:
+      true: ${RESET != '0'}
+    commands:
+      - runFlow: common/back-to-ios-reader.yaml
+      - runFlow: common/delete-account.yaml

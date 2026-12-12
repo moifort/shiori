@@ -36,6 +36,15 @@ ios_lib_init() {
     [ -n "$MAIN_DERIVED_DATA" ] &&
       IOS_LOCATION+=(-clonedSourcePackagesDirPath "$MAIN_DERIVED_DATA/SourcePackages")
   fi
+  # A caller that keeps its build elsewhere: the e2e run's own build/dd (the Debug + E2E build,
+  # which would otherwise take turns with the slot's Debug build in one folder) and the packages
+  # of the working checkout, from the night clone where no main DerivedData exists.
+  if [ -n "${IOS_DERIVED_DATA_OVERRIDE:-}" ]; then
+    IOS_DERIVED_DATA="$IOS_DERIVED_DATA_OVERRIDE"
+    IOS_LOCATION=(-derivedDataPath "$IOS_DERIVED_DATA")
+    local packages="${IOS_SOURCE_PACKAGES_OVERRIDE:-${MAIN_DERIVED_DATA:+$MAIN_DERIVED_DATA/SourcePackages}}"
+    [ -n "$packages" ] && IOS_LOCATION+=(-clonedSourcePackagesDirPath "$packages")
+  fi
 
   # The one set of build settings. Changing a line here recompiles every checkout once.
   #
