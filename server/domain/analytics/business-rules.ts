@@ -440,57 +440,51 @@ export const booksPerYearOf = (finishes: readonly Finish[], currentYear: number)
  *  days it was open. Honest without asking the reader for a page number every
  *  evening; a book started in December and finished in January counts on both
  *  years. Books without a page count put nothing anywhere. */
-export const pagesBetween = (finishes: readonly Finish[], from: number, to: number): number => {
-  let pages = 0
+/** Quantity (pages or listening minutes) a set of finished books puts on the
+ *  days from `from` to `to` inclusive, spread evenly over the days each one was
+ *  open. Honest without asking the reader for daily progress; a book started in
+ *  December and finished in January counts on both years. Books without the
+ *  quantity put nothing anywhere. */
+const spreadBetween = (
+  finishes: readonly Finish[],
+  from: number,
+  to: number,
+  select: (finish: Finish) => number | undefined,
+): number => {
+  let total = 0
   for (const finish of finishes) {
-    if (finish.pageCount === undefined) continue
+    const amount = select(finish)
+    if (amount === undefined) continue
     const start = dayNumberOf(finish.startedOn)
     const end = dayNumberOf(finish.finishedOn)
     const overlap = Math.min(end, to) - Math.max(start, from) + 1
-    if (overlap > 0) pages += (Number(finish.pageCount) * overlap) / (end - start + 1)
+    if (overlap > 0) total += (Number(amount) * overlap) / (end - start + 1)
   }
-  return pages
+  return total
 }
 
-export const pagesPerMonthOf = (finishes: readonly Finish[], year: number): MonthPages[] =>
+const eachMonthOf = <T>(year: number, build: (month: number, from: number, to: number) => T): T[] =>
   Array.from({ length: 12 }, (_, index) => {
     const month = index + 1
     const from = dayNumberFrom(year, month, 1)
     const to = dayNumberFrom(year, month + 1, 1) - 1
-    return { month, pages: Math.round(pagesBetween(finishes, from, to)) }
+    return build(month, from, to)
   })
 
-/** Minutes a set of finished audiobooks puts on the days from `from` to `to`
- *  inclusive, spread evenly over the days each one was open — the same honest
- *  guess `pagesBetween` makes, for the same reason: listening progress is never
- *  tracked either. A book with no running time puts nothing anywhere, which
- *  leaves every printed book out of the count on its own. */
-export const minutesListenedBetween = (
-  finishes: readonly Finish[],
-  from: number,
-  to: number,
-): number => {
-  let minutes = 0
-  for (const finish of finishes) {
-    if (finish.durationMinutes === undefined) continue
-    const start = dayNumberOf(finish.startedOn)
-    const end = dayNumberOf(finish.finishedOn)
-    const overlap = Math.min(end, to) - Math.max(start, from) + 1
-    if (overlap > 0) minutes += (Number(finish.durationMinutes) * overlap) / (end - start + 1)
-  }
-  return minutes
-}
+export const pagesPerMonthOf = (finishes: readonly Finish[], year: number): MonthPages[] =>
+  eachMonthOf(year, (month, from, to) => ({
+    month,
+    pages: Math.round(spreadBetween(finishes, from, to, (finish) => finish.pageCount)),
+  }))
 
 /** Hours listened per month of the given year, rounded to the hour. Rounded on
  *  purpose: a bar labelled "12" reads at a glance where "12,4" reads as noise,
  *  and a month under half an hour is closer to nothing than to an hour. */
 export const hoursPerMonthOf = (finishes: readonly Finish[], year: number): MonthHours[] =>
-  Array.from({ length: 12 }, (_, index) => {
-    const month = index + 1
-    const from = dayNumberFrom(year, month, 1)
-    const to = dayNumberFrom(year, month + 1, 1) - 1
-    return { month, hours: Math.round(minutesListenedBetween(finishes, from, to) / 60) }
-  })
+  eachMonthOf(year, (month, from, to) => ({
+    month,
+    hours: Math.round(spreadBetween(finishes, from, to, (finish) => finish.durationMinutes) / 60),
+  }))
 
 /** The same span of last year: January 1st to today's date one year earlier. A
  *  February 29th maps onto March 1st, which Date.UTC rolls over to on its own. */
@@ -539,13 +533,8 @@ export const monthsToClearPileOf = (
   return Math.ceil(pileSize / (finishedLastYear / 12))
 }
 
-export const averageRatingOf = (finishes: readonly Finish[]): number | undefined => {
-  const ratings = finishes.flatMap((finish) =>
-    finish.rating === undefined ? [] : [Number(finish.rating)],
-  )
-  if (ratings.length === 0) return undefined
-  return Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10
-}
+export const averageRatingOf = (finishes: readonly Finish[]): number | undefined =>
+  meanOf(finishes.flatMap(ratingOf))
 
 /** The genres of every book finished since the first: the four most read, then
  *  one "others" segment gathering the rest, books without a genre and `other`.
@@ -571,21 +560,19 @@ export const genresOf = (finishes: readonly Finish[]): GenreCount[] => {
 
 /** Below this many books a genre's figure is luck rather than taste: it is
  *  placed on no map and holds no record. */
-export const ENOUGH_BOOKS = 3
+const ENOUGH_BOOKS = 3
 
 /** How far above the reader's own average a genre read little must be rated to
  *  be worth pointing out. */
-export const GEM_MARGIN = 0.5
+const GEM_MARGIN = 0.5
 
 /** How many subgenres the taste map places apart, the most read: past it, a
  *  large library's subgenres crowd the map into unreadable names. */
-export const MAP_SUBGENRES = 6
+const MAP_SUBGENRES = 6
 
 /** How many places the taste map draws, the most read, the gem always among
  *  them. */
-export const MAP_PLACES = 10
-
-const DAY = 86_400_000
+const MAP_PLACES = 10
 
 /** What the reader's books say about their tastes, genre by genre. Read books
  *  for every figure but two: the dropped record counts every book started, and
@@ -597,19 +584,14 @@ export const genreInsightsOf = (books: readonly Book[]): GenreInsights => {
     .map(([genre, shelf]) => ({ genre, count: shelf.length }))
     .sort(mostFirst)
   const averageRating = meanOf(read.flatMap(ratingOf))
-  const tastes = [...readByGenre]
-    .flatMap(([genre, shelf]) => tasteOf(genre, shelf))
-    .sort(mostReadFirst)
   const tasteMap = tasteMapOf(read)
   const gem = hiddenGemOf(tasteMap, averageRating)
   return {
     readCount: read.length,
     shares,
     formats: formatSharesOf(read),
-    tastes,
     tasteMap: drawnOf(tasteMap, gem),
     averageRating,
-    hiddenGem: hiddenGemOf(tastes, averageRating)?.genre,
     gem,
     longest: longestOf(readByGenre),
     fastest: fastestOf(readByGenre),
@@ -768,7 +750,7 @@ const fastestOf = (readByGenre: Map<Genre, Book[]>) => {
     .flatMap(([genre, shelf]) => {
       const days = shelf.flatMap(({ startedAt, finishedAt }) =>
         startedAt && finishedAt
-          ? [Math.max(1, Math.round((finishedAt.getTime() - startedAt.getTime()) / DAY))]
+          ? [Math.max(1, Math.round((finishedAt.getTime() - startedAt.getTime()) / DAY_MS))]
           : [],
       )
       return days.length < ENOUGH_BOOKS
@@ -809,7 +791,8 @@ const byGenre = (books: readonly Book[]): Map<Genre, Book[]> => {
   return shelves
 }
 
-const ratingOf = ({ rating }: Book): number[] => (rating === undefined ? [] : [Number(rating)])
+const ratingOf = ({ rating }: { rating?: number }): number[] =>
+  rating === undefined ? [] : [Number(rating)]
 
 const meanOf = (values: readonly number[]): number | undefined =>
   values.length === 0

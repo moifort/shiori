@@ -25,6 +25,7 @@ import type {
   TimeZone as TimeZoneValue,
 } from '~/domain/analytics/types'
 import { BookQuery } from '~/domain/book/query'
+import type { Book } from '~/domain/book/types'
 import { cataloguesOf } from '~/domain/series/business-rules'
 import { SeriesQuery } from '~/domain/series/query'
 import { SeriesOpinionQuery } from '~/domain/series-opinion/query'
@@ -70,13 +71,7 @@ export namespace AnalyticsUseCase {
   export const readingYears = async (
     userId: UserId,
     timeZone: TimeZoneValue,
-  ): Promise<ReadingYear[]> =>
-    Promise.all(
-      readingYearsOf(await BookQuery.shelf(userId), timeZone).map(async (year) => ({
-        ...year,
-        books: await Promise.all(year.books.map(withCover)),
-      })),
-    )
+  ): Promise<ReadingYear[]> => yearsWithCovers(await BookQuery.shelf(userId), timeZone)
 
   /** A friend's statistics page: their figures and their years read, worked out
    *  from the books they share only. A book marked "do not share" is dropped
@@ -108,12 +103,7 @@ export namespace AnalyticsUseCase {
     })
     const [dashboard, years] = await Promise.all([
       withCovers(dashboardOf(view, localDateOf(now, timeZone))),
-      Promise.all(
-        readingYearsOf(books, timeZone).map(async (year) => ({
-          ...year,
-          books: await Promise.all(year.books.map(withCover)),
-        })),
-      ),
+      yearsWithCovers(books, timeZone),
     ])
     return { dashboard, years }
   }
@@ -246,6 +236,14 @@ const rebuildHearts = async (
   ])
   return AnalyticsCommand.rebuildHearts({ userId, books, opinions, builtFrom, now })
 }
+
+const yearsWithCovers = (books: readonly Book[], timeZone: TimeZoneValue): Promise<ReadingYear[]> =>
+  Promise.all(
+    readingYearsOf(books, timeZone).map(async (year) => ({
+      ...year,
+      books: await Promise.all(year.books.map(withCover)),
+    })),
+  )
 
 // Signed here rather than stored: a signed URL expires. A dozen covers at most,
 // signed concurrently.
