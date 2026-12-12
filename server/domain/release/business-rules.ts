@@ -139,7 +139,7 @@ export const releaseViewOf = (
  *  in the edition's language, while nobody found the edition itself — whose
  *  own title and cover then come first. None when the catalogue lists no
  *  translation, and the original stands in, rightly. */
-export const translatedEditionShown = (
+const translatedEditionShown = (
   shown: Pick<ReleaseShown, 'found'>,
   release: Pick<Release, 'translation'> | undefined,
 ): TranslatedEdition | undefined => (shown.found ? undefined : release?.translation?.edition)
@@ -175,7 +175,7 @@ export const translationWorkOf = (
  *  format and language, so its page opens that saga's row and page — the
  *  catalogue already built, or built on first sight from that name and author.
  *  The id stays unknown without an author to key it on. */
-export const seriesOfEdition = (
+const seriesOfEdition = (
   series: { seriesId?: SeriesId; name: SeriesName; volume?: VolumeNumber },
   author: string | undefined,
   format: BookFormat,
