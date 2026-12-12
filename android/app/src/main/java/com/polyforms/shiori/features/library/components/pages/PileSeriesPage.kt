@@ -63,7 +63,7 @@ fun PileSeriesPage(
             verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {
             if (genres.size > 1) {
-                fullWidth("pills", inset = 20.dp) {
+                fullWidth("pills", inset = 20.dp, contentType = "pills") {
                     Box(Modifier.padding(bottom = 3.dp)) {
                         FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id ->
                             send(PileSeriesAction.SelectGenre(id?.let { BookGenre.valueOf(it) }))
@@ -71,7 +71,7 @@ fun PileSeriesPage(
                     }
                 }
             }
-            items(series, key = { it.seriesId }) { saga ->
+            items(series, key = { it.seriesId }, contentType = { "series" }) { saga ->
                 SeriesShowCard(saga.progress, Modifier.height(128.dp), tag = saga.upNextTag, isCompact = true) { send(PileSeriesAction.Open(saga)) }
             }
         }

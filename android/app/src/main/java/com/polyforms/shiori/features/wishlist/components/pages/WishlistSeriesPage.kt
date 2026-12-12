@@ -61,7 +61,7 @@ fun WishlistSeriesPage(
             verticalArrangement = Arrangement.spacedBy(13.dp),
         ) {
             if (genres.isNotEmpty()) {
-                fullWidth("pills", inset = 20.dp) {
+                fullWidth("pills", inset = 20.dp, contentType = "pills") {
                     Box(Modifier.padding(bottom = 3.dp)) {
                         FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id ->
                             send(WishlistSeriesAction.SelectGenre(id?.let { BookGenre.valueOf(it) }))
@@ -69,7 +69,7 @@ fun WishlistSeriesPage(
                     }
                 }
             }
-            items(series, key = { it.id }) { saga ->
+            items(series, key = { it.id }, contentType = { "series" }) { saga ->
                 SeriesShowCard(saga.progress, Modifier.height(128.dp), isCompact = true, note = saga.countLine) { send(WishlistSeriesAction.Open(saga)) }
             }
         }

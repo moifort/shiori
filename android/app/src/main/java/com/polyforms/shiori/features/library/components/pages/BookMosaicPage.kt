@@ -106,7 +106,8 @@ fun ShelfGrid(columns: Int, spacing: Dp, onRefresh: suspend () -> Unit, inset: D
 }
 
 /** A row across the whole grid, drawn edge to edge past the grid's inset. */
-fun LazyGridScope.fullWidth(key: Any, inset: Dp = 0.dp, content: @Composable () -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }) {
+fun LazyGridScope.fullWidth(key: Any, inset: Dp = 0.dp, contentType: Any? = null, content: @Composable () -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = contentType) {
     Box(
         Modifier.layout { measurable, constraints ->
             val extra = (inset * 2).roundToPx()
@@ -149,9 +150,9 @@ fun BookMosaicPage(
     }
     val isShowingDropped = selectedStatus == ReadingStatus.DROPPED
     ShelfGrid(5, 2.dp, { onAction(BookShelfAction.Refresh) }) {
-        fullWidth("title") { LargeTitle(title) }
+        fullWidth("title", contentType = "title") { LargeTitle(title) }
         if (formats.size > 1) {
-            fullWidth("pills") {
+            fullWidth("pills", contentType = "pills") {
                 Box(Modifier.padding(bottom = 8.dp)) {
                     FilterPills(formats.map { FilterPill(it.name, it.shelfLabel) }, selectedFormat?.name, { id ->
                         send(BookShelfAction.SelectFormat(id?.let { BookFormat.valueOf(it) }))
@@ -160,7 +161,7 @@ fun BookMosaicPage(
             }
         }
         if (isShowingDropped) {
-            fullWidth("explanation") {
+            fullWidth("explanation", contentType = "explanation") {
                 Text(
                     L("Les livres arrêtés en cours de route. Ils ne comptent pas comme lus et n'apparaissent nulle part ailleurs dans la bibliothèque."),
                     style = Shiori.type.subheadline,
@@ -170,7 +171,7 @@ fun BookMosaicPage(
             }
         }
         if (sections.isEmpty()) {
-            fullWidth("empty") {
+            fullWidth("empty", contentType = "empty") {
                 Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) {
                     when {
                         isLoading -> CircularProgressIndicator()
@@ -182,7 +183,7 @@ fun BookMosaicPage(
             }
         }
         sections.forEach { section ->
-            fullWidth("header-${section.id}") {
+            fullWidth("header-${section.id}", contentType = "monthHeader") {
                 Text(
                     section.title,
                     style = Shiori.type.subheadline.copy(fontWeight = FontWeight.SemiBold),
@@ -190,13 +191,13 @@ fun BookMosaicPage(
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp),
                 )
             }
-            items(section.rows, key = { "${section.id}-${it.id}" }) { book ->
+            items(section.rows, key = { "${section.id}-${it.id}" }, contentType = { "cover" }) { book ->
                 LaunchedEffect(book.id) { onAction(BookShelfAction.Reached(book.id)) }
                 MosaicCover(book, isShowingDropped, ownedByReader, { send(BookShelfAction.OpenBook(book)) }) { send(BookShelfAction.Menu(book, it)) }
             }
         }
         if (hasMore) {
-            fullWidth("more") {
+            fullWidth("more", contentType = "more") {
                 Box(Modifier.padding(top = 20.dp)) { LoadMoreRow(loadMoreFailed, L("Chargement de la suite")) { onAction(BookShelfAction.LoadMore) } }
             }
         }

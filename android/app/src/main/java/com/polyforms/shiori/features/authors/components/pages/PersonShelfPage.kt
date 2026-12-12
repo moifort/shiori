@@ -103,6 +103,7 @@ fun <Person : ShelvedPerson> PersonShelfPage(
         scope.launch { onAction(action) }
     }
     var refreshing by remember { mutableStateOf(false) }
+    val sections = remember(order, people) { if (order == AuthorListOrder.NAME) letterSections(people) else emptyList() }
     PullToRefreshBox(refreshing, onRefresh = {
         refreshing = true
         scope.launch {
@@ -115,13 +116,13 @@ fun <Person : ShelvedPerson> PersonShelfPage(
             contentPadding = PaddingValues(bottom = pageEndRoom()),
             verticalArrangement = Arrangement.spacedBy(if (order == AuthorListOrder.NAME) 0.dp else 26.dp),
         ) {
-            item(key = "title") { LargeTitle(title) }
+            item(key = "title", contentType = "title") { LargeTitle(title) }
             if (releases.isNotEmpty()) {
-                item(key = "releases") {
+                item(key = "releases", contentType = "releases") {
                     Box(Modifier.padding(top = 8.dp, bottom = if (allTitle == null) 0.dp else 18.dp)) { FavoriteAuthorReleasesRail(releases, onOpenRelease) }
                 }
             }
-            item(key = "pills") {
+            item(key = "pills", contentType = "pills") {
                 // The heading sits over the pills, 12 apart, as "Toutes les séries" heads the series'.
                 Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (allTitle != null) RowHeader(allTitle, Modifier.padding(horizontal = 20.dp), style = RowHeaderStyle.INLINE)
@@ -131,8 +132,8 @@ fun <Person : ShelvedPerson> PersonShelfPage(
                 }
             }
             if (order == AuthorListOrder.NAME) {
-                letterSections(people).forEach { (letter, section) ->
-                    stickyHeader(key = "letter-$letter") {
+                sections.forEach { (letter, section) ->
+                    stickyHeader(key = "letter-$letter", contentType = "letter") {
                         Text(
                             letter,
                             style = Shiori.type.title3.copy(fontWeight = FontWeight.Bold),
@@ -140,18 +141,18 @@ fun <Person : ShelvedPerson> PersonShelfPage(
                             modifier = Modifier.fillMaxWidth().background(Shiori.colors.groupedBackground).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 2.dp),
                         )
                     }
-                    items(section, key = { it.id }) { person ->
+                    items(section, key = { it.id }, contentType = { "personRow" }) { person ->
                         LaunchedEffect(person.id) { onAction(PersonShelfAction.Reached(person.id)) }
                         AlphabeticalRow(person) { send(PersonShelfAction.OpenPerson(person)) }
                     }
                 }
             } else {
-                items(people, key = { it.id }) { person ->
+                items(people, key = { it.id }, contentType = { "shelfRow" }) { person ->
                     LaunchedEffect(person.id) { onAction(PersonShelfAction.Reached(person.id)) }
                     ShelfRow(person, showsHeart = order != AuthorListOrder.LOVED, ::send)
                 }
             }
-            if (hasMore) item(key = "more") { LoadMoreRow(loadMoreFailed, L("Chargement de la suite")) { onAction(PersonShelfAction.LoadMore) } }
+            if (hasMore) item(key = "more", contentType = "more") { LoadMoreRow(loadMoreFailed, L("Chargement de la suite")) { onAction(PersonShelfAction.LoadMore) } }
         }
         if (people.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -166,12 +167,14 @@ fun <Person : ShelvedPerson> PersonShelfPage(
 }
 
 /** People under their index letter, "#" last. */
-fun <Person : ShelvedPerson> letterSections(people: List<Person>): List<Pair<String, List<Person>>> =
-    people.groupBy { it.indexLetter }.toList().sortedWith { left, right ->
+fun <Person : ShelvedPerson> letterSections(people: List<Person>): List<Pair<String, List<Person>>> {
+    val collator = java.text.Collator.getInstance()
+    return people.groupBy { it.indexLetter }.toList().sortedWith { left, right ->
         val leftHash = left.first == "#"
         val rightHash = right.first == "#"
-        if (leftHash != rightHash) (if (leftHash) 1 else -1) else java.text.Collator.getInstance().compare(left.first, right.first)
+        if (leftHash != rightHash) (if (leftHash) 1 else -1) else collator.compare(left.first, right.first)
     }
+}
 
 /** "Robin **Hobb**": the surname in bold when the catalogue knows it. */
 fun personName(person: ShelvedPerson): AnnotatedString {
