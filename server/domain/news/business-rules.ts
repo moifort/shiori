@@ -21,6 +21,7 @@ import { releaseViewOf } from '~/domain/release/business-rules'
 import type { Release } from '~/domain/release/types'
 import type { FollowedSeries } from '~/domain/series/use-case'
 import type { Language } from '~/domain/shared/language'
+import { dayMinus } from '~/domain/shared/release-date'
 import { slugify } from '~/utils/slug'
 
 const KINDS: Partial<Record<SharedActivityKind, FeedEventKind>> = {
@@ -351,7 +352,7 @@ export const wishlistReleasesOf = (
   awaited: readonly AwaitedEditionView[],
   today: string,
 ): UpcomingRelease[] => {
-  const since = daysBefore(today, WISHLIST_RECENT_DAYS)
+  const since = dayMinus(today, WISHLIST_RECENT_DAYS)
   const dated = (view: AwaitedEditionView) => view.found?.date
   const ahead = awaited
     .filter((view) => view.state === 'announced' && dated(view) !== undefined)
@@ -391,9 +392,6 @@ const NARRATOR_NEWS_DAYS = 365
 const dayOf = (date: string): string =>
   date.length === 10 ? date : date.length === 7 ? `${date}-01` : `${date}-01-01`
 
-const daysBefore = (today: string, days: number): string =>
-  new Date(Date.parse(`${today}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
-
 /** The recordings the narrators the reader follows lent their voice to, that
  *  the reader does not hold: the ones out in the last year are the activity's
  *  news, the ones still to come the calendar's. Dated works only — a
@@ -404,7 +402,7 @@ export const narratedWorksOf = (
   held: ReadonlySet<string>,
   today: string,
 ): { recent: NarratorNews[]; upcoming: UpcomingRelease[] } => {
-  const since = daysBefore(today, NARRATOR_NEWS_DAYS)
+  const since = dayMinus(today, NARRATOR_NEWS_DAYS)
   const recent: NarratorNews[] = []
   const upcoming: UpcomingRelease[] = []
   for (const watch of watches)

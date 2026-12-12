@@ -76,7 +76,6 @@ mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
   },
   audibleProductOf: async () => 'unknown',
   audibleSeriesOf: async () => 'unknown',
-  audibleRecordingOf: async () => 'unknown',
 }))
 
 const { DiscoveryUseCase } = await import('~/domain/discovery/use-case')

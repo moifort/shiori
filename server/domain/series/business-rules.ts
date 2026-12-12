@@ -15,6 +15,7 @@ import type {
 import { SERIES_CORRECTABLE_FIELDS } from '~/domain/series/types'
 import { Year } from '~/domain/shared/primitives'
 import { lovedFirst, lovedRankOf } from '~/domain/shared/rating'
+import { isUpcoming, lastDayOf } from '~/domain/shared/release-date'
 import { bareTitleOf } from '~/domain/shared/saga-title'
 import type { AuthorName, BookTitle, StarRating, Year as YearValue } from '~/domain/shared/types'
 import { optionally } from '~/utils/input'
@@ -52,11 +53,6 @@ export const editionOf = (series: Series, edition: Edition = {}): Edition => {
 
 const todayOf = (edition: Edition) => edition.today ?? new Date().toISOString().slice(0, 10)
 
-/** The last day a date can mean: a book announced for "2027" may come out on
- *  December 31st, and is not out before then. */
-const lastDayOf = (date: ReleaseDate): string =>
-  date.length === 10 ? date : date.length === 7 ? `${date}-31` : `${date}-12-31`
-
 /** When the volume comes out in that edition, as the release watch found it.
  *  Without a language, the earliest date announced to the day in any. */
 export const releaseOf = (volume: Volume, language?: BookLanguage): ReleaseDate | undefined => {
@@ -88,10 +84,7 @@ export const isForthcoming = (
     Number(volume.number) > edition.datedUpTo
   if (untranslated) return true
   const date = own ?? earliestRelease(volume)
-  if (date) {
-    const today = todayOf(edition)
-    return date.length === 10 ? date > today : lastDayOf(date) >= today
-  }
+  if (date) return isUpcoming(date, todayOf(edition))
   return volume.publishedIn !== undefined && volume.publishedIn > currentYear
 }
 

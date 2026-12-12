@@ -13,7 +13,7 @@ import type {
 } from '~/domain/awaited-edition/types'
 import { isbn10Of, shelfKeyOf } from '~/domain/book/business-rules'
 import type { Book, BookFormat, BookLanguage } from '~/domain/book/types'
-import { lastDayOf, releaseFormatOf } from '~/domain/discovery/business-rules'
+import { releaseFormatOf } from '~/domain/discovery/business-rules'
 import type { ReleaseFormat } from '~/domain/discovery/types'
 import { monthOf, renewsOn } from '~/domain/quota/business-rules'
 import { releaseKeyOf } from '~/domain/release/business-rules'
@@ -25,6 +25,7 @@ import type {
 } from '~/domain/release/types'
 import { AMAZON_STORES } from '~/domain/shared/amazon-stores'
 import type { Language } from '~/domain/shared/language'
+import { dayMinus, lastDayOf } from '~/domain/shared/release-date'
 import type { BookTitle, UserId } from '~/domain/shared/types'
 import { slugify } from '~/utils/slug'
 
@@ -561,9 +562,4 @@ export const storeUrlOf = (
   }
   const isbn10 = isbn10Of(found.isbn13)
   return isbn10 ? `https://www.${store}/dp/${isbn10}` : `https://www.${store}/s?k=${found.isbn13}`
-}
-
-const dayMinus = (today: string, days: number): string => {
-  const [year, month, day] = today.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, day) - days * 86_400_000).toISOString().slice(0, 10)
 }

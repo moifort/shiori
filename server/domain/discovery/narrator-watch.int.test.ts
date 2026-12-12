@@ -38,7 +38,6 @@ mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
   audibleEditionOf: async () => 'unknown',
   audibleProductOf: async () => 'unknown',
   audibleSeriesOf: async () => 'unknown',
-  audibleRecordingOf: async () => 'unknown',
 }))
 mock.module('~/domain/scan/infrastructure/bnf', () => ({
   bnfEditionsOf: async () => [],

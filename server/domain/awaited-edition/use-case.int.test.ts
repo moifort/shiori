@@ -93,7 +93,6 @@ mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
       ? { asin: 'B0FRSTORE1', releaseDate: '2026-09-25', coverUrl: 'https://audible/cover.jpg' }
       : 'unknown',
   audibleSeriesOf: async () => 'unknown',
-  audibleRecordingOf: async () => 'unknown',
 }))
 mock.module('~/domain/discovery/infrastructure/amazon-catalogue', () => ({
   amazonEditionOf: async () => ({ releaseDate: '2027-03-12' }),

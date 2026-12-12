@@ -12,7 +12,6 @@ import {
   catalogueVolumesOf,
   formatOf,
   lastVolumeOutOf,
-  mergedNarratedWorks,
   mergedVolumes,
   mergedWorks,
   narratorWatchKeyOf,
@@ -483,7 +482,7 @@ const lookUpNarrator = async (
     name: narrator.name,
     language: narrator.language,
     checkedAt: now,
-    works: mergedNarratedWorks(previous?.works ?? [], found, today),
+    works: mergedWorks(previous?.works ?? [], found, today),
   }
   await DiscoveryCommand.saveNarratorWatch(watch)
   return watch

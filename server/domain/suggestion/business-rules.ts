@@ -2,6 +2,7 @@ import type { Book, BookFormat, StarRating } from '~/domain/book/types'
 import type { ReleaseIdentity, ReleaseShown } from '~/domain/release/types'
 import type { SeriesOpinion } from '~/domain/series-opinion/types'
 import type { Language } from '~/domain/shared/language'
+import { todayOf } from '~/domain/shared/release-date'
 import type {
   Dismissal,
   DismissalReason,
@@ -49,8 +50,6 @@ const DISMISSAL_TITLES: readonly (readonly [DismissalReason, string])[] = [
 /** The month a selection is titled after: `YYYY-MM`, in UTC. */
 export const monthOf = (now: Date): string => now.toISOString().slice(0, 7)
 
-const dayOf = (date: Date): string => date.toISOString().slice(0, 10)
-
 /** Whether the model is asked, when the reader opens Découvrir: no selection
  *  yet, none for this month, or one written in another language than the
  *  app's — never twice the same day. A month whose selection ran out stays
@@ -61,7 +60,7 @@ export const shouldGenerate = (
   language: Language,
 ): boolean => {
   if (!queue) return true
-  if (dayOf(queue.generatedAt) === dayOf(now)) return false
+  if (todayOf(queue.generatedAt) === todayOf(now)) return false
   return queue.month !== monthOf(now) || queue.language !== language
 }
 

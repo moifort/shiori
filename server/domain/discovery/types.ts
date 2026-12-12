@@ -21,8 +21,6 @@ import type { FollowedSeries } from '~/domain/series/use-case'
 import type { Language } from '~/domain/shared/language'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 
-export type { ReleaseDate } from '~/domain/series/types'
-
 /** The two ways a saga reaches a reader: printed or electronic, and recorded.
  *  Read off the saga's id — a saga heard is its own saga. */
 export const RELEASE_FORMATS = ['book', 'audiobook'] as const
@@ -62,7 +60,7 @@ export type FoundVolume = {
 }
 
 /** The saga a volume shown is of: what its release is named by. */
-export type VolumeSaga = {
+type VolumeSaga = {
   seriesId: SagaKey
   name: SeriesName
   author?: AuthorName
@@ -257,19 +255,6 @@ export type AudibleRecording = {
   synopsis?: Synopsis
   durationMinutes?: ListeningMinutes
   coverUrl?: CoverUrl
-}
-
-/** A volume announced, described for its page before the reader adds it: the
- *  record a scan would propose, placed in its saga and edition, with what only
- *  a recording has. */
-export type AnnouncedVolumePreview = {
-  book: ScanResult
-  narrators: NarratorName[]
-  durationMinutes?: ListeningMinutes
-  /** When it comes out, as precisely as announced. */
-  releaseDate?: ReleaseDate
-  /** The recording Audible confirmed, for its page on the reader's store. */
-  asin?: AudibleAsin
 }
 
 /** A book Découvrir shows — a saga's volume, an edition awaited, an award

@@ -119,7 +119,6 @@ mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
   audibleProductTitled: async () => 'unknown',
   audibleEditionOf: async () => 'unknown',
   audibleProductOf: async () => 'unknown',
-  audibleRecordingOf: async () => 'unknown',
   audibleSeriesOf: async (asin: string) => {
     seriesAsked.push(asin)
     return audibleSeries

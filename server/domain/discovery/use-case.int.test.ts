@@ -110,7 +110,6 @@ mock.module('~/domain/discovery/infrastructure/audible-catalogue', () => ({
     seriesAsked.push(asin)
     return audibleSeries
   },
-  audibleRecordingOf: async () => 'unknown',
 }))
 /** Amazon dates the third French volume a day before the web did, and sells no
  *  book under the ISBN the web gave the second. */
