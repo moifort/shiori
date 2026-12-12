@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,8 @@ import androidx.core.content.ContextCompat
 import com.polyforms.shiori.shared.L
 import com.polyforms.shiori.shared.components.molecules.EmptyState
 import com.polyforms.shiori.shared.components.molecules.EmptyStateAction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import java.io.ByteArrayOutputStream
 
 /** A JPEG no larger than `maxDimension` on its long side, as the scan sends it. */
@@ -83,6 +86,8 @@ fun CameraView(captureRequest: Int, modifier: Modifier = Modifier, maxDimension:
     val capture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build() }
     val preview = remember { Preview.Builder().build() }
     val view = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val latestOnCapture by rememberUpdatedState(onCapture)
+    val captureExecutor = remember { Dispatchers.Default.asExecutor() }
     DisposableEffect(owner) {
         val future = ProcessCameraProvider.getInstance(context)
         future.addListener({
@@ -95,11 +100,13 @@ fun CameraView(captureRequest: Int, modifier: Modifier = Modifier, maxDimension:
     }
     LaunchedEffect(captureRequest) {
         if (captureRequest == 0) return@LaunchedEffect
-        capture.takePicture(ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageCapturedCallback() {
+        // Rotate, scale and JPEG-encode off the main thread so the shutter does not freeze the preview.
+        capture.takePicture(captureExecutor, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
                 val bitmap = image.uprightBitmap()
                 image.close()
-                onCapture(bitmap.scaledJpeg(maxDimension))
+                val jpeg = bitmap.scaledJpeg(maxDimension)
+                ContextCompat.getMainExecutor(context).execute { latestOnCapture(jpeg) }
             }
 
             override fun onError(exception: ImageCaptureException) {

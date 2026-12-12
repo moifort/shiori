@@ -23,6 +23,8 @@ import java.util.Locale
  */
 object Strings {
     private var table: Map<String, JsonObject> = emptyMap()
+    private val integerSpecifier = Regex("%(\\d+\\$)?ll?d")
+    private val objectSpecifier = Regex("%(\\d+\\$)?@")
 
     /** The language the app speaks: `fr` or `en`. */
     val appLanguage: String
@@ -69,8 +71,8 @@ object Strings {
      */
     private fun apply(pattern: String, args: Array<out Any?>): String {
         val java = pattern
-            .replace(Regex("%(\\d+\\$)?ll?d")) { "%${it.groupValues[1]},d" }
-            .replace(Regex("%(\\d+\\$)?@")) { "%${it.groupValues[1]}s" }
+            .replace(integerSpecifier) { "%${it.groupValues[1]},d" }
+            .replace(objectSpecifier) { "%${it.groupValues[1]}s" }
         val values = args.map { if (it is Int) it.toLong() else it }.toTypedArray()
         return try {
             String.format(Locale.getDefault(), java, *values)
@@ -91,12 +93,13 @@ fun Number.grouped(): String = java.text.NumberFormat.getIntegerInstance(Locale.
 /** The copy for a key that carries Markdown emphasis (`**…**`), drawn bold. */
 fun LMarkdown(key: String, vararg args: Any?): AnnotatedString = markdown(Strings.format(key, args))
 
+private val boldMarkdown = Regex("\\*\\*(.+?)\\*\\*")
+
 /** `**bold**` and `*italic*` spans, the Markdown SwiftUI's `Text` reads from a literal. */
 fun markdown(text: String): AnnotatedString = buildAnnotatedString {
     var rest = text
-    val bold = Regex("\\*\\*(.+?)\\*\\*")
     while (true) {
-        val match = bold.find(rest) ?: break
+        val match = boldMarkdown.find(rest) ?: break
         append(rest.substring(0, match.range.first))
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(match.groupValues[1]) }
         rest = rest.substring(match.range.last + 1)

@@ -17,34 +17,55 @@ data class ListSection<Row>(val id: String, val title: String, val rows: List<Ro
 
         fun <Row> byYear(rows: List<Row>, date: (Row) -> Instant?): List<ListSection<Row>> {
             val sections = mutableListOf<ListSection<Row>>()
+            var currentId = ""
+            var currentTitle = ""
+            var currentRows: MutableList<Row>? = null
             for (row in rows) {
                 val title = date(row)?.let { DateText.local(it).year.toString() } ?: L("Sans date")
-                val last = sections.lastOrNull()
-                if (last != null && last.title == title) {
-                    sections[sections.lastIndex] = last.copy(rows = last.rows + row)
+                if (currentRows != null && currentTitle == title) {
+                    currentRows.add(row)
                 } else {
-                    sections += ListSection("$title#${sections.size}", title, listOf(row))
+                    if (currentRows != null) {
+                        sections += ListSection(currentId, currentTitle, currentRows)
+                    }
+                    currentId = "$title#${sections.size}"
+                    currentTitle = title
+                    currentRows = mutableListOf(row)
                 }
+            }
+            if (currentRows != null) {
+                sections += ListSection(currentId, currentTitle, currentRows)
             }
             return sections
         }
 
         fun <Row> byRank(rows: List<Row>, rank: (Row) -> LovedRank?): List<ListSection<Row>> {
-            val sections = mutableListOf<Pair<LovedRank?, ListSection<Row>>>()
+            val sections = mutableListOf<ListSection<Row>>()
             val runs = mutableMapOf<LovedRank?, Int>()
+            var currentId = ""
+            var currentTitle = ""
+            var currentRank: LovedRank? = null
+            var currentRows: MutableList<Row>? = null
             for (row in rows) {
                 val current = rank(row)
-                val last = sections.lastOrNull()
-                if (last != null && last.first == current) {
-                    sections[sections.lastIndex] = current to last.second.copy(rows = last.second.rows + row)
+                if (currentRows != null && currentRank == current) {
+                    currentRows.add(row)
                 } else {
+                    if (currentRows != null) {
+                        sections += ListSection(currentId, currentTitle, currentRows)
+                    }
                     val run = runs[current] ?: 0
                     runs[current] = run + 1
-                    val id = "${current?.order ?: "none"}#$run"
-                    sections += current to ListSection(id, current?.title ?: L("Sans note"), listOf(row))
+                    currentId = "${current?.order ?: "none"}#$run"
+                    currentTitle = current?.title ?: L("Sans note")
+                    currentRank = current
+                    currentRows = mutableListOf(row)
                 }
             }
-            return sections.map { it.second }
+            if (currentRows != null) {
+                sections += ListSection(currentId, currentTitle, currentRows)
+            }
+            return sections
         }
     }
 }
