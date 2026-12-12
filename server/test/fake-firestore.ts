@@ -13,16 +13,16 @@ import { FieldValue, type Firestore, Timestamp } from 'firebase-admin/firestore'
 
 type Doc = Record<string, unknown>
 
-export type FakeSnapshot = {
+type FakeSnapshot = {
   exists: boolean
   id: string
   ref: FakeRef
   data: () => Doc | undefined
 }
 
-export type FakeQueryDocSnapshot = { id: string; data: () => Doc; ref: FakeRef }
+type FakeQueryDocSnapshot = { id: string; data: () => Doc; ref: FakeRef }
 
-export class FakeQuerySnapshot {
+class FakeQuerySnapshot {
   readonly docs: FakeQueryDocSnapshot[]
 
   constructor(docs: FakeQueryDocSnapshot[]) {
@@ -42,7 +42,7 @@ export class FakeQuerySnapshot {
   }
 }
 
-export type FakeRef = {
+type FakeRef = {
   /** The collection holding this document. Collections are flat, never nested. */
   collectionPath: string
   id: string
@@ -52,13 +52,13 @@ export type FakeRef = {
   delete: () => Promise<void>
 }
 
-export type BatchOp =
+type BatchOp =
   | { type: 'set'; ref: FakeRef; data: Doc }
   | { type: 'update'; ref: FakeRef; data: Doc }
   | { type: 'merge'; ref: FakeRef; data: Doc }
   | { type: 'delete'; ref: FakeRef }
 
-export type FakeBatch = {
+type FakeBatch = {
   ops: BatchOp[]
   commits: number
   set: (ref: FakeRef, data: Doc, options?: { merge?: boolean }) => FakeBatch
@@ -67,13 +67,13 @@ export type FakeBatch = {
   commit: () => Promise<void>
 }
 
-export type FakeTransaction = {
+type FakeTransaction = {
   get: (ref: FakeRef) => Promise<FakeSnapshot>
   set: (ref: FakeRef, data: Doc, options?: { merge?: boolean }) => FakeTransaction
   delete: (ref: FakeRef) => FakeTransaction
 }
 
-export type DirectWrite = { type: 'set' | 'update' | 'delete'; collection: string; id: string }
+type DirectWrite = { type: 'set' | 'update' | 'delete'; collection: string; id: string }
 
 type FakeQuery = {
   where: (field: string, op: string, value: unknown) => FakeQuery
