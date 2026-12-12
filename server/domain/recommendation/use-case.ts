@@ -22,7 +22,7 @@ import { createLogger } from '~/system/logger'
 
 const logger = createLogger('recommendation')
 
-export type RecommendOutcome =
+type RecommendOutcome =
   | { sentTo: UserId[] }
   | 'not-found'
   | 'not-recommendable'
