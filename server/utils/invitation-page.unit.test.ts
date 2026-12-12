@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  APP_STORE_URL,
-  invitationCodeOfLink,
-  invitationPage,
-  invitationPlatformOf,
-} from '~/utils/invitation-page'
+import { APP_STORE_URL } from '~/system/app-support'
+import { invitationCodeOfLink, invitationPage, invitationPlatformOf } from '~/utils/invitation-page'
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'

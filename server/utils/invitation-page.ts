@@ -26,7 +26,7 @@
  * before it is tapped: a title and the app's icon rather than a bare address.
  */
 
-export const APP_STORE_URL = 'https://apps.apple.com/app/id6811938144'
+import { APP_STORE_URL } from '~/system/app-support'
 
 /** The app's icon, served by the project site, for the link's preview. */
 const PREVIEW_IMAGE_URL = 'https://shiori.polyforms.co/icon-256.png'

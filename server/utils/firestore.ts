@@ -10,6 +10,7 @@ import type {
 import { chunk } from 'lodash-es'
 import { db } from '~/system/firebase'
 import { memoizedManyPerRequest } from '~/system/request-cache'
+import { isPresent } from '~/utils/input'
 
 // Generic Firestore converter that preserves type information when reading
 // documents and recursively turns Timestamp instances back into JS Date.
@@ -137,14 +138,12 @@ export const readDocuments = async <T extends DocumentData>(
   return snapshots.map((snapshot) => snapshot.data() as T | undefined)
 }
 
-const isStored = <T>(document: T | undefined): document is T => document !== undefined
-
 /** The documents stored under `ids`, each asked once, in the order asked,
  *  those that do not exist left out. */
 export const findDocuments = async <T extends DocumentData>(
   collection: CollectionReference<T>,
   ids: readonly string[],
-): Promise<T[]> => (await readDocuments(collection, [...new Set(ids)])).filter(isStored)
+): Promise<T[]> => (await readDocuments(collection, [...new Set(ids)])).filter(isPresent)
 
 /** `findDocuments`, each document memoized for the request under
  *  `cacheKeyOf(id)` from the moment it is asked: a document read here, or by
@@ -156,7 +155,7 @@ export const findDocumentsPerRequest = async <T extends DocumentData>(
 ): Promise<T[]> =>
   (
     await memoizedManyPerRequest(ids, cacheKeyOf, (missing) => readDocuments(collection, missing))
-  ).filter(isStored)
+  ).filter(isPresent)
 
 // Runs `enlist` against a fresh WriteBatch and commits it once: either every
 // enlisted write lands or none does. Reads inside `enlist` see pre-batch state —
