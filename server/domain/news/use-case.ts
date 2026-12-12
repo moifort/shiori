@@ -142,9 +142,5 @@ const narratedOf = async (userId: UserId, now: Date) => {
       .filter((narrator) => hearted.has(narrator.narratorKey))
       .map(narratorWatchKeyOf),
   )
-  return narratedWorksOf(
-    [...watches.values()],
-    shelfKeysOf(library),
-    now.toISOString().slice(0, 10),
-  )
+  return narratedWorksOf([...watches.values()], shelfKeysOf(library), todayOf(now))
 }
