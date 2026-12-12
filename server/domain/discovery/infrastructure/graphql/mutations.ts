@@ -21,6 +21,7 @@ import {
   premiumRequired,
 } from '~/domain/shared/graphql/errors'
 import { languageOfReader } from '~/domain/shared/graphql/reader-language'
+import { optionally } from '~/utils/input'
 
 /** A book Découvrir shows, as the app names it. */
 const ReleaseInput = builder.inputType('ReleaseInput', {
@@ -58,16 +59,6 @@ const ReleaseInput = builder.inputType('ReleaseInput', {
   }),
 })
 
-/** A hint the model is told, dropped when it is not a date. */
-const releasedOnOf = (value: string | null | undefined) => {
-  if (!value) return undefined
-  try {
-    return ReleaseDate(value)
-  } catch {
-    return undefined
-  }
-}
-
 builder.mutationFields((t) => ({
   describeRelease: t.field({
     type: ReleaseDescriptionType,
@@ -84,8 +75,9 @@ builder.mutationFields((t) => ({
     deprecationReason:
       'Use `describeReleaseOf`, which names the item and answers the release every list draws.',
     args: { book: t.arg({ type: ReleaseInput, required: true }) },
-    resolve: async (_root, { book }, context) =>
-      match(
+    resolve: async (_root, { book }, context) => {
+      const releasedOn = optionally(book.releasedOn, ReleaseDate)
+      return match(
         await DiscoveryUseCase.describeRelease(
           context.userId,
           {
@@ -104,7 +96,7 @@ builder.mutationFields((t) => ({
                 }
               : {}),
             ...(book.isbn13 ? { isbn13: book.isbn13 } : {}),
-            ...(releasedOnOf(book.releasedOn) ? { releasedOn: releasedOnOf(book.releasedOn) } : {}),
+            ...(releasedOn ? { releasedOn } : {}),
             ...(book.coverUrl ? { coverUrl: book.coverUrl } : {}),
           },
           await languageOfReader(context),
@@ -115,7 +107,8 @@ builder.mutationFields((t) => ({
         .with('premium-required', premiumRequired)
         .with({ failed: P.string }, ({ failed }) => domainError('SCAN_FAILED', failed))
         .with({ book: P.any }, (description) => description)
-        .exhaustive(),
+        .exhaustive()
+    },
   }),
   lookUpDiscovery: t.field({
     type: DiscoveryType,

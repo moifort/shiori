@@ -69,27 +69,11 @@ type Product = {
 
 type ProductAnswer = { product?: Product }
 
-export type AudibleProduct = {
+type AudibleProduct = {
   /** The ASIN the reader's store sells it under, which may not be the one named. */
   asin: AudibleAsinType
   releaseDate?: ReleaseDateType
   coverUrl?: CoverUrlType
-}
-
-/** A recording as Audible's own catalogue describes it in that language, for
- *  its page before anybody holds it: who wrote and who reads it, its running
- *  time, its publisher and blurb, its cover. `unknown` when Audible does not
- *  sell it in that language, `unreachable` when it could not be asked. */
-export const audibleRecordingOf = async (
-  asin: AudibleAsinType,
-  language: BookLanguage,
-): Promise<AudibleRecording | 'unknown' | 'unreachable'> => {
-  const answer = await askAudible<ProductAnswer>(
-    language,
-    `products/${asin}?response_groups=product_desc,product_attrs,contributors,media&image_sizes=500`,
-  )
-  if (answer === 'unreachable') return answer
-  return (answer.product && recordingOf(answer.product, language)) ?? 'unknown'
 }
 
 /** The recording Audible sells of a book in its language, found by its title

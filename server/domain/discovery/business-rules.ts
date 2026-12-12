@@ -3,7 +3,6 @@ import { authorKeyOf } from '~/domain/author/primitives'
 import type { AuthorKey, ShelvedAuthor } from '~/domain/author/types'
 import type { Book, BookFormat, BookLanguage, NarratorName } from '~/domain/book/types'
 import type {
-  AnnouncedVolumePreview,
   AudibleRecording,
   AuthorWatch,
   DiscoveryLibraryChange,
@@ -12,9 +11,7 @@ import type {
   DiscoveryReader,
   FoundVolume,
   FoundWork,
-  NarratedWork,
   NarratorWatch,
-  ReleaseDate,
   ReleaseDescription,
   ReleaseFormat,
   ReleaseSeed,
@@ -37,12 +34,15 @@ import {
   withReleases,
 } from '~/domain/series/business-rules'
 import { isAudioSeries, seriesIdOf } from '~/domain/series/primitives'
-import type { SagaKey, Series, SeriesId, VolumeNumber } from '~/domain/series/types'
+import type { ReleaseDate, SagaKey, Series, SeriesId, VolumeNumber } from '~/domain/series/types'
 import type { FollowedSeries } from '~/domain/series/use-case'
 import { type Language, SUPPORTED_LANGUAGES } from '~/domain/shared/language'
 import { Year } from '~/domain/shared/primitives'
+import { dayMinus, isUpcoming, lastDayOf, todayOf } from '~/domain/shared/release-date'
 import type { AuthorName, BookTitle, UserId } from '~/domain/shared/types'
 import { slugify } from '~/utils/slug'
+
+export { lastDayOf, todayOf }
 
 /** How often the web is searched again for one saga, announced or not. A
  *  publisher announces months ahead, so two months apart still catches the
@@ -62,20 +62,13 @@ export const AUTHOR_WATCH_EVERY_MS = 90 * 86_400_000
 export const MAX_LOOKS_PER_DAY = 30
 /** How often the hourly pass reads a reader's library again to learn which
  *  sagas they follow. Opening the tab does it at once. */
-export const SYNC_EVERY_MS = 86_400_000
+const SYNC_EVERY_MS = 86_400_000
 /** How long a volume out stays among the new releases: a month, longer than
  *  a saga waits to be looked up again, so one only learned of once out still
  *  shows. */
 const RECENT_DAYS = 30
 /** How late an alert may still go out for a volume the morning pass missed. */
 const ALERT_GRACE_DAYS = 14
-
-export const todayOf = (now: Date) => now.toISOString().slice(0, 10)
-
-const dayMinus = (today: string, days: number): string => {
-  const [year, month, day] = today.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, day) - days * 86_400_000).toISOString().slice(0, 10)
-}
 
 // MARK: - What is watched
 
@@ -191,7 +184,7 @@ export const readerIsStale = (reader: DiscoveryReader | undefined, now: Date): b
  *  look did not find: the web is searched again rather than in two weeks. Once
  *  looked up again, the watch is newer than the volume, so a volume the web
  *  still does not know costs one look, not one an hour. */
-export const watchIsBehind = (watch: SagaWatch | undefined, saga: WatchedSaga): boolean => {
+const watchIsBehind = (watch: SagaWatch | undefined, saga: WatchedSaga): boolean => {
   const { furthest } = saga
   if (!watch || !furthest || furthest.addedAt <= watch.checkedAt) return false
   return !watch.volumes.some((volume) => volume.number === furthest.number)
@@ -284,22 +277,38 @@ export const watchedAuthorsOf = (
 export const authorWatchIsStale = (watch: AuthorWatch | undefined, now: Date): boolean =>
   !watch || now.getTime() - watch.checkedAt.getTime() > AUTHOR_WATCH_EVERY_MS
 
+const dueWatchesOf = <Watched, Watch extends { checkedAt: Date }>(
+  readers: readonly DiscoveryReader[],
+  listOf: (reader: DiscoveryReader) => readonly Watched[] | undefined,
+  keyOf: (watched: Watched) => string,
+  isStale: (watch: Watch | undefined, now: Date) => boolean,
+  watches: ReadonlyMap<string, Watch>,
+  now: Date,
+): Watched[] => {
+  const byKey = new Map<string, Watched>()
+  for (const reader of readers)
+    for (const watched of listOf(reader) ?? []) byKey.set(keyOf(watched), watched)
+  const checkedAt = (watched: Watched) => watches.get(keyOf(watched))?.checkedAt.getTime() ?? 0
+  return [...byKey.values()]
+    .filter((watched) => isStale(watches.get(keyOf(watched)), now))
+    .sort((left, right) => checkedAt(left) - checkedAt(right))
+}
+
 /** The authors every reader holds, each once, the ones never looked up first,
  *  then the longest unchecked. */
 export const dueAuthorWatches = (
   readers: readonly DiscoveryReader[],
   watches: ReadonlyMap<string, AuthorWatch>,
   now: Date,
-): WatchedAuthor[] => {
-  const authors = new Map<string, WatchedAuthor>()
-  for (const reader of readers)
-    for (const author of reader.authors ?? []) authors.set(authorWatchKeyOf(author), author)
-  const checkedAt = (author: WatchedAuthor) =>
-    watches.get(authorWatchKeyOf(author))?.checkedAt.getTime() ?? 0
-  return [...authors.values()]
-    .filter((author) => authorWatchIsStale(watches.get(authorWatchKeyOf(author)), now))
-    .sort((left, right) => checkedAt(left) - checkedAt(right))
-}
+): WatchedAuthor[] =>
+  dueWatchesOf(
+    readers,
+    (reader) => reader.authors,
+    authorWatchKeyOf,
+    authorWatchIsStale,
+    watches,
+    now,
+  )
 
 // MARK: - The narrators
 
@@ -328,7 +337,7 @@ export const watchedNarratorsOf = (
     return language ? [{ narratorKey: narrator.key, name: narrator.name, language }] : []
   })
 
-export const narratorWatchIsStale = (watch: NarratorWatch | undefined, now: Date): boolean =>
+const narratorWatchIsStale = (watch: NarratorWatch | undefined, now: Date): boolean =>
   !watch || now.getTime() - watch.checkedAt.getTime() > NARRATOR_WATCH_EVERY_MS
 
 /** The narrators every reader follows, each once, the ones never looked up
@@ -337,17 +346,15 @@ export const dueNarratorWatches = (
   readers: readonly DiscoveryReader[],
   watches: ReadonlyMap<string, NarratorWatch>,
   now: Date,
-): WatchedNarrator[] => {
-  const narrators = new Map<string, WatchedNarrator>()
-  for (const reader of readers)
-    for (const narrator of reader.narrators ?? [])
-      narrators.set(narratorWatchKeyOf(narrator), narrator)
-  const checkedAt = (narrator: WatchedNarrator) =>
-    watches.get(narratorWatchKeyOf(narrator))?.checkedAt.getTime() ?? 0
-  return [...narrators.values()]
-    .filter((narrator) => narratorWatchIsStale(watches.get(narratorWatchKeyOf(narrator)), now))
-    .sort((left, right) => checkedAt(left) - checkedAt(right))
-}
+): WatchedNarrator[] =>
+  dueWatchesOf(
+    readers,
+    (reader) => reader.narrators,
+    narratorWatchKeyOf,
+    narratorWatchIsStale,
+    watches,
+    now,
+  )
 
 // MARK: - What the hourly pass reads
 
@@ -437,31 +444,6 @@ export const followingOnly = (
     ),
   }))
 
-/** The works of a narrator watch merged with the last look's, as an author's. */
-export const mergedNarratedWorks = (
-  previous: readonly NarratedWork[],
-  found: readonly NarratedWork[],
-  today: string,
-): NarratedWork[] => {
-  const since = dayMinus(today, KEPT_DAYS)
-  const merged = new Map(
-    previous
-      .filter((work) => work.date !== undefined && lastDayOf(work.date) > since)
-      .map((work) => [slugify(work.title), work]),
-  )
-  for (const work of found) {
-    const known = merged.get(slugify(work.title))
-    merged.set(slugify(work.title), {
-      ...work,
-      ...(work.coverUrl || !known?.coverUrl ? {} : { coverUrl: known.coverUrl }),
-      ...(work.asin || !known?.asin ? {} : { asin: known.asin }),
-    })
-  }
-  return [...merged.values()].sort((left, right) =>
-    (left.date ?? '').localeCompare(right.date ?? ''),
-  )
-}
-
 /** The language a reader is written to in, until they open the tab and their
  *  request says: the app's language they read most sagas in, else English. */
 export const likelyLanguageOf = (sagas: readonly WatchedSaga[]): Language => {
@@ -483,18 +465,6 @@ export const catalogueVolumesOf = (watch: SagaWatch): CatalogueVolume[] =>
     date: volume.date,
     coverUrl: volume.coverUrl,
   }))
-
-// MARK: - Dates
-
-/** The last day a date can mean: a book announced for "2027" may come out on
- *  December 31st, and is not out before then. */
-export const lastDayOf = (date: ReleaseDate): string =>
-  date.length === 10 ? date : date.length === 7 ? `${date}-31` : `${date}-12-31`
-
-/** Whether a volume is still to come: a day after today, or a month or a year
- *  not over yet. A volume with no date was found out already. */
-export const isUpcoming = (date: ReleaseDate | undefined, today: string): boolean =>
-  date !== undefined && (date.length === 10 ? date > today : lastDayOf(date) >= today)
 
 // MARK: - What the reader sees
 
@@ -558,9 +528,7 @@ const candidatesOf = (watch: SagaWatch, stored: Series | undefined, today: strin
  *  numbers — the same title and ISBN as volumes 12 and 13 — and the lowest
  *  number is the one kept. A volume with no ISBN repeats nothing, nor does one
  *  sharing only its ISBN, which a hallucinated ISBN would. */
-export const withoutRepeatedEditions = <
-  Volume extends Pick<FoundVolume, 'number' | 'title' | 'isbn13'>,
->(
+const withoutRepeatedEditions = <Volume extends Pick<FoundVolume, 'number' | 'title' | 'isbn13'>>(
   volumes: readonly Volume[],
 ): Volume[] => {
   const seen = new Set<string>()
@@ -675,7 +643,7 @@ export const volumeShownOf = (volume: ShownVolume, today: string): ReleaseShown 
 }
 
 /** The release a saga's volume is kept under. */
-export const volumeReleaseKeyOf = (volume: ShownVolume): string =>
+const volumeReleaseKeyOf = (volume: ShownVolume): string =>
   releaseKeyOf(
     volume.title,
     volume.saga.author,
@@ -870,7 +838,7 @@ export const authorReleasesOf = (
 
 // MARK: - Alerts
 
-export type DueAlert = { key: string; watch: SagaWatch; volume: FoundVolume }
+type DueAlert = { key: string; watch: SagaWatch; volume: FoundVolume }
 
 /** The volumes whose alert is due for a reader: out on a known day, today or
  *  in the last two weeks, of a saga they still follow, not pushed yet. */
@@ -931,7 +899,7 @@ export const NO_WORK_CONTEXT: WorkContext = {
 
 /** A work out or announced outside the sagas: by an author the reader holds,
  *  or read by a narrator they follow. */
-export type WorkRelease = {
+type WorkRelease = {
   /** `{watchKey}--{folded title}`: named once. */
   key: string
   work: FoundWork
@@ -1041,7 +1009,7 @@ export type Announcement = { key: string; date: ReleaseDate } & (
   | { kind: 'edition'; title: BookTitle; author?: AuthorName }
 )
 
-export type VolumeAnnouncement = Extract<Announcement, { kind: 'volume' }>
+type VolumeAnnouncement = Extract<Announcement, { kind: 'volume' }>
 
 /** The volumes to name in a reader's weekly digest: announced for a known
  *  date — a day, a month or a year — by the rule Découvrir lists them by, of a
@@ -1216,11 +1184,11 @@ const KEPT_DAYS = 365
  *  found again takes what was found of it now, keeping the cover and the
  *  confirmed ASIN the new answer lacks; a work missed this time stays while it
  *  is less than a year old. */
-export const mergedWorks = (
-  previous: readonly FoundWork[],
-  found: readonly FoundWork[],
+export const mergedWorks = <Work extends FoundWork>(
+  previous: readonly Work[],
+  found: readonly Work[],
   today: string,
-): FoundWork[] => {
+): Work[] => {
   const since = dayMinus(today, KEPT_DAYS)
   const merged = new Map(
     previous
@@ -1255,61 +1223,6 @@ export const onAudible = (
     (volume) => !numbers.has(volume.number) && isUpcoming(volume.date, today),
   )
   return [...listed, ...announced].sort((left, right) => left.number - right.number)
-}
-
-/** What an announced volume's page is built from, before anything is
- *  described: the title and author the watch found, the recording's own when
- *  Audible sells it, in the saga's format and the edition's language. */
-export const announcedEditionOf = (
-  watch: SagaWatch,
-  volume: FoundVolume,
-  recording: AudibleRecording | undefined,
-): ScanResult => ({
-  recognized: true,
-  title: recording?.title ?? volume.title,
-  authors: recording?.authors.length ? recording.authors : watch.author ? [watch.author] : [],
-  format: formatOf(watch.seriesId),
-  publisher: recording?.publisher,
-  language: watch.language,
-  // Named, so the lookup describes this volume and not another titled the same.
-  series: { saga: watch.seriesId, name: watch.name, volume: volume.number, kind: 'main' },
-  subgenres: [],
-})
-
-/** An announced volume's page: what the model described, over what the watch
- *  and Audible already knew. Audible's facts about its own recording — cover,
- *  narrators, running time, publisher — win over the model's; the model's
- *  summary wins over Audible's blurb, which is marketing copy. The volume stays
- *  where the watch found it, in its saga and edition, whatever the model says. */
-export const announcedPreviewOf = (
-  watch: SagaWatch,
-  volume: FoundVolume,
-  recording: AudibleRecording | undefined,
-  described: ScanResult,
-): AnnouncedVolumePreview => {
-  const seen = announcedEditionOf(watch, volume, recording)
-  const heard = seen.format === 'audiobook'
-  return {
-    book: {
-      ...described,
-      recognized: true,
-      title: seen.title,
-      authors: seen.authors.length > 0 ? seen.authors : described.authors,
-      format: seen.format,
-      publisher: recording?.publisher ?? described.publisher,
-      synopsis: described.synopsis ?? recording?.synopsis,
-      language: watch.language,
-      // A recording has no pages, and the ISBN the model finds is the print's.
-      pageCount: heard ? undefined : described.pageCount,
-      isbn13: heard ? undefined : (volume.isbn13 ?? described.isbn13),
-      coverUrl: recording?.coverUrl ?? volume.coverUrl ?? described.coverUrl,
-      series: { saga: watch.seriesId, name: watch.name, volume: volume.number, kind: 'main' },
-    },
-    narrators: recording?.narrators ?? [],
-    durationMinutes: recording?.durationMinutes,
-    releaseDate: volume.date,
-    asin: volume.asin,
-  }
 }
 
 /** What the model is told of a book Découvrir shows: what the app already
@@ -1366,7 +1279,7 @@ export const releaseDescriptionOf = (
  *  rewrites their projection: past that they have left the tab, and their next
  *  opening works it out. Counted from the opening, never from the pass's own
  *  rewrite, or a projection once rewritten would be rewritten every day. */
-export const PROJECTION_KEPT_FRESH_MS = 14 * 86_400_000
+const PROJECTION_KEPT_FRESH_MS = 14 * 86_400_000
 
 /** A projection still says what the tab would: worked out today, in the app's
  *  language, and after the last change to anything it is drawn from. */

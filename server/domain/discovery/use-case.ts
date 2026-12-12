@@ -10,8 +10,6 @@ import {
   type Announcement,
   AUTHOR_WATCH_EVERY_MS,
   alertOf,
-  announcedEditionOf,
-  announcedPreviewOf,
   authorReleasesOf,
   authorWatchKeyOf,
   catalogueVolumeOf,
@@ -67,11 +65,9 @@ import { DiscoveryCommand } from '~/domain/discovery/command'
 import {
   audibleEditionOf,
   audibleProductTitled,
-  audibleRecordingOf,
 } from '~/domain/discovery/infrastructure/audible-catalogue'
 import { DiscoveryQuery } from '~/domain/discovery/query'
 import type {
-  AnnouncedVolumePreview,
   AudibleRecording,
   AuthorDiscovery,
   AuthorReleases,
@@ -113,7 +109,7 @@ import { ReleaseQuery } from '~/domain/release/query'
 import type { ReleaseView } from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
 import type { ScanResult } from '~/domain/scan/types'
-import { type ScanOutcome, ScanUseCase } from '~/domain/scan/use-case'
+import type { ScanOutcome } from '~/domain/scan/use-case'
 import { SeriesCommand } from '~/domain/series/command'
 import { SeriesQuery } from '~/domain/series/query'
 import type { SagaKey, VolumeNumber } from '~/domain/series/types'
@@ -434,35 +430,6 @@ export namespace DiscoveryUseCase {
       titlesOf(awaited),
     )
     return { ...releases, awaited }
-  }
-
-  /** A volume announced, described for its page before the reader adds it.
-   *  A printed one is described by the model from the title and author the
-   *  watch found; a recording Audible confirmed is read off Audible's own
-   *  catalogue first — cover, narrators, running time, blurb — and the model
-   *  adds what Audible does not say: summary, genre, first publication.
-   *
-   *  Spends one scan, as a typed title does, and is never kept. `not-found`
-   *  for a volume no watch announced in that edition, so it is never a free
-   *  lookup of any title. */
-  export const previewAnnouncedVolume = async (
-    userId: UserId,
-    { saga, language, number }: { saga: SagaKey; language: BookLanguage; number: VolumeNumber },
-    appLanguage: Language,
-  ): Promise<AnnouncedVolumePreview | 'not-found' | Exclude<ScanOutcome, ScanResult>> => {
-    const key = watchKeyOf({ seriesId: saga, language })
-    const watch = (await DiscoveryQuery.watches([key])).get(key)
-    const volume = watch?.volumes.find((found) => found.number === number)
-    if (!watch || !volume) return 'not-found'
-    const heard = volume.asin ? await audibleRecordingOf(volume.asin, language) : undefined
-    const recording = typeof heard === 'object' ? heard : undefined
-    const described = await ScanUseCase.lookUpEdition(
-      userId,
-      announcedEditionOf(watch, volume, recording),
-      appLanguage,
-    )
-    if (typeof described === 'string' || 'failed' in described) return described
-    return announcedPreviewOf(watch, volume, recording, described)
   }
 
   /** Describe one volume of a saga for its page, as its release: the volume as

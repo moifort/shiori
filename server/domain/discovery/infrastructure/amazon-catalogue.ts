@@ -9,7 +9,7 @@ const logger = createLogger('amazon-catalogue')
 
 const LOOKUP_TIMEOUT_MS = 8000
 
-export type AmazonEdition = { releaseDate?: ReleaseDate }
+type AmazonEdition = { releaseDate?: ReleaseDate }
 
 /** What Amazon's page for a printed edition says of it: the day it came out or
  *  comes out, or `unknown` when Amazon has no such book in that language, or
