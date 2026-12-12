@@ -34,19 +34,16 @@ import {
   titlesWorthMatching,
 } from '~/domain/kindle/business-rules'
 import { KindleCommand } from '~/domain/kindle/command'
-import { bookFrom as exportedBookFrom, importablesFrom } from '~/domain/kindle/export-rules'
 import { openReadableCredentials } from '~/domain/kindle/infrastructure/credentials-vault'
 import * as api from '~/domain/kindle/infrastructure/kindle-api'
 import { readTitles, TITLES_PER_CALL } from '~/domain/kindle/infrastructure/title-reader'
 import { KindleQuery } from '~/domain/kindle/query'
 import type {
-  ExportedKindleBook,
   ImportableKindleBook,
   KindleAsin,
   KindleLibrarySync,
   KindleSyncRun,
   ReadKindleTitle,
-  UnreadableExport,
 } from '~/domain/kindle/types'
 import { SeriesUseCase } from '~/domain/series/use-case'
 import type { UserId } from '~/domain/shared/types'
@@ -249,42 +246,6 @@ export namespace KindleUseCase {
         startedAt,
       },
     )
-
-  /** What an Amazon data export holds, ticked against the library it would join.
-   *  Saves nothing. Kept for the deprecated export import. */
-  export const readExport = async (
-    userId: UserId,
-    csv: string,
-  ): Promise<ExportedKindleBook[] | UnreadableExport> =>
-    importablesFrom(csv, await BookQuery.shelf(userId))
-
-  /** Catalogue the export rows the reader ticked, from a second read of the same
-   *  file. Kept for the deprecated export import. */
-  export const importExport = async (
-    userId: UserId,
-    csv: string,
-    keys: readonly string[],
-  ): Promise<Book[] | UnreadableExport> => {
-    const found = await readExport(userId, csv)
-    if (found === 'no-title-column') return found
-
-    const wanted = new Set(keys)
-    const chosen = found.filter(
-      (importable) => wanted.has(importable.key) && !importable.alreadyInLibrary,
-    )
-    const imported: Book[] = []
-    if (chosen.length > 0) {
-      const named = await SeriesUseCase.filedAfterCatalogues(chosen.map(exportedBookFrom))
-      await AnalyticsUseCase.whileStale(userId, () =>
-        BookCommand.withLibraryWrites(userId, () =>
-          bulkSave(named, async (book) => {
-            imported.push(await BookCommand.add(userId, book))
-          }),
-        ),
-      )
-    }
-    return imported
-  }
 }
 
 /** The books the pass links to their Kindle title, the library as it reads once

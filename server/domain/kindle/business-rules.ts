@@ -57,10 +57,7 @@ const GUIDE_WORD = [
   '用户指南',
   'ユーザーガイド',
 ].join('|')
-const DEVICE_GUIDE = new RegExp(
-  String.raw`kindle.*(?:${GUIDE_WORD})|(?:${GUIDE_WORD}).*kindle`,
-  'is',
-)
+const DEVICE_GUIDE = new RegExp(`kindle.*(?:${GUIDE_WORD})|(?:${GUIDE_WORD}).*kindle`, 'is')
 
 /** Whether a title of the account is a document Amazon files under every
  *  Kindle — the device's user's guide, in every language the device speaks —
@@ -389,7 +386,7 @@ export const kindleLinksFor = (
 /** When paperbacks began to be linked to their Kindle title: the deploy of
  *  that change. A pass before it matched ebooks only, so it settled nothing
  *  about a paperback. */
-export const PAPERBACKS_LINKED_SINCE = new Date('2026-10-02T12:42:00.000Z')
+const PAPERBACKS_LINKED_SINCE = new Date('2026-10-02T12:42:00.000Z')
 
 /** The titles a pass matches books against, so that a pair compared on an
  *  earlier night is not compared again: it did not match then, and neither
