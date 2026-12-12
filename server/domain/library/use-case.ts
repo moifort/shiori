@@ -37,7 +37,7 @@ const PEOPLE_LIMIT = 12
 /** The most subgenre pills a genre page offers: the most used ones. */
 const SUBGENRE_LIMIT = 12
 
-export type ShelfRail = 'recent' | 'toRead' | 'readRecently' | 'favorites'
+type ShelfRail = 'recent' | 'toRead' | 'readRecently' | 'favorites'
 
 /** The Library tab's entry screen, one rail at a time: each reads the library
  *  scan the request shares, so asking for every rail costs one scan, and the
@@ -66,37 +66,30 @@ export namespace LibraryUseCase {
 
   /** "Coups de cœur": what the reader loved, a volume left unrated judged by
    *  its saga — read beside the saga opinions. */
-  const favorites = async (userId: UserId, view: ShelvesView): Promise<BookView[]> => {
-    const [books, opinions] = await Promise.all([
-      BookQuery.shelf(userId),
-      SeriesOpinionQuery.all(userId),
-    ])
-    const sagas = sagaJudgementsOf(opinions)
-    return BookQuery.withSignedCovers(
-      shelvedInView(books, view)
-        .filter((book) => isLovedBook(book, sagas))
-        .slice(0, RAIL_LIMIT),
-    )
-  }
-
-  /** "Coups de cœur" beside the hearted sagas: the hearted books, less the
-   *  volumes of a saga the reader hearted, which `lovedSeries` draws whole. */
-  export const favoritesBesideSeries = async (
+  const favorites = async (
     userId: UserId,
     view: ShelvesView,
+    besideSeries = false,
   ): Promise<BookView[]> => {
     const [books, opinions] = await Promise.all([
       BookQuery.shelf(userId),
       SeriesOpinionQuery.all(userId),
     ])
     const sagas = sagaJudgementsOf(opinions)
-    const hearted = heartedSagasOf(opinions)
+    const hearted = besideSeries ? heartedSagasOf(opinions) : undefined
     return BookQuery.withSignedCovers(
       shelvedInView(books, view)
-        .filter((book) => isLovedBook(book, sagas) && outsideHeartedSagas(book, hearted))
+        .filter(
+          (book) => isLovedBook(book, sagas) && (!hearted || outsideHeartedSagas(book, hearted)),
+        )
         .slice(0, RAIL_LIMIT),
     )
   }
+
+  /** "Coups de cœur" beside the hearted sagas: the hearted books, less the
+   *  volumes of a saga the reader hearted, which `lovedSeries` draws whole. */
+  export const favoritesBesideSeries = (userId: UserId, view: ShelvesView): Promise<BookView[]> =>
+    favorites(userId, view, true)
 
   /** The sagas of "Coups de cœur": those the reader hearted holding a book of
    *  the view, the one shelved last first. */

@@ -71,7 +71,7 @@ export const PILE_SECTION_LIMIT = 15
 
 /** The fewest stars that make an author or a narrator a favourite: a heart
  *  counts too, whatever it sits on. */
-export const FAVORITE_RATING = 4
+const FAVORITE_RATING = 4
 
 const isFavorite = (book: Pick<Book, 'favorite' | 'rating'>): boolean =>
   book.favorite === true || (book.rating !== undefined && book.rating >= FAVORITE_RATING)
