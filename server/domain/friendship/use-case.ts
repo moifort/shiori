@@ -10,6 +10,7 @@ import {
   lastAddedOf,
   lastDroppedOf,
   lastFinishedOf,
+  outsideHeartedSagas,
   SHELF_STATUSES,
   seriesRatingsOf,
   shelfDateOf,
@@ -38,7 +39,6 @@ import type { ReleaseFormat } from '~/domain/discovery/types'
 import { DiscoveryUseCase } from '~/domain/discovery/use-case'
 import {
   type FriendPick,
-  favoritesOutsideSagas,
   friendPicksOf,
   friendSagaStateOf,
   inReadingOrder,
@@ -190,7 +190,7 @@ export type FriendRecommendations = {
 /** Whether a friend's book can be taken as an audiobook: Audible sells it in
  *  its language, sells none, or could not be asked — in which case the reader
  *  is left to decide, as before anybody asked. */
-export type AudioAvailability = 'available' | 'unavailable' | 'unknown'
+type AudioAvailability = 'available' | 'unavailable' | 'unknown'
 
 /** How many of each Découvrir shows. */
 const RECOMMENDATIONS_SHOWN = 20
@@ -201,7 +201,7 @@ export type FriendSagaPage = { sagas: FriendSaga[]; hasMore: boolean }
 
 /** The statuses a book copied from a friend may land in: on the pile, or
  *  straight among the books read, for a reader who had already read it. */
-export type CopiedStatus = Extract<ReadingStatus, 'to-read' | 'read'>
+type CopiedStatus = Extract<ReadingStatus, 'to-read' | 'read'>
 
 export namespace FriendshipUseCase {
   /** The reader's friends, named. One scan of the friendships and one batched
@@ -280,10 +280,7 @@ export namespace FriendshipUseCase {
     userId: UserId,
     friendIds: readonly UserId[] = [],
   ): Promise<FriendsShelf> => {
-    const friendships = await FriendshipQuery.all(userId)
-    const everyone = friendships.flatMap((friendship) =>
-      friendship.userIds.filter((member) => member !== userId),
-    )
+    const everyone = await FriendshipQuery.friendsOf(userId)
     const chosen =
       friendIds.length === 0 ? everyone : everyone.filter((id) => friendIds.includes(id))
     const [owned, shelves] = await Promise.all([
@@ -336,12 +333,12 @@ export namespace FriendshipUseCase {
    *  friends, reading only the copies found), and the profiles of the friends
    *  who said something (one batched read) — never a friend's whole library. */
   export const opinionsOn = async (userId: UserId, bookId: BookId): Promise<FriendOpinion[]> => {
-    const [story, friendships] = await Promise.all([
+    const [story, friendIds] = await Promise.all([
       BookQuery.storyOf(userId, bookId),
-      FriendshipQuery.all(userId),
+      FriendshipQuery.friendsOf(userId),
     ])
     if (!story) return []
-    return signedOpinionsOf(await BookQuery.sharedCopiesOf(friendIdsOf(userId, friendships), story))
+    return signedOpinionsOf(await BookQuery.sharedCopiesOf(friendIds, story))
   }
 
   /** The same conversation under a friend's book: what every friend who keeps
@@ -358,11 +355,10 @@ export namespace FriendshipUseCase {
     friendId: UserId,
     bookId: BookId,
   ): Promise<FriendBookOpinions> => {
-    const [story, friendships] = await Promise.all([
+    const [story, friendIds] = await Promise.all([
       BookQuery.sharedStoryOf(friendId, bookId),
-      FriendshipQuery.all(userId),
+      FriendshipQuery.friendsOf(userId),
     ])
-    const friendIds = friendIdsOf(userId, friendships)
     if (!story || !friendIds.includes(friendId)) return { opinions: [] }
     const copies = await BookQuery.sharedCopiesOf([...friendIds, userId], story, userId)
     const mine = copies
@@ -405,7 +401,7 @@ export namespace FriendshipUseCase {
     viewerId: UserId,
     ownerId: UserId,
     page: { limit: number; after?: BookId },
-    view: { status?: ReadingStatus; favorite?: boolean; loved?: boolean; format?: BookFormat },
+    view: { status?: ReadingStatus; loved?: boolean; format?: BookFormat },
   ): Promise<FriendLibraryPage | undefined> => {
     if (!(await canRead(viewerId, ownerId))) return undefined
     const [books, owned] = await Promise.all([
@@ -414,14 +410,13 @@ export namespace FriendshipUseCase {
     ])
     const statuses = view.status
       ? [view.status]
-      : view.favorite || view.loved
+      : view.loved
         ? undefined
         : // All but the dropped books, which have their own filter — the
           // reader's own Library tab does the same.
           SHELF_STATUSES
     const kept = books.filter(
       (book) =>
-        (!view.favorite || book.favorite === true) &&
         (!statuses || statuses.includes(book.status)) &&
         (!view.format || book.format === view.format),
     )
@@ -449,7 +444,7 @@ export namespace FriendshipUseCase {
     viewerId: UserId,
     ownerId: UserId,
     page: { limit: number; after?: string },
-    view: { state?: SeriesState; favorite?: boolean; loved?: boolean } = {},
+    view: { state?: SeriesState; loved?: boolean } = {},
   ): Promise<FriendSagaPage | undefined> => {
     if (!(await canRead(viewerId, ownerId))) return undefined
     const [books, favoriteSagas, ratings, owned] = await Promise.all([
@@ -462,9 +457,7 @@ export namespace FriendshipUseCase {
       sagaShelvedAt(right).getTime() - sagaShelvedAt(left).getTime() ||
       left.name.localeCompare(right.name)
     const kept = followedSagasOf(books).filter(
-      (saga) =>
-        (!view.state || friendSagaStateOf(saga.books) === view.state) &&
-        (!view.favorite || favoriteSagas.has(saga.saga)),
+      (saga) => !view.state || friendSagaStateOf(saga.books) === view.state,
     )
     const sagas = (
       view.loved
@@ -767,12 +760,6 @@ export namespace FriendshipUseCase {
   }
 }
 
-/** Whether `viewerId` may read `ownerId`'s shelf: a friend's, or their own,
- *  previewed as their friends see it. */
-/** The friends among the members of the reader's friendships. */
-const friendIdsOf = (userId: UserId, friendships: readonly { userIds: readonly UserId[] }[]) =>
-  friendships.flatMap((friendship) => friendship.userIds.filter((member) => member !== userId))
-
 /** One opinion per friend who said something of the copies — stars, heart
  *  or note — signed with their first name and avatar (never a photo), the
  *  oldest first, as a conversation reads. */
@@ -890,10 +877,7 @@ const sharedShelfOf = async (
     .sort((left, right) => right.addedAt.getTime() - left.addedAt.getTime())
     .slice(0, shown)
   const favorites = newestFavoritesFirst(
-    favoritesOutsideSagas(
-      books.filter((book) => book.favorite === true),
-      favoriteSagaIds,
-    ),
+    books.filter((book) => book.favorite === true && outsideHeartedSagas(book, favoriteSagaIds)),
   ).slice(0, shown)
 
   const finished = lastFinishedOf(books)

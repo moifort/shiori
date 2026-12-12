@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Subgenre } from '~/domain/book/primitives'
 import {
-  favoritesOutsideSagas,
   friendPicksOf,
   friendSagaStateOf,
   inReadingOrder,
@@ -49,33 +48,6 @@ describe('newestFavoritesFirst', () => {
       'dated',
       'undated',
       'older undated',
-    ])
-  })
-})
-
-describe('favoritesOutsideSagas', () => {
-  const dune = SagaKey('dune--frank-herbert')
-  const inSaga = (title: string, id: typeof dune) => ({
-    title,
-    series: {
-      id: seriesIdOf(id),
-      saga: id,
-      name: SeriesName('Saga'),
-      volume: VolumeNumber(1),
-      kind: 'main' as const,
-    },
-  })
-
-  test('drops a volume already standing for through its hearted saga', () => {
-    const favorites = [
-      inSaga('Dune', dune),
-      inSaga('Hypérion', SagaKey('hyperion--dan-simmons')),
-      { title: 'Piranesi', series: undefined },
-    ]
-
-    expect(favoritesOutsideSagas(favorites, new Set([dune])).map((book) => book.title)).toEqual([
-      'Hypérion',
-      'Piranesi',
     ])
   })
 })

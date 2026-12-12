@@ -1,6 +1,11 @@
 import { authorKeyOf } from '~/domain/author/primitives'
 import type { AuthorKey } from '~/domain/author/types'
-import { lastActivityOf, shelfDateOf, shelfKeyOf } from '~/domain/book/business-rules'
+import {
+  lastActivityOf,
+  outsideHeartedSagas,
+  shelfDateOf,
+  shelfKeyOf,
+} from '~/domain/book/business-rules'
 import type { Book, Genre, TaggedSubgenre } from '~/domain/book/types'
 import { sagaKeyFor } from '~/domain/series/primitives'
 import type { SagaKey, SeriesState } from '~/domain/series/types'
@@ -21,16 +26,6 @@ export const newestFavoritesFirst = <
   const heartedAt = (book: Favorite) => (book.favoritedAt ?? lastActivityOf(book)).getTime()
   return [...favorites].sort((left, right) => heartedAt(right) - heartedAt(left))
 }
-
-/** The hearted books that are not already shown through a hearted saga.
- *
- *  A favourite saga stands for its volumes: listing one of them again among the
- *  favourite books would say the same thing twice, and a list shared with
- *  somebody else would carry the volume twice. */
-export const favoritesOutsideSagas = <Favorite extends Pick<Book, 'series'>>(
-  favorites: readonly Favorite[],
-  favoriteSagaIds: ReadonlySet<SagaKey>,
-): Favorite[] => favorites.filter((book) => !book.series || !favoriteSagaIds.has(book.series.saga))
 
 /** The subgenre a saga is described by: the leading subgenre of the first
  *  volume that carries the saga's genre, so the pair reads as one description
@@ -68,7 +63,7 @@ export const friendSagaStateOf = (
 
 /** A heart one friend gave lately: to a saga, or to a book no hearted saga of
  *  theirs already stands for. */
-export type RecentHeart<Favorite, Saga> = { friendId: UserId; favoritedAt: Date } & (
+type RecentHeart<Favorite, Saga> = { friendId: UserId; favoritedAt: Date } & (
   | { book: Favorite; saga?: never }
   | { saga: Saga; book?: never }
 )
@@ -104,12 +99,12 @@ export const recentHeartsOf = <
       seen.add(saga.saga)
       return [{ friendId, favoritedAt, saga }]
     })
-    const bookHearts = favoritesOutsideSagas(
-      books.filter((book) => book.favorite === true),
-      new Set(favoriteSagas.keys()),
-    ).flatMap((book): RecentHeart<Favorite, Saga>[] =>
-      isRecent(book.favoritedAt) ? [{ friendId, favoritedAt: book.favoritedAt, book }] : [],
-    )
+    const favoriteSagaIds = new Set(favoriteSagas.keys())
+    const bookHearts = books
+      .filter((book) => book.favorite === true && outsideHeartedSagas(book, favoriteSagaIds))
+      .flatMap((book): RecentHeart<Favorite, Saga>[] =>
+        isRecent(book.favoritedAt) ? [{ friendId, favoritedAt: book.favoritedAt, book }] : [],
+      )
     return [...sagaHearts, ...bookHearts].sort(newestHeartFirst).slice(0, 1)
   })
   return hearts.sort(newestHeartFirst).slice(0, limit)
@@ -182,7 +177,7 @@ const picksOf = <Item>(
 }
 
 /** An author as the friends' hearts name them. */
-export type PickedAuthor = { key: AuthorKey; name: AuthorName }
+type PickedAuthor = { key: AuthorKey; name: AuthorName }
 
 type PickedBook = Pick<
   Book,
@@ -273,7 +268,7 @@ export const friendPicksOf = <
 }
 
 /** A book on one of the shelves merged into the friends' page, with whose it is. */
-export type ShelfEntry<Item> = { friendId: UserId; book: Item }
+type ShelfEntry<Item> = { friendId: UserId; book: Item }
 
 type DatedBook = Pick<
   Book,
@@ -349,7 +344,7 @@ type OpinionCopy = Pick<
 /** When a copy's opinion was given: the note's day, else the verdict's — the
  *  stars or the heart — else, for an opinion older than its dates, the day the
  *  book was finished or shelved. */
-export const saidAtOf = (copy: OpinionCopy): Date =>
+const saidAtOf = (copy: OpinionCopy): Date =>
   copy.notedAt ?? copy.ratedAt ?? copy.favoritedAt ?? copy.finishedAt ?? copy.addedAt
 
 /** One opinion per friend, out of the copies they keep of one story — a

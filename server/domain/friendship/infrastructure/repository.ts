@@ -1,4 +1,3 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
 import type { Friendship, Invitation, InvitationCode } from '~/domain/friendship/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
@@ -20,19 +19,12 @@ const invitations = () =>
 const friendships = () =>
   db().collection('friendships').withConverter(genericDataConverter<Friendship>())
 
-export const findInvitation = async (code: InvitationCode): Promise<Invitation | undefined> =>
-  (await invitations().doc(code).get()).data()
-
 export const findInvitationsBy = async (userId: UserId): Promise<Invitation[]> =>
   (await invitations().where('userId', '==', userId).get()).docs.map((doc) => doc.data())
 
 export const saveInvitation = async (invitation: Invitation): Promise<Invitation> => {
   await invitations().doc(invitation.code).set(withoutAbsentFields(invitation))
   return invitation
-}
-
-export const removeInvitation = async (code: InvitationCode): Promise<void> => {
-  await invitations().doc(code).delete()
 }
 
 export const removeInvitations = async (codes: readonly InvitationCode[]): Promise<void> =>
@@ -53,18 +45,6 @@ export const findAllByUser = (userId: UserId): Promise<Friendship[]> =>
     },
     { shareInFlight: true },
   )
-
-export const saveFriendship = async (
-  friendship: Friendship,
-  batch?: WriteBatch,
-): Promise<Friendship> => {
-  const ref = friendships().doc(friendship.id)
-  const document = withoutAbsentFields(friendship)
-  if (batch) batch.set(ref, document)
-  else await ref.set(document)
-  for (const userId of friendship.userIds) evictFromRequestCache(friendsCacheKey(userId))
-  return friendship
-}
 
 /** Spend an invitation on the reader holding it, in one transaction: the
  *  invitation is read, checked, turned into a friendship and deleted together,
