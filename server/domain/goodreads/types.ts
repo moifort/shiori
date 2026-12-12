@@ -58,7 +58,7 @@ export type GoodreadsChoices = {
 }
 
 /** How a row stands against the library it would join. */
-export type GoodreadsVerdict = 'new' | 'held' | 'uncertain'
+type GoodreadsVerdict = 'new' | 'held' | 'uncertain'
 
 /** A row as the preview shows it. */
 export type GoodreadsPreviewRow = GoodreadsRow & {
