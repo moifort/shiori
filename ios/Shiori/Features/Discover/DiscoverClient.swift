@@ -73,9 +73,12 @@ extension DiscoverClient {
             return book.id
         },
         alertsSilenced: {
-            let denied = await PushRegistrar.shared.authorizationStatus() == .denied
+            // The system already blocks every alert: no need to ask the server.
+            if await PushRegistrar.shared.authorizationStatus() == .denied {
+                return true
+            }
             let settings = try? await NotificationsAPI.settings()
-            return denied || (settings?.enabled.isEmpty ?? false)
+            return settings?.enabled.isEmpty ?? false
         },
         sagaVolumes: { try await BookAPI.sagaVolumes(seriesId: $0, language: $1) },
         cataloguedSagaVolumes: { try await BookAPI.cataloguedSagaVolumes(seriesId: $0, language: $1, proposal: $2) },

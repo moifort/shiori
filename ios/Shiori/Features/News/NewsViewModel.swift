@@ -183,6 +183,8 @@ final class NewsViewModel {
         let token = generation
         isLoading = !hasLoaded
         defer { if token == generation { isLoading = false } }
+        let client = client
+        async let silenced = client.alertsSilenced()
         let (first, dated, voices, year, winners, discoveries, wishlist) = await fetchOpening()
         guard token == generation else { return }
         // Over news already on screen, what changed slides into place rather
@@ -213,7 +215,7 @@ final class NewsViewModel {
         if case let .failure(error) = wishlist, !isCancellation(error) { reportError(error) }
         hasLoaded = true
         if case .success = first { saveSnapshot() }
-        await loadAlerts()
+        alertsSilenced = await silenced
     }
 
     func loadMore() async {
