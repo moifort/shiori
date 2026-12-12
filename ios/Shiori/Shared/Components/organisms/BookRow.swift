@@ -63,16 +63,20 @@ struct BookRow: View {
     /// Between the card's edges and the row's content — the list's own inset
     /// on an iPhone, stated here so the separator can span it.
     private static let horizontalInset: CGFloat = 16
+    /// Matches `BookCover`'s default width, so we only store a taller height.
+    private static let coverWidth: CGFloat = 56
 
-    /// The height of the text beside the cover, which the cover stretches to
-    /// so its bottom sits level with the last line.
+    /// The height of the text beside the cover when taller than the cover's
+    /// natural height, which the cover stretches to so its bottom sits level
+    /// with the last line.
     @State private var textHeight: CGFloat?
 
     var body: some View {
+        let naturalCoverHeight = Self.coverWidth * 1.5
         // Top-aligned so the first line of text starts level with the cover,
         // whether that line is a volume label or the title itself.
         HStack(alignment: .top, spacing: 12) {
-            BookCover(book: cover, minHeight: textHeight)
+            BookCover(book: cover, width: Self.coverWidth, minHeight: textHeight)
 
             VStack(alignment: .leading, spacing: 3) {
                 // The marks share the first line with the text rather than
@@ -149,7 +153,14 @@ struct BookRow: View {
                     .padding(.top, 1)
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
+            .onGeometryChange(for: Optional<CGFloat>.self) { proxy in
+                let height = proxy.size.height
+                return height > naturalCoverHeight ? height : nil
+            } action: { needed in
+                // BookCover clamps to `max(width * 1.5, minHeight ?? 0)`: leave
+                // `textHeight` nil for ordinary rows so they do not re-run body on appear.
+                if textHeight != needed { textHeight = needed }
+            }
 
             if let releaseDate {
                 Spacer(minLength: 8)

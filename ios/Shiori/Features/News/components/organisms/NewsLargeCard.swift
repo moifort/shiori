@@ -95,6 +95,8 @@ struct NewsLargeCard: View {
     private var card: NewsCard { item.card }
 
     var body: some View {
+        let day = item.day
+        let tags = self.tags(for: day)
         HStack(alignment: .top, spacing: 14) {
             PosterCover(
                 book: card.cover,
@@ -112,7 +114,7 @@ struct NewsLargeCard: View {
                     NewsPersonPill(item: item, isLarge: true) { target in
                         Task { await onAction(.openPerson(target)) }
                     }
-                    .padding(.trailing, item.day == nil ? 0 : Self.leafRoom - 14)
+                    .padding(.trailing, day == nil ? 0 : Self.leafRoom - 14)
                     // Its top on the date's: 10 pt from the card's edge, as
                     // the badge, not the column's 14.
                     .padding(.top, -4)
@@ -124,12 +126,12 @@ struct NewsLargeCard: View {
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.8))
                     .lineLimit(1)
-                    .padding(.trailing, item.day == nil ? 0 : Self.leafRoom)
+                    .padding(.trailing, day == nil ? 0 : Self.leafRoom)
                 Text(card.cover.title)
                     .font(.title3.weight(.bold))
                     .lineLimit(2)
                     .layoutPriority(1)
-                    .padding(.trailing, item.day == nil ? 0 : Self.leafRoom)
+                    .padding(.trailing, day == nil ? 0 : Self.leafRoom)
                 if !tags.isEmpty {
                     HStack(spacing: 6) {
                         ForEach(tags, id: \.self) { OutlinedTag(text: $0, isFrosted: false) }
@@ -149,8 +151,8 @@ struct NewsLargeCard: View {
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
-            if let date = item.day {
-                ReleaseDateBadge(date: date, onGlass: true)
+            if let day {
+                ReleaseDateBadge(date: day, onGlass: true)
                     .padding(10)
             }
         }
@@ -172,10 +174,10 @@ struct NewsLargeCard: View {
     /// "Audio" first for a recording, what matters most, then how long is
     /// left before a release ahead, then the language when it is not the
     /// phone's.
-    private var tags: [String] {
+    private func tags(for day: String?) -> [String] {
         var tags: [String] = []
         if card.cover.format == .audiobook { tags.append(String(localized: "Audio")) }
-        if let date = item.day, let countdown = ReleaseDateText.countdown(date) { tags.append(countdown) }
+        if let day, let countdown = ReleaseDateText.countdown(day) { tags.append(countdown) }
         if let language = card.cover.language, language.isForeign { tags.append(language.code) }
         return tags
     }

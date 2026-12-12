@@ -49,14 +49,10 @@ struct NewsPage: View {
     let onAction: (NewsAction) async -> Void
 
     /// The first day whose covers are on the agenda's rail.
-    @State private var lead: Date?
+    @State private var lead = NewsAgendaLeadDay()
 
     private func act(_ action: NewsAction) {
         Task { await onAction(action) }
-    }
-
-    private var day: NewsAgendaDay? {
-        agenda.days.first { $0.day == (lead ?? agenda.openingDay) }
     }
 
     var body: some View {
@@ -102,7 +98,7 @@ struct NewsPage: View {
                                 days: agenda.days,
                                 today: agenda.today,
                                 opening: agenda.openingDay,
-                                lead: $lead,
+                                lead: lead,
                                 wished: wished,
                                 onAction: onAction
                             )
@@ -111,14 +107,12 @@ struct NewsPage: View {
                     // The first cover's colours run up under the title and
                     // fade into the page.
                     .background(alignment: .top) {
-                        CoverBackdrop(
-                            url: (agenda.headlines.first?.card ?? day?.cards.first)?.cover.coverURL,
-                            fadeHeight: 160,
-                            ground: Color(.systemBackground)
+                        NewsTopBackdrop(
+                            headlineCard: agenda.headlines.first?.card,
+                            days: agenda.days,
+                            openingDay: agenda.openingDay,
+                            lead: lead
                         )
-                        .frame(height: 760)
-                        .offset(y: -300)
-                        .animation(.smooth, value: day?.id)
                     }
                     shelves
                 }
@@ -173,6 +167,36 @@ struct NewsPage: View {
 
 // MARK: - L'agenda
 
+/// The first day whose covers are on the agenda's rail. Held in a class, and
+/// read only by the top backdrop: on `NewsPage`'s own state, every day crossed
+/// while scrolling the rail rebuilt the whole page and every shelf below it.
+@MainActor
+@Observable
+final class NewsAgendaLeadDay {
+    var day: Date?
+}
+
+/// The top backdrop of Actualité: reads `lead.day` on its own so scrolling the
+/// agenda's horizontal rail only re-evaluates the backdrop rather than every shelf.
+private struct NewsTopBackdrop: View {
+    let headlineCard: NewsCard?
+    let days: [NewsAgendaDay]
+    let openingDay: Date?
+    let lead: NewsAgendaLeadDay
+
+    var body: some View {
+        let day = days.first { $0.day == (lead.day ?? openingDay) }
+        CoverBackdrop(
+            url: (headlineCard ?? day?.cards.first)?.cover.coverURL,
+            fadeHeight: 160,
+            ground: Color(.systemBackground)
+        )
+        .frame(height: 760)
+        .offset(y: -300)
+        .animation(.smooth, value: day?.id)
+    }
+}
+
 /// The agenda: its title, the strip of the days that bring something — the
 /// month over the first leaf of each, a dot under each leaf for its news — and
 /// under the strip every day's covers in one rail, oldest first, with no end
@@ -184,7 +208,7 @@ struct NewsAgendaSection: View {
     let today: Date
     let opening: Date?
     /// The first day on screen, for the backdrop's colours.
-    @Binding var lead: Date?
+    let lead: NewsAgendaLeadDay
     /// The cards' books just wished for, by `NewsCard.key`.
     var wished: NewsWishes = []
     let onAction: (NewsAction) async -> Void
@@ -219,6 +243,9 @@ struct NewsAgendaSection: View {
 
     var body: some View {
         let entries = Self.entries(days)
+        let cardHeight = entries.count <= NewsShelf.cardLimit
+            ? NewsLargeCard.height(for: entries.map(\.item))
+            : NewsLargeCard.height
         VStack(alignment: .leading, spacing: 10) {
             Text("L'agenda")
                 .font(.title2.weight(.bold))
@@ -253,7 +280,7 @@ struct NewsAgendaSection: View {
                         if entries.count <= NewsShelf.cardLimit {
                             NewsLargeCard(
                                 item: entry.item, isWished: wished.isWished(entry.item),
-                                wishes: wished, height: NewsLargeCard.height(for: entries.map(\.item)), onAction: onAction
+                                wishes: wished, height: cardHeight, onAction: onAction
                             )
                                 .containerRelativeFrame(.horizontal) { width, _ in
                                     SeriesReleaseCard.railWidth(width, count: entries.count)
@@ -280,7 +307,7 @@ struct NewsAgendaSection: View {
                 let onScreen = Set(entries.filter { visible.contains($0.id) }.map(\.day))
                 guard !onScreen.isEmpty, onScreen != shown else { return }
                 shown = onScreen
-                lead = onScreen.min()
+                lead.day = onScreen.min()
                 if let first = onScreen.min() {
                     withAnimation(.smooth) { strip.scrollTo(id: first, anchor: .leading) }
                 }
@@ -290,7 +317,7 @@ struct NewsAgendaSection: View {
         .onAppear {
             guard shown.isEmpty, let opening else { return }
             shown = [opening]
-            lead = opening
+            lead.day = opening
             strip.scrollTo(id: opening, anchor: .leading)
             if let first = entries.first(where: { $0.day == opening }) {
                 rail.scrollTo(id: first.id, anchor: .leading)
