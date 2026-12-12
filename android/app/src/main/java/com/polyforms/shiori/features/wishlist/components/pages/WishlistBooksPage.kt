@@ -64,6 +64,7 @@ import com.polyforms.shiori.shared.book.WishContextMenuBox
 import com.polyforms.shiori.shared.components.molecules.EmptyState
 import com.polyforms.shiori.shared.components.molecules.FilterPill
 import com.polyforms.shiori.shared.components.molecules.FilterPills
+import com.polyforms.shiori.shared.components.molecules.FilterSwitch
 import com.polyforms.shiori.shared.components.organisms.BookCover
 import com.polyforms.shiori.shared.components.styles.Shiori
 import com.polyforms.shiori.shared.components.styles.saturation
@@ -81,22 +82,24 @@ sealed interface WishlistBooksAction {
     data class SelectGenre(val genre: BookGenre?) : WishlistBooksAction
     data class SelectSource(val source: WishlistSource?) : WishlistBooksAction
 
-    /** "Non disponible", the menu's switch: the editions not to be had yet alone. */
-    data class SelectUnavailable(val on: Boolean) : WishlistBooksAction
+    /** "Disponibles", the pill after "Tout": what can be had now alone. */
+    data class SelectAvailable(val on: Boolean) : WishlistBooksAction
 }
 
 /**
  * The wishlist's "Livres", as the library's: the covers alone, five by row, edge to edge, under
  * the month each came onto the list. Every cover says where it came from at its foot, an edition
- * announced its day instead; one not to be had yet is greyed. The pills narrow it to a genre; the
- * bar's menu ([WishlistBooksFilterMenu]) to a way in and to what is not to be had yet. A saga's own
- * page draws it bare, without either. The screen's bar draws the title.
+ * announced its day instead; one not to be had yet is greyed. The pills narrow it to what can be had
+ * now and to a genre; the bar's menu ([WishlistBooksFilterMenu]) to a way in. A saga's own page
+ * draws it bare, without either. The screen's bar draws the title. [available] is the "Disponibles"
+ * pill; null offers none, as on a saga's page or a list with nothing to wait for.
  */
 @Composable
 fun WishlistBooksPage(
     months: List<WishlistMonth>,
     genres: List<BookGenre>,
     selectedGenre: BookGenre?,
+    available: Boolean? = null,
     onAction: suspend (WishlistBooksAction) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -111,12 +114,16 @@ fun WishlistBooksPage(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            if (genres.size > 1) {
+            if (genres.size > 1 || available != null) {
                 fullWidth("pills") {
                     Box(Modifier.padding(bottom = 8.dp)) {
-                        FilterPills(genres.map { FilterPill(it.name, it.label) }, selectedGenre?.name, { id ->
-                            send(WishlistBooksAction.SelectGenre(id?.let { BookGenre.valueOf(it) }))
-                        })
+                        FilterPills(
+                            if (genres.size > 1) genres.map { FilterPill(it.name, it.label) } else emptyList(),
+                            selectedGenre?.name,
+                            { id -> send(WishlistBooksAction.SelectGenre(id?.let { BookGenre.valueOf(it) })) },
+                            toggle = available?.let { FilterSwitch(L("Disponibles"), it) },
+                            onToggle = { send(WishlistBooksAction.SelectAvailable(it)) },
+                        )
                     }
                 }
             }
@@ -170,7 +177,7 @@ private fun MosaicCell(entry: WishlistEntry, foot: WishlistFoot) {
 
 /**
  * A line at a cover's foot, in white on a darkened fade, as the library's mosaic draws its stars:
- * what the book's way in says of it, or the day an edition comes, after the calendar as in the rails.
+ * what the book's way in says of it, or the day an edition comes.
  */
 @Composable
 private fun MosaicFoot(foot: WishlistFoot, modifier: Modifier = Modifier) {
@@ -180,7 +187,6 @@ private fun MosaicFoot(foot: WishlistFoot, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (foot.isReleaseDay) Icon(Symbol("calendar"), null, Modifier.size(9.dp), tint = Color.White)
         Text(
             foot.text,
             style = Shiori.type.caption2.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, shadow = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 4f)),
@@ -193,33 +199,24 @@ private fun MosaicFoot(foot: WishlistFoot, modifier: Modifier = Modifier) {
 }
 
 /**
- * The way in, then what is not to be had yet, as the library's menu puts "Coups de cœur" under the
- * statuses: the genres hold the pills. Only what the list holds is offered; nothing to choose offers
- * no menu. Its button says what narrows the page, "Tout" when nothing does. [unavailable] is the
- * "Non disponible" switch; null offers none, as on a list with nothing to wait for.
+ * The way in: the pills hold what can be had and the genres. Only what the list holds is offered; a
+ * single way in offers no menu. Its button says the way in picked, "Tout" when none is.
  */
 @Composable
 fun WishlistBooksFilterMenu(
     sources: List<WishlistSource>,
     selectedSource: WishlistSource?,
-    unavailable: Boolean?,
     onAction: (WishlistBooksAction) -> Unit,
 ) {
-    if (sources.size <= 1 && unavailable == null) return
+    if (sources.size <= 1) return
     val entries = buildList {
-        if (sources.size > 1) {
-            add(MenuEntry.Item(L("Toutes"), checked = selectedSource == null) { onAction(WishlistBooksAction.SelectSource(null)) })
-            sources.forEach { source ->
-                add(MenuEntry.Item(source.label, checked = selectedSource == source) { onAction(WishlistBooksAction.SelectSource(source)) })
-            }
-        }
-        if (unavailable != null) {
-            if (isNotEmpty()) add(MenuEntry.Divider)
-            add(MenuEntry.Item(L("Non disponible"), "hourglass", checked = unavailable) { onAction(WishlistBooksAction.SelectUnavailable(!unavailable)) })
+        add(MenuEntry.Header(L("Provenance")))
+        add(MenuEntry.Item(L("Toutes"), checked = selectedSource == null) { onAction(WishlistBooksAction.SelectSource(null)) })
+        sources.forEach { source ->
+            add(MenuEntry.Item(source.label, checked = selectedSource == source) { onAction(WishlistBooksAction.SelectSource(source)) })
         }
     }
-    val title = listOfNotNull(selectedSource?.label, if (unavailable == true) L("Non disponible") else null).joinToString(" · ").ifEmpty { L("Tout") }
-    ToolbarFilterMenu(if (unavailable == true) "hourglass" else "line.3.horizontal.decrease", title, entries)
+    ToolbarFilterMenu("line.3.horizontal.decrease", selectedSource?.label ?: L("Tout"), entries)
 }
 
 @Preview(showBackground = true)
@@ -231,5 +228,5 @@ private fun WishlistBooksPagePreview() = PreviewSurface {
 @Preview(showBackground = true)
 @Composable
 private fun WishlistBooksFilterMenuPreview() = PreviewSurface {
-    WishlistBooksFilterMenu(WishlistFixtures.wishlist.sources, null, unavailable = false) {}
+    WishlistBooksFilterMenu(WishlistFixtures.wishlist.sources, null) {}
 }

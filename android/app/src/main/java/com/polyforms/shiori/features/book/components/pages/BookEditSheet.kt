@@ -265,7 +265,7 @@ fun BookEditSheet(
                     }
                     SubgenreField(subgenres, { subgenres = it }, subgenreSuggestions)
                 }
-                MenuPicker(language, listOf<BookLanguage?>(null) + BookLanguage.entries, { it?.label ?: L("Non renseignée") }, { language = it }) { RowLabel(L("Langue"), "globe") }
+                MenuPicker(language, listOf<BookLanguage?>(null) + BookLanguage.byName, { it?.label ?: L("Non renseignée") }, { language = it }) { RowLabel(L("Langue"), "globe") }
                 LabeledField(L("ISBN"), "barcode", divider = false) { PlainTextField(isbn, { isbn = it }, "978…", keyboardType = KeyboardType.Number, textAlign = TextAlign.End) }
             }
             FormSection(

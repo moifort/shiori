@@ -84,6 +84,8 @@ fun LibraryShelvesScreen(
                 LibraryShelvesAction.Refresh -> viewModel.load()
             }
         }
-        if (genre != null) ScreenBar() else ScrollAwayBar(L("Bibliothèque"), bar)
+        // The tab's root carries "Partager" and the avatar, as the home does; a genre page, pushed,
+        // keeps only its name.
+        if (genre != null) ScreenBar() else ScrollAwayBar(L("Bibliothèque"), bar, trailing = { ShareListsButton() })
     }
 }

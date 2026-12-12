@@ -384,7 +384,7 @@ private fun factTiles(book: Book, onEdit: () -> Unit, onEditGenre: () -> Unit, o
     }
     val year = book.editionYear
     if (BookFact.EDITION_YEAR.applies(book) && year != null) add(FactTile("editionYear", L("Année d'édition"), year.toString(), action = onEdit))
-    if (book.format != BookFormat.AUDIOBOOK) add(FactTile("isbn13", L("ISBN"), book.isbn13, monospaced = true, action = { onEditField(BookField.ISBN13) }))
+    if (book.format != BookFormat.AUDIOBOOK) add(FactTile("isbn13", L("ISBN"), book.isbn13, monospaced = true, fitsOneLine = true, action = { onEditField(BookField.ISBN13) }))
     // Read only: how the book arrived is not the reader's to correct.
     book.origin?.let { add(FactTile("origin", L("Origine"), it.label)) }
 }

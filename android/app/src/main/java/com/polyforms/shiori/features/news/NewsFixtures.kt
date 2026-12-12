@@ -66,7 +66,7 @@ object NewsFixtures {
     /** The favourite author's announcement. */
     val authorRelease = UpcomingRelease(
         "saga~red-rising~6", ReleaseSource.SAGA, BookFormat.BOOK, "Light Bringer", listOf("Pierce Brown"), isoDay(48), openLibrary(15157697),
-        "Red Rising", 6, pierce, 5.0, true,
+        "Red Rising", 6, pierce, 5.0, true, favoriteAuthor = true,
     )
 
     /** Out lately among what the reader follows. */
@@ -89,11 +89,11 @@ object NewsFixtures {
         authorRelease,
         UpcomingRelease(
             "author~piranesi", ReleaseSource.AUTHOR, BookFormat.BOOK, "Piranesi", listOf("Susanna Clarke"), isoThisMonth(4), openLibrary("9781635575637"),
-            null, null, UpcomingRelease.AuthorRef("susanna-clarke", "Susanna Clarke", true, null), null, false,
+            null, null, UpcomingRelease.AuthorRef("susanna-clarke", "Susanna Clarke", true, null), null, false, favoriteAuthor = true,
         ),
         UpcomingRelease(
             "saga~berserk~43", ReleaseSource.SAGA, BookFormat.MANGA, "Berserk, tome 43", listOf("Kentaro Miura"), isoThisMonth(4), openLibrary(15166261),
-            "Berserk", 43, null, null, true,
+            "Berserk", 43, null, null, true, favoriteAuthor = true,
         ),
         UpcomingRelease(
             "awaited~seul-sur-mars", ReleaseSource.AWAITED, BookFormat.AUDIOBOOK, "Seul sur Mars", listOf("Andy Weir"), isoThisMonth(20),

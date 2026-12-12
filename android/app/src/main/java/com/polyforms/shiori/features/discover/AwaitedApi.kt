@@ -51,7 +51,7 @@ enum class ReleaseFormat {
     val symbol: String get() = if (this == BOOK) "book" else "headphones"
     val graphQL: GReleaseFormat get() = if (this == BOOK) GReleaseFormat.BOOK else GReleaseFormat.AUDIOBOOK
 
-    /** The action that awaits a book's edition in this format, in a menu with no format sections — a book the reader holds. In a "+ Ajouter" section it is `sectionAwaitLabel`. */
+    /** The action that awaits a book's edition in this format, in a menu with no format sections — a book the reader holds. In a "+ Ajouter" section it reads "Ajouter aux envies". */
     val awaitLabel: String get() = if (this == BOOK) L("Guetter la traduction") else L("Guetter la sortie audio")
 
     /** Giving that await up, in the same menu. */
@@ -94,11 +94,19 @@ data class AwaitedEdition(
      */
     @Serializable(InstantSerializer::class) val seenAt: Instant? = null,
     /**
+     * Once out, when it became one the reader could have — the latest of the day it was awaited,
+     * its release and the alert that told them — as the server decides it: what "Récemment
+     * disponibles" orders it by.
+     */
+    @Serializable(InstantSerializer::class) val availableSince: Instant? = null,
+    /**
      * Where it was awaited from, as a wish names it: a friend's shelf, Découvrir, an award, an
      * author, a scan. Null for one awaited from the reader's own shelf, or from no shelf before the
      * server kept it.
      */
     val origin: Wish.Origin? = null,
+    /** Whether the reader hearted one of its authors, as the server says: the edition is then a favourite author's news too. */
+    val favoriteAuthor: Boolean? = null,
 ) {
     /** An edition known only by what a page or a fixture says of it: nothing described yet. */
     constructor(
@@ -227,7 +235,9 @@ val AwaitedEditionFields.asDomain: AwaitedEdition
         ownerId = ownerId,
         recommendedBy = recommendedBy,
         seenAt = seenAt?.let(::parseISO8601),
+        availableSince = availableSince?.let(::parseISO8601),
         origin = origin?.let { kept -> Wish.Origin.entries.firstOrNull { it.name == kept.rawValue } },
+        favoriteAuthor = favoriteAuthor,
     )
 
 private val EditionOfferFields.asDomain: EditionOffer

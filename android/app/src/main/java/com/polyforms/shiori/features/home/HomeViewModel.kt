@@ -339,7 +339,8 @@ class HomeViewModel(
             }
             .sortedWith { a, b -> if (a.second != b.second) a.second.compareTo(b.second) else collator.compare(a.first.name, b.first.name) }
             .map { it.first }
-        (recent + upcoming).take(RELEASES_SHOWN)
+        val announced = favouriteAuthorsNews(bookPage.authors, audioPage.authors, awaited)
+        withFavouriteAuthorsNews((recent + upcoming).take(RELEASES_SHOWN), announced, today)
     }
 
     suspend fun loadOnAppear() {

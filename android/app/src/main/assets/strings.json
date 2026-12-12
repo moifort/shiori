@@ -253,16 +253,6 @@
  "%lld livres datés": {
   "en": "%lld books dated"
  },
- "%lld livres de votre liste d'envies": {
-  "fr": {
-   "one": "%lld livre de votre liste d'envies",
-   "other": "%lld livres de votre liste d'envies"
-  },
-  "en": {
-   "one": "%lld book from your wishlist",
-   "other": "%lld books from your wishlist"
-  }
- },
  "%lld livres importés": {
   "en": "%lld books imported"
  },
@@ -547,7 +537,7 @@
   "en": "Added"
  },
  "Ajouté hier": {
-  "en": "Added yesterday"
+  "en": "Yesterday"
  },
  "Ajouté le": {
   "en": "Added on"
@@ -576,9 +566,6 @@
  "Alice": {
   "en": "Alice"
  },
- "Allemand": {
-  "en": "German"
- },
  "Alphabétique": {
   "en": "Alphabetical"
  },
@@ -600,14 +587,8 @@
  "Analyse de la couverture": {
   "en": "Reading the cover"
  },
- "Anglais": {
-  "en": "English"
- },
  "Annoncé": {
   "en": "Announced"
- },
- "Annoncé · %@": {
-  "en": "Announced · %@"
  },
  "Annoncé, sans date": {
   "en": "Announced, no date"
@@ -635,9 +616,6 @@
  },
  "Application": {
   "en": "App"
- },
- "Arabe": {
-  "en": "Arabic"
  },
  "Arrêt dans %@": {
   "en": "Stops in %@"
@@ -767,6 +745,9 @@
  },
  "Aucune envie": {
   "en": "Nothing on your wishlist"
+ },
+ "Aucune idée cadeau": {
+  "en": "No gift ideas"
  },
  "Aucune session": {
   "en": "No sessions"
@@ -1044,9 +1025,6 @@
  "Chargement de plus de vins": {
   "en": "Loading more"
  },
- "Chargement…": {
-  "en": "Loading…"
- },
  "Cherchez un titre, un auteur ou une série de votre bibliothèque.": {
   "en": "Search a title, an author or a series from your library."
  },
@@ -1055,9 +1033,6 @@
  },
  "Chez un ami": {
   "en": "From a friend"
- },
- "Chinois": {
-  "en": "Chinese"
  },
  "Choisir ce portrait": {
   "en": "Choose this portrait"
@@ -1268,9 +1243,6 @@
  "Corriger": {
   "en": "Correct"
  },
- "Coréen": {
-  "en": "Korean"
- },
  "Coup de cœur": {
   "en": "Favorite"
  },
@@ -1368,6 +1340,9 @@
   "en": "Two different books"
  },
  "Disponible": {
+  "en": "Available"
+ },
+ "Disponibles": {
   "en": "Available"
  },
  "Dites-nous ce qui manque ou ce qui gagnerait à changer.": {
@@ -1508,9 +1483,6 @@
  "Erreur serveur (%lld)": {
   "en": "Server error (%lld)"
  },
- "Espagnol": {
-  "en": "Spanish"
- },
  "Essai": {
   "en": "Essay"
  },
@@ -1565,9 +1537,6 @@
  "Formats": {
   "en": "Formats"
  },
- "Français": {
-  "en": "French"
- },
  "Fusion impossible": {
   "en": "Couldn’t merge"
  },
@@ -1621,9 +1590,6 @@
  },
  "Goodreads réserve cette page à l'ordinateur. Si son site mobile s'affiche, touchez aA › Version pour ordinateur. Depuis Fichiers, Partager › Boukin fonctionne aussi.": {
   "en": "Goodreads keeps this page for computers. If its mobile site shows, tap aA › Request Desktop Website. From Files, Share › Boukin works too."
- },
- "Guetter la sortie": {
-  "en": "Watch for release"
  },
  "Guetter la sortie audio": {
   "en": "Watch for the audiobook"
@@ -1828,9 +1794,6 @@
  "Indisponible": {
   "en": "Unavailable"
  },
- "Indisponible, toucher pour réessayer": {
-  "en": "Unavailable, tap to try again"
- },
  "Informations": {
   "en": "Details"
  },
@@ -1855,9 +1818,6 @@
  "Invitez un ami : voyez ce qu'il lit et ses coups de cœur, et piochez dans sa bibliothèque.": {
   "en": "Invite a friend: see what they read and love, and pick from their library."
  },
- "Italien": {
-  "en": "Italian"
- },
  "J'ai adoré ❤️": {
   "en": "Loved it ❤️"
  },
@@ -1872,9 +1832,6 @@
  },
  "Jack Reacher": {
   "en": "Jack Reacher"
- },
- "Japonais": {
-  "en": "Japanese"
  },
  "Je n'ai pas aimé, %@/5": {
   "en": "Didn't like it, %@/5"
@@ -1953,6 +1910,9 @@
  },
  "La durée s'écrit comme 14h30, 14 h ou 45 min.": {
   "en": "Write the duration as 14h30, 14h or 45 min."
+ },
+ "La liste n'a pas pu être lue. Réessayez dans un instant.": {
+  "en": "The list could not be read. Try again in a moment."
  },
  "La page d'Amazon n'a pas pu terminer la connexion. Vous pouvez réessayer maintenant, ou plus tard depuis les réglages.": {
   "en": "Amazon's page couldn't finish signing in. You can try again now, or later from the settings."
@@ -2135,9 +2095,6 @@
  "Liste d'envies indisponible": {
   "en": "Wishlist unavailable"
  },
- "Liste d'envies vide": {
-  "en": "Empty wishlist"
- },
  "Liste d'envies · %@": {
   "en": "Wishlist · %@"
  },
@@ -2205,7 +2162,7 @@
   "en": "Read in %@"
  },
  "Lu hier": {
-  "en": "Read yesterday"
+  "en": "Yesterday"
  },
  "Lu le %@": {
   "en": "Read %@"
@@ -2222,7 +2179,7 @@
  "Lus": {
   "en": "Read"
  },
- "Lus en 12 mois": {
+ "Lus ces 12 derniers mois": {
   "en": "Read in the last 12 months"
  },
  "Lus récemment": {
@@ -2390,9 +2347,6 @@
  "Nombre de tomes": {
   "en": "Number of volumes"
  },
- "Non disponible": {
-  "en": "Unavailable"
- },
  "Non partagé": {
   "en": "Not shared"
  },
@@ -2498,9 +2452,6 @@
  "Numéro": {
   "en": "Number"
  },
- "Néerlandais": {
-  "en": "Dutch"
- },
  "OK": {
   "en": "OK"
  },
@@ -2588,6 +2539,9 @@
  },
  "Partage": {
   "en": "Shared"
+ },
+ "Partage impossible": {
+  "en": "Can't share"
  },
  "Partager": {
   "en": "Share"
@@ -2703,14 +2657,8 @@
  "Polar": {
   "en": "Crime"
  },
- "Polonais": {
-  "en": "Polish"
- },
  "Portrait": {
   "en": "Portrait"
- },
- "Portugais": {
-  "en": "Portuguese"
  },
  "Position dans le chapitre": {
   "en": "Position in chapter"
@@ -2746,7 +2694,7 @@
   "en": "First published"
  },
  "Primé": {
-  "en": "Award winner"
+  "en": "Awarded"
  },
  "Primés": {
   "en": "Award winners"
@@ -2991,6 +2939,9 @@
  "Rien n'a été gardé": {
   "en": "Nothing was kept"
  },
+ "Rien à partager pour l'instant.": {
+  "en": "Nothing to share yet."
+ },
  "Rien à suivre": {
   "en": "Nothing up next"
  },
@@ -3012,14 +2963,14 @@
  "Rouletabille": {
   "en": "Rouletabille"
  },
- "Russe": {
-  "en": "Russian"
- },
  "Récemment": {
   "en": "Recently"
  },
  "Récemment ajoutés": {
   "en": "Recently added"
+ },
+ "Récemment disponibles": {
+  "en": "Recently available"
  },
  "Récents": {
   "en": "Recent"
@@ -3156,9 +3107,6 @@
  "Sort le %@": {
   "en": "Comes out on %@"
  },
- "Sorti": {
-  "en": "Out"
- },
  "Sorti %@": {
   "en": "Released %@"
  },
@@ -3167,9 +3115,6 @@
  },
  "Sorti le %@": {
   "en": "Released on %@"
- },
- "Sorti · %@": {
-  "en": "Out · %@"
  },
  "Sortie aujourd'hui": {
   "en": "Out today"
@@ -3251,9 +3196,6 @@
  },
  "Surtout %@": {
   "en": "Mostly %@"
- },
- "Suédois": {
-  "en": "Swedish"
  },
  "Synchronisation": {
   "en": "Sync"
@@ -3400,6 +3342,9 @@
  "Tome %lld à lire": {
   "en": "Volume %lld to read"
  },
+ "Tome 1": {
+  "en": "Volume 1"
+ },
  "Tomes": {
   "en": "Volumes"
  },
@@ -3475,9 +3420,6 @@
  "Tranches bien lisibles, ou couvertures posées à plat.": {
   "en": "Spines clearly readable, or covers laid flat."
  },
- "Turc": {
-  "en": "Turkish"
- },
  "Type": {
   "en": "Type"
  },
@@ -3492,9 +3434,6 @@
  },
  "Téléchargé": {
   "en": "Downloaded"
- },
- "Ukrainien": {
-  "en": "Ukrainian"
  },
  "Un ami": {
   "en": "A friend"
@@ -3800,13 +3739,19 @@
   "en": "for %lld wk"
  },
  "depuis %lldj": {
-  "en": "for %lldd"
+  "en": {
+   "one": "for %lld day",
+   "other": "for %lld days"
+  }
  },
  "depuis 1 an": {
   "en": "for 1 year"
  },
  "depuis hier": {
-  "en": "since yesterday"
+  "en": "for 1 day"
+ },
+ "disponible": {
+  "en": "available"
  },
  "en %@": {
   "en": "in %@"
@@ -3892,9 +3837,6 @@
  },
  "soit %@ par mois": {
   "en": "that is %@ a month"
- },
- "sorti": {
-  "en": "out"
  },
  "sur %@ · étape %lld sur %lld": {
   "fr": "sur %1$@ · étape %2$lld sur %3$lld",
@@ -4034,7 +3976,10 @@
   "en": "to read for %lld wk"
  },
  "à lire depuis %lldj": {
-  "en": "to read for %lldd"
+  "en": {
+   "one": "to read for %lld day",
+   "other": "to read for %lld days"
+  }
  },
  "à lire depuis 1 an": {
   "en": "to read for 1 year"

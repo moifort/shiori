@@ -68,6 +68,9 @@ sealed interface WishlistAction {
     /** "Livres", narrowed to one way in when a rail's header asked. */
     data class OpenBooks(val source: WishlistSource?) : WishlistAction
 
+    /** "Livres" with "Disponibles" on, from "Récemment disponibles". */
+    data object OpenAvailableBooks : WishlistAction
+
     data object OpenSeries : WishlistAction
     data object Refresh : WishlistAction
 }
@@ -105,11 +108,10 @@ fun WishlistPage(
     // A cover with what its rail wants at its foot; one not to be had yet is greyed, and TalkBack says so.
     fun item(entry: WishlistEntry, rail: WishlistRail): PosterRowItem {
         val foot = entry.foot(rail, now)
-        val symbol = if (foot.isReleaseDay) "calendar" else null
         return when (entry) {
             is WishlistEntry.OfWish -> PosterRowItem(
                 entry.wish.cover,
-                PosterLabel(foot.text, captionSymbol = symbol),
+                PosterLabel(foot.text),
                 dropWished = { send(WishlistAction.DropWish(entry.wish)) },
                 open = { send(WishlistAction.OpenWish(entry.wish)) },
             )
@@ -118,9 +120,9 @@ fun WishlistPage(
                 PosterRowItem(
                     entry.edition.cover,
                     if (greyed) {
-                        PosterLabel(foot.text, dimming = PosterLabel.SET_ASIDE_DIMMING, isGreyed = true, captionSymbol = symbol, spokenState = L("Indisponible"))
+                        PosterLabel(foot.text, dimming = PosterLabel.SET_ASIDE_DIMMING, isGreyed = true, spokenState = L("Indisponible"))
                     } else {
-                        PosterLabel(foot.text, captionSymbol = symbol)
+                        PosterLabel(foot.text)
                     },
                     dropWished = { send(WishlistAction.DropEdition(entry.edition)) },
                     open = { send(WishlistAction.OpenEdition(entry.edition)) },
@@ -165,6 +167,7 @@ fun WishlistPage(
             }
             // Each header opens "Livres", the latest added first: the whole list from the newest rail, else its own way in.
             Rail(L("Récemment ajoutés"), wishlist.recentlyAdded(now).map { item(it, WishlistRail.Recent) }, opens = WishlistAction.OpenBooks(null))
+            Rail(L("Récemment disponibles"), wishlist.recentlyAvailable.map { item(WishlistEntry.OfEdition(it), WishlistRail.Available) }, opens = WishlistAction.OpenAvailableBooks)
             Rail(L("De votre bibliothèque"), items(WishlistSource.LIBRARY), opens = WishlistAction.OpenBooks(WishlistSource.LIBRARY))
             Rail(L("Conseillés par vos amis"), items(WishlistSource.FRIEND), opens = WishlistAction.OpenBooks(WishlistSource.FRIEND))
             Rail(L("Découvertes"), items(WishlistSource.DISCOVERY), opens = WishlistAction.OpenBooks(WishlistSource.DISCOVERY))

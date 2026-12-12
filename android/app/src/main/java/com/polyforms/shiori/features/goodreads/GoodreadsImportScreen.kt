@@ -138,6 +138,9 @@ private fun GoodreadsImport(mode: GoodreadsImportMode, file: Uri?, onFinished: (
                         GoodreadsDonePage(outcome, found, choices) {
                             importer.reset()
                             onFinished(true)
+                            // The button promises the library: from the settings, the import closes
+                            // onto that tab, wherever it was opened from.
+                            if (mode == GoodreadsImportMode.SETTINGS) com.polyforms.shiori.shared.PushRegistrar.openLibrary.tryEmit(Unit)
                         }
                     phase is GoodreadsBackgroundImport.Phase.Failed -> GoodreadsFailurePage(null, phase.message, onRetry = pick)
                     else -> {

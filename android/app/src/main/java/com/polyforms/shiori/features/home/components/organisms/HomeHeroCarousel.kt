@@ -177,6 +177,9 @@ sealed interface HomeHeroItem {
             val coming = mutableListOf<Pair<HomeRelease, Long>>()
             for (release in releases) {
                 if (release.id in seen) continue
+                // A favourite author's news stays in "Prochaines sorties": the hero tells the sagas'
+                // volumes and the editions awaited.
+                if (release is HomeRelease.Announced) continue
                 val date = release.date ?: continue
                 if (date.length == 7) {
                     if (date == month) thisMonth += release
@@ -424,7 +427,7 @@ fun HomeHeroCarousel(
                                 Spacer(Modifier.weight(1f))
                             }
                             is HomeHeroItem.Release -> {
-                                HeroButton(L("Voir la sortie"), "calendar", Modifier.weight(1f)) { onOpenRelease(item.release) }
+                                HeroButton(L("Voir la sortie"), "calendar") { onOpenRelease(item.release) }
                                 // Seen, the eye on white; not seen, the eye slashed on glass. Pressed
                                 // again, the release comes back. It leaves the line once the reader
                                 // leaves the page, as a discovery turned down does.
@@ -443,6 +446,8 @@ fun HomeHeroCarousel(
                                         onUnseeRelease(item.release)
                                     }
                                 }
+                                // The row keeps to the left edge, as the discovery's does.
+                                Spacer(Modifier.weight(1f))
                             }
                             is HomeHeroItem.Discovery -> {
                                 // "Découvrir" at its own width, white, the row to the left as on a friend's
@@ -453,10 +458,12 @@ fun HomeHeroCarousel(
                                 ActionButton({ onOpen(item.suggestion) }, size = ActionSize.LARGE) { ActionLabel(L("Découvrir"), "sparkles", ActionSize.LARGE.side) }
                                 DiscoveryButtons(item.suggestion, choices, onChoice, look = if (roomy) DiscoveryAddLook.HERO else DiscoveryAddLook.ROUND)
                             }
-                            is HomeHeroItem.NeedsRatings ->
-                                HeroButton(L("Noter mes lectures"), "star.fill", Modifier.weight(1f), onClick = onRate)
+                            is HomeHeroItem.NeedsRatings -> {
+                                HeroButton(L("Noter mes lectures"), "star.fill", onClick = onRate)
+                                Spacer(Modifier.weight(1f))
+                            }
                             is HomeHeroItem.Prompt -> {
-                                HeroButton(item.prompt.action, null, Modifier.weight(1f)) { onPrompt(item.prompt) }
+                                HeroButton(item.prompt.action, null) { onPrompt(item.prompt) }
                                 // Turned down, the eye fills white; pressed again, the prompt comes
                                 // back. It leaves the line once the reader leaves the page.
                                 ActionToggle(
@@ -475,6 +482,7 @@ fun HomeHeroCarousel(
                                         onUndismissPrompt(item.prompt)
                                     }
                                 }
+                                Spacer(Modifier.weight(1f))
                             }
                         }
                     }
@@ -497,8 +505,9 @@ fun HomeHeroCarousel(
 
 /** A hero page's first action: white, 50 high, as wide as the room beside the round buttons. */
 @Composable
+// At its own width, as "Découvrir": a full-width button weighed on the page.
 private fun HeroButton(title: String, symbol: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    ActionButton(onClick, modifier, size = ActionSize.LARGE, spansWidth = true) { ActionLabel(title, symbol, ActionSize.LARGE.side) }
+    ActionButton(onClick, modifier, size = ActionSize.LARGE) { ActionLabel(title, symbol, ActionSize.LARGE.side) }
 }
 
 @Composable

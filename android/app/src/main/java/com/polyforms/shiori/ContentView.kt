@@ -157,6 +157,7 @@ fun ContentView(router: AppRouter = remember { AppRouter() }) {
         PushRegistrar.refreshRegistration()
     }
     LaunchedEffect(Unit) { PushRegistrar.openNews.collect { router.selectedTab = TabSelection.NEWS } }
+    LaunchedEffect(Unit) { PushRegistrar.openLibrary.collect { router.selectedTab = TabSelection.LIBRARY } }
     var goodreadsFile by remember { mutableStateOf<android.net.Uri?>(null) }
     LaunchedEffect(Unit) {
         MainActivity.goodreadsFiles.collect {

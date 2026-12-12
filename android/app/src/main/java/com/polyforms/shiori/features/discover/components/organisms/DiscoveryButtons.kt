@@ -229,7 +229,7 @@ class DiscoveryChoices {
  * Each choice names the mark it leaves on the button.
  */
 fun discoveryAddEntries(item: Discovery, onChoose: (DiscoveryChoice, DiscoveryMark) -> Unit): List<MenuEntry> =
-    addMenuEntries(AddMenuSection.of(item.takenFormats, item.wishableFormats, item.awaitableFormats)) { row, section ->
+    addMenuEntries(AddMenuSection.of(item.takenFormats, item.wishableFormats, item.awaitableFormats, takesEveryFormat = true)) { row, section ->
         val format = section.format
         val taken = section.taken ?: format.bookFormat
         when (row) {

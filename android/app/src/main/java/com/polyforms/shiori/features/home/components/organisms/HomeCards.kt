@@ -64,6 +64,7 @@ import com.polyforms.shiori.features.listening.ListeningButtonState
 import com.polyforms.shiori.shared.components.styles.ActionButton
 import com.polyforms.shiori.shared.components.styles.ActionFill
 import com.polyforms.shiori.shared.components.styles.ActionLabel
+import com.polyforms.shiori.shared.components.styles.ActionShape
 import com.polyforms.shiori.shared.components.styles.ActionSize
 import com.polyforms.shiori.shared.components.molecules.Figure
 import com.polyforms.shiori.shared.components.molecules.Figures
@@ -173,6 +174,8 @@ fun ReadingFeatureCard(
                     }
                 }
                 Spacer(Modifier.height(12.dp).weight(1f))
+                // The next step white, the saga a round glass button, its symbol alone, so the next
+                // step keeps the room and the card reads the same at every width.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (listening != null) {
                         CardProminentButton(listening.title, listening.symbol, onListen)
@@ -181,7 +184,11 @@ fun ReadingFeatureCard(
                     } else {
                         CardProminentButton(L("Marquer lu"), "checkmark", onFinish)
                     }
-                    if (onOpenSeries != null) CardGlassButton(L("Voir la série"), onOpenSeries)
+                    if (onOpenSeries != null) {
+                        ActionButton(onOpenSeries, fill = ActionFill.GLASS, shape = ActionShape.CIRCLE, size = ActionSize.SMALL) {
+                            ActionLabel(L("Voir la série"), "square.stack", ActionSize.SMALL.side, iconOnly = true)
+                        }
+                    }
                 }
             }
         }

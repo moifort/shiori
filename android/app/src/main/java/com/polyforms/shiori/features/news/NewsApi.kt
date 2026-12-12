@@ -120,5 +120,6 @@ val UpcomingReleaseFields.asDomain: UpcomingRelease?
             sagaFavorite = sagaFavorite,
             narrator = narrator,
             language = language?.asDomain,
+            favoriteAuthor = favoriteAuthor,
         )
     }

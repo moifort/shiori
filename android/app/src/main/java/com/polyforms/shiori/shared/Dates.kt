@@ -71,13 +71,23 @@ object ReleaseDateText {
         }.getOrNull()
     }
 
-    /** Under a cover: "8 oct.", "oct. 2026", "2027". */
-    fun short(date: String): String {
-        val (day, precision) = parts(date) ?: return date
-        return when (precision) {
-            3 -> DateText.dayMonthShort(day)
-            2 -> DateText.monthShortYear(day)
-            else -> date.take(4)
+    /**
+     * Under a cover, the one rule of every caption: "8 oct.", "janvier", "2027". The year shows only
+     * when the date is neither in the current year nor within the twelve months ahead — "janv. 2028",
+     * "8 oct. 2025" — since "janvier" alone reads as the coming one.
+     */
+    fun short(date: String, today: LocalDate = LocalDate.now()): String {
+        val numbers = date.split("-").mapNotNull { it.toIntOrNull() }
+        val year = numbers.firstOrNull() ?: return date
+        if (numbers.size < 2) return year.toString()
+        val day = runCatching { LocalDate.of(year, numbers[1], numbers.getOrElse(2) { 1 }) }.getOrNull() ?: return year.toString()
+        val monthsAhead = (year - today.year) * 12 + numbers[1] - today.monthValue
+        val yearShown = year != today.year && monthsAhead !in 0 until 12
+        return when {
+            numbers.size > 2 && !yearShown -> DateText.dayMonthShort(day)
+            numbers.size > 2 -> DateText.dayMonthShortYear(day)
+            !yearShown -> day.format(java.time.format.DateTimeFormatter.ofPattern("LLLL", Locale.getDefault()))
+            else -> DateText.monthShortYear(day)
         }
     }
 

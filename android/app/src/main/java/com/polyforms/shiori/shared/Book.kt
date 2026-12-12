@@ -299,6 +299,12 @@ data class Book(
     val narrators: List<String> = emptyList(),
     val narratorKeys: List<String>? = null,
     val listeningProgress: Int? = null,
+    /**
+     * How far into the book the server says the reader is, in whole percent of its pages: a page
+     * typed on the book page, or one a Kindle position stands for. What a row knows of a book's
+     * pages, which never carries them.
+     */
+    val pageProgress: Int? = null,
     val audibleURL: String? = null,
     /** The recording's ASIN, for an audiobook imported from a linked Audible account. */
     val audibleAsin: String? = null,
@@ -350,11 +356,22 @@ data class Book(
 
     val readingProgress: Int?
         get() {
-            val page = currentPage ?: return null
-            val count = pageCount ?: return null
-            if (count <= 0) return null
+            val page = currentPage ?: return pageProgress
+            val count = pageCount ?: return pageProgress
+            if (count <= 0) return pageProgress
             return minOf(100, page * 100 / count)
         }
+
+    /**
+     * How far a book under way has got, whatever it is held on: the player's position for a
+     * recording, the pages for anything else. Null on a book not under way, and on one whose
+     * progress nobody knows: never a "0%" that is not true.
+     */
+    val progressUnderWay: Int?
+        get() = if (status != ReadingStatus.READING) null else listeningProgress ?: readingProgress
+
+    /** That progress as a cover says it, "60%": the figure against its sign. */
+    val progressUnderWayLabel: String? get() = progressUnderWay?.let { "$it%" }
 
     val unfinishedReadingPage: Int?
         get() {

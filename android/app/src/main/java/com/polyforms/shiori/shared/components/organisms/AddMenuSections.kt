@@ -8,9 +8,9 @@ import com.polyforms.shiori.shared.platform.MenuEntry
 
 /**
  * What one format's section of a "+ Ajouter" offers: taking the book in that format (on the pile or
- * among the books read), wishing for it, awaiting its edition. Every add menu of the app draws its
- * sections from these (validated on the board on 2026-12-09): « Livre », then « Livre audio », each
- * with its own wish and its own watch. The iOS `AddMenuSection`.
+ * among the books read) and wishing for it. Every add menu of the app draws its sections from these
+ * (validated on the board on 2026-12-09, the wish standing for the await on 2026-12-11): « Livre »,
+ * then « Livre audio », each with its own wish. The iOS `AddMenuSection`.
  */
 data class AddMenuSection(
     val format: ReleaseFormat,
@@ -19,18 +19,39 @@ data class AddMenuSection(
      * "À lire" / "À écouter" and "Déjà lu" / "Déjà écouté". Null when it may not be taken.
      */
     val taken: BookFormat? = null,
-    /** "Ajouter aux envies". */
+    /** The edition exists: "Ajouter aux envies" puts it on the wish list. */
     val wishes: Boolean = false,
-    /** "Guetter la traduction" / "Guetter la sortie". */
+    /**
+     * The edition is still to come: "Ajouter aux envies" awaits it, which shows it among the wishes
+     * and says when it is out.
+     */
     val awaits: Boolean = false,
 ) {
+    /**
+     * What "Ajouter aux envies" does here: a wish for an edition that exists, an await for one to
+     * come. Null when the section offers neither.
+     */
+    val wishRow: AddMenuRow?
+        get() = when {
+            wishes -> AddMenuRow.WISH
+            awaits -> AddMenuRow.AWAIT
+            else -> null
+        }
+
     companion object {
         /**
          * The sections a book's menu holds, the book first: a format appears once it has something
-         * to offer, and with nothing else than that. A wish needs the edition to exist; an await, an
-         * edition still to come.
+         * to offer. A wish needs the edition to exist, an await an edition still to come; both read
+         * "Ajouter aux envies". [takesEveryFormat]: where the menu takes the book in any format,
+         * each section offers its own "À lire" / "Déjà lu" or "À écouter" / "Déjà écouté", the
+         * edition out or not (the user's word of 2026-12-11).
          */
-        fun of(taken: List<BookFormat>, wishable: List<ReleaseFormat>, awaitable: List<ReleaseFormat>): List<AddMenuSection> =
+        fun of(
+            taken: List<BookFormat>,
+            wishable: List<ReleaseFormat>,
+            awaitable: List<ReleaseFormat>,
+            takesEveryFormat: Boolean = false,
+        ): List<AddMenuSection> =
             ReleaseFormat.entries.mapNotNull { format ->
                 val section = AddMenuSection(
                     format = format,
@@ -38,7 +59,8 @@ data class AddMenuSection(
                     wishes = format in wishable,
                     awaits = format in awaitable,
                 )
-                section.takeIf { it.taken != null || it.wishes || it.awaits }
+                if (section.taken == null && !section.wishes && !section.awaits) return@mapNotNull null
+                if (takesEveryFormat && section.taken == null) section.copy(taken = format.bookFormat) else section
             }
     }
 }
@@ -51,15 +73,13 @@ enum class AddMenuRow {
     READING,
     READ,
     WISH,
+
+    /** "Ajouter aux envies" for an edition still to come: it is awaited. */
     AWAIT,
 }
 
 /** The book's format this edition stands for. */
 val ReleaseFormat.bookFormat: BookFormat get() = if (this == ReleaseFormat.AUDIOBOOK) BookFormat.AUDIOBOOK else BookFormat.BOOK
-
-/** The await in this format's own section, whose title says the format. */
-val ReleaseFormat.sectionAwaitLabel: String
-    get() = if (this == ReleaseFormat.BOOK) L("Guetter la traduction") else L("Guetter la sortie")
 
 /**
  * The entries of a "+ Ajouter": « Livre » and « Livre audio », each holding what the reader may do
@@ -86,12 +106,10 @@ fun addMenuEntries(
             }
             add(MenuEntry.Item(if (isAudio) L("Déjà écouté") else L("Déjà lu"), "checkmark") { onChoose(AddMenuRow.READ, section) })
         }
-        if (section.wishes) {
-            val isWished = section.format in wished
-            add(MenuEntry.Item(L("Ajouter aux envies"), if (isWished) "checkmark" else "bookmark", enabled = !isWished) { onChoose(AddMenuRow.WISH, section) })
-        }
-        if (section.awaits) {
-            add(MenuEntry.Item(section.format.sectionAwaitLabel, "binoculars") { onChoose(AddMenuRow.AWAIT, section) })
+        val wishRow = section.wishRow
+        if (wishRow != null) {
+            val isWished = section.wishes && section.format in wished
+            add(MenuEntry.Item(L("Ajouter aux envies"), if (isWished) "checkmark" else "bookmark", enabled = !isWished) { onChoose(wishRow, section) })
         }
     }
 }

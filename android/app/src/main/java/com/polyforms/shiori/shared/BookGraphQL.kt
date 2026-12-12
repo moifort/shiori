@@ -64,6 +64,7 @@ val BookSummary.asBook: Book
         media = media.asDomain,
         genre = genre?.asDomain,
         subgenres = subgenres,
+        pageProgress = readingProgress?.toInt(),
         listeningProgress = listeningProgress?.toInt(),
         language = language?.asDomain,
         series = series?.let { SeriesMembership(it.id, it.name, it.volume, it.kind.asDomain, it.annexNumber) },

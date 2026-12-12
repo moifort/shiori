@@ -93,7 +93,16 @@ data class UpcomingRelease(
     val sagaFavorite: Boolean,
     val narrator: String? = null,
     val language: BookLanguage? = null,
+    /**
+     * Whether the reader hearted one of its authors, whatever brought it in — their saga, their
+     * watch, an edition awaited: the server's word, which every list of the favourite authors' news
+     * filters on. Null in a snapshot kept before the server said it.
+     */
+    val favoriteAuthor: Boolean? = null,
 ) {
+    /** A favourite author's, as the server tells it. */
+    val isFavoriteAuthor: Boolean get() = favoriteAuthor == true
+
     @Serializable
     data class AuthorRef(val key: String, val name: String, val favorite: Boolean, val portraitURL: String?)
 

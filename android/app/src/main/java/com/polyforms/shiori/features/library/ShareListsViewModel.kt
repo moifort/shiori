@@ -1,6 +1,8 @@
 package com.polyforms.shiori.features.library
 
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.polyforms.shiori.features.wishlist.Wishlist
 import com.polyforms.shiori.features.wishlist.WishlistClient
 import com.polyforms.shiori.shared.Book
@@ -10,7 +12,6 @@ import com.polyforms.shiori.shared.isCancellation
 import com.polyforms.shiori.shared.reportError
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -32,34 +33,49 @@ interface ShareListsClient {
     }
 }
 
+/** What "Partager" tells the reader instead of opening the share sheet. */
+sealed interface ShareListNotice {
+    /** The list holds nothing to send. */
+    data class Empty(val list: ShareList) : ShareListNotice
+
+    /** The list could not be read. */
+    data object Failed : ShareListNotice
+}
+
+/** A message on its way to the system's share sheet. */
+class SharedText(val text: String)
+
 /**
- * The three lists of "Partager", each read whole when the sheet first opens — not the page "Livres"
- * has scrolled to — and kept while the page lives, so the sheet opened again reads nothing. What
- * each costs the server: "Coups de cœur" one scan of the library and the saga opinions, as its
- * page; "Lus en 12 mois" the books read, newest first, a page of 200 at a time, stopped at the
- * first one older than a year; "Liste d'envies" the wish list, as its page.
+ * The "Partager" menu's lists, read only when the reader picks one — nothing is read when the page
+ * opens, and nothing is kept: a list picked again is read again, so it says what the library holds
+ * now. What each costs the server: "Idées cadeaux" the wish list, as its page; "Coups de cœur" one
+ * scan of the library and the saga opinions, as its page; "Lus ces 12 derniers mois" the books
+ * read, newest first, a page of 200 at a time, stopped at the first one older than a year.
  */
 class ShareListsViewModel(private val client: ShareListsClient, private val now: () -> Instant = { Instant.now() }) {
-    private val states = mutableStateMapOf<ShareList, ShareListState>()
+    /** The list being read, while the button turns. */
+    var reading by mutableStateOf<ShareList?>(null)
+        private set
 
-    fun state(list: ShareList): ShareListState = states[list] ?: ShareListState.Loading
+    /** Said in an alert when the list cannot be sent. */
+    var notice by mutableStateOf<ShareListNotice?>(null)
 
-    /** Reads the lists not read yet, or failed, all three at once. */
-    suspend fun load() = coroutineScope {
-        for (list in ShareList.entries) {
-            if (states[list] is ShareListState.Ready) continue
-            states[list] = ShareListState.Loading
-            launch { read(list) }
-        }
-    }
+    /** The message handed to the system's share sheet. */
+    var shared by mutableStateOf<SharedText?>(null)
 
-    private suspend fun read(list: ShareList) {
+    /** Reads the list, then hands its message on, or says it is empty. A second pick while one is read is ignored. */
+    suspend fun share(list: ShareList) {
+        if (reading != null) return
+        reading = list
         try {
-            states[list] = ShareListState.Ready(message(list))
+            val message = message(list)
+            if (message.isEmpty) notice = ShareListNotice.Empty(list) else shared = SharedText(message.text)
         } catch (error: Exception) {
-            if (isCancellation(error)) return
+            if (isCancellation(error)) throw error
             reportError(error)
-            states[list] = ShareListState.Failed
+            notice = ShareListNotice.Failed
+        } finally {
+            reading = null
         }
     }
 

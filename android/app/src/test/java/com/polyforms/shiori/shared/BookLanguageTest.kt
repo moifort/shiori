@@ -36,4 +36,20 @@ class BookLanguageTest {
         assertNull(BookLanguage.registered(null))
         assertNull(BookLanguage.registered("97822"))
     }
+
+    // 2026-12-11: a Serbian shelf came back Spanish and French, the list carrying no Serbian. Every
+    // ISO 639-1 language now has its case, mapped to the schema's by name.
+    @Test
+    fun `every schema language has its domain twin`() {
+        val schema = com.polyforms.shiori.graphql.type.BookLanguage.entries.filter { it.name != "UNKNOWN__" }
+        for (language in schema) assertEquals(language.name, language.asDomain?.name)
+        assertEquals(schema.size, BookLanguage.entries.size)
+    }
+
+    @Test
+    fun `a language is named by the system and tagged by its code`() {
+        assertEquals("SR", BookLanguage.SR.code)
+        org.junit.Assert.assertNotEquals("SR", BookLanguage.SR.label)
+        org.junit.Assert.assertTrue(BookLanguage.HR.label.first().isUpperCase())
+    }
 }
