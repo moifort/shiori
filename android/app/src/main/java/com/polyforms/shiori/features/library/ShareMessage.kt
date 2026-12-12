@@ -11,21 +11,24 @@ import java.text.Collator
 import java.text.Normalizer
 import java.time.Instant
 
-/** The lists the reader can send a friend from "Livres": whatever the page it is opened from, the same three. */
+/**
+ * The lists the reader can send a friend from the "Partager" menu: whatever the page it is opened
+ * from, the same three, in the menu's order.
+ */
 enum class ShareList {
+    /** "Idées cadeaux": the wishes a friend can buy now, from the wish list. */
+    WISHLIST,
+
     /** "Coups de cœur": the hearted books and sagas. */
     LOVED,
 
-    /** "Lus en 12 mois": every book finished over the last year, with its stars. */
-    READ_LAST_YEAR,
-
-    /** "Idées cadeaux": the wishes a friend can buy now, from the wish list. */
-    WISHLIST;
+    /** "Lus ces 12 derniers mois": every book finished over the last year, with its stars. */
+    READ_LAST_YEAR;
 
     val title: String
         get() = when (this) {
             LOVED -> L("Coups de cœur")
-            READ_LAST_YEAR -> L("Lus en 12 mois")
+            READ_LAST_YEAR -> L("Lus ces 12 derniers mois")
             WISHLIST -> L("Idées cadeaux")
         }
 
@@ -36,12 +39,12 @@ enum class ShareList {
             WISHLIST -> "gift"
         }
 
-    /** Said on a greyed row. */
-    val emptyLabel: String
+    /** The alert's title when the list holds nothing to send. */
+    val emptyTitle: String
         get() = when (this) {
             LOVED -> L("Aucun coup de cœur")
             READ_LAST_YEAR -> L("Aucun livre lu depuis un an")
-            WISHLIST -> L("Liste d'envies vide")
+            WISHLIST -> L("Aucune idée cadeau")
         }
 
     /** The identifier the end-to-end flows tap. */
@@ -51,13 +54,6 @@ enum class ShareList {
             READ_LAST_YEAR -> "readLastYear"
             WISHLIST -> "wishlist"
         }
-}
-
-/** Where one list of "Partager" stands: being read, ready to send, or failed. */
-sealed interface ShareListState {
-    data object Loading : ShareListState
-    data class Ready(val message: ShareMessage) : ShareListState
-    data object Failed : ShareListState
 }
 
 /**
@@ -71,8 +67,6 @@ data class ShareMessage(
     val text: String,
     /** Every book the list holds, a saga's volumes each counted. */
     val bookCount: Int,
-    /** The sagas among its lines. */
-    val seriesCount: Int,
 ) {
     val isEmpty: Boolean get() = bookCount == 0
 
@@ -83,7 +77,7 @@ data class ShareMessage(
         /** One book from its menu: its title and authors, then the same closing lines as a list, so a friend without the app can get it. */
         fun book(book: Book): ShareMessage {
             val line = book.authors.ifEmpty { null }?.joinToString(", ")?.let { "${book.title} — $it" } ?: book.title
-            return ShareMessage((listOf(line) + footer(L("Télécharge Boukin pour suivre tes lectures :"))).joinToString("\n"), 1, 0)
+            return ShareMessage((listOf(line) + footer(L("Télécharge Boukin pour suivre tes lectures :"))).joinToString("\n"), 1)
         }
 
         /** "Coups de cœur": the hearted books, and the sagas hearted whole. */
@@ -95,12 +89,11 @@ data class ShareMessage(
             return ShareMessage(
                 (lines + footer(L("Télécharge Boukin pour suivre tes lectures :"))).joinToString("\n"),
                 books.size,
-                entries.seriesCount,
             )
         }
 
         /**
-         * "Lus en 12 mois": every book finished since [since], a saga with the number of its volumes
+         * "Lus ces 12 derniers mois": every book finished since [since], a saga with the number of its volumes
          * read, each line with its stars. A book read with no date counts by the day it was shelved,
          * as "Livres" files it.
          */
@@ -113,7 +106,6 @@ data class ShareMessage(
             return ShareMessage(
                 (lines + footer(L("Télécharge Boukin pour suivre tes lectures :"))).joinToString("\n"),
                 read.size,
-                entries.seriesCount,
             )
         }
 
@@ -137,7 +129,6 @@ data class ShareMessage(
             return ShareMessage(
                 (lines + footer(L("Télécharge Boukin :"))).joinToString("\n"),
                 entries.count,
-                entries.sagaCount,
             )
         }
 
@@ -153,9 +144,6 @@ private class Entries {
 
     val count: Int get() = all.size
     val seriesCount: Int get() = all.count { it.isSeries }
-
-    /** The distinct sagas the wished volumes belong to. */
-    val sagaCount: Int get() = all.mapNotNull { it.saga?.folded() }.toSet().size
 
     /** A second volume of a saga already listed joins its line. */
     fun add(entry: Entry) {

@@ -49,7 +49,6 @@ class ShareMessageTest {
         )
 
         assertEquals(3, message.bookCount)
-        assertEquals(1, message.seriesCount)
         assertTrue(message.text.contains("• Hyperion (série, 2 tomes) — Dan Simmons ★★★★½"))
         assertTrue(message.text.contains("• Les Fils de l'homme — Dan Simmons ★★★½"))
         assertTrue(!message.text.contains("Échiquier"))

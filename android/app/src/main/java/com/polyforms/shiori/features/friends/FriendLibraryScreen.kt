@@ -111,7 +111,7 @@ fun FriendLibraryScreen(
                     noteFormats()
                 }
                 BookShelfAction.Refresh -> model.load(query, fetch)
-                is BookShelfAction.SelectFavorite, BookShelfAction.Share -> Unit
+                is BookShelfAction.SelectFavorite -> Unit
             }
         }
         // A status chosen draws its own empty state; a library with no book at all says so here, as the friend's "Séries" does.

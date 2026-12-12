@@ -90,6 +90,8 @@ fun WishlistBooksScreen(
             onBack = { navigator.pop() },
             pinned = {
                 if (series == null) {
+                    // "Partager" beside the filter; a saga's page offers none.
+                    com.polyforms.shiori.features.library.ShareListsButton()
                     WishlistBooksFilterMenu(base.sources, source, unavailableSwitch) { action ->
                         when (action) {
                             is WishlistBooksAction.SelectSource -> {

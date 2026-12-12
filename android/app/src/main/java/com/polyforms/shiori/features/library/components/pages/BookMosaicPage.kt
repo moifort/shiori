@@ -79,7 +79,6 @@ sealed interface BookShelfAction {
     data class Reached(val id: String) : BookShelfAction
     data object LoadMore : BookShelfAction
     data object Refresh : BookShelfAction
-    data object Share : BookShelfAction
 }
 
 /** A grid page under a large title, pulled to refresh. */

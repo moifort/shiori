@@ -96,7 +96,11 @@ fun PileBooksScreen(view: ShelvesView, initialGenre: BookGenre? = null, initialR
             bar,
             showsAccount = false,
             onBack = { navigator.pop() },
-            pinned = { PileReasonMenu(entries.narrowed(null, genre).reasons, reason, ::selectReason) },
+            pinned = {
+                // "Partager" beside the filter, as the library's "Livres".
+                ShareListsButton()
+                PileReasonMenu(entries.narrowed(null, genre).reasons, reason, ::selectReason)
+            },
         )
     }
 }
