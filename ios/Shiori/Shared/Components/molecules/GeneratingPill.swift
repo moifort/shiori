@@ -24,7 +24,9 @@ struct GeneratingPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(paused: reduceMotion)) { context in
+        // Pause while hidden: the pill stays mounted at the root and on detail
+        // screens, so an unpaused timeline would redraw it on every frame.
+        TimelineView(.animation(paused: reduceMotion || stage == .gone)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             let field = LightField(
                 turn: .degrees(time.truncatingRemainder(dividingBy: 3.4) / 3.4 * 360),
