@@ -7,13 +7,7 @@ import type {
   AudiblePlayback,
   ImportableBook,
 } from '~/domain/audible/types'
-import {
-  keepsCopyOf,
-  type Shelf,
-  shelfKeyOf,
-  shelfKeysOf,
-  shelfOf,
-} from '~/domain/book/business-rules'
+import { keepsCopyOf, type Shelf, shelfKeyOf, shelfOf } from '~/domain/book/business-rules'
 import type { NewBook } from '~/domain/book/command'
 import {
   BookLanguageValue,
@@ -384,7 +378,7 @@ const largestCoverOf = (item: AudibleItem): string | undefined => {
 
 // What counts as "the reader already has this one" is the book domain's shelf
 // key, shared with the Kindle import and the friends' shelves.
-export { shelfKeyOf, shelfKeysOf, shelfOf }
+export { shelfKeyOf, shelfOf }
 
 /** The Audible title each catalogued book stands for, for the books that have no
  *  ASIN on them yet.

@@ -108,7 +108,7 @@ export type SyncRun = {
  *  authorization code comes back, and the two have to meet again to register the
  *  device. Kept here rather than sent to the app, so the app never holds a piece
  *  of the exchange, and dropped the moment the device is registered. */
-export type PendingLogin = {
+type PendingLogin = {
   marketplace: AudibleMarketplace
   codeVerifier: string
   serial: string
