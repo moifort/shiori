@@ -99,7 +99,7 @@ export const isGrantActive = (grant: PremiumGrant | undefined): grant is Premium
 
 // How long App Store Connect's answer holds: a new tester waits for nothing (never asked yet),
 // a tester removed from TestFlight keeps Premium a day at most.
-export const TESTER_CHECK_TTL_MS = 24 * 60 * 60 * 1000
+const TESTER_CHECK_TTL_MS = 24 * 60 * 60 * 1000
 
 // Whether App Store Connect must be asked again for this account.
 export const needsTesterCheck = (grant: PremiumGrant | undefined, now: Date): boolean =>
