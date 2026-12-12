@@ -51,7 +51,7 @@ enum class ReleaseFormat {
     val symbol: String get() = if (this == BOOK) "book" else "headphones"
     val graphQL: GReleaseFormat get() = if (this == BOOK) GReleaseFormat.BOOK else GReleaseFormat.AUDIOBOOK
 
-    /** The action that awaits a book's edition in this format, in a menu with no format sections — a book the reader holds. In a "+ Ajouter" section it is `sectionAwaitLabel`. */
+    /** The action that awaits a book's edition in this format, in a menu with no format sections — a book the reader holds. In a "+ Ajouter" section it reads "Ajouter aux envies". */
     val awaitLabel: String get() = if (this == BOOK) L("Guetter la traduction") else L("Guetter la sortie audio")
 
     /** Giving that await up, in the same menu. */

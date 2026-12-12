@@ -88,7 +88,6 @@ import com.polyforms.shiori.features.discover.components.organisms.wished
 import com.polyforms.shiori.shared.components.organisms.AddMenuRow
 import com.polyforms.shiori.shared.components.organisms.AddMenuSection
 import com.polyforms.shiori.shared.components.organisms.addMenuEntries
-import com.polyforms.shiori.shared.components.organisms.bookFormat
 import com.polyforms.shiori.shared.platform.MenuEntry
 import com.polyforms.shiori.shared.platform.SheetBar
 import com.polyforms.shiori.shared.platform.ShioriSheet
@@ -283,14 +282,15 @@ fun ScanReviewPage(
 
     // Every way in, under "Ajouter" and under the bar's "+", as every "+ Ajouter" draws them:
     // « Livre », with "En cours" since the book is in hand, then « Livre audio » once its recording
-    // exists — a reader may hold both — each with its wish and its edition to await.
+    // exists or is awaited — a reader may hold both — each with its "Ajouter aux envies", which
+    // awaits an edition still to come.
     val scanned = if (draft.format == BookFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
-    val other = if (scanned == ReleaseFormat.BOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK
     val addChoices = addMenuEntries(
         AddMenuSection.of(
-            taken = listOf(draft.format) + if (other in wishable) listOf(other.bookFormat) else emptyList(),
+            taken = listOf(draft.format),
             wishable = (wishable + scanned).distinct(),
             awaitable = awaitable,
+            takesEveryFormat = true,
         ),
         offersReading = draft.format != BookFormat.AUDIOBOOK,
     ) { row, section ->

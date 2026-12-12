@@ -40,14 +40,30 @@ class AddMenuSectionTest {
     }
 
     @Test
+    fun `a recording to come is wished for by awaiting it`() {
+        val sections = AddMenuSection.of(listOf(BookFormat.BOOK), listOf(ReleaseFormat.BOOK), listOf(ReleaseFormat.AUDIOBOOK))
+        assertEquals(listOf(AddMenuRow.WISH, AddMenuRow.AWAIT), sections.map { it.wishRow })
+    }
+
+    @Test
+    fun `where every format may be taken a recording to come is taken too`() {
+        val sections = AddMenuSection.of(listOf(BookFormat.BOOK), listOf(ReleaseFormat.BOOK), listOf(ReleaseFormat.AUDIOBOOK), takesEveryFormat = true)
+        assertEquals(AddMenuSection(ReleaseFormat.AUDIOBOOK, taken = BookFormat.AUDIOBOOK, awaits = true), sections.last())
+    }
+
+    @Test
+    fun `an edition out is wished for rather than awaited`() {
+        assertEquals(AddMenuRow.WISH, AddMenuSection(ReleaseFormat.BOOK, taken = BookFormat.BOOK, wishes = true, awaits = true).wishRow)
+        assertEquals(null, AddMenuSection(ReleaseFormat.AUDIOBOOK, taken = BookFormat.AUDIOBOOK).wishRow)
+    }
+
+    @Test
     fun `a format with nothing to offer has no section`() {
         assertTrue(AddMenuSection.of(emptyList(), emptyList(), emptyList()).isEmpty())
     }
 
     @Test
-    fun `await labels say the format only outside a section`() {
-        assertEquals(L("Guetter la traduction"), ReleaseFormat.BOOK.sectionAwaitLabel)
-        assertEquals(L("Guetter la sortie"), ReleaseFormat.AUDIOBOOK.sectionAwaitLabel)
+    fun `await labels say the format outside a section`() {
         assertEquals(L("Guetter la sortie audio"), ReleaseFormat.AUDIOBOOK.awaitLabel)
         assertEquals(L("Ne plus guetter la sortie audio"), ReleaseFormat.AUDIOBOOK.stopAwaitLabel)
     }

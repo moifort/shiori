@@ -95,6 +95,7 @@ fun bookAddMenu(
         taken = formats,
         wishable = wishable ?: formats.map { if (it == BookFormat.AUDIOBOOK) ReleaseFormat.AUDIOBOOK else ReleaseFormat.BOOK },
         awaitable = awaitable,
+        takesEveryFormat = formats.isNotEmpty(),
     )
     return addMenuEntries(sections, wished = if (wished) ReleaseFormat.entries.toSet() else emptySet()) { row, section ->
         val taken = section.taken ?: section.format.bookFormat
