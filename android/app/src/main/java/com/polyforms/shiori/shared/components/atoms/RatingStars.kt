@@ -70,10 +70,12 @@ fun RatingStars(
         else -> colors.label
     }
     val empty = if (tint != null) tint.copy(alpha = 0.35f) else if (monochrome) colors.label.copy(alpha = 0.35f) else colors.gray.copy(alpha = 0.3f)
-    val description = if (inherited) {
-        L("Note de la série : %@ sur %lld", rating.starsText, total)
-    } else {
-        L("Note : %@ sur %lld", rating.starsText, total)
+    val description = remember(rating, total, inherited) {
+        if (inherited) {
+            L("Note de la série : %@ sur %lld", rating.starsText, total)
+        } else {
+            L("Note : %@ sur %lld", rating.starsText, total)
+        }
     }
     Row(Modifier.semantics { contentDescription = description }, horizontalArrangement = Arrangement.spacedBy(1.dp)) {
         for (star in 1..total) {

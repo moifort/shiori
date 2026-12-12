@@ -48,6 +48,7 @@ fun BookContextMenuBox(
     content: @Composable () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var menuMounted by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     Box(
@@ -58,13 +59,14 @@ fun BookContextMenuBox(
             onLongClick = onAction?.let {
                 {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuMounted = true
                     expanded = true
                 }
             },
         ),
     ) {
         content()
-        if (onAction != null) {
+        if (onAction != null && menuMounted) {
             val entries = buildList {
                 when (book.status) {
                     ReadingStatus.TO_READ -> add(MenuEntry.Item(if (book.format == BookFormat.AUDIOBOOK) L("Commencer l'écoute") else L("Commencer la lecture"), "book") { onAction(BookQuickAction.SetStatus(ReadingStatus.READING)) })
@@ -102,6 +104,7 @@ fun BookContextMenuBox(
 @Composable
 fun WishContextMenuBox(onOpen: () -> Unit, onDrop: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    var menuMounted by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     Box(
         modifier.combinedClickable(
@@ -111,13 +114,14 @@ fun WishContextMenuBox(onOpen: () -> Unit, onDrop: (() -> Unit)?, modifier: Modi
             onLongClick = onDrop?.let {
                 {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuMounted = true
                     expanded = true
                 }
             },
         ),
     ) {
         content()
-        if (onDrop != null) {
+        if (onDrop != null && menuMounted) {
             MenuEntries(listOf(MenuEntry.Item(L("Retirer"), "bookmark.slash", destructive = true, action = onDrop)), expanded) { expanded = false }
         }
     }
@@ -139,6 +143,7 @@ fun FriendBookContextMenuBox(
     content: @Composable () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var menuMounted by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     Box(
         modifier.combinedClickable(
@@ -147,21 +152,24 @@ fun FriendBookContextMenuBox(
             onClick = onOpen,
             onLongClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                menuMounted = true
                 expanded = true
             },
         ),
     ) {
         content()
-        val entries = buildList {
-            if (!owned) {
-                add(MenuEntry.Item(L("Ajouter à ma pile"), "plus") { onAction(BookQuickAction.Take) })
-                add(MenuEntry.Divider)
+        if (menuMounted) {
+            val entries = buildList {
+                if (!owned) {
+                    add(MenuEntry.Item(L("Ajouter à ma pile"), "plus") { onAction(BookQuickAction.Take) })
+                    add(MenuEntry.Divider)
+                }
+                book.series?.let { s -> add(MenuEntry.Item(L("Voir la série"), "square.stack") { onAction(BookQuickAction.OpenSeries(s.id)) }) }
+                val author = book.authors.firstOrNull()
+                val key = book.authorKeys?.firstOrNull()
+                if (author != null && key != null) add(MenuEntry.Item(L("Voir l'auteur"), "author") { onAction(BookQuickAction.OpenAuthor(key, author)) })
             }
-            book.series?.let { s -> add(MenuEntry.Item(L("Voir la série"), "square.stack") { onAction(BookQuickAction.OpenSeries(s.id)) }) }
-            val author = book.authors.firstOrNull()
-            val key = book.authorKeys?.firstOrNull()
-            if (author != null && key != null) add(MenuEntry.Item(L("Voir l'auteur"), "author") { onAction(BookQuickAction.OpenAuthor(key, author)) })
+            MenuEntries(entries, expanded) { expanded = false }
         }
-        MenuEntries(entries, expanded) { expanded = false }
     }
 }

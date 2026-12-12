@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -118,7 +117,7 @@ fun ShioriButton(
 fun Modifier.plainClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier =
     this.then(
         Modifier.clickable(
-            interactionSource = MutableInteractionSource(),
+            interactionSource = null,
             indication = null,
             enabled = enabled,
             onClick = onClick,
