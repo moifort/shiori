@@ -51,7 +51,12 @@ import { NotificationUseCase } from '~/domain/notification/use-case'
 import { QuotaCommand } from '~/domain/quota/command'
 import { correctedOriginalLanguage, watchOf } from '~/domain/release/business-rules'
 import { ReleaseQuery } from '~/domain/release/query'
-import type { Release, ReleaseView, TranslatedEdition } from '~/domain/release/types'
+import type {
+  Release,
+  ReleaseIdentity,
+  ReleaseView,
+  TranslatedEdition,
+} from '~/domain/release/types'
 import { type DescribeRefusal, ReleaseUseCase } from '~/domain/release/use-case'
 import { ScanUseCase } from '~/domain/scan/use-case'
 import type { Language } from '~/domain/shared/language'
@@ -282,7 +287,7 @@ export namespace AwaitedEditionUseCase {
     if (!watch && (lookup?.mode === 'free' || lookup?.mode === 'metered'))
       try {
         const translated = releases.get(watchKey)?.translation?.edition
-        watch = await lookUp(seedOf(awaited), undefined, now, translated)
+        watch = await lookUp(releaseIdentityOf(awaited), undefined, now, translated)
         if (lookup.mode === 'metered') await QuotaCommand.record(userId, lookup.plan)
       } catch (error) {
         logger.warn('edition lookup failed', { error, watchKey })
@@ -387,7 +392,11 @@ export namespace AwaitedEditionUseCase {
         await Promise.all(
           due.slice(start, start + CALLS_AT_ONCE).map(async (awaited) => {
             try {
-              const watch = await lookUp(seedOf(awaited), watches.get(awaited.watchKey), now)
+              const watch = await lookUp(
+                releaseIdentityOf(awaited),
+                watches.get(awaited.watchKey),
+                now,
+              )
               watches.set(watch.key, watch)
               lookedUp.add(watch.key)
               watched += 1
@@ -608,18 +617,6 @@ const withCatalogueCover = async (source: AwaitedSource): Promise<AwaitedSource>
   return catalogueCoverUrl ? { ...source, catalogueCoverUrl } : source
 }
 
-type WatchSeed = Omit<EditionWatch, 'checkedAt' | 'found'>
-
-const seedOf = ({ watchKey, source, format, language }: AwaitedEdition): WatchSeed => ({
-  key: watchKey,
-  title: source.title,
-  ...(source.authors[0] ? { author: source.authors[0] } : {}),
-  originalLanguage: source.language,
-  ...(source.series ? { series: source.series } : {}),
-  format,
-  language,
-})
-
 /** Look one edition up on the web and keep what was found, confirmed by the
  *  store that sells it. A week that finds nothing keeps what an earlier one
  *  found: the web forgets an announcement more often than it retracts one.
@@ -628,7 +625,7 @@ const seedOf = ({ watchKey, source, format, language }: AwaitedEdition): WatchSe
  *  already out that Audible never confirmed is sought there alone: a web
  *  search, paid, cannot bring what only Audible's catalogue holds. */
 const lookUp = async (
-  seed: WatchSeed,
+  seed: ReleaseIdentity,
   previous: EditionWatch | undefined,
   now: Date,
   translated = previous?.translation?.edition,
@@ -656,7 +653,7 @@ const lookUp = async (
 /** What one grounded call finds of the edition, confirmed by its store; what
  *  an earlier look found when it finds nothing. */
 const searchedOnTheWeb = async (
-  seed: WatchSeed,
+  seed: ReleaseIdentity,
   previous: EditionWatch | undefined,
   now: Date,
 ): Promise<FoundEdition | undefined> => {
@@ -684,7 +681,7 @@ const searchedOnTheWeb = async (
  *  web said. Nothing when Audible sells none under them, or the book names
  *  no author to tell it from a namesake. */
 const onAudibleByTitle = async (
-  seed: WatchSeed,
+  seed: ReleaseIdentity,
   found: FoundEdition | undefined,
   translated: TranslatedEdition | undefined,
 ): Promise<FoundEdition | undefined> => {
