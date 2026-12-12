@@ -17,6 +17,7 @@ struct BookShelfScreen: View {
         view: ShelvesView = ShelvesView(),
         status: ReadingStatus? = nil,
         formats: [BookFormat] = [],
+        genres: [BookGenre] = [],
         client: LibraryClient = .live
     ) {
         self.client = client
@@ -25,7 +26,8 @@ struct BookShelfScreen: View {
             view: view,
             status: status ?? shelf.status,
             favorite: shelf.favorite,
-            formats: formats
+            formats: formats,
+            genres: genres
         ))
     }
 
@@ -33,8 +35,8 @@ struct BookShelfScreen: View {
         BookMosaicPage(
             title: viewModel.title,
             sections: viewModel.sections,
-            formats: viewModel.shownFormats,
-            selectedFormat: viewModel.query.view.format,
+            genres: viewModel.shownGenres,
+            selectedGenre: viewModel.query.view.genre,
             selectedStatus: viewModel.query.status,
             favorite: viewModel.query.favorite,
             isLoading: viewModel.isLoading,
@@ -58,6 +60,7 @@ struct BookShelfScreen: View {
         case let .selectStatus(status): viewModel.select(status: status)
         case let .selectFavorite(favorite): viewModel.select(favorite: favorite)
         case let .selectFormat(format): viewModel.select(format: format)
+        case let .selectGenre(genre): viewModel.select(genre: genre)
         case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
         case let .reached(id): viewModel.prefetchIfNeeded(for: id)
         case .loadMore: Task { await viewModel.loadMore() }

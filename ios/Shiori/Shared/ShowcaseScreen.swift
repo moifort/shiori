@@ -21,7 +21,7 @@ struct ShowcaseScreen: View {
         "recommend-book", "recommend-book-sent", "recommend-sheet", "recommend-sent", "recommend-finished",
         "friend-book-recommended", "book-friend-comments", "friend-book-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile", "pile-books", "pile-series",
-        "books", "books-pile",
+        "books", "books-pile", "books-genre", "books-genre-empty",
         "agenda", "news-full", "news-series-headline", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "announced-volume-out-audio", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
@@ -819,6 +819,15 @@ struct ShowcaseScreen: View {
         case "books-pile":
             inTab(.library) { NavigationStack {
                 BookShelfScreen(status: .toRead, client: .preview)
+            } }
+        // "Livres" as a genre tile opens it, and a genre with no book under a status.
+        case "books-genre":
+            inTab(.library) { NavigationStack {
+                BookShelfScreen(view: ShelvesView(genre: .scienceFiction), client: .preview)
+            } }
+        case "books-genre-empty":
+            inTab(.library) { NavigationStack {
+                BookShelfScreen(view: ShelvesView(genre: .scienceFiction), status: .dropped, client: .preview)
             } }
         case "wishlist-books":
             inTab(.library) { NavigationStack {

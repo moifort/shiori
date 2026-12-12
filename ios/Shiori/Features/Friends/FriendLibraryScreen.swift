@@ -105,6 +105,8 @@ struct FriendLibraryScreen: View {
         case let .openBook(book): openBook = model.rows.first { $0.id == book.id }
         case let .selectStatus(status): self.status = status
         case let .selectFormat(format): self.format = format
+        // A friend's shelf offers no genre pill.
+        case .selectGenre: break
         case let .menu(book, .take):
             Task {
                 await model.take(book.id) {

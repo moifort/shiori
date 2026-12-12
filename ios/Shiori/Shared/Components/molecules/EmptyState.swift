@@ -11,7 +11,7 @@ import SwiftUI
 struct EmptyState: View {
     let systemImage: String
     let title: LocalizedStringKey
-    let message: Text
+    let message: Text?
     var primary: Action?
     var secondary: Action?
     /// A symbol of the asset catalog drawn in place of `systemImage`: one of
@@ -61,6 +61,13 @@ struct EmptyState: View {
         self.secondary = secondary
     }
 
+    /// A title alone, for an emptiness the screen around it already explains.
+    init(systemImage: String, title: LocalizedStringKey) {
+        self.systemImage = systemImage
+        self.title = title
+        message = nil
+    }
+
     /// A list that could not load: what failed, and a retry.
     static func failure(
         _ title: LocalizedStringKey,
@@ -83,7 +90,7 @@ struct EmptyState: View {
                 Label(title, systemImage: systemImage)
             }
         } description: {
-            message
+            if let message { message }
         } actions: {
             if let primary {
                 AsyncButton {

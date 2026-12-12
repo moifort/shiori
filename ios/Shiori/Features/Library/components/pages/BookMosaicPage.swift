@@ -6,6 +6,7 @@ enum BookShelfAction {
     case selectStatus(ReadingStatus?)
     case selectFavorite(Bool)
     case selectFormat(BookFormat?)
+    case selectGenre(BookGenre?)
     case menu(Book, BookQuickAction)
     case reached(String)
     case loadMore
@@ -18,7 +19,9 @@ enum BookShelfAction {
 /// has got, "60%", else its stars, a white heart for a favourite, and a tap
 /// opens the book. A menu in the toolbar narrows
 /// the mosaic to one reading status and to the favourites — then titled
-/// "Coups de cœur", under their year. Beside it, on the reader's own shelf,
+/// "Coups de cœur", under their year. Its pills narrow it to a genre, as the
+/// pile's do: a genre tile of the Library opens it on its own. Beside the
+/// menu, on the reader's own shelf,
 /// "Partager" opens the lists they send a friend.
 /// Every shelf of the reader's books opens here: the rails' headers, the
 /// pile's, the statistics.
@@ -33,6 +36,10 @@ struct BookMosaicPage: View {
     var ownedByReader: ((Book) -> Bool)?
     var formats: [BookFormat] = []
     var selectedFormat: BookFormat?
+    /// The genre pills, which take the place of the formats' on the
+    /// reader's own shelf, and the one chosen.
+    var genres: [BookGenre] = []
+    var selectedGenre: BookGenre?
     var selectedStatus: ReadingStatus?
     /// Whether the favourites alone are kept; nil where the menu offers no
     /// such choice, on a friend's shelf, which offers no share either.
@@ -52,7 +59,13 @@ struct BookMosaicPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if formats.count > 1 {
+                if genres.count > 1 {
+                    FilterPills(
+                        pills: genres.map { FilterPills.Pill(id: $0.rawValue, label: $0.label) },
+                        selected: selectedGenre?.rawValue
+                    ) { onAction(.selectGenre($0.flatMap(BookGenre.init(rawValue:)))) }
+                    .padding(.bottom, 8)
+                } else if formats.count > 1 {
                     FilterPills(
                         pills: formats.map { FilterPills.Pill(id: $0.rawValue, label: $0.shelfLabel) },
                         selected: selectedFormat?.rawValue
@@ -79,6 +92,12 @@ struct BookMosaicPage: View {
                         message: "Les livres que vous aimez s'afficheront ici."
                     )
                     .padding(.top, 60)
+                } else if sections.isEmpty, selectedGenre != nil {
+                    // A genre with no book under the status chosen.
+                    EmptyState(systemImage: "book.closed", title: "Aucun livre")
+                        .assetSymbol("book-slash")
+                        .padding(.top, 60)
+                        .transition(.opacity)
                 } else if sections.isEmpty, let selectedStatus {
                     EmptyState(
                         systemImage: selectedStatus.symbol,
@@ -131,6 +150,7 @@ struct BookMosaicPage: View {
                 }
             }
             .padding(.bottom, 32)
+            .animation(.smooth, value: selectedGenre)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(title)
@@ -249,6 +269,35 @@ private struct MosaicRating: View {
         BookMosaicPage(
             sections: ListSection.byMonth(Showcase.shelved, on: \.shelvedAt),
             formats: [.book, .manga],
+            isLoading: false,
+            errorMessage: nil,
+            hasMore: false,
+            loadMoreFailed: false
+        ) { _ in }
+    }
+}
+
+#Preview("Genre") {
+    NavigationStack {
+        BookMosaicPage(
+            sections: ListSection.byMonth(Showcase.shelved.filter { $0.genre == .scienceFiction }, on: \.shelvedAt),
+            genres: [.scienceFiction, .fantasy, .thriller],
+            selectedGenre: .scienceFiction,
+            isLoading: false,
+            errorMessage: nil,
+            hasMore: false,
+            loadMoreFailed: false
+        ) { _ in }
+    }
+}
+
+#Preview("Genre, empty") {
+    NavigationStack {
+        BookMosaicPage(
+            sections: [],
+            genres: [.scienceFiction, .fantasy, .thriller],
+            selectedGenre: .thriller,
+            selectedStatus: .dropped,
             isLoading: false,
             errorMessage: nil,
             hasMore: false,

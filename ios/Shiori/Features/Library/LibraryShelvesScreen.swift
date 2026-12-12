@@ -67,7 +67,7 @@ struct LibraryShelvesScreen: View {
             switch action {
             case let .openBook(book): destination = .book(book)
             case let .openShelf(shelf):
-                destination = .shelf(shelf, viewModel.view, formats: viewModel.formats)
+                destination = .shelf(shelf, viewModel.view, formats: viewModel.formats, genres: shelvesGenres)
             case .openSeriesShelf: destination = .seriesShelf()
             case let .openSeries(series): destination = .series(series.seriesId, opening: SeriesOpening(series))
             case .openAuthors: destination = .authors()
@@ -76,7 +76,11 @@ struct LibraryShelvesScreen: View {
             case let .openNarrator(narrator):
                 destination = .narrator(NarratorDestination(key: narrator.key, name: narrator.name))
             case .openWishlist: destination = .wishlist
-            case let .openGenre(genre): destination = .genre(genre)
+            // A genre tile opens "Livres" on its genre, its pill chosen.
+            case let .openGenre(genre):
+                var view = viewModel.view
+                view.genre = genre
+                destination = .shelf(.all, view, formats: viewModel.formats, genres: shelvesGenres)
             case let .selectFormat(format): Task { await viewModel.select(format: format) }
             case let .selectSubgenre(subgenre): Task { await viewModel.select(subgenre: subgenre) }
             case let .menu(book, action): quick = BookQuickRequest(book: book, action: action)
@@ -91,6 +95,9 @@ struct LibraryShelvesScreen: View {
             Task { await viewModel.load() }
         }
     }
+
+    /// The genres of the tiles, in their order: the pills of "Livres".
+    private var shelvesGenres: [BookGenre] { viewModel.shelves.genres.map(\.genre) }
 
     private func takeSeriesRequest() {
         guard let seriesRequest, let asked = seriesRequest.wrappedValue else { return }

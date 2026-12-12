@@ -1,4 +1,4 @@
-// Generates the custom SF-style symbols of the app (rocket, ghost, feather, book-search) as
+// Generates the custom SF-style symbols of the app (rocket, ghost, feather, book-search, book-slash) as
 // SF Symbols templates, one .symbolset per symbol, into a target directory.
 // Shapes are drawn as centerlines at 100 pt, stroked with CoreGraphics at the
 // Ultralight / Regular / Black widths measured on Apple's own "circle" symbol,
@@ -137,6 +137,33 @@ func bookSearch(_ w: Weight) -> CGPath {
     return all.copy(using: &grown)!
 }
 
+/// A closed book struck through: a genre left with no book.
+func bookSlash(_ w: Weight) -> CGPath {
+    let s = w.stroke
+    // the cover, its spine on the left, and the page edge at the foot
+    let cover = CGMutablePath()
+    cover.move(to: P(-26, -28))
+    cover.addLine(to: P(-26, 32))
+    cover.addCurve(to: P(-18, 40), control1: P(-26, 37), control2: P(-23, 40))
+    cover.addLine(to: P(28, 40))
+    cover.addLine(to: P(28, -30))
+    let foot = CGMutablePath()
+    foot.move(to: P(28, -30))
+    foot.addLine(to: P(-18, -30))
+    foot.addCurve(to: P(-26, -38), control1: P(-23, -30), control2: P(-26, -33))
+    foot.addCurve(to: P(-18, -46), control1: P(-26, -43), control2: P(-23, -46))
+    foot.addLine(to: P(28, -46))
+    let slash = CGMutablePath()
+    slash.move(to: P(-40, 46))
+    slash.addLine(to: P(42, -52))
+    // the slash cuts the book with a gap on its upper side, as Apple's ".slash" symbols do
+    let band = stroked(slash, s * 3.2)
+    var lift = CGAffineTransform(translationX: -s * 0.55, y: s * 0.55)
+    let gap = band.copy(using: &lift)!
+    let book = union([stroked(cover, s), stroked(foot, s)]).subtracting(gap)
+    return union([book, stroked(slash, s)])
+}
+
 func fmt(_ v: CGFloat) -> String { String(format: "%.2f", v) }
 func svgPathData(_ path: CGPath) -> (String, CGRect) {
     var d = ""
@@ -196,7 +223,7 @@ func template(name: String, make: (Weight) -> CGPath) -> String {
 }
 
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "/tmp/shiori-symbols"
-let symbols: [(String, (Weight) -> CGPath)] = [("rocket", rocket), ("ghost", ghost), ("feather", feather), ("book-search", bookSearch)]
+let symbols: [(String, (Weight) -> CGPath)] = [("rocket", rocket), ("ghost", ghost), ("feather", feather), ("book-search", bookSearch), ("book-slash", bookSlash)]
 for (name, make) in symbols {
     let dir = "\(out)/\(name).symbolset"
     try! FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)

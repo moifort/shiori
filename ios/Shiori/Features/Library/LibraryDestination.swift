@@ -4,8 +4,15 @@ import SwiftUI
 /// authors, the narrators, a genre page. Each pushed screen pushes the next one on its own.
 enum LibraryDestination: Identifiable, Hashable {
     case book(Book)
-    /// The formats are the opener's pills, offered again over the shelf.
-    case shelf(BookShelf, ShelvesView = ShelvesView(), status: ReadingStatus? = nil, formats: [BookFormat] = [])
+    /// The formats and genres are the opener's, offered again over the
+    /// shelf: the genres as its pills, the genre tiles opening it on theirs.
+    case shelf(
+        BookShelf,
+        ShelvesView = ShelvesView(),
+        status: ReadingStatus? = nil,
+        formats: [BookFormat] = [],
+        genres: [BookGenre] = []
+    )
     case seriesShelf(SeriesShelfFilter = .all)
     case setAsideSeries
     /// `opening` is what the card that opened it knew, drawn while it loads.
@@ -21,7 +28,7 @@ enum LibraryDestination: Identifiable, Hashable {
     var id: String {
         switch self {
         case let .book(book): "book-\(book.id)"
-        case let .shelf(shelf, view, status, _): "shelf-\(shelf.rawValue)-\(view.cacheKey)-\(status?.rawValue ?? "")"
+        case let .shelf(shelf, view, status, _, _): "shelf-\(shelf.rawValue)-\(view.cacheKey)-\(status?.rawValue ?? "")"
         case let .seriesShelf(filter): "series-shelf-\(filter.rawValue)"
         case .setAsideSeries: "series-set-aside"
         case let .series(id, _): "series-\(id)"
@@ -65,10 +72,10 @@ struct LibraryDestinationScreen: View {
         switch destination {
         case let .book(book):
             BookScreen(book: book)
-        case let .shelf(.toRead, view, nil, _):
+        case let .shelf(.toRead, view, nil, _, _):
             PileScreen(view: view, client: client)
-        case let .shelf(shelf, view, status, formats):
-            BookShelfScreen(shelf: shelf, view: view, status: status, formats: formats, client: client)
+        case let .shelf(shelf, view, status, formats, genres):
+            BookShelfScreen(shelf: shelf, view: view, status: status, formats: formats, genres: genres, client: client)
         case let .seriesShelf(filter):
             SeriesShelfScreen(filter: filter)
         case .setAsideSeries:

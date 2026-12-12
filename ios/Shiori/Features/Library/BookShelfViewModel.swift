@@ -4,7 +4,7 @@ import SwiftUI
 /// Owns "Livres", the one page every shelf of books opens on — the whole
 /// library, the books read, the pile, the favourites, the books given up on —
 /// loaded by pages, narrowed by its menu (one status, the favourites) and its
-/// format pills. It opens on the snapshot of its last visit, refreshed
+/// genre pills. It opens on the snapshot of its last visit, refreshed
 /// silently underneath.
 @MainActor
 @Observable
@@ -15,12 +15,14 @@ final class BookShelfViewModel {
         status: ReadingStatus? = nil,
         favorite: Bool = false,
         formats: [BookFormat] = [],
+        genres: [BookGenre] = [],
         caching: Bool = true
     ) {
         self.client = client
         self.caching = caching
         query = ShelfQuery(view: view, status: status, favorite: favorite)
         self.formats = formats
+        self.genres = genres
         if let snapshot = Self.cache(for: query, caching: caching)?.read() { show(snapshot) }
         // `didSet` does not run for assignments in `init`, so build `sections` explicitly.
         rebuildSections()
@@ -50,6 +52,9 @@ final class BookShelfViewModel {
     /// page opened under a format already chosen is handed the opener's,
     /// since its pages hold that format alone.
     private(set) var formats: [BookFormat] = []
+    /// The genres the library holds, in the order of its genre tiles: the
+    /// pills. Handed by the opener, else asked once of the library's shelves.
+    private(set) var genres: [BookGenre] = []
 
     private var loaded = false
     private var generation = 0
@@ -61,6 +66,9 @@ final class BookShelfViewModel {
     /// The format pills, shown only when there are two to choose from.
     var shownFormats: [BookFormat] { formats.count > 1 ? formats : [] }
 
+    /// The genre pills, shown only when there are two to choose from.
+    var shownGenres: [BookGenre] { genres.count > 1 ? genres : [] }
+
     /// The page's title: "Coups de cœur" while the favourites are kept,
     /// "Livres" otherwise.
     var title: String { (query.favorite ? BookShelf.loved : .all).title }
@@ -70,13 +78,14 @@ final class BookShelfViewModel {
     struct Snapshot: Codable, Sendable {
         var books: [Book]
         var formats: [BookFormat]
+        var genres: [BookGenre] = []
     }
 
     private static func cache(for query: ShelfQuery, caching: Bool) -> SnapshotCache<Snapshot>? {
         guard caching else { return nil }
         let status = query.status?.rawValue ?? "any"
         let favorite = query.favorite ? "loved" : "all"
-        return SnapshotCache("book-shelf-\(favorite)-\(query.view.cacheKey)-\(status)", version: 2)
+        return SnapshotCache("book-shelf-\(favorite)-\(query.view.cacheKey)-\(status)", version: 3)
     }
 
     /// Draws a snapshot. Its pills stay those already offered, the opener's
@@ -85,6 +94,7 @@ final class BookShelfViewModel {
     private func show(_ snapshot: Snapshot) {
         books = snapshot.books
         if formats.isEmpty { formats = snapshot.formats }
+        if genres.isEmpty { genres = snapshot.genres }
     }
 
     private func rebuildSections() {
@@ -102,6 +112,13 @@ final class BookShelfViewModel {
     func select(favorite: Bool) {
         guard query.favorite != favorite else { return }
         query.favorite = favorite
+        scheduleReload()
+    }
+
+    /// A genre pill; nil is "Tout".
+    func select(genre: BookGenre?) {
+        guard query.view.genre != genre else { return }
+        query.view.genre = genre
         scheduleReload()
     }
 
@@ -128,7 +145,22 @@ final class BookShelfViewModel {
 
     func loadOnAppear() async {
         guard !loaded, !isLoading else { return }
+        async let pills: Void = loadGenres()
         await load()
+        await pills
+    }
+
+    /// The pills of a page no opener handed them to: the library's genres,
+    /// under the format chosen, asked once.
+    private func loadGenres() async {
+        guard genres.isEmpty else { return }
+        do {
+            let shelves = try await client.shelves(ShelvesView(format: query.view.format))
+            withAnimation(.smooth) { genres = shelves.genres.map(\.genre) }
+        } catch {
+            guard !isCancellation(error) else { return }
+            _ = reportError(error)
+        }
     }
 
     /// Loads the first page, or as many rows as are shown when
@@ -160,7 +192,7 @@ final class BookShelfViewModel {
             loaded = true
             CoverImages.prefetch(fetched.compactMap(\.coverURL))
             if let cache = Self.cache(for: asked, caching: caching) {
-                let snapshot = Snapshot(books: Array(fetched.prefix(pageSize)), formats: formats)
+                let snapshot = Snapshot(books: Array(fetched.prefix(pageSize)), formats: formats, genres: genres)
                 Task.detached { cache.write(snapshot) }
             }
         } catch {

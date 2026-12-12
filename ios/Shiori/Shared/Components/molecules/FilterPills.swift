@@ -26,6 +26,7 @@ struct FilterPills: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 if let allLabel {
@@ -43,12 +44,16 @@ struct FilterPills: View {
                 }
                 ForEach(pills) { item in
                     pill(item.label, isOn: selected == item.id) { onSelect(item.id) }
+                        .id(item.id)
                 }
             }
             .padding(.horizontal, 20)
         }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
+        // A page opened on a pill far down the row brings it into view.
+        .onAppear { if let selected { proxy.scrollTo(selected, anchor: .center) } }
+        }
     }
 
     private func pill(_ label: String, isOn: Bool, action: @escaping () -> Void) -> some View {

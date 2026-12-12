@@ -221,6 +221,7 @@ struct BookShelfViewModelTests {
                 (query.status == nil || $0.status == query.status)
                     && (!query.favorite || $0.favorite)
                     && (query.view.format == nil || $0.format == query.view.format)
+                    && (query.view.genre == nil || $0.genre == query.view.genre)
             }
             let start = after.flatMap { id in kept.firstIndex { $0.id == id }.map { $0 + 1 } } ?? 0
             let page = Array(kept.dropFirst(start).prefix(limit))
@@ -315,6 +316,44 @@ struct BookShelfViewModelTests {
 
         #expect(viewModel.shownFormats == [.book, .manga])
         #expect(viewModel.query.view.format == .manga)
+    }
+
+    @Test func aGenreTileOpensTheBooksOnItsPill() async {
+        var novel = book("n", .read, shelved: 1)
+        novel.genre = .scienceFiction
+        var fantasy = book("f", .read, shelved: 0)
+        fantasy.genre = .fantasy
+        let viewModel = BookShelfViewModel(
+            client: serving([novel, fantasy]),
+            view: ShelvesView(genre: .scienceFiction),
+            genres: [.scienceFiction, .fantasy],
+            caching: false
+        )
+
+        await viewModel.load()
+        #expect(viewModel.books.map(\.id) == ["n"])
+        #expect(viewModel.shownGenres == [.scienceFiction, .fantasy])
+        #expect(viewModel.query.view.genre == .scienceFiction)
+
+        // "Tout": the pill's own reload brings every book back.
+        viewModel.select(genre: nil)
+        for _ in 0 ..< 100 where viewModel.books.count < 2 {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(viewModel.books.map(\.id) == ["n", "f"])
+        #expect(viewModel.shownGenres == [.scienceFiction, .fantasy])
+    }
+
+    @Test func aShelfOpenedWithoutPillsAsksTheLibraryForItsGenres() async {
+        var client = serving([book("a", .read, shelved: 0)])
+        client.shelves = { _ in
+            LibraryShelves(genres: [GenreShelf(genre: .thriller, count: 3), GenreShelf(genre: .crime, count: 1)])
+        }
+        let viewModel = BookShelfViewModel(client: client, caching: false)
+
+        await viewModel.loadOnAppear()
+
+        #expect(viewModel.shownGenres == [.thriller, .crime])
     }
 }
 
