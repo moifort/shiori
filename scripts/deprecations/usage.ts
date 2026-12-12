@@ -14,7 +14,7 @@ import {
  *  field or an argument can be traced through the app's operations: an input
  *  field is filled from Swift through a variable, and an enum value travels in
  *  responses, so neither shows in the `.graphql` files. */
-export type DeprecatedElement = { coordinate: string; traceable: boolean }
+type DeprecatedElement = { coordinate: string; traceable: boolean }
 
 export const deprecatedElementsOf = (schema: GraphQLSchema): DeprecatedElement[] =>
   Object.values(schema.getTypeMap())

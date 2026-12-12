@@ -16,17 +16,14 @@ import { api, type Collection, patch, post, type Single } from './connect'
 const metadata = join(import.meta.dir, '../../infra/fastlane/metadata')
 
 /** The App Store locales the listing is written in: a folder each, as `fr-FR`. */
-export const listingLocales = async () =>
+const listingLocales = async () =>
   (await readdir(metadata)).filter((entry) => /^[a-z]{2}-[A-Z]{2}$/.test(entry)).sort()
 
 export const listingText = async (path: string) =>
   (await readFile(join(metadata, path), 'utf8')).trim()
 
 /** What each subscription is called on the paywall and in the store, by locale. */
-export const SUBSCRIPTION_TEXT: Record<
-  string,
-  Record<string, { name: string; description: string }>
-> = {
+const SUBSCRIPTION_TEXT: Record<string, Record<string, { name: string; description: string }>> = {
   'com.polyforms.shiori.app.premium.yearly': {
     'fr-FR': {
       name: 'Premium annuel',

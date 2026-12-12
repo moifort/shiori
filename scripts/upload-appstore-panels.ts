@@ -15,7 +15,16 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { api, type Collection, editableVersion, patch, post, type Single } from './appstore/connect'
+import {
+  api,
+  type Collection,
+  editableVersion,
+  patch,
+  post,
+  putParts,
+  type Single,
+  type UploadOperation,
+} from './appstore/connect'
 
 // The panels are 1320x2868, the 6.9" size; App Store Connect files that size under
 // the 6.7" display type, which covers every large iPhone.
@@ -25,13 +34,6 @@ const DISPLAY_TYPE = 'APP_IPHONE_67'
 const LOCALES: Record<string, string> = { fr: 'fr-FR', en: 'en-US' }
 
 type Screenshot = { fileName: string }
-type UploadOperation = {
-  method: string
-  url: string
-  offset: number
-  length: number
-  requestHeaders: { name: string; value: string }[]
-}
 
 const panelsOf = async (language: string) => {
   const directory = join(import.meta.dir, '..', 'screenshots', 'appstore', language)
@@ -40,7 +42,7 @@ const panelsOf = async (language: string) => {
     .sort()
   if (panels.length === 0)
     throw new Error(
-      `No panels in screenshots/appstore/${language} — run \`bun scripts/generate-appstore-previews.ts\` first`,
+      `No panels in screenshots/appstore/${language} — run \`bun scripts/appstore-panels.ts\` first`,
     )
   return panels.map((panel) => join(directory, panel))
 }
@@ -77,15 +79,11 @@ const upload = async (setId: string, path: string) => {
     },
   )
   // The store hands back the byte ranges it wants and where to PUT each of them.
-  for (const operation of reserved.data.attributes.uploadOperations) {
-    const headers = Object.fromEntries(operation.requestHeaders.map((h) => [h.name, h.value]))
-    const response = await fetch(operation.url, {
-      method: operation.method,
-      headers,
-      body: bytes.subarray(operation.offset, operation.offset + operation.length),
-    })
-    if (!response.ok) throw new Error(`${operation.method} ${basename(path)} → ${response.status}`)
-  }
+  await putParts(
+    reserved.data.attributes.uploadOperations,
+    bytes,
+    (operation) => `${operation.method} ${basename(path)}`,
+  )
   await patch(`/v1/appScreenshots/${reserved.data.id}`, {
     type: 'appScreenshots',
     id: reserved.data.id,
@@ -127,10 +125,10 @@ for (const [language, locale] of Object.entries(LOCALES)) {
   for (const panel of panels) uploaded.push(await upload(setId, panel))
 
   // Order is the reading order in the store, and it is not the upload order.
-  await api(`/v1/appScreenshotSets/${setId}/relationships/appScreenshots`, {
-    method: 'PATCH',
-    body: JSON.stringify({ data: uploaded.map((id) => ({ type: 'appScreenshots', id })) }),
-  })
+  await patch(
+    `/v1/appScreenshotSets/${setId}/relationships/appScreenshots`,
+    uploaded.map((id) => ({ type: 'appScreenshots', id })),
+  )
 
   const names = (await screenshotsIn(setId)).map((s) => s.attributes.fileName)
   if (names.length !== panels.length)

@@ -42,7 +42,7 @@ const NONE = [
   'violenceRealisticProlongedGraphicOrSadistic',
 ]
 
-export const declaration: Record<string, boolean | string> = Object.fromEntries([
+const declaration: Record<string, boolean | string> = Object.fromEntries([
   ...NO.map((key) => [key, false]),
   ...NONE.map((key) => [key, 'NONE']),
 ])

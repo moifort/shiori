@@ -15,7 +15,16 @@
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import { api, type Collection, editableVersion, patch, post, type Single } from './appstore/connect'
+import {
+  api,
+  type Collection,
+  editableVersion,
+  patch,
+  post,
+  putParts,
+  type Single,
+  type UploadOperation,
+} from './appstore/connect'
 
 // 886x1920 films are filed under the 6.7" preview type, which covers every large iPhone.
 const PREVIEW_TYPE = 'IPHONE_67'
@@ -24,13 +33,6 @@ const LOCALES: Record<string, string> = { fr: 'fr-FR', en: 'en-US' }
 const POSTER_FRAME = '00:00:03:00'
 
 type Preview = { fileName: string; assetDeliveryState?: { state: string } }
-type UploadOperation = {
-  method: string
-  url: string
-  offset: number
-  length: number
-  requestHeaders: { name: string; value: string }[]
-}
 
 const filmsOf = async (language: string) => {
   const directory = join(import.meta.dir, '..', 'screenshots', 'preview', language)
@@ -70,15 +72,11 @@ const upload = async (setId: string, path: string) => {
     attributes: { fileSize: bytes.length, fileName: basename(path), mimeType: 'video/mp4' },
     relationships: { appPreviewSet: { data: { type: 'appPreviewSets', id: setId } } },
   })
-  for (const operation of reserved.data.attributes.uploadOperations) {
-    const headers = Object.fromEntries(operation.requestHeaders.map((h) => [h.name, h.value]))
-    const response = await fetch(operation.url, {
-      method: operation.method,
-      headers,
-      body: bytes.subarray(operation.offset, operation.offset + operation.length),
-    })
-    if (!response.ok) throw new Error(`${operation.method} ${basename(path)} → ${response.status}`)
-  }
+  await putParts(
+    reserved.data.attributes.uploadOperations,
+    bytes,
+    (operation) => `${operation.method} ${basename(path)}`,
+  )
   await patch(`/v1/appPreviews/${reserved.data.id}`, {
     type: 'appPreviews',
     id: reserved.data.id,
@@ -119,10 +117,10 @@ for (const [language, locale] of Object.entries(LOCALES)) {
   const uploaded: string[] = []
   for (const film of films) uploaded.push(await upload(setId, film))
 
-  await api(`/v1/appPreviewSets/${setId}/relationships/appPreviews`, {
-    method: 'PATCH',
-    body: JSON.stringify({ data: uploaded.map((id) => ({ type: 'appPreviews', id })) }),
-  })
+  await patch(
+    `/v1/appPreviewSets/${setId}/relationships/appPreviews`,
+    uploaded.map((id) => ({ type: 'appPreviews', id })),
+  )
 
   const names = (await previewsIn(setId)).map((p) => p.attributes.fileName)
   if (names.length !== films.length)
