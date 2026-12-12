@@ -290,14 +290,8 @@ data class NewsShelves(
         /** "14 nov.", "janvier", "2027": the date alone says it is to come; "Annoncé" when no date is known. */
         fun announcedCaption(date: String?): String = date?.let(::shortDate) ?: L("Annoncé")
 
-        /** "14 nov.", "mars", "2027", from `YYYY-MM-DD`, `YYYY-MM` or `YYYY`. */
-        fun shortDate(date: String): String {
-            val parts = date.split("-").mapNotNull { it.toIntOrNull() }
-            val year = parts.firstOrNull() ?: return date
-            if (parts.size < 2) return year.toString()
-            val day = runCatching { LocalDate.of(year, parts[1], parts.getOrElse(2) { 1 }) }.getOrNull() ?: return year.toString()
-            return if (parts.size > 2) dayMonth(day) else day.format(DateTimeFormatter.ofPattern("LLLL", Locale.getDefault()))
-        }
+        /** The caption rule of every cover, `ReleaseDateText.short`: "14 nov.", "mars", "janv. 2028", "2027". */
+        fun shortDate(date: String): String = com.polyforms.shiori.shared.ReleaseDateText.short(date)
 
         /** "14 nov." */
         fun dayMonth(day: LocalDate): String = day.format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))

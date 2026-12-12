@@ -629,15 +629,8 @@ object NewsCardText {
         }
     }
 
-    /** "12 déc.", "déc. 2026", "2027", from `YYYY-MM-DD`, `YYYY-MM` or `YYYY`. */
-    private fun shortDate(date: String): String {
-        val parts = date.split("-").mapNotNull { it.toIntOrNull() }
-        val year = parts.firstOrNull() ?: return date
-        if (parts.size < 2) return year.toString()
-        val day = runCatching { LocalDate.of(year, parts[1], parts.getOrElse(2) { 1 }) }.getOrNull() ?: return year.toString()
-        val pattern = if (parts.size > 2) "d MMM" else "MMM yyyy"
-        return day.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
-    }
+    /** The caption rule of every cover: `ReleaseDateText.short`. */
+    private fun shortDate(date: String): String = com.polyforms.shiori.shared.ReleaseDateText.short(date)
 }
 
 @Preview(showBackground = true, heightDp = 1800)
