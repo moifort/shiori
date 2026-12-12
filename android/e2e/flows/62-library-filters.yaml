@@ -6,8 +6,7 @@
 appId: ${APP_ID}
 name: Pile et filtres de la bibliothèque
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "LUS EN .*"
     timeout: 20000
@@ -40,7 +39,10 @@ name: Pile et filtres de la bibliothèque
 # The Library page's format pills.
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn:
     text: "Livres audio"
     below: "Liste d'envies"

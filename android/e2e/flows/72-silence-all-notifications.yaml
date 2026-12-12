@@ -5,8 +5,7 @@
 appId: ${APP_ID}
 name: Toutes les notifications coupées puis rétablies
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - tapOn: "Réglages"
 - tapOn: "Notifications"
 - extendedWaitUntil:

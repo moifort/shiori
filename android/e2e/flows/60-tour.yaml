@@ -2,8 +2,7 @@
 appId: ${APP_ID}
 name: Tour des écrans principaux
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "LUS EN .*"
     timeout: 20000
@@ -15,7 +14,10 @@ name: Tour des écrans principaux
     direction: DOWN
 - swipe:
     direction: DOWN
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - runFlow:
     file: common/shot.yaml
     env:
@@ -47,13 +49,19 @@ name: Tour des écrans principaux
             SCREEN: liste-envies
             LOADED: "Prochaines sorties|Disponibles|Conseillés par vos amis|Découvertes|Scannés|Pas encore annoncés|Aucune envie|Liste d'envies indisponible"
       - back
-- tapOn: "Actu"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Actu"
 - runFlow:
     file: common/shot.yaml
     env:
       SCREEN: actu
       LOADED: "À la une|L'agenda|Activité des amis|Coups de cœur des amis|Auteurs préférés|Narrateurs préférés|Liste d'envies|Rien de neuf pour l'instant|Actualité indisponible"
-- tapOn: "Amis"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Amis"
 - runFlow:
     file: common/shot.yaml
     env:

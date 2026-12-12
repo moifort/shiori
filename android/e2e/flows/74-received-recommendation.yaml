@@ -12,8 +12,7 @@ name: Livre conseillé par l'ami B, pris puis rendu
 onFlowComplete:
   - runFlow: common/back-to-a.yaml
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - runFlow: common/sign-out.yaml
 - runFlow:
     file: common/pick-account.yaml

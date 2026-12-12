@@ -9,8 +9,7 @@
 appId: ${APP_ID}
 name: Lecture suivie, terminée, abandonnée
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "Accueil"
     timeout: 20000
@@ -119,7 +118,10 @@ name: Lecture suivie, terminée, abandonnée
 # the only cover under the month heading is opened and its page names the book. Deleted there.
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Tous"
 - takeScreenshot: screens/livres-statuts
@@ -168,7 +170,10 @@ name: Lecture suivie, terminée, abandonnée
 # Filtered "Abandonné", the Library's books hold it alone; deleted from there.
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Tous"
 - tapOn:

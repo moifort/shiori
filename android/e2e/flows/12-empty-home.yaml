@@ -5,8 +5,7 @@
 appId: ${APP_ID}
 name: Accueil d'une bibliothèque vide
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "Ne ratez plus jamais le prochain tome"
     timeout: 30000

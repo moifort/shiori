@@ -7,12 +7,14 @@
 appId: ${APP_ID}
 name: Pile à lire depuis la Bibliothèque, par raison et par série
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "LUS EN .*"
     timeout: 20000
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - scrollUntilVisible:
     element: "Pile à lire"
     direction: DOWN

@@ -6,8 +6,7 @@
 appId: ${APP_ID}
 name: Réglages des notifications
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - tapOn: "Réglages"
 - tapOn: "Notifications"
 - extendedWaitUntil:

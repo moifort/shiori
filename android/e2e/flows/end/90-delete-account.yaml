@@ -2,7 +2,6 @@
 appId: ${APP_ID}
 name: Suppression du compte A
 ---
-- launchApp:
-    stopApp: true
+- runFlow: ../common/home.yaml
 - runFlow: ../common/delete-account.yaml
 - takeScreenshot: screens/connexion

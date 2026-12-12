@@ -5,8 +5,7 @@
 appId: ${APP_ID}
 name: Statistiques, années et genres lus
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "LUS EN .*"
     timeout: 20000

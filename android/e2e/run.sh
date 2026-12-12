@@ -138,14 +138,100 @@ phase_done "Phone and install"
 # The release-alert permission dialog would cover the first screen.
 adb shell pm grant $APP_ID android.permission.POST_NOTIFICATIONS 2>/dev/null
 
+# The video: one recording of a whole night, from A's sign-up to its deletion, so a session can
+# watch the journey as a reader lives it and look for what the assertions do not see (layout,
+# wording, a spinner that lingers). The phone records itself (screenrecord, no limit since
+# Android 14), at half its resolution and 1 Mbit/s: an hour weighs 450 MB at most, far less
+# when the screen rests. Stopped by SIGINT, which writes the file's index; a killed recorder
+# leaves a file no player opens. Kept as journey.mp4 beside the report, for the last
+# $VIDEO_NIGHTS nights only: pi6's card has little room.
+VIDEO_ON_PHONE=/sdcard/e2e-journey.mp4
+VIDEO_NIGHTS=3
+video_start=''
+#
+# Only the e2e app may show in it: the owner's notifications never. For the run, Do Not Disturb
+# silences everything (no heads-up over the app), the status bar shows no notification icon and
+# its shade cannot be pulled down (a Maestro swipe or a monkey gesture from the top edge would
+# otherwise open it on whatever the phone received); all three are put back on exit, whatever
+# happened. When the phone refuses any of them, nothing is filmed.
+zen_before=''
+privacy_on() {
+  zen_before=$(adb shell settings get global zen_mode | tr -d '\r')
+  adb shell cmd notification set_dnd none >/dev/null 2>&1 &&
+    adb shell cmd statusbar send-disable-flag statusbar-expansion notification-icons notification-peek >/dev/null 2>&1 &&
+    [ "$(adb shell settings get global zen_mode | tr -d '\r')" = 2 ]
+}
+privacy_off() {
+  [ -n "$zen_before" ] || return 0
+  adb shell cmd statusbar send-disable-flag none >/dev/null 2>&1
+  case $zen_before in
+    1) adb shell cmd notification set_dnd priority ;;
+    2) adb shell cmd notification set_dnd none ;;
+    3) adb shell cmd notification set_dnd alarms ;;
+    *) adb shell cmd notification set_dnd off ;;
+  esac >/dev/null 2>&1
+  zen_before=''
+}
+record_start() {
+  if ! privacy_on; then
+    log "warning: Do Not Disturb or the status bar lock refused, no video tonight (the owner's notifications could show)"
+    privacy_off
+    return 0
+  fi
+  # The launcher, not whatever app was left in front: clearing the e2e app (an account switch)
+  # would otherwise uncover that app in the film.
+  adb shell input keyevent KEYCODE_HOME
+  adb shell rm -f "$VIDEO_ON_PHONE"
+  adb shell "nohup screenrecord --time-limit 0 --size 540x1200 --bit-rate 1M $VIDEO_ON_PHONE >/dev/null 2>&1 &"
+  # The host's clock, which Maestro's command timestamps use too: chapters are placed with it.
+  video_start=$(date +%s.%N)
+  sleep 1
+  if adb shell pidof screenrecord >/dev/null; then
+    log "recording the journey"
+    # Which window has the focus, about every half second, for as long as it films: whatever is
+    # not the e2e app (the launcher, a system picker, the shade, the share sheet) is blacked out
+    # before the film is kept (video-masks.py).
+    touch "$RUN/.filming"
+    ( while [ -e "$RUN/.filming" ]; do
+        focus=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r')
+        printf '%s %s\n' "$(date +%s.%N)" "${focus##* }"
+        sleep 0.2
+      done >"$RUN/focus.log" ) &
+    focus_pid=$!
+  else
+    log "warning: screenrecord did not start, no video tonight"
+    video_start=''
+    privacy_off
+  fi
+}
+record_stop() {
+  [ -n "$video_start" ] || return 0
+  adb shell pkill -INT screenrecord
+  rm -f "$RUN/.filming"
+  [ -n "${focus_pid:-}" ] && wait "$focus_pid" 2>/dev/null
+  local waited=0
+  while adb shell pidof screenrecord >/dev/null && [ $waited -lt 30 ]; do sleep 1; waited=$((waited + 1)); done
+  adb pull "$VIDEO_ON_PHONE" "$RUN/journey-raw.mp4" >/dev/null 2>&1 || log "warning: the video could not be pulled"
+  adb shell rm -f "$VIDEO_ON_PHONE"
+  recorded_from=$video_start
+  video_start=''
+  privacy_off
+}
+
 # 3. The phone awake for the run only, animations off; everything put back on exit.
 anim=$(for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings get global $k | tr -d '\r'; done | paste -sd' ')
+# Held upright: the phone lies on a desk with auto-rotate on, and on 2026-12-12 it turned to
+# landscape mid-run and failed the offline flow.
+rotation=$(adb shell settings get system accelerometer_rotation | tr -d '\r')
 restore() {
+  record_stop
+  privacy_off
   set -- $anim
   for k in window_animation_scale transition_animation_scale animator_duration_scale; do
     [ "$1" = null ] && adb shell settings delete global $k >/dev/null || adb shell settings put global $k "$1"
     shift
   done
+  adb shell settings put system accelerometer_rotation "${rotation:-1}"
   # The offline flow's airplane mode, whatever became of the flow: never a phone offline all night.
   adb shell cmd connectivity airplane-mode disable
   adb shell svc wifi enable
@@ -161,6 +247,8 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell svc power stayon usb
 adb shell wm dismiss-keyguard
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
 
 # The cover the scan flow picks from the gallery: always the same bytes, so after the first
 # night the server answers from its scan cache (no Gemini call, see android/e2e/README.md).
@@ -202,6 +290,7 @@ run_link_flow() { # <flow.yaml>
 # 4. The journeys (flows/, ordered by flows/config.yaml; flows/links/ after them, A still
 # signed in), the monkey on A, then A's deletion.
 status=0
+[ "$full_run" = 1 ] && record_start
 plain=()
 for flow in "${flows[@]}"; do
   if [[ $flow == */links/*.yaml ]]; then
@@ -231,6 +320,7 @@ if [ "$full_run" = 1 ]; then
   adb shell pm revoke $APP_ID android.permission.CAMERA 2>/dev/null
   adb logcat -c
   log "monkey: 3000 events, seed $seed"
+  monkey_from=$(date +%s.%N)
   adb shell touch /sdcard/Download/.e2e-monkey-start
   adb shell monkey -p $APP_ID -s "$seed" --throttle 150 --pct-syskeys 0 --pct-appswitch 0 \
     -v 3000 >"$RUN/monkey.log" 2>&1
@@ -254,9 +344,55 @@ if [ "$full_run" = 1 ]; then
   adb shell svc wifi enable
   run_maestro junit-end.xml "$REPO/android/e2e/flows/end"
   end_status=$?
+  record_stop
   phase_done "Deletion of A"
   [ $end_status -ne 0 ] && status=1
   [ $monkey_status -ne 0 ] && status=1
+fi
+
+# The video's chapters: where each flow starts in it (Maestro's own timestamp of the flow's first
+# command, on this host's clock), written into the file for a player's chapter menu and into the
+# report for a session that jumps to a flow.
+video_report=''
+if [ -s "$RUN/journey-raw.mp4" ]; then
+  length=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/journey-raw.mp4" 2>/dev/null)
+  video_report=$(python3 - "$RUN" "$recorded_from" "${monkey_from:-}" "${length:-0}" <<'PY'
+import glob, json, os, sys
+run, start, monkey, length = sys.argv[1], float(sys.argv[2]), sys.argv[3], float(sys.argv[4] or 0)
+chapters = []
+for path in glob.glob(os.path.join(run, 'artifacts', '*', '*', 'commands.json')):
+    stamps = [c['metadata']['timestamp'] for c in json.load(open(path)) if c.get('metadata', {}).get('timestamp')]
+    if stamps:
+        chapters.append((min(stamps) / 1000 - start, os.path.basename(os.path.dirname(path))))
+if monkey:
+    chapters.append((float(monkey) - start, 'Monkey'))
+chapters = sorted((max(0, t), name) for t, name in chapters)
+with open(os.path.join(run, 'chapters.txt'), 'w') as meta:
+    meta.write(';FFMETADATA1\n')
+    for i, (t, name) in enumerate(chapters):
+        # The last chapter ends with the video: a later end would lengthen the file.
+        end = chapters[i + 1][0] if i + 1 < len(chapters) else max(length, t + 1)
+        meta.write(f'[CHAPTER]\nTIMEBASE=1/1000\nSTART={int(t * 1000)}\nEND={int(end * 1000)}\ntitle={name}\n')
+for t, name in chapters:
+    print(f'| {int(t // 3600)}:{int(t % 3600 // 60):02d}:{int(t % 60):02d} | {name} |')
+PY
+)
+  # The system pickers, the launcher and the monkey are blacked out (video-masks.py): they show
+  # the phone's own photos, files and accounts. That re-encodes the film, about half an hour on
+  # the Pi, after the phone is released. A film that cannot be masked is not kept: only the
+  # masked copy ever has a path.
+  masks=$(python3 "$REPO/android/e2e/video-masks.py" "$RUN" "$recorded_from" "${monkey_from:-}" "$APP_ID")
+  log "video: masking $(wc -l <"$RUN/masks.txt" 2>/dev/null || echo 0) stretches"
+  if [ -n "$masks" ] && command -v ffmpeg >/dev/null && nice ffmpeg -v error -y \
+      -i "$RUN/journey-raw.mp4" -i "$RUN/chapters.txt" -map 0:v -map_chapters 1 \
+      -vf "drawbox=enable='$masks':x=0:y=0:w=iw:h=ih:color=black:t=fill" -fps_mode passthrough \
+      -c:v libx264 -preset superfast -crf 32 -movflags +faststart "$RUN/journey.mp4" 2>>"$RUN/run.log"; then
+    log "video: masked"
+  else
+    log "warning: the video could not be masked, so it is not kept"
+    rm -f "$RUN/journey.mp4"
+  fi
+  rm -f "$RUN/journey-raw.mp4"
 fi
 
 # The screenshot library: every screen the journeys captured, one file per screen, replaced
@@ -289,6 +425,14 @@ PY
   printf '\n## Time\n\n- Started %s, ended %s: **%s** in all\n' \
     "$(date -d "@$run_start" '+%H:%M' 2>/dev/null || date -r "$run_start" '+%H:%M')" "$(date '+%H:%M')" "$(duration $total)"
   for p in "${phases[@]}"; do printf -- '- %s: %s\n' "${p%%|*}" "$(duration "${p##*|}")"; done
+  if [ -f "$RUN/journey.mp4" ]; then
+    printf '\n## Video\n\n`%s` (%s MB, %s), from the first flow to A'"'"'s deletion. Each flow starts at:\n\n| At | Flow |\n|---|---|\n%s\n' \
+      "$RUN/journey.mp4" "$(( $(wc -c <"$RUN/journey.mp4") / 1000000 ))" \
+      "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUN/journey.mp4" 2>/dev/null | awk '{printf "%dmin %02ds", $1/60, $1%60}')" \
+      "$video_report"
+    printf '\nBlacked out (seconds of the video: the phone'"'"'s own pickers, launcher and monkey):\n\n```\n%s\n```\n' \
+      "$(cat "$RUN/masks.txt")"
+  fi
   printf '\nScreens captured: %s (in %s)\n' "$(ls "$E2E_DATA/screens" | wc -l)" "$E2E_DATA/screens"
   # The failures' own screenshots, taken by Maestro where a step failed.
   shots=$(find "$RUN/artifacts" -name '*.png' -not -path '*/takeScreenshot/*' 2>/dev/null | sort)
@@ -299,7 +443,9 @@ PY
 } >"$RUN/report.md"
 cat "$RUN/report.md"
 
-# Fourteen nights kept, and the partial runs of the last three days.
+# Fourteen nights kept, and the partial runs of the last three days; the videos of the last
+# $VIDEO_NIGHTS nights only.
+ls -1d "$E2E_DATA"/runs/20* 2>/dev/null | head -n -$VIDEO_NIGHTS | while read -r night; do rm -f "$night/journey.mp4"; done
 ls -1d "$E2E_DATA"/runs/20* 2>/dev/null | head -n -14 | xargs -r rm -rf
 find "$E2E_DATA/runs/partial" -mindepth 1 -maxdepth 1 -type d -mtime +3 -exec rm -rf {} + 2>/dev/null
 [ $status -eq 0 ] && exit 0 || exit 1

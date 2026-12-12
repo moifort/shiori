@@ -17,7 +17,10 @@ name: Invitation inconnue refusée
 - extendedWaitUntil:
     notVisible: "Invitation refusée"
     timeout: 10000
-- tapOn: "Amis"
+- runFlow:
+    file: ../common/tab.yaml
+    env:
+      TAB: "Amis"
 - extendedWaitUntil:
     visible: "E2E-B"
     timeout: 15000

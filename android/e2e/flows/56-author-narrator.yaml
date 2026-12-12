@@ -5,9 +5,11 @@
 appId: ${APP_ID}
 name: Pages auteur et narrateur depuis une fiche
 ---
-- launchApp:
-    stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow: common/home.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - scrollUntilVisible:
     element: "The Unselected Journals of Emma M. Lion, Vol. 5.*"
     direction: DOWN
@@ -30,7 +32,10 @@ name: Pages auteur et narrateur depuis une fiche
 # day as it likes, so it may hold it off-screen.
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Livres audio"
 - runFlow: common/open-first-cover.yaml

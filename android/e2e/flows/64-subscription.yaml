@@ -11,8 +11,7 @@
 appId: ${APP_ID}
 name: Abonnement Premium
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - tapOn: "Réglages"
 - extendedWaitUntil:
     visible: "Boukin Premium"

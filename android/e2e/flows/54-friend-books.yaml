@@ -9,9 +9,11 @@
 appId: ${APP_ID}
 name: Livres pris et souhaités chez l'ami B
 ---
-- launchApp:
-    stopApp: true
-- tapOn: "Amis"
+- runFlow: common/home.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Amis"
 - extendedWaitUntil:
     visible: "E2E-B"
     timeout: 20000
@@ -40,7 +42,10 @@ name: Livres pris et souhaités chez l'ami B
 - takeScreenshot: screens/ami-livre-pris
 - launchApp:
     stopApp: true
-- tapOn: "Amis"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Amis"
 - extendedWaitUntil:
     visible: "E2E-B"
     timeout: 20000

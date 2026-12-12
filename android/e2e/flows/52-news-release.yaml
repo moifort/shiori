@@ -8,9 +8,11 @@
 appId: ${APP_ID}
 name: Actualité et sortie annoncée
 ---
-- launchApp:
-    stopApp: true
-- tapOn: "Actu"
+- runFlow: common/home.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Actu"
 - runFlow:
     file: common/shot.yaml
     env:

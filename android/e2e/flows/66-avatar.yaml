@@ -3,8 +3,7 @@
 appId: ${APP_ID}
 name: Avatar changé
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - tapOn: "Réglages"
 - tapOn: "Shiori Test .*"
 - tapOn: "Modifier"

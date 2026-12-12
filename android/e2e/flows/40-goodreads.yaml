@@ -3,8 +3,7 @@
 appId: ${APP_ID}
 name: Import Goodreads de 150 livres
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - tapOn: "Réglages"
 - takeScreenshot: screens/reglages
 - tapOn: "Goodreads"

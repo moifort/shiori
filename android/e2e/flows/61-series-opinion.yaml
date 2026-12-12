@@ -13,9 +13,11 @@
 appId: ${APP_ID}
 name: Série notée, favorite, fusionnée, supprimée
 ---
-- launchApp:
-    stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow: common/home.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Séries"
 - scrollUntilVisible:
     element: "Zodiac Academy.*"
@@ -62,7 +64,10 @@ name: Série notée, favorite, fusionnée, supprimée
     timeout: 20000
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Séries"
 - scrollUntilVisible:
     element: "Amgash.*"
@@ -90,7 +95,10 @@ name: Série notée, favorite, fusionnée, supprimée
     timeout: 20000
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Séries"
 - extendedWaitUntil:
     visible: "Séries"

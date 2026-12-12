@@ -16,8 +16,7 @@
 appId: ${APP_ID}
 name: Fiche modifiée en entier
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - runFlow: common/scan-bel-ami.yaml
 - launchApp:
     stopApp: true

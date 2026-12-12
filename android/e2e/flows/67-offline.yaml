@@ -18,13 +18,15 @@ name: Hors ligne puis de retour
 onFlowComplete:
   - setAirplaneMode: disabled
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "LUS EN .*"
     timeout: 20000
 # The Library's books opened online first, so their snapshot exists whatever ran before.
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - extendedWaitUntil:
     visible: "[A-Z][a-zé]+ 20[0-9]{2}"
@@ -54,7 +56,10 @@ onFlowComplete:
       - takeScreenshot: screens/hors-ligne-statistiques
       - launchApp:
           stopApp: true
-      - tapOn: "Bibliothèque"
+      - runFlow:
+          file: common/tab.yaml
+          env:
+            TAB: "Bibliothèque"
       - tapOn: "Livres"
       - extendedWaitUntil:
           visible: "[A-Z][a-zé]+ 20[0-9]{2}"
@@ -85,7 +90,10 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: "LUS EN .*"
     timeout: 30000
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - extendedWaitUntil:
     visible: "[A-Z][a-zé]+ 20[0-9]{2}"

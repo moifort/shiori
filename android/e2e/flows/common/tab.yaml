@@ -1,0 +1,21 @@
+# A tab's first page, as a reader reaches it: the tab tapped, then tapped again, which brings its
+# stack back to its first page (ContentView.kt, popToRoot). The night is one take, so a tab can
+# still hold a page an earlier chapter opened; a relaunch used to clear every tab. On the tab's
+# first page the second tap does nothing. A tab bar folded by a scrolled page is unfolded first.
+appId: ${APP_ID}
+---
+- runFlow:
+    when:
+      notVisible: "${TAB}"
+    commands:
+      - swipe:
+          direction: DOWN
+      - swipe:
+          direction: DOWN
+- tapOn: "${TAB}"
+- tapOn:
+    text: "${TAB}"
+    optional: true
+# The page the tab pops back from slides away before its first page answers a tap.
+- waitForAnimationToEnd:
+    timeout: 3000

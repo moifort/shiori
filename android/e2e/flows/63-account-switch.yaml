@@ -14,9 +14,11 @@ onFlowComplete:
   - runFlow: common/back-to-a.yaml
 ---
 # A hides one of its books from its friends.
-- launchApp:
-    stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow: common/home.yaml
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Livres audio"
 - runFlow: common/open-first-cover.yaml
@@ -42,7 +44,10 @@ onFlowComplete:
     file: common/pick-account.yaml
     env:
       ACCOUNT: "shiori.e2e.b@gmail.com"
-- tapOn: "Amis"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Amis"
 - extendedWaitUntil:
     visible: "E2E-A"
     timeout: 20000
@@ -96,7 +101,10 @@ onFlowComplete:
 # B shares an invitation; its code is read off the share sheet.
 - launchApp:
     stopApp: true
-- tapOn: "Amis"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Amis"
 - tapOn: "Inviter.*"
 - extendedWaitUntil:
     visible: ".*/invite/.*"
@@ -139,7 +147,10 @@ onFlowComplete:
 - takeScreenshot: screens/a-statistiques-apres-b
 - launchApp:
     stopApp: true
-- tapOn: "Amis"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Amis"
 - extendedWaitUntil:
     visible: "E2E-B"
     timeout: 20000
@@ -189,7 +200,10 @@ onFlowComplete:
 # a rerun on an A kept from an earlier run would otherwise show the book instead of hiding it.
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - tapOn: "Livres audio"
 - runFlow: common/open-first-cover.yaml

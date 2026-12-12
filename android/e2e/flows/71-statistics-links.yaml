@@ -6,8 +6,7 @@ name: Statistiques, pile et livre d'une année
 # A's pile is empty after the Goodreads import (its "to-read" goes to the wishlist), which greys
 # the pill: Bel-Ami from the free cover scan
 # (common/scan-bel-ami.yaml) puts one on it, and is deleted at the end.
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - runFlow: common/scan-bel-ami.yaml
 - launchApp:
     stopApp: true
@@ -53,7 +52,10 @@ name: Statistiques, pile et livre d'une année
     timeout: 10000
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - extendedWaitUntil:
     visible: "Bel-Ami.*"
     timeout: 15000

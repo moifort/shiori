@@ -5,8 +5,7 @@
 appId: ${APP_ID}
 name: Scan d'une couverture depuis la galerie
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - tapOn: "Scanner"
 - tapOn: "Choisir une photo"
 - tapOn:
@@ -48,7 +47,10 @@ name: Scan d'une couverture depuis la galerie
 # The book read is in the Library ("Lu"), then deleted so the later flows can scan it again.
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Livres"
 - runFlow: common/open-first-cover.yaml
 - extendedWaitUntil:

@@ -2,9 +2,11 @@
 # through its author: Library > Auteurs, A–Z, Sarah J. Maas, her series. Ends on the series page.
 appId: ${APP_ID}
 ---
-- launchApp:
-    stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow: home.yaml
+- runFlow:
+    file: tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - tapOn: "Auteurs"
 - tapOn: "A–Z"
 - scrollUntilVisible:

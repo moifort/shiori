@@ -87,7 +87,41 @@ android/e2e/run.sh --no-install android/e2e/flows/30-scan.yaml   # one flow, ins
 ```
 
 Output: `~/.claude/taches-donnees/shiori-e2e-android/runs/latest/` (report, JUnit, logs,
-failure screenshots) and `screens/`, the library of every screen captured, replaced each night.
+failure screenshots, the night's video) and `screens/`, the library of every screen captured,
+replaced each night.
+
+### The night's video
+
+A whole night is filmed in one take, from A's reset to A's deletion, journeys and monkey
+included, the chapters following each other without a relaunch: `runs/<night>/journey.mp4`, so a session can watch the journey as a reader lives it
+and look for what no assertion checks (a layout, a word, a spinner that lingers, a jump).
+
+- **Only the e2e app shows.** For the length of the recording `run.sh` turns Do Not Disturb on
+  (total silence: no heads-up), hides the status bar's notification icons and locks its shade
+  (`cmd statusbar send-disable-flag statusbar-expansion notification-icons notification-peek`),
+  and puts all of it back on exit, whatever happened. If the phone refuses one of them, nothing
+  is filmed that night (the log says why).
+- The phone films itself (`screenrecord --time-limit 0`, no limit since Android 14) at half its
+  resolution, 1 Mbit/s; `run.sh` stops it with SIGINT after A's deletion, or in its exit trap
+  whatever happened, and pulls it. A recorder killed outright leaves a file no player opens.
+- **Chapters.** Each flow's start in the video, from Maestro's own timestamp of its first
+  command, is written into the file (a player's chapter menu) and into `report.md`'s "Video"
+  table, so a reviewer jumps straight to a flow.
+- **The phone's own content is blacked out.** The photo picker lists the phone's photos, the
+  file picker and Google's account chooser its accounts, the launcher whatever sits on it, and
+  the monkey can open any of them. `video-masks.py` finds those stretches in Maestro's
+  timestamps (a picker from the tap that opens it to the command after the tap that closes it,
+  the launcher before the first flow, the whole monkey), widens each by 2 s and lists them in
+  `masks.txt`; `ffmpeg` paints them black while re-encoding (about half an hour on the Pi, after
+  the phone is released). Only the masked copy is kept: a film that cannot be masked is deleted.
+  A flow that opens another system picker adds it to `PICKERS` in the same commit.
+- **Kept for the last three nights** only (pi6's card has little room). A partial run (chosen
+  flows) films nothing.
+- **What it shows**: the e2e app on the dedicated test Pixel, A and B's shelves (B's is a copy of
+  a real library, as in the screens), and the share sheet. The flows never open the owner's
+  Shiori. From the Mac: `ssh pi6 "docker exec holyclaude cat
+  /home/claude/.claude/taches-donnees/shiori-e2e-android/runs/latest/journey.mp4" > journey.mp4`.
+
 `sync.sh <flow>` runs one flow from a Mac checkout while writing flows.
 
 While developing, replay only the flow you touched (`run.sh --no-install <flow>`, after
@@ -134,7 +168,16 @@ android/e2e/remote-adb.sh down                     # give it back
 
 ## Writing a flow
 
-- Start with `launchApp: {stopApp: true}`: a relaunch puts the app in a known state.
+- Start with `runFlow: common/home.yaml`, never a relaunch: the night is one take, each chapter
+  starting where the previous one left the app, as a reader goes on using it. `home.yaml` closes
+  what covers the tab bar (back), unfolds a folded bar, taps "Accueil" twice (a tap on the current
+  tab pops its stack to the first page) and relaunches the app only when Home's avatar is still
+  not there (a crash, the app in the background), so one red chapter does not take the next ones
+  down. A relaunch inside a chapter stays where the journey needs one (a setting kept after a
+  relaunch, the offline start, a debug preview, an account switch).
+- Reach a tab through `common/tab.yaml` (`env: TAB: "Bibliothèque"`), never a bare tap: without
+  relaunches a tab keeps the page an earlier chapter left open, and the second tap brings it back
+  to its first page.
 - Prefer text and accessibility labels; where the app exposes none (the rating stars, some
   full-screen covers), tap by position and say why in a comment.
 - Capture each new screen once with `takeScreenshot: screens/<name>`; never in the photo
@@ -161,5 +204,5 @@ android/e2e/remote-adb.sh down                     # give it back
   "Silver berg"), so type common words. `back` folds the keyboard after an entry in a form;
   `hideKeyboard` may close the sheet itself. A tap in the middle of a filled field puts the
   cursor there: tap its end (`point: "97%,50%"` on the element) before `eraseText`.
-- Tapping the current tab does not go back to its root on Android: relaunch to reach a tab's
-  first page.
+- Tapping the current tab goes back to its first page (`ContentView.kt`, `popToRoot`), as on
+  iOS: no relaunch needed to reach it.

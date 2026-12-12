@@ -12,7 +12,10 @@ onFlowComplete:
       ACCOUNT: "shiori.e2e.b@gmail.com"
       NAME: "E2E-B"
 - takeScreenshot: screens/accueil-bibliotheque-reelle
-- tapOn: "Amis"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Amis"
 - runFlow:
     file: common/shot.yaml
     env:

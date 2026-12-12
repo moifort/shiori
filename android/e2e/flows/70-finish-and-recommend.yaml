@@ -7,8 +7,7 @@
 appId: ${APP_ID}
 name: Livre terminé et conseillé depuis la Bibliothèque
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - runFlow: common/scan-bel-ami.yaml
 - launchApp:
     stopApp: true
@@ -34,7 +33,10 @@ name: Livre terminé et conseillé depuis la Bibliothèque
 # The home was scrolled, which folds the tab bar away: a relaunch brings it back.
 - launchApp:
     stopApp: true
-- tapOn: "Bibliothèque"
+- runFlow:
+    file: common/tab.yaml
+    env:
+      TAB: "Bibliothèque"
 - extendedWaitUntil:
     visible: "Bel-Ami.*"
     timeout: 15000

@@ -5,8 +5,7 @@
 appId: ${APP_ID}
 name: Pas intéressé et série plus suivie
 ---
-- launchApp:
-    stopApp: true
+- runFlow: common/home.yaml
 - extendedWaitUntil:
     visible: "LUS EN .*"
     timeout: 20000

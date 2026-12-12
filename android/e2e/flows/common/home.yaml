@@ -1,0 +1,48 @@
+# Back to the Home tab's first page, the way a reader gets there, so a chapter starts where the
+# previous one left the app without relaunching it (the night is filmed as one take): back
+# closes what covers the tab bar (a sheet, a dialog, the keyboard), a swipe down unfolds a bar
+# a scrolled page folded to a single button (which hides "Accueil"), then the Accueil tab, twice: the first tap selects it, the second
+# brings its stack back to its first page (ContentView.kt: a tap on the current tab pops to the
+# root). On the Home page the header's title also reads "Accueil", which a tap leaves alone.
+# Only when Home's avatar ("Réglages") is still not there (the app crashed, went to the
+# background, or a screen keeps the back key) is the app relaunched, as every chapter was before.
+appId: ${APP_ID}
+---
+- repeat:
+    times: 3
+    while:
+      notVisible: "Scanner"
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 2000
+- runFlow:
+    when:
+      notVisible: "Accueil"
+    commands:
+      - swipe:
+          direction: DOWN
+      - swipe:
+          direction: DOWN
+- runFlow:
+    when:
+      visible: "Scanner"
+    commands:
+      - tapOn:
+          text: "Accueil"
+          optional: true
+      - tapOn:
+          text: "Accueil"
+          optional: true
+      # Home's own scroll back to its top, where the chapters read its figures.
+      - swipe:
+          direction: DOWN
+- runFlow:
+    when:
+      notVisible: "Réglages"
+    commands:
+      - launchApp:
+          stopApp: true
+- extendedWaitUntil:
+    visible: "Réglages"
+    timeout: 30000
