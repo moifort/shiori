@@ -53,7 +53,7 @@ export type Entitlement = {
 
 /** Why an account holds Premium without a store having sold it. `testflight`: the account's
  *  email is one of the app's TestFlight testers on App Store Connect. */
-export type PremiumGrantSource = 'testflight'
+type PremiumGrantSource = 'testflight'
 
 /** Whether an account holds Premium as a TestFlight tester, as App Store Connect last
  *  answered, one document per account. Written for every account without a store

@@ -5,7 +5,7 @@ import type { Plan } from '~/domain/shared/types'
 
 // What the `entitlement` query answers. The plan is the decided answer; the rest
 // exists so the app can start a purchase and show what is running.
-export type EntitlementState = {
+type EntitlementState = {
   plan: Plan
   appAccountToken: string
   entitlement?: Entitlement
