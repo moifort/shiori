@@ -1,10 +1,6 @@
 import { make } from 'ts-brand'
 import { z } from 'zod'
-import {
-  ALERT_KINDS,
-  type AlertKind,
-  type DeviceToken as DeviceTokenType,
-} from '~/domain/notification/types'
+import type { DeviceToken as DeviceTokenType } from '~/domain/notification/types'
 
 // APNs tokens are 32 bytes today, rendered as 64 hex digits; Apple documents
 // them as variable length, so the bound is loose on purpose.
@@ -23,5 +19,3 @@ export const DeviceToken = (value: unknown) => {
     .parse(value)
   return make<DeviceTokenType>()(APNS_TOKEN.test(v) ? v.toLowerCase() : v)
 }
-
-export const AlertKindValue = (value: unknown): AlertKind => z.enum(ALERT_KINDS).parse(value)
