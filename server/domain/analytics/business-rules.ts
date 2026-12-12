@@ -434,12 +434,6 @@ export const booksPerYearOf = (finishes: readonly Finish[], currentYear: number)
   })
 }
 
-/** Pages a set of finished books puts on the days from `from` to `to` inclusive.
- *
- *  Progress is never tracked, so each book spreads its page count evenly over the
- *  days it was open. Honest without asking the reader for a page number every
- *  evening; a book started in December and finished in January counts on both
- *  years. Books without a page count put nothing anywhere. */
 /** Quantity (pages or listening minutes) a set of finished books puts on the
  *  days from `from` to `to` inclusive, spread evenly over the days each one was
  *  open. Honest without asking the reader for daily progress; a book started in

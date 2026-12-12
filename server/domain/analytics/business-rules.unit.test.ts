@@ -983,6 +983,8 @@ describe('the genre insights', () => {
   })
   const many = (count: number, overrides: Partial<Book>) =>
     Array.from({ length: count }, () => book(overrides))
+  const rated = (genre: Genre, ratings: number[]) =>
+    ratings.map((rating) => book({ genre, rating: StarRating(rating) }))
 
   test('ranks the genres read, leaving out "other" and books without a genre', () => {
     const insights = genreInsightsOf([
@@ -1013,6 +1015,16 @@ describe('the genre insights', () => {
       { format: 'audiobook', count: 3, topGenre: 'fantasy' },
       { format: 'manga', count: 1, topGenre: undefined },
     ])
+  })
+
+  test('averages the ratings across the rated books read, leaving unrated ones out', () => {
+    const insights = genreInsightsOf([
+      ...rated('fantasy', [4, 4, 5]),
+      book({ genre: 'fantasy' }),
+      ...rated('crime', [5, 5]),
+    ])
+
+    expect(insights.averageRating).toBe(4.6)
   })
 
   test('points out no gem rated too close to the average, or among too few genres', () => {
