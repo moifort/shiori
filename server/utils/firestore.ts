@@ -9,7 +9,11 @@ import type {
 } from 'firebase-admin/firestore'
 import { chunk } from 'lodash-es'
 import { db } from '~/system/firebase'
-import { memoizedManyPerRequest } from '~/system/request-cache'
+import {
+  evictFromRequestCache,
+  memoizedManyPerRequest,
+  memoizedPerRequest,
+} from '~/system/request-cache'
 import { isPresent } from '~/utils/input'
 
 // Generic Firestore converter that preserves type information when reading
@@ -175,3 +179,36 @@ export const atomically = async <T>(enlist: (batch: WriteBatch) => Promise<T>): 
 // beyond its own reads and writes.
 export const transactionally = <T>(run: (tx: Transaction) => Promise<T>): Promise<T> =>
   db().runTransaction(run)
+
+/** A global document keyed by a domain key — an author, a narrator — memoized
+ *  per request, batched on multi-key reads, and revised in a read-modify-write
+ *  transaction that evicts the memo. */
+export const oneDocumentByKey = <Key extends string, T extends DocumentData>({
+  collection,
+  cacheKeyOf,
+}: {
+  collection: () => CollectionReference<T>
+  cacheKeyOf: (key: string) => string
+}) => ({
+  findByKey: (key: Key): Promise<T | undefined> =>
+    memoizedPerRequest(cacheKeyOf(key), async () => (await collection().doc(key).get()).data()),
+
+  findManyByKeys: (keys: readonly Key[]): Promise<T[]> =>
+    findDocumentsPerRequest(collection(), keys, cacheKeyOf),
+
+  revise: async (
+    key: Key,
+    revise: (current: T | undefined) => T | undefined,
+  ): Promise<T | undefined> => {
+    const result = await transactionally(async (tx) => {
+      const ref = collection().doc(key)
+      const current = (await tx.get(ref)).data()
+      const revised = revise(current)
+      if (!revised) return current
+      tx.set(ref, withoutAbsentFields(revised))
+      return revised
+    })
+    evictFromRequestCache(cacheKeyOf(key))
+    return result
+  },
+})
