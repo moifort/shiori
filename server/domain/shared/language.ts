@@ -11,7 +11,7 @@ export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 // Resolve an `Accept-Language` header to a supported language. Reads only the
 // primary subtag of the first listed language (`fr-CH,fr;q=0.9` -> `fr`) and falls
 // back to English for anything unsupported.
-export const languageFrom = (acceptLanguage: string | undefined): Language => {
+const languageFrom = (acceptLanguage: string | undefined): Language => {
   const primary = acceptLanguage?.split(',')[0]?.trim().split('-')[0]?.toLowerCase()
   return SUPPORTED_LANGUAGES.includes(primary as Language) ? (primary as Language) : 'en'
 }
