@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import {
   AWARDS_BY_GENRE,
   genresOf,
-  hasRead,
   isHeld,
   isInLibrary,
   sectionGenreOf,
@@ -136,17 +135,6 @@ describe('what the reader holds', () => {
     expect(isHeld(hyperion, 'book', found, recording)).toBe(false)
     expect(isInLibrary(hyperion, found, recording)).toBe(true)
     expect(isInLibrary(hyperion, found, [shelved('Autre')])).toBe(false)
-  })
-
-  test('read counts in any format, and only once read', () => {
-    expect(
-      hasRead(hyperion, found, [shelved("Les Cantos d'Hypérion", { format: 'audiobook' })]),
-    ).toBe(false)
-    expect(
-      hasRead(hyperion, found, [
-        shelved("Les Cantos d'Hypérion", { format: 'audiobook', status: 'read' }),
-      ]),
-    ).toBe(true)
   })
 })
 

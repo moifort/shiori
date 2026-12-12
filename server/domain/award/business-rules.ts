@@ -40,7 +40,7 @@ export const AWARD_LANGUAGES: Record<Award, BookLanguage> = {
 
 /** How much of a genre a reader must have read or be reading before its awards
  *  are offered to them: a single novel read by chance is not a taste. */
-export const MIN_GENRE_WEIGHT = 3
+const MIN_GENRE_WEIGHT = 3
 
 /** How many winners the strip shows; the rest are on the full list. */
 export const RECENT_COUNT = 12
@@ -220,13 +220,6 @@ export const isInLibrary = (
   found: FoundEdition | undefined,
   books: readonly ShelfBook[],
 ): boolean => books.some((book) => isWork(book, work, found))
-
-/** Whether the reader has read the work, in any format. */
-export const hasRead = (
-  work: AwardedWork,
-  found: FoundEdition | undefined,
-  books: readonly ShelfBook[],
-): boolean => books.some((book) => book.status === 'read' && isWork(book, work, found))
 
 /** The category an award crowns: the Locus split by genre, every other award a
  *  novel. */
