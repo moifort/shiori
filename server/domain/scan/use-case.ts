@@ -230,7 +230,7 @@ export namespace ScanUseCase {
     try {
       const { candidates, usage } = await ScanCommand.findCandidates(title, language)
       if (usage)
-        await AdminCommand.recordTitleSearchUsage(usage).catch((error) =>
+        await AdminCommand.recordEnrichmentUsage(usage).catch((error) =>
           logger.warn('AI usage not recorded', { error }),
         )
       return candidates

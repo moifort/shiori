@@ -26,25 +26,14 @@ export namespace AdminCommand {
     await repository.recordUsage(monthOf(new Date()), { scans: 0, cacheHits: 0, catalogue })
   }
 
-  // The books a typed title may mean, asked before the lookup itself. No scan
-  // is spent on it, so only the tokens move — on the enrichment line, the other
-  // text-only step a typed title runs. Telemetry like the above.
-  export const recordTitleSearchUsage = async (search: AiStepUsage) => {
+  // Text-only lookups (a typed title search, or Kindle titles split into title,
+  // saga and volume) — no scan is spent on them, so only the tokens move on the
+  // enrichment line. Telemetry like the above.
+  export const recordEnrichmentUsage = async (enrichment: AiStepUsage) => {
     await repository.recordUsage(monthOf(new Date()), {
       scans: 0,
       cacheHits: 0,
-      enrichment: search,
-    })
-  }
-
-  // Kindle titles split into title, saga and volume, read once per ASIN for
-  // every reader. Text only, like a typed title's search: the enrichment line.
-  // Telemetry like the above.
-  export const recordKindleTitlesUsage = async (reading: AiStepUsage) => {
-    await repository.recordUsage(monthOf(new Date()), {
-      scans: 0,
-      cacheHits: 0,
-      enrichment: reading,
+      enrichment,
     })
   }
 
