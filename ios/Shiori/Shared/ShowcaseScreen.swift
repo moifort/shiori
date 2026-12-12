@@ -22,7 +22,7 @@ struct ShowcaseScreen: View {
         "friend-book-recommended", "book-friend-comments", "friend-book-comments",
                 "site-book", "series", "shelf", "scan-review", "player", "wishlist", "wishlist-books", "pile", "pile-books", "pile-series",
         "books", "books-pile",
-        "agenda", "news-full", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "announced-volume-out-audio", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
+        "agenda", "news-full", "news-series-headline", "suggestion", "awaited-series", "series-not-heard", "series-undated", "announced-volume-out", "announced-volume-out-audio", "statistics", "statistics-first", "friend-statistics", "friends-one", "friends-empty", "friends-many", "friends-five", "friends-nine", "friends-ten",
         "onboarding-audible", "onboarding-kindle", "onboarding-goodreads",
         "onboarding-audible-connected", "onboarding-audible-failed", "onboarding-amazon",
         "author", "author-empty", "narrator", "search", "search-empty", "search-results", "search-none",
@@ -186,6 +186,25 @@ struct ShowcaseScreen: View {
                     return winner
                 })
             }
+        )
+    }
+
+    /// "À la une" holding one card, a followed saga's next volume as a
+    /// recording, twelve days ahead: the card a volume the reader keeps by its
+    /// saga draws, with no "+ Ajouter".
+    private static var seriesHeadline: NewsAgenda {
+        let day = Calendar.current.date(byAdding: .day, value: 12, to: .now)!
+        let iso = day.formatted(.iso8601.year().month().day())
+        let release = UpcomingRelease(
+            id: "saga~dungeon-crawler-carl~6", source: .saga, format: .audiobook,
+            title: Showcase.local("Dungeon Crawler Carl, tome 6", "The Butcher's Masquerade"),
+            authors: ["Matt Dinniman"], date: iso, coverURL: Showcase.cover("dcc-06"),
+            seriesName: "Dungeon Crawler Carl", volume: 6, author: nil, sagaRating: nil, sagaFavorite: true
+        )
+        return NewsAgenda(
+            days: [], today: .now,
+            headlines: [NewsShelves.item(.upcoming(release), calendar: .current)],
+            prizes: [], hasFriends: true
         )
     }
 
@@ -938,6 +957,13 @@ struct ShowcaseScreen: View {
                     ) { _ in }
                 } }
             }
+        case "news-series-headline":
+            inTab(.news) { NavigationStack {
+                NewsPage(
+                    agenda: Self.seriesHeadline, isLoading: false, errorMessage: nil,
+                    alertsSilenced: false, onAction: { _ in }
+                )
+            } }
         case "agenda", "news-full":
             inTab(.news) { NavigationStack {
                 NewsPage(
