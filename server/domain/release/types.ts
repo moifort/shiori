@@ -93,7 +93,7 @@ export type TranslationLookup = {
 }
 
 /** A cover picked by hand for a release, and when. */
-export type ChosenReleaseCover = { url: CoverUrl; chosenAt: Date }
+type ChosenReleaseCover = { url: CoverUrl; chosenAt: Date }
 
 /** A release as one reader is shown it, in a list and on its page alike: what
  *  the app knows of it — the seed — completed by its description. Built once,

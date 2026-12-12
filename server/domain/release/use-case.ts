@@ -51,21 +51,9 @@ export namespace ReleaseUseCase {
    *  Audible its narrators and running time for a recording. Kept in the
    *  release, for every reader and every list that shows it, so the call is
    *  paid once and spends nobody's scan; a reader whose allowance is used up
-   *  is refused one nobody described yet. The release as it now stands, or
-   *  why it could not be described. */
-  export const describe = async (
-    userId: UserId,
-    identity: ReleaseIdentity,
-    seed: ReleaseSeed,
-    appLanguage: Language,
-    now = new Date(),
-  ): Promise<Release | DescribeRefusal> => {
-    const told = await describeTelling(userId, identity, seed, appLanguage, now)
-    return typeof told === 'string' || 'failed' in told ? told : told.release
-  }
-
-  /** `describe`, saying whether this call asked the model (`described`) or answered a
-   *  description already kept — what a caller that meters the call needs to know. */
+   *  is refused one nobody described yet. Says whether this call asked the
+   *  model (`described`) or answered a description already kept — what a
+   *  caller that meters the call needs to know. */
   export const describeTelling = async (
     userId: UserId,
     identity: ReleaseIdentity,
@@ -113,9 +101,9 @@ export namespace ReleaseUseCase {
     appLanguage: Language,
     now = new Date(),
   ): Promise<ReleaseView | DescribeRefusal> => {
-    const release = await describe(userId, identity, shown.seed, appLanguage, now)
-    if (typeof release === 'string' || 'failed' in release) return release
-    return releaseViewOf(shown, release, appLanguage, now)
+    const told = await describeTelling(userId, identity, shown.seed, appLanguage, now)
+    if (typeof told === 'string' || 'failed' in told) return told
+    return releaseViewOf(shown, told.release, appLanguage, now)
   }
 
   /** The covers a reader may pick for a release, the one drawn now first:

@@ -11,6 +11,7 @@ import { evictFromRequestCache } from '~/system/request-cache'
 import {
   findDocumentsPerRequest,
   genericDataConverter,
+  transactionally,
   withoutAbsentFields,
 } from '~/utils/firestore'
 
@@ -35,8 +36,8 @@ export const saveWatch = async (
   watch: Omit<Release, 'descriptions' | 'chosenCover' | 'translation'>,
 ): Promise<void> => {
   const ref = releases().doc(watch.key)
-  await db().runTransaction(async (tx) => {
-    const existing = (await tx.get(ref)).data() as Release | undefined
+  await transactionally(async (tx) => {
+    const existing = (await tx.get(ref)).data()
     const { descriptions, chosenCover, translation } = existing ?? {}
     tx.set(
       ref,
@@ -60,8 +61,8 @@ export const saveDescription = async (
   kept: KeptDescription,
 ): Promise<Release> => {
   const ref = releases().doc(identity.key)
-  const saved = await db().runTransaction(async (tx) => {
-    const existing = (await tx.get(ref)).data() as Release | undefined
+  const saved = await transactionally(async (tx) => {
+    const existing = (await tx.get(ref)).data()
     const release: Release = {
       ...identity,
       ...existing,
@@ -84,8 +85,8 @@ export const saveChosenCover = async (
   at: Date,
 ): Promise<{ before: CoverUrl | undefined } | 'not-found'> => {
   const ref = releases().doc(key)
-  const outcome = await db().runTransaction(async (tx) => {
-    const existing = (await tx.get(ref)).data() as Release | undefined
+  const outcome = await transactionally(async (tx) => {
+    const existing = (await tx.get(ref)).data()
     if (!existing) return 'not-found' as const
     tx.set(ref, withoutAbsentFields({ ...existing, chosenCover: { url, chosenAt: at } }))
     return { before: existing.chosenCover?.url }
@@ -103,8 +104,8 @@ export const saveTranslation = async (
   originalLanguage?: BookLanguage,
 ): Promise<void> => {
   const ref = releases().doc(identity.key)
-  await db().runTransaction(async (tx) => {
-    const existing = (await tx.get(ref)).data() as Release | undefined
+  await transactionally(async (tx) => {
+    const existing = (await tx.get(ref)).data()
     tx.set(
       ref,
       withoutAbsentFields({
