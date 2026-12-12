@@ -61,13 +61,8 @@ export namespace UserQuery {
       ]),
     )
 
-  /** Every account, for the scheduled passes that look after each reader. One
-   *  document per account, read once per run. */
-  export const allIds = async (): Promise<UserId[]> =>
-    (await repository.findAllProfiles()).map((profile) => profile.userId)
-
   /** Every account with the language its profile holds, for the scheduled
-   *  passes that write to each reader: the same single scan as `allIds`. */
+   *  passes that write to each reader: one document per account, read once per run. */
   export const allLanguages = async (): Promise<Map<UserId, Language | undefined>> =>
     new Map(
       (await repository.findAllProfiles()).map((profile) => [profile.userId, profile.language]),
