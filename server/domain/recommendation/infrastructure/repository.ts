@@ -1,4 +1,4 @@
-import type { Recommendation, RecommendationId } from '~/domain/recommendation/types'
+import type { Recommendation } from '~/domain/recommendation/types'
 import type { UserId } from '~/domain/shared/types'
 import { db } from '~/system/firebase'
 import { evictFromRequestCache, memoizedPerRequest } from '~/system/request-cache'
@@ -58,6 +58,3 @@ export const removeAllSent = async (fromUserId: UserId): Promise<void> => {
   for (const userId of new Set(sent.map((item) => item.userId)))
     evictFromRequestCache(receivedKey(userId))
 }
-
-export const findById = async (id: RecommendationId): Promise<Recommendation | undefined> =>
-  (await recommendations().doc(id).get()).data()

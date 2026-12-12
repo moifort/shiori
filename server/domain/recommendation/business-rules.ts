@@ -7,7 +7,7 @@ import { compositeId } from '~/utils/firestore'
 
 /** How long a recommendation is put forward on the home screen and among the
  *  headlines when the reader does nothing with it. */
-export const PUT_FORWARD_DAYS = 30
+const PUT_FORWARD_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** How many friends one recommendation may go to at once: a reader's friends
@@ -18,7 +18,7 @@ export const MAX_RECIPIENTS = 50
 export const storyOf = (book: Pick<Book, 'title' | 'authors'>): string =>
   shelfKeyOf(book.title, book.authors[0])
 
-export const recommendationIdOf = (
+const recommendationIdOf = (
   userId: UserId,
   fromUserId: UserId,
   book: Pick<Book, 'title' | 'authors'>,
