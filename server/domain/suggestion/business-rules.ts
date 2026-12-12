@@ -25,7 +25,7 @@ export const MAX_DIGEST_LINES = 300
 
 /** How many dismissals the model is told: the latest ones. Every one is still
  *  filtered out, however old. */
-export const TOLD_DISMISSALS = 100
+const TOLD_DISMISSALS = 100
 
 /** How long a reader's note runs in the digest at most: its first sentences,
  *  enough to say why a book was loved or not without a ten-page review. */
@@ -72,7 +72,7 @@ export const discoveriesAlertOf = (language: Language): { title: string; body: s
 
 /** How long a selection is taken to be on its way: a generation runs about a
  *  minute, two at most; past five, the instance that ran it is gone. */
-export const GENERATION_WINDOW_MS = 5 * 60 * 1000
+const GENERATION_WINDOW_MS = 5 * 60 * 1000
 
 /** Where the month's selection stands for a reader in the app's language:
  *  made for this month, being made, or none. */
