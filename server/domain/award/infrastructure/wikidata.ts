@@ -20,7 +20,7 @@ const AUTHORS_SEPARATOR = '|'
  *  to a minute, and the daily pass asks one per award in a row, so without a
  *  bound a slow day outlasts the function's 180 s; seven awards at 20 s each
  *  stay under it. An award past its time is asked again the next day. */
-export const WINNERS_TIMEOUT_MS = 20_000
+const WINNERS_TIMEOUT_MS = 20_000
 
 /** Every work that received the award after a year, with its title and
  *  authors in the language the award crowns. Only works with an author: the
@@ -40,7 +40,7 @@ SELECT ?title ?year (GROUP_CONCAT(DISTINCT ?authorName; separator="${AUTHORS_SEP
 
 type Binding = { title: { value: string }; year: { value: string }; authors: { value: string } }
 
-export type WikidataWinner = { year: number; title: string; authors: string[] }
+type WikidataWinner = { year: number; title: string; authors: string[] }
 
 /** The winners a SPARQL answer lists, the authors in the order Wikidata gave. */
 export const winnersOfAnswer = (bindings: readonly Binding[]): WikidataWinner[] =>

@@ -53,9 +53,6 @@ export type AwardedWorkView = {
   watchKey: string
   watch?: EditionWatch
   state: AwaitedState
-  /** Whether the reader may await its edition from the row in the format
-   *  shown: `awaitableFormats` holds it. Kept for the builds that ask it. */
-  awaitable: boolean
   /** The formats the reader may await its edition in from its page, whatever
    *  the format shown: the ones the edition can be awaited in — see
    *  `awaitableFormatsOf` — not out and not awaited already in that format. */
@@ -67,25 +64,6 @@ export type AwardedWorkView = {
   /** Whether the reader holds the novel in any format: a winner shown in
    *  print the reader keeps as a recording. Set where the library was read. */
   inLibrary?: boolean
-}
-
-/** One award's winners on the full list: the ones the reader does not hold, and
- *  how many of all its winners they read. */
-export type AwardList = {
-  award: Award
-  winners: AwardedWorkView[]
-  readCount: number
-  total: number
-}
-
-/** What Découvrir shows of the awards: the reader's genre, the other genres
- *  they could switch to, the latest winners they do not hold, and every award
- *  of the genre in full. */
-export type AwardShelf = {
-  genre: Genre
-  genres: Genre[]
-  recent: AwardedWorkView[]
-  awards: AwardList[]
 }
 
 /** One genre's section on Découvrir: the latest winners of its awards the

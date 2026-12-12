@@ -8,7 +8,6 @@ import type { AwaitedEditionId } from '~/domain/awaited-edition/types'
 import {
   AWARDS_BY_GENRE,
   genresOf,
-  hasRead,
   isHeld,
   isInLibrary,
   latestWinnersOf,
@@ -31,10 +30,8 @@ import {
   type AwardedWork,
   type AwardedWorkView,
   type AwardSection,
-  type AwardShelf,
 } from '~/domain/award/types'
 import { BookQuery } from '~/domain/book/query'
-import type { Genre } from '~/domain/book/types'
 import { todayOf } from '~/domain/discovery/business-rules'
 import { RELEASE_FORMATS, type ReleaseFormat } from '~/domain/discovery/types'
 import { watchOf } from '~/domain/release/business-rules'
@@ -48,65 +45,6 @@ import { createLogger } from '~/system/logger'
 const logger = createLogger('award')
 
 export namespace AwardUseCase {
-  /** The latest award winners of the reader's genre — or of the one asked
-   *  for, when the reader reads it enough — in one format and the app's
-   *  language. Null when the reader reads no genre with awards enough. */
-  export const shelf = async (
-    userId: UserId,
-    format: ReleaseFormat,
-    appLanguage: Language,
-    asked: Genre | undefined,
-    now = new Date(),
-  ): Promise<AwardShelf | undefined> => {
-    const [books, dismissed] = await Promise.all([
-      BookQuery.shelf(userId),
-      AwardQuery.dismissedKeys(userId),
-    ])
-    const genres = genresOf(books)
-    const genre = asked && genres.includes(asked) ? asked : genres[0]
-    if (!genre) return undefined
-    const awards = AWARDS_BY_GENRE[genre] ?? []
-    const works = await latestWorksOf(awards)
-    const editions = await editionsOf(works, userId, appLanguage)
-    const today = todayOf(now)
-    const views = new Map<string, AwardedWorkView>(
-      works.map((work) => {
-        const view = viewOf(work, format, appLanguage, editions, today)
-        return [
-          work.key,
-          { ...view, inLibrary: isInLibrary(work, view.watch?.found, books) },
-        ] as const
-      }),
-    )
-    const shown = (view: AwardedWorkView) =>
-      !dismissed.has(view.work.key) && !isHeld(view.work, format, view.watch?.found, books)
-    const recent = [...views.values()].filter(shown).slice(0, RECENT_COUNT)
-
-    return {
-      genre,
-      genres,
-      recent,
-      awards: awards.map((award) => {
-        const winners = works.filter((work) => work.mentions.some((m) => m.award === award))
-        return {
-          award,
-          winners: winners
-            .map((work) => views.get(work.key))
-            .filter((view): view is AwardedWorkView => view !== undefined && shown(view))
-            .sort(
-              (left, right) =>
-                yearOf(right.work, award) - yearOf(left.work, award) ||
-                left.work.title.localeCompare(right.work.title),
-            ),
-          readCount: winners.filter((work) =>
-            hasRead(work, views.get(work.key)?.watch?.found, books),
-          ).length,
-          total: winners.length,
-        }
-      }),
-    }
-  }
-
   /** One section per genre the reader reads most, three at most, the most
    *  read first: the winners of its awards' latest ceremony they do not hold,
    *  in one format and the app's language. A work two genres' awards crowned is
@@ -238,9 +176,6 @@ const latestWorksOf = async (awards: readonly Award[]): Promise<AwardedWork[]> =
   return worksOf(awards, (award) => latestWinnersOf(award, found))
 }
 
-const yearOf = (work: AwardedWork, award: string) =>
-  work.mentions.find((mention) => mention.award === award)?.year ?? 0
-
 /** The shared watches of these works in both formats, and the editions the
  *  reader awaits, by watch key: one getAll and one query, whatever the format
  *  shown, so a page offers to await the recording of a translation listed. */
@@ -293,7 +228,6 @@ const viewOf = (
     watchKey,
     ...(watch ? { watch } : {}),
     state: winnerStateOf(work, format, language, watch?.found, today),
-    awaitable: awaitableFormats.includes(format),
     awaitableFormats,
     wishableFormats: wishableFormatsOf(
       watchOf(editions.releases.get(watchKeyOf(work, 'audiobook', language)))?.found,
