@@ -12,7 +12,7 @@ export const HEART_RATING = 5 as StarRating
  *  not call flawless, so three and four stars hold a heart as five do; below
  *  three, a heart and the stars would say two things the reader cannot both
  *  mean. */
-export const HEART_FLOOR = 3
+const HEART_FLOOR = 3
 
 /** Whether a heart survives a new rating: only on three stars or more. Stars
  *  given by hand keep a heart but never grant one — the heart stays the
