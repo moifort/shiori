@@ -76,7 +76,7 @@ export const openLibraryCoverByTitle = async (
 }
 
 /** What names a book on a spine, to search Open Library with. */
-export type PrintedBook = {
+type PrintedBook = {
   title: string
   author: string
   /** The volume number printed beside a saga's name: without it, a search for

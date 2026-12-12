@@ -35,7 +35,7 @@ export const shelfKeysOf = (books: readonly Pick<Book, 'title' | 'authors'>[]): 
  *  reader already kept, ticked, and added them twice. Only compared, never
  *  stored — the keys kept in Firestore (awaited editions, awards, suggestions)
  *  stay on `shelfKeyOf`. */
-export const sameStory = (
+const sameStory = (
   left: { title: string; author?: string },
   right: { title: string; author?: string },
 ): boolean => slugify(left.title) === slugify(right.title) && sameAuthor(left.author, right.author)
@@ -118,7 +118,7 @@ export const lettersApart = (left: string, right: string): number => {
 
 /** One copy the reader keeps of a story: what tells it from another volume or
  *  another language under the same title. */
-export type ShelfCopy = { volume?: number; language?: BookLanguage }
+type ShelfCopy = { volume?: number; language?: BookLanguage }
 
 /** The reader's books by shelf key, as an import checks a title against them. */
 export type Shelf = ReadonlyMap<string, readonly ShelfCopy[]>
@@ -224,7 +224,7 @@ const PROGRESS: Record<ReadingStatus, number> = { 'to-read': 0, reading: 1, drop
 const earliest = (...dates: (Date | undefined)[]): Date | undefined =>
   dates.filter(isDefined).toSorted((a, b) => a.getTime() - b.getTime())[0]
 
-export const latest = (...dates: (Date | undefined)[]): Date | undefined =>
+const latest = (...dates: (Date | undefined)[]): Date | undefined =>
   dates.filter(isDefined).toSorted((a, b) => b.getTime() - a.getTime())[0]
 
 const isDefined = <T>(value: T | undefined): value is T => value !== undefined

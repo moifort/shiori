@@ -1,3 +1,4 @@
+import { withoutAbsent } from '~/domain/book/copies'
 import { Isbn13, PageCount } from '~/domain/book/primitives'
 import type { BookLanguage, Isbn13 as Isbn13Value } from '~/domain/book/types'
 import type { LibraryEdition } from '~/domain/scan/types'
@@ -271,9 +272,7 @@ const editionOf = (fields: Map<string, Subfields[]>): LibraryEdition | undefined
     volume: title?.h ?? set?.v,
     summary: fields.get('330')?.[0]?.a,
   }
-  return Object.fromEntries(
-    Object.entries(edition).filter(([, value]) => value !== undefined),
-  ) as LibraryEdition
+  return withoutAbsent(edition) as LibraryEdition
 }
 
 /** The page count in a physical description: "1 vol. (521 p.)", "208 p.",

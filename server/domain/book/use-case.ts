@@ -62,7 +62,7 @@ const COVER_ON_OPENING_MS = 4000
 
 /** A book ticked on a shelf photo, as the checklist left it: what its spine
  *  printed, with the title and authors the reader may have corrected. */
-export type ShelfPick = {
+type ShelfPick = {
   title: BookTitle
   authors: AuthorName[]
   publisher?: Publisher
