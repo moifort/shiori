@@ -16,7 +16,7 @@ import type { Count as CountType, Day, Month as MonthType } from '~/domain/share
 // not on this billing account: September holds Shiori's infrastructure but none
 // of its Gemini. A month before this one counts as absent, so the screen shows
 // no comparison rather than one against half a bill.
-export const FIRST_BILLED_MONTH = Month('2026-10')
+const FIRST_BILLED_MONTH = Month('2026-10')
 
 // The month a moment belongs to, `"2026-09"`, also the ai-usage document id.
 // UTC on purpose, mirroring the quota month: the window must not move with

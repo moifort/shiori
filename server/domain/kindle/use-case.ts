@@ -470,7 +470,7 @@ const readingsOf = async (
           })),
         )
         if (usage)
-          await AdminCommand.recordKindleTitlesUsage(usage).catch((error) =>
+          await AdminCommand.recordEnrichmentUsage(usage).catch((error) =>
             logger.warn('Kindle title reading usage could not be recorded', { error }),
           )
         return value.books ?? []
