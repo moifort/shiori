@@ -1,4 +1,3 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
 import type { Language } from '~/domain/shared/language'
 import type { UserId } from '~/domain/shared/types'
 import type { UserProfile } from '~/domain/user/types'
@@ -56,14 +55,9 @@ export const countProfilesSince = async (since: Date): Promise<number> => {
   return snap.data().count
 }
 
-export const saveProfile = async (
-  profile: UserProfile,
-  batch?: WriteBatch,
-): Promise<UserProfile> => {
-  const ref = profiles().doc(profile.userId)
+export const saveProfile = async (profile: UserProfile): Promise<UserProfile> => {
   // Merge so a `libraryVersion` stamped before onboarding completes survives.
-  if (batch) batch.set(ref, withoutAbsentFields(profile), { merge: true })
-  else await ref.set(withoutAbsentFields(profile), { merge: true })
+  await profiles().doc(profile.userId).set(withoutAbsentFields(profile), { merge: true })
   // Drop the memoized pre-write value: the onboarding reads the profile to know
   // whether it is the first one, then answers with what it just wrote, and the
   // absence it saw on the way in must not be what the caller reads back.
@@ -76,11 +70,8 @@ export const saveProfile = async (
 export const renameProfile = async (
   userId: UserId,
   firstName: UserProfile['firstName'],
-  batch?: WriteBatch,
 ): Promise<void> => {
-  const ref = profiles().doc(userId)
-  if (batch) batch.update(ref, { firstName })
-  else await ref.update({ firstName })
+  await profiles().doc(userId).update({ firstName })
   evictUserDocCache(userId)
 }
 

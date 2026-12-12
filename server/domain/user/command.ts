@@ -1,4 +1,3 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
 import type { Language } from '~/domain/shared/language'
 import type { PersonName, UserId } from '~/domain/shared/types'
 import * as repository from '~/domain/user/infrastructure/repository'
@@ -13,16 +12,17 @@ export namespace UserCommand {
     userId: UserId,
     firstName: PersonName,
     language: Language,
-    batch?: WriteBatch,
   ): Promise<UserProfile> => {
     // Memoized per request: the auth gate already read it.
     const profile = await repository.findProfile(userId)
     if (!profile)
-      return repository.saveProfile(
-        { userId, firstName, onboardingCompletedAt: new Date(), language },
-        batch,
-      )
-    await repository.renameProfile(userId, firstName, batch)
+      return repository.saveProfile({
+        userId,
+        firstName,
+        onboardingCompletedAt: new Date(),
+        language,
+      })
+    await repository.renameProfile(userId, firstName)
     return { ...profile, firstName }
   }
 

@@ -560,7 +560,7 @@ describe('cross-instance invalidation for every write path', () => {
     expect(me.onboardingCompletedAt).toBeUndefined()
     expect(me.firstName).toBeUndefined()
     expect(await UserQuery.total()).toBe(0 as never)
-    expect(await UserQuery.allIds()).toEqual([])
+    expect((await UserQuery.allLanguages()).size).toBe(0)
     expect(await UserCommand.changeAvatar(reader, { kind: 'hero', hero: 'alice' })).toBe(
       'no-profile',
     )
