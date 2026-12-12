@@ -7,7 +7,7 @@ import type {
 import type { UserId } from '~/domain/shared/types'
 
 /** A field before and after, as a correction changed it. */
-export type FieldChange = { field: string; before: CorrectedValue; after: CorrectedValue }
+type FieldChange = { field: string; before: CorrectedValue; after: CorrectedValue }
 
 export namespace CatalogueCorrectionCommand {
   /** Log what one reader changed in one catalogue, a document per field that

@@ -78,7 +78,7 @@ export const WishType = builder.objectRef<Wish>('Wish').implement({
   }),
 })
 
-export type WishlistView = { wishes: Wish[]; awaited: AwaitedEditionView[] }
+type WishlistView = { wishes: Wish[]; awaited: AwaitedEditionView[] }
 
 export const WishlistType = builder.objectRef<WishlistView>('Wishlist').implement({
   description:
