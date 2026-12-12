@@ -1,12 +1,11 @@
 import { Environment } from '@apple/app-store-server-library'
-import { make } from 'ts-brand'
+import { type Brand, make } from 'ts-brand'
 import { z } from 'zod'
 import { UserId } from '~/domain/shared/primitives'
 import type { UserId as UserIdType } from '~/domain/shared/types'
 import type {
   AdminToken as AdminTokenType,
   AnthropicApiKey as AnthropicApiKeyType,
-  ApiToken as ApiTokenType,
   ApnsKeyId as ApnsKeyIdType,
   ApnsPrivateKey as ApnsPrivateKeyType,
   ApnsTeamId as ApnsTeamIdType,
@@ -25,38 +24,33 @@ import type {
   SentryRelease as SentryReleaseType,
 } from '~/system/config/types'
 
-export const ApiToken = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<ApiTokenType>()(v)
-}
+const nonEmpty =
+  <T extends Brand<string, string>>() =>
+  (value: unknown): T =>
+    make<T>()(z.string().min(1).parse(value))
 
-export const AdminToken = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AdminTokenType>()(v)
-}
+const base64Key32 =
+  <T extends Brand<string, string>>(message: string) =>
+  (value: unknown): T =>
+    make<T>()(
+      z
+        .string()
+        .refine((key) => Buffer.from(key, 'base64').length === 32, message)
+        .parse(value),
+    )
 
-export const AnthropicApiKey = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AnthropicApiKeyType>()(v)
-}
+export const AdminToken = nonEmpty<AdminTokenType>()
 
-export const GoogleApiKey = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<GoogleApiKeyType>()(v)
-}
+export const AnthropicApiKey = nonEmpty<AnthropicApiKeyType>()
 
-export const SentryDsn = (value: unknown) => {
-  // Any non-empty string, like the other config secrets: Sentry.init validates
-  // the DSN format itself (warns and disables on a bad one) rather than throwing,
-  // so a malformed value can't take down config() — which auth and scan also call.
-  const v = z.string().min(1).parse(value)
-  return make<SentryDsnType>()(v)
-}
+export const GoogleApiKey = nonEmpty<GoogleApiKeyType>()
 
-export const SentryRelease = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<SentryReleaseType>()(v)
-}
+// Any non-empty string, like the other config secrets: Sentry.init validates
+// the DSN format itself (warns and disables on a bad one) rather than throwing,
+// so a malformed value can't take down config() — which auth and scan also call.
+export const SentryDsn = nonEmpty<SentryDsnType>()
+
+export const SentryRelease = nonEmpty<SentryReleaseType>()
 
 // Pins signature verification to one App Store environment. Blank means both
 // Production and Sandbox are tried, which is what a shipped app needs (TestFlight
@@ -66,20 +60,11 @@ export const AppleEnvironment = (value: unknown) => z.enum(Environment).parse(va
 // App Store Connect API key pieces, for the sales reports the admin metrics
 // read. All-or-nothing at the call site: any of them missing simply means no
 // revenue figure, never a crash.
-export const AscIssuerId = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AscIssuerIdType>()(v)
-}
+export const AscIssuerId = nonEmpty<AscIssuerIdType>()
 
-export const AscKeyId = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AscKeyIdType>()(v)
-}
+export const AscKeyId = nonEmpty<AscKeyIdType>()
 
-export const AscPrivateKey = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AscPrivateKeyType>()(v)
-}
+export const AscPrivateKey = nonEmpty<AscPrivateKeyType>()
 
 export const AscVendorNumber = (value: unknown) => {
   // The vendor number is all digits, so Nitro's runtime config coerces the
@@ -137,38 +122,19 @@ export const TestUserEmails = (value: unknown): string[] =>
     .map((email) => email.trim().toLowerCase())
     .filter((email) => email.length > 0)
 
-export const AttachmentsBucket = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<AttachmentsBucketType>()(v)
-}
+export const AttachmentsBucket = nonEmpty<AttachmentsBucketType>()
 
 // The key the Audible device credentials are sealed with. Checked for length
 // here rather than at the first decryption: a truncated key set by hand must
 // fail at boot, not the first time a reader connects their account.
-export const AudibleKey = (value: unknown) => {
-  const v = z
-    .string()
-    .refine(
-      (key) => Buffer.from(key, 'base64').length === 32,
-      'audible key must be 32 bytes, base64-encoded',
-    )
-    .parse(value)
-  return make<AudibleKeyType>()(v)
-}
+export const AudibleKey = base64Key32<AudibleKeyType>(
+  'audible key must be 32 bytes, base64-encoded',
+)
 
 // The Kindle connections' own key, checked the same way. Its own rather than
 // Audible's: either integration can be cut, or its key rotated, without the
 // other's readers having to connect again.
-export const KindleKey = (value: unknown) => {
-  const v = z
-    .string()
-    .refine(
-      (key) => Buffer.from(key, 'base64').length === 32,
-      'kindle key must be 32 bytes, base64-encoded',
-    )
-    .parse(value)
-  return make<KindleKeyType>()(v)
-}
+export const KindleKey = base64Key32<KindleKeyType>('kindle key must be 32 bytes, base64-encoded')
 
 export const PublicBaseUrl = (value: unknown) => {
   const v = z.string().url().parse(value)
@@ -183,10 +149,7 @@ export const ApnsKeyId = (value: unknown) => {
   return make<ApnsKeyIdType>()(v)
 }
 
-export const ApnsPrivateKey = (value: unknown) => {
-  const v = z.string().min(1).parse(value)
-  return make<ApnsPrivateKeyType>()(v)
-}
+export const ApnsPrivateKey = nonEmpty<ApnsPrivateKeyType>()
 
 export const ApnsTeamId = (value: unknown) => {
   const v = z

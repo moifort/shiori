@@ -5,7 +5,7 @@ import { createLogger } from '~/system/logger'
 
 /** The model a grounded step runs on once Gemini's free searches are spent:
  *  the cheapest Claude, since the web search does the knowing. */
-export const CLAUDE_SEARCH_MODEL = 'claude-haiku-5-5'
+const CLAUDE_SEARCH_MODEL = 'claude-haiku-5-5'
 
 /** The searches one call may run. Gemini, which cannot be told, ran six on
  *  average on 2026-10-19 (421 billed for 67 calls); each costs a cent here,
@@ -25,8 +25,6 @@ const TIMEOUT_MS = 90_000
 const MAX_CONTINUATIONS = 2
 
 const logger = createLogger('scan')
-
-type Block = ClaudeBlock
 
 type SearchOptions = {
   step: string
@@ -52,7 +50,7 @@ export const searchedWithClaude = async <T>({
     { role: 'user', content: `${prompt}\n\n${answerShape(responseSchema)}` },
   ]
   const usage: AiStepUsage = { promptTokens: 0, outputTokens: 0, thinkingTokens: 0, searches: 0 }
-  let content: Block[] = []
+  let content: ClaudeBlock[] = []
   let stopReason: string | undefined
   for (let turn = 0; turn <= MAX_CONTINUATIONS; turn += 1) {
     const body = await askClaude(
@@ -92,7 +90,7 @@ export const searchedWithClaude = async <T>({
  *  ceiling left its JSON unfinished, and the error says so rather than
  *  reporting the broken JSON, so the ceiling shows as itself in Sentry. */
 export const answerFrom = (
-  content: readonly Block[],
+  content: readonly ClaudeBlock[],
   stopReason: string | undefined,
   step: string,
 ): string => {
@@ -105,7 +103,7 @@ export const answerFrom = (
 
 /** The text written after the last search: what Claude says before searching
  *  ("I'll look this up") is not the answer. */
-export const answerTextOf = (content: readonly Block[]): string => {
+export const answerTextOf = (content: readonly ClaudeBlock[]): string => {
   const lastResult = content.findLastIndex((block) => block.type === 'web_search_tool_result')
   return content
     .slice(lastResult + 1)

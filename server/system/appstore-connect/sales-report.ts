@@ -3,7 +3,7 @@
 // can unit-test the whole thing.
 
 /** One line of a sales report, reduced to what the revenue figure needs. */
-export type SalesRow = {
+type SalesRow = {
   sku: string
   units: number
   developerProceeds: number

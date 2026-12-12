@@ -10,7 +10,7 @@ export type ClaudeBlock = { type: string; text?: string }
 
 export type ClaudeMessage = { role: 'user' | 'assistant'; content: string | ClaudeBlock[] }
 
-export type ClaudeAnswer = {
+type ClaudeAnswer = {
   content?: ClaudeBlock[]
   stop_reason?: string
   usage?: {

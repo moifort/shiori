@@ -8,7 +8,7 @@ const logger = createLogger('cloud-tasks')
 /** What becomes of a task asked for: queued, already queued under the same
  *  name (a second ask for the same work is a no-op), or not queued because this
  *  server has no queue (a dev server, a test). */
-export type Enqueued = 'enqueued' | 'already-enqueued' | 'no-queue'
+type Enqueued = 'enqueued' | 'already-enqueued' | 'no-queue'
 
 /** A task name the queue deduplicates on: the same parts always give the same
  *  name, so two asks for the same work make one task. Hashed, as Cloud Tasks

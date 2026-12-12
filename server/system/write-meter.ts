@@ -10,6 +10,8 @@
 // batches inherit from it. A write is counted when it is queued: a transaction
 // Firestore retries counts its writes once per attempt.
 
+import { eventContextOrUndefined } from '~/system/event-context'
+
 export type WriteMeter = {
   /** `create()`: a document that must not exist yet. */
   creates: number
@@ -20,14 +22,8 @@ export type WriteMeter = {
   deletes: number
 }
 
-const currentMeter = (): WriteMeter | undefined => {
-  try {
-    return useEvent().context._writeMeter as WriteMeter | undefined
-  } catch {
-    // No request context (e.g. migration scripts, tests) — nothing to count into.
-    return undefined
-  }
-}
+const currentMeter = (): WriteMeter | undefined =>
+  eventContextOrUndefined<{ _writeMeter?: WriteMeter }>()?._writeMeter
 
 /** Start counting the writes of the current request, from zero. Returns the
  *  meter, which keeps counting until the request ends. */

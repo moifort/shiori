@@ -180,8 +180,6 @@ const SPEND_CAP_PAUSE_MS = 15 * 60 * 1000
 let pausedUntil = 0
 let pausedOn: SpendCapReached['spent'] = 'monthly-cap'
 
-export { SpendCapReached }
-
 /** The cap, or its prepaid twin: a project billed in advance answers 402 once
  *  its credits are spent, and is as stuck until someone tops them up. */
 const spendCapOf = (error: unknown): SpendCapReached['spent'] | undefined => {

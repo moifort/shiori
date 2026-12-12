@@ -50,7 +50,7 @@ export const unseal = (sealed: string, key: Buffer): string => {
 
 /** What one integration keeps its device credentials in: sealed with its own
  *  key, so each integration can rotate or lose its key without the other. */
-export type CredentialsVault<Credentials, Sealed extends string> = {
+type CredentialsVault<Credentials, Sealed extends string> = {
   seal: (credentials: Credentials) => Sealed
   open: (sealed: Sealed) => Credentials
   /** The credentials, or nothing when they cannot be opened — sealed with a key

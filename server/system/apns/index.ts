@@ -1,6 +1,6 @@
-import { createPrivateKey, sign } from 'node:crypto'
 import { connect } from 'node:http2'
 import { config } from '~/system/config/index'
+import { signEs256 } from '~/system/es256'
 import { createLogger } from '~/system/logger'
 
 const logger = createLogger('apns')
@@ -11,7 +11,7 @@ const TOPIC = 'com.polyforms.shiori.app'
 /** Which APNs gateway a device token belongs to. A build signed for
  *  development gets a sandbox token, which the production gateway rejects, and
  *  the reverse: the app says which it is when it registers. */
-export type ApnsEnvironment = 'sandbox' | 'production'
+type ApnsEnvironment = 'sandbox' | 'production'
 
 /** Where a device is reached: one of the APNs gateways for an iPhone, Firebase
  *  Cloud Messaging for an Android phone. */
@@ -130,13 +130,11 @@ const post = (
 const providerToken = (teamId: string, keyId: string, privateKey: string): string => {
   const now = Date.now()
   if (cachedToken && now - cachedToken.issuedAt < TOKEN_LIFETIME_MS) return cachedToken.value
-  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
-  const header = encode({ alg: 'ES256', kid: keyId })
-  const claims = encode({ iss: teamId, iat: Math.floor(now / 1000) })
-  const signature = sign('sha256', Buffer.from(`${header}.${claims}`), {
-    key: createPrivateKey(privateKey),
-    dsaEncoding: 'ieee-p1363',
-  }).toString('base64url')
-  cachedToken = { value: `${header}.${claims}.${signature}`, issuedAt: now }
+  const value = signEs256(
+    { alg: 'ES256', kid: keyId },
+    { iss: teamId, iat: Math.floor(now / 1000) },
+    privateKey,
+  )
+  cachedToken = { value, issuedAt: now }
   return cachedToken.value
 }
