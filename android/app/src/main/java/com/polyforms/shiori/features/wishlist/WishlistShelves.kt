@@ -154,6 +154,9 @@ val WishlistEntry.isUnavailable: Boolean
     get() = (this as? WishlistEntry.OfEdition)?.edition?.isUnavailable ?: false
 
 /** Where it falls in a rail: to be had now — a wish, an edition out —, then announced for a day, then not to be had yet. */
+/** To be had now: a wish, or an edition out. What "Disponibles" keeps. */
+val WishlistEntry.isAvailable: Boolean get() = availabilityRank == 0
+
 private val WishlistEntry.availabilityRank: Int
     get() {
         val edition = (this as? WishlistEntry.OfEdition)?.edition ?: return 0
@@ -264,8 +267,12 @@ fun Wishlist.narrowed(source: WishlistSource?): Wishlist {
     return Wishlist(wishes.filter { it.origin.source == source }, awaited.filter { it.source == source })
 }
 
-/** The list narrowed to the editions not to be had yet; false keeps it whole. */
-fun Wishlist.narrowed(unavailable: Boolean): Wishlist = if (unavailable) Wishlist(emptyList(), awaited.filter { it.isUnavailable }) else this
+/**
+ * The list narrowed to what can be had now — every wish, the editions out —, as the "Disponibles"
+ * pill asks; false keeps it whole.
+ */
+fun Wishlist.narrowed(available: Boolean): Wishlist =
+    if (available) Wishlist(wishes, awaited.filter { it.state == com.polyforms.shiori.features.discover.AwaitedState.AVAILABLE }) else this
 
 /** The list narrowed to one saga. */
 fun Wishlist.narrowed(series: String): Wishlist =

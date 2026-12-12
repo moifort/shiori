@@ -134,14 +134,15 @@ class WishlistShelvesTest {
     }
 
     @Test
-    fun `the unavailable filter keeps only what cannot be had`() {
+    fun `the available filter keeps only what can be had now`() {
         val list = Wishlist(awaited = listOf(
             edition("none", AwaitedState.UNANNOUNCED),
             edition("dated", AwaitedState.ANNOUNCED, date = "2099-02-12"),
             edition("out", AwaitedState.AVAILABLE),
         ))
-        assertEquals(listOf("none"), list.narrowed(unavailable = true).awaited.map { it.id })
-        assertEquals(list, list.narrowed(unavailable = false))
+        assertEquals(listOf("out"), list.narrowed(available = true).awaited.map { it.id })
+        assertTrue(list.narrowed(available = true).entries.all { it.isAvailable })
+        assertEquals(list, list.narrowed(available = false))
     }
 
     @Test

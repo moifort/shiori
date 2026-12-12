@@ -44,11 +44,11 @@ fun WishlistBooksScreen(
     val bar = rememberScrollAwayState()
     var genre by remember { mutableStateOf(if (series == null) initialGenre else null) }
     var source by remember { mutableStateOf(initialSource) }
-    var unavailable by remember { mutableStateOf(false) }
+    var available by remember { mutableStateOf(false) }
     val base = series?.let { viewModel.wishlist.narrowed(series = it) } ?: viewModel.wishlist
-    // What the menu leaves, before the genre.
-    fun filtered(): Wishlist = base.narrowed(source).narrowed(unavailable = unavailable)
-    // The pills: the genres left once the menu's filters are picked.
+    // What the menu and "Disponibles" leave, before the genre.
+    fun filtered(): Wishlist = base.narrowed(source).narrowed(available = available)
+    // The pills: the genres left once the other filters are picked.
     fun genres(): List<BookGenre> {
         if (series != null) return emptyList()
         val genres = filtered().genres
@@ -73,16 +73,16 @@ fun WishlistBooksScreen(
                 source = action.source
                 dropGenreLeftOut()
             }
-            is WishlistBooksAction.SelectUnavailable -> {
-                unavailable = action.on
+            is WishlistBooksAction.SelectAvailable -> {
+                available = action.on
                 dropGenreLeftOut()
             }
         }
     }
-    // Offered while there is something to wait for, or it is on.
-    val unavailableSwitch = if (series == null && (unavailable || base.awaited.any { it.isUnavailable })) unavailable else null
+    // Offered while something cannot be had yet, or it is on.
+    val availableSwitch = if (series == null && (available || base.entries.any { !it.isAvailable })) available else null
     Box(Modifier.fillMaxSize().background(Shiori.colors.groupedBackground).nestedScroll(bar.connection)) {
-        WishlistBooksPage(filtered().narrowed(null, genre).months(), genres(), genre, onAction)
+        WishlistBooksPage(filtered().narrowed(null, genre).months(), genres(), genre, availableSwitch, onAction)
         ScrollAwayBar(
             series ?: L("Livres"),
             bar,
@@ -92,17 +92,10 @@ fun WishlistBooksScreen(
                 if (series == null) {
                     // "Partager" beside the filter; a saga's page offers none.
                     com.polyforms.shiori.features.library.ShareListsButton()
-                    WishlistBooksFilterMenu(base.sources, source, unavailableSwitch) { action ->
-                        when (action) {
-                            is WishlistBooksAction.SelectSource -> {
-                                source = action.source
-                                dropGenreLeftOut()
-                            }
-                            is WishlistBooksAction.SelectUnavailable -> {
-                                unavailable = action.on
-                                dropGenreLeftOut()
-                            }
-                            else -> Unit
+                    WishlistBooksFilterMenu(base.sources, source) { action ->
+                        if (action is WishlistBooksAction.SelectSource) {
+                            source = action.source
+                            dropGenreLeftOut()
                         }
                     }
                 }
