@@ -2,7 +2,7 @@ import { DRAWN_FORMATS } from '~/domain/book/types'
 import { generate } from '~/system/gemini'
 
 /** One title as the model is asked to split it. */
-export type TitleToRead = { asin: string; title: string; author?: string }
+type TitleToRead = { asin: string; title: string; author?: string }
 
 /** The model's answer for one title, unchecked. */
 export type TitleRead = {

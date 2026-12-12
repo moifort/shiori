@@ -195,35 +195,6 @@ describe('proposing from the library read without its synopses', () => {
     ])
     expect(await holdsWholeLibrary(fake, reader)).toBe(false)
   })
-
-  test('an export, and its import writes only the new rows', async () => {
-    await described('Fearless')
-    const csv = 'Title,Author\nFearless,Lauren Roberts\nReckless,Lauren Roberts'
-    startFakeRequest()
-
-    const found = await KindleUseCase.readExport(reader, csv)
-
-    if (!Array.isArray(found)) throw new Error('unreachable')
-    expect(found.map((row) => [String(row.title), row.alreadyInLibrary])).toEqual([
-      ['Fearless', true],
-      ['Reckless', false],
-    ])
-    expect(await holdsWholeLibrary(fake, reader)).toBe(false)
-
-    // Read without the synopses, then written: only a new record is saved, so
-    // the one already held keeps its synopsis.
-    startFakeRequest()
-    const imported = await KindleUseCase.importExport(
-      reader,
-      csv,
-      found.map((row) => row.key),
-    )
-
-    if (!Array.isArray(imported)) throw new Error('unreachable')
-    expect(imported.map((book) => String(book.title))).toEqual(['Reckless'])
-    const held = (await BookQuery.all(reader)).find((book) => book.title === 'Fearless')
-    expect(held?.synopsis).toBe(Synopsis('Une histoire.'))
-  })
 })
 
 describe('importing the ticked titles', () => {

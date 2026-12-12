@@ -70,7 +70,7 @@ export type ConnectedKindleAccount = {
 /** A half-finished sign-in. PKCE hands the code verifier out before the
  *  authorization code comes back; kept here so the app never holds a piece of
  *  the exchange, and dropped the moment the device is registered. */
-export type PendingKindleLogin = {
+type PendingKindleLogin = {
   marketplace: KindleMarketplace
   codeVerifier: string
   serial: string
@@ -154,19 +154,3 @@ export type KindleSyncRun = {
   failed: number
   deferred: number
 }
-
-/** One title read off an Amazon data export, ready to be ticked.
- *
- *  Far thinner than a connected import, and honestly so: the export is a list of
- *  purchases, not a catalogue. Kept for the deprecated export import only. */
-export type ExportedKindleBook = {
-  /** The title and first author folded together, as the duplicate check folds
-   *  them. What the app ticks, so two books sharing a title are two rows. */
-  key: string
-  title: BookTitle
-  authors: AuthorName[]
-  alreadyInLibrary: boolean
-}
-
-/** What a file that is not an Amazon export answers with. */
-export type UnreadableExport = 'no-title-column'
