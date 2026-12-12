@@ -3345,22 +3345,6 @@
         }
       }
     },
-    "Aucun livre de ce genre" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No books in this genre"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun livre de ce genre"
-          }
-        }
-      }
-    },
     "Aucun livre de cet auteur dans votre bibliothèque." : {
       "localizations" : {
         "en" : {
