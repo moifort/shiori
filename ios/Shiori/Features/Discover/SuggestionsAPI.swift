@@ -173,16 +173,36 @@ struct MonthlyDiscoveries: Hashable, Sendable, Codable {
         return String(format: "%04d-%02d", next.0, next.1)
     }
 
-    private static func monthName(_ month: String, locale: Locale = .current) -> String {
-        let parser = DateFormatter()
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        parser.timeZone = TimeZone(identifier: "UTC")
-        parser.dateFormat = "yyyy-MM"
+    // Configured once and never mutated after; DateFormatter is thread-safe for parsing.
+    private nonisolated(unsafe) static let monthParser: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = locale
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM"
+        return formatter
+    }()
+
+    // Configured once and never mutated after; DateFormatter is thread-safe for formatting.
+    private nonisolated(unsafe) static let currentMonthFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = .current
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.setLocalizedDateFormatFromTemplate("LLLL")
-        return formatter.string(from: parser.date(from: month) ?? .now)
+        return formatter
+    }()
+
+    private static func monthName(_ month: String, locale: Locale = .current) -> String {
+        let formatter: DateFormatter
+        if locale.identifier == Locale.current.identifier {
+            formatter = currentMonthFormatter
+        } else {
+            let custom = DateFormatter()
+            custom.locale = locale
+            custom.timeZone = TimeZone(identifier: "UTC")
+            custom.setLocalizedDateFormatFromTemplate("LLLL")
+            formatter = custom
+        }
+        return formatter.string(from: monthParser.date(from: month) ?? .now)
     }
 
     private static func elided(_ name: String) -> Bool {

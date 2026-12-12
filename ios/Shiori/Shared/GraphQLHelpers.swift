@@ -118,20 +118,28 @@ enum GraphQLHelpers {
         }
     }
 
+    // Configured once and never mutated after; ISO8601DateFormatter is thread-safe for formatting and parsing.
+    private nonisolated(unsafe) static let iso8601WithFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+
+    // Configured once and never mutated after; ISO8601DateFormatter is thread-safe for parsing.
+    private nonisolated(unsafe) static let iso8601WithoutFraction: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
     /// Decode an ISO-8601 date string from a GraphQL DateTime scalar.
     static func parseISO8601(_ string: String) -> Date? {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let withoutFraction = ISO8601DateFormatter()
-        withoutFraction.formatOptions = [.withInternetDateTime]
-        return withFraction.date(from: string) ?? withoutFraction.date(from: string)
+        iso8601WithFraction.date(from: string) ?? iso8601WithoutFraction.date(from: string)
     }
 
     /// Encode a date for a GraphQL DateTime scalar, as the server writes them.
     static func iso8601(_ date: Date) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.string(from: date)
+        iso8601WithFraction.string(from: date)
     }
 
     /// Wrap an optional Swift value into the GraphQLNullable form expected by

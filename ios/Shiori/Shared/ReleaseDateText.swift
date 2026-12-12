@@ -75,6 +75,14 @@ enum ReleaseDateText {
         }
     }
 
+    // Configured once and never mutated after; DateComponentsFormatter is thread-safe for formatting.
+    private nonisolated(unsafe) static let countdownFormatter: DateComponentsFormatter = {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.maximumUnitCount = 1
+        return formatter
+    }()
+
     /// How long until it comes out: "1 jour", "10 jours", "2 mois", "1 an" — in days under a month, months under a year. Nil for a
     /// date given only as a year, or one not ahead any more.
     static func countdown(_ date: String, today: Date = .now) -> String? {
@@ -88,10 +96,7 @@ enum ReleaseDateText {
             if days < 30 { DateComponents(day: days) }
             else if let years = span.year, years > 0 { DateComponents(year: years) }
             else { DateComponents(month: max(span.month ?? 1, 1)) }
-        let formatter = DateComponentsFormatter()
-        formatter.unitsStyle = .full
-        formatter.maximumUnitCount = 1
-        return formatter.string(from: components)
+        return countdownFormatter.string(from: components)
     }
 
     /// For a volume not out yet: "Sort le 8 octobre 2026", "Sort en octobre
