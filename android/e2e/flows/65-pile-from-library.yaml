@@ -1,0 +1,61 @@
+# The pile from the Library's own "Pile à lire" row (ported by 49cadcde): its "Livres" whole, then
+# narrowed to a reason from a rail's header and widened again through the bar's "Pourquoi la
+# lire" menu, and its "Séries", the sagas to continue with the volume to read next. Runs right
+# after the Goodreads import, which puts books in progress ("À finir") and sagas to continue on
+# A's pile, and before any flow adds to it. The flow reads only: no saga page is opened (a page holding volumes its catalogue does not list would have them described by
+# the model, a paid call).
+appId: ${APP_ID}
+name: Pile à lire depuis la Bibliothèque, par raison et par série
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "LUS EN .*"
+    timeout: 20000
+- tapOn: "Bibliothèque"
+- scrollUntilVisible:
+    element: "Pile à lire"
+    direction: DOWN
+- tapOn: "Pile à lire"
+- extendedWaitUntil:
+    visible: "À finir"
+    timeout: 15000
+- takeScreenshot: screens/bibliotheque-pile
+# The pile's "Livres" whole from its row: every book by month added, each cover saying where it
+# came from (the import).
+- tapOn: "Livres"
+- extendedWaitUntil:
+    visible: "\\S+ 20\\d\\d"
+    timeout: 15000
+- assertVisible: "Goodreads"
+- takeScreenshot: screens/pile-livres
+- back
+# A rail's header opens "Livres" narrowed to its reason: the bar's menu names it. The import
+# gives the pile one reason only, so the menu shows only while narrowed.
+- tapOn: "À finir"
+- extendedWaitUntil:
+    visible: "\\S+ 20\\d\\d"
+    timeout: 15000
+- assertVisible: "À finir"
+- assertNotVisible: "Aucun livre"
+- takeScreenshot: screens/pile-livres-a-finir
+- tapOn: "À finir"
+- extendedWaitUntil:
+    visible: "Pourquoi la lire"
+    timeout: 5000
+- assertVisible: "Toutes"
+- takeScreenshot: screens/pile-livres-raisons
+# "Toutes": the whole pile again; with one reason the menu goes, with more it reads "Tout".
+- tapOn: "Toutes"
+- extendedWaitUntil:
+    notVisible: "À finir"
+    timeout: 10000
+- assertVisible: "\\S+ 20\\d\\d"
+- back
+# The pile's "Séries": a card per saga to continue, each saying the volume to read next.
+- tapOn: "Séries"
+- extendedWaitUntil:
+    visible: "Tome \\d+ à (lire|ajouter)"
+    timeout: 15000
+- assertNotVisible: "Aucune série"
+- takeScreenshot: screens/pile-series

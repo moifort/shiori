@@ -12,6 +12,7 @@ executionOrder:
     - "Livre ajouté, lu, noté, commenté, modifié, supprimé"
     - "Scan d'une couverture depuis la galerie"
     - "Import Goodreads de 150 livres"
+    - "Pile à lire depuis la Bibliothèque, par raison et par série"
     - "Lecture suivie, terminée, abandonnée"
     - "Bibliothèque de l'ami B vue par A"
     - "Série parcourue de tome en tome"
