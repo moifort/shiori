@@ -1,4 +1,5 @@
 import { isbnsInLanguage } from '~/domain/book/business-rules'
+import { withoutAbsent } from '~/domain/book/copies'
 import { BookFormatValue } from '~/domain/book/primitives'
 import type { BookFormat, BookLanguage, BookMedium } from '~/domain/book/types'
 import { BOOK_FORMATS } from '~/domain/book/types'
@@ -111,7 +112,7 @@ export const withoutRepeats = (books: readonly SeenOnShelf[]): SeenOnShelf[] => 
     const named = first.title ? first : { ...first, title: book.title }
     kept[index] = {
       ...book,
-      ...Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined)),
+      ...withoutAbsent(named),
       authors: named.authors.length > 0 ? named.authors : book.authors,
       box: first.box,
     } as SeenOnShelf

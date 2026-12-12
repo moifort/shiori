@@ -51,9 +51,7 @@ export {
   mergedCopies,
   recordJoinedBy,
   type Shelf,
-  type ShelfCopy,
   sameAuthor,
-  sameStory,
   shelfKeyOf,
   shelfKeysOf,
   shelfOf,
@@ -250,7 +248,7 @@ export const kindleMoveOf = (
 /** The Amazon Associates tag every store link carries. It belongs to amazon.fr
  *  alone — a tag is bound to one store and pays nothing on another — which is
  *  why every link points there, whatever store the reader's Kindle lives on. */
-export const AMAZON_ASSOCIATE_TAG = 'polyforms09-21'
+const AMAZON_ASSOCIATE_TAG = 'polyforms09-21'
 
 /** Where the book can be bought on amazon.fr, tagged. The exact product page
  *  when the record names one — its Kindle title, else the printed edition its
@@ -293,7 +291,7 @@ export const shownRatingOf = (
 ): StarRating | undefined => book.rating ?? lentRatingOf(book, seriesRatings)
 
 /** The rating of its saga a book borrows: only once read. */
-export const lentRatingOf = (
+const lentRatingOf = (
   book: Pick<Book, 'series' | 'status'>,
   seriesRatings: ReadonlyMap<SagaKey, StarRating>,
 ): StarRating | undefined =>
@@ -330,7 +328,7 @@ export const heartedSagasOf = (
   new Set(opinions.flatMap((opinion) => (opinion.favorite === true ? [opinion.seriesId] : [])))
 
 /** The fewest stars that put a book among "Coups de cœur": four and a half. */
-export const LOVED_FLOOR = 4.5
+const LOVED_FLOOR = 4.5
 
 /** What the reader said of each saga, keyed by saga: what a volume they left
  *  unrated inherits. */
@@ -722,12 +720,12 @@ export const kindleLinkUnder = (
     : { kindleAsin: undefined, kindleCoverUrl: undefined }
 
 /** What a fresh lookup of the book found, as the scan answers it. */
-export type LookedUp = Partial<
+type LookedUp = Partial<
   Pick<Book, 'firstPublishedIn' | 'synopsis' | 'genre' | 'pageCount' | 'isbn13'>
 > & { subgenres?: readonly Subgenre[]; coverUrl?: Book['publishedCoverUrl'] }
 
 /** What a fresh lookup named the book: title, authors, publisher, saga. */
-export type NamedByLookup = {
+type NamedByLookup = {
   /** Empty when the lookup named no title. */
   title?: Book['title'] | ''
   authors?: readonly AuthorName[]
@@ -783,14 +781,12 @@ export const mendedNames = (
     book.series && (seriesName || (authors?.[0] !== undefined && authors[0] !== book.authors[0]))
       ? { name: seriesName ?? book.series.name, volume: book.series.volume }
       : undefined
-  return Object.fromEntries(
-    Object.entries({
-      title: mendedSpelling(book.title, found.title || undefined),
-      authors,
-      publisher: mendedSpelling(book.publisher, found.publisher),
-      series,
-    }).filter(([, value]) => value !== undefined),
-  )
+  return withoutAbsent({
+    title: mendedSpelling(book.title, found.title || undefined),
+    authors,
+    publisher: mendedSpelling(book.publisher, found.publisher),
+    series,
+  })
 }
 
 /** The facts a book takes from a fresh lookup when the reader asks for its
@@ -821,17 +817,15 @@ export const refreshedFacts = (
   >
 > => {
   const subgenres = found.subgenres ?? []
-  return Object.fromEntries(
-    Object.entries({
-      firstPublishedIn: found.firstPublishedIn,
-      synopsis: found.synopsis,
-      genre: found.genre,
-      pageCount: book.format === 'audiobook' ? undefined : found.pageCount,
-      isbn13: book.isbn13 ? undefined : found.isbn13,
-      publishedCoverUrl: found.coverUrl,
-      subgenres: subgenres.length > 0 ? taggedIn(subgenres, book.language ?? language) : undefined,
-    }).filter(([, value]) => value !== undefined),
-  )
+  return withoutAbsent({
+    firstPublishedIn: found.firstPublishedIn,
+    synopsis: found.synopsis,
+    genre: found.genre,
+    pageCount: book.format === 'audiobook' ? undefined : found.pageCount,
+    isbn13: book.isbn13 ? undefined : found.isbn13,
+    publishedCoverUrl: found.coverUrl,
+    subgenres: subgenres.length > 0 ? taggedIn(subgenres, book.language ?? language) : undefined,
+  })
 }
 
 /** The format a subgenre names, if it names one: "Bande dessinée", "BD",
@@ -1099,7 +1093,7 @@ export const completedByCatalogue = (book: NewBook, edition?: LibraryEdition): N
 
 /** How long a book no free source had a cover for waits before its page seeks
  *  one again: a publisher's cover reaches Amazon or Open Library within weeks. */
-export const COVER_RETRY_DAYS = 30
+const COVER_RETRY_DAYS = 30
 
 /** A book that still draws the app's stand-in: no cover of any kind, and an
  *  ISBN or an author to seek one by (`BookQuery.coverOfBook`). */

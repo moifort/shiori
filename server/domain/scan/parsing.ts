@@ -4,6 +4,7 @@ import {
   mendedSpelling,
   titleWithoutAuthor,
 } from '~/domain/book/business-rules'
+import { withoutAbsent } from '~/domain/book/copies'
 import {
   BookLanguageValue,
   GenreValue,
@@ -181,9 +182,7 @@ export const shelfBookFrom = (
   }
   // A field the spine did not print is absent, not present-and-undefined:
   // the checklist reads "no title" as a missing key.
-  return Object.fromEntries(
-    Object.entries(book).filter(([, value]) => value !== undefined),
-  ) as SeenOnShelf
+  return withoutAbsent(book) as SeenOnShelf
 }
 
 /** The candidates of the model's answer, those without a title dropped. The

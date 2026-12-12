@@ -28,7 +28,7 @@ const PAGE_HEAD_BYTES = 64 * 1024
 const PAGES_TRIED = 3
 
 /** What Laguna's own page says of one of its editions. */
-export type LagunaEdition = {
+type LagunaEdition = {
   isbn13: Isbn13Type
   coverUrl: CoverUrlType
   authors: string[]

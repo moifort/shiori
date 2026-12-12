@@ -1,6 +1,7 @@
 import { match, P } from 'ts-pattern'
 import { datesOnArrival, taggedIn } from '~/domain/book/business-rules'
 import type { BookEdit } from '~/domain/book/command'
+import { withoutAbsent } from '~/domain/book/copies'
 import { heldAs, ReadingStatusEnum } from '~/domain/book/infrastructure/graphql/enums'
 import {
   BookEditInput,
@@ -33,12 +34,6 @@ const readBack = async (userId: UserId, bookId: BookId) => {
   const view = await BookQuery.byId(userId, bookId)
   return view ?? notFound('Book not found')
 }
-
-// What the wire left out stays out of the edit, which leaves it untouched.
-const withoutAbsent = <T extends object>(record: T): Partial<T> =>
-  Object.fromEntries(
-    Object.entries(record).filter(([, value]) => value !== undefined),
-  ) as Partial<T>
 
 // GraphQL tells an omitted field (undefined) from an explicit null. Omitted is
 // left alone; null clears, which the command expresses as an undefined value
