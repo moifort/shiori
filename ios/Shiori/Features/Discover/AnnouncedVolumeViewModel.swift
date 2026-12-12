@@ -52,7 +52,19 @@ final class AnnouncedVolumeViewModel {
     /// The cover picked for it, drawn at once.
     func drawCover(_ url: URL) { describer.drawCover(url) }
 
-    func describe() async { await describer.describe() }
+    /// Its description. A cover found for a volume its lists drew without one
+    /// is written by the server into the saga's catalogue, which every saga
+    /// strip reads: the lists left open behind the page are told, so the
+    /// stand-in does not wait for a relaunch.
+    func describe() async {
+        let drewCover = describer.release.coverURL != nil
+        await describer.describe()
+        guard !drewCover, describer.release.coverURL != nil else { return }
+        NotificationCenter.default.post(
+            name: .shioriDataDidChange,
+            object: DataChange.series(id: opened.saga.series.seriesId)
+        )
+    }
 
     /// The saga's row: the stored catalogue at once, then the catalogue built
     /// when none lists a volume the reader lacks — one grounded call for a

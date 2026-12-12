@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { AudibleAsin } from '~/domain/audible/types'
 import { authorKeyOf } from '~/domain/author/primitives'
 import type { AuthorKey } from '~/domain/author/types'
-import type { Book, BookLanguage } from '~/domain/book/types'
+import type { Book, BookLanguage, CoverUrl } from '~/domain/book/types'
 import {
   alertOf,
   authorReleasesOf,
@@ -34,6 +34,7 @@ import {
   sagasByAuthorOf,
   sagasToListOnAudible,
   shownVolumeOf,
+  volumeCoverFoundOf,
   type WorkContext,
   watchedAuthorsOf,
   watchedSagasOf,
@@ -51,6 +52,7 @@ import type {
   NarratorWatch,
   SagaDiscovery,
   SagaWatch,
+  ShownVolume,
   WatchedSaga,
 } from '~/domain/discovery/types'
 import { seriesIdOf } from '~/domain/series/primitives'
@@ -1258,5 +1260,39 @@ describe('passStateUnchanged', () => {
 
   test('a narrator newly followed changes it', () => {
     expect(passStateUnchanged(state(), state(keys(['a', 'b'], ['x'], ['n'])))).toBe(false)
+  })
+})
+
+describe('volumeCoverFoundOf', () => {
+  const shown = {
+    number: 3,
+    title: 'Mona Lisa disjoncte',
+    saga: { seriesId: 'trilogie', name: 'Trilogie', language: 'fr' },
+  } as never as ShownVolume
+  const found = 'https://m.media-amazon.com/mona.jpg' as CoverUrl
+  const kept = 'https://m.media-amazon.com/kept.jpg' as CoverUrl
+  const picked = 'https://m.media-amazon.com/picked.jpg' as CoverUrl
+
+  test('gives the catalogue the cover the description found when it has none', () => {
+    expect(volumeCoverFoundOf(shown, { describedCoverUrl: found })).toBe(found)
+  })
+
+  test('keeps the catalogue’s cover over a description’s', () => {
+    expect(volumeCoverFoundOf({ ...shown, coverUrl: kept }, { describedCoverUrl: found })).toBe(
+      undefined,
+    )
+  })
+
+  test('gives the catalogue the cover a reader picked over its own', () => {
+    expect(volumeCoverFoundOf({ ...shown, coverUrl: kept }, { chosenCoverUrl: picked })).toBe(
+      picked,
+    )
+    expect(volumeCoverFoundOf({ ...shown, coverUrl: picked }, { chosenCoverUrl: picked })).toBe(
+      undefined,
+    )
+  })
+
+  test('writes nothing when the page found no cover', () => {
+    expect(volumeCoverFoundOf(shown, {})).toBe(undefined)
   })
 })

@@ -381,4 +381,41 @@ struct AnnouncedVolumeBellTests {
 
         #expect(viewModel.sagaVolumes.map(\.id) == ["missing-dcc-8-fr"])
     }
+
+    /// The saga's strips read its catalogue, where the server writes the cover
+    /// the page found: the lists left open are told, once, only then.
+    @Test func aCoverFoundTellsTheSagasLists() async {
+        let lacking = DiscoveryVolume(
+            saga: .preview,
+            volume: DiscoveredVolume(number: 3, title: "Mona Lisa disjoncte", date: nil, isbn13: nil, coverURL: nil)
+        )
+        let found = URL(string: "https://m.media-amazon.com/mona.jpg")!
+        var client = DiscoverClient.preview
+        client.describe = { _ in
+            var release = lacking.volume.release
+            release.coverURL = found
+            release.described = true
+            return release
+        }
+        let told = Calls()
+        let observer = NotificationCenter.default.addObserver(
+            forName: .shioriDataDidChange, object: nil, queue: nil
+        ) { notice in
+            if let change = notice.object as? DataChange, change == .series(id: "dcc") { told.record("dcc") }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        await AnnouncedVolumeViewModel(opened: lacking, client: client).describe()
+        var drawn = DiscoverClient.preview
+        drawn.describe = client.describe
+        await AnnouncedVolumeViewModel(
+            opened: DiscoveryVolume(
+                saga: .preview,
+                volume: DiscoveredVolume(number: 3, title: "Mona Lisa disjoncte", date: nil, isbn13: nil, coverURL: found)
+            ),
+            client: drawn
+        ).describe()
+
+        #expect(told.all == ["dcc"])
+    }
 }

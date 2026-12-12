@@ -50,6 +50,7 @@ import {
   sagasToListOnAudible,
   shownVolumeOf,
   todayOf,
+  volumeCoverFoundOf,
   volumeIdentityOf,
   volumeShownOf,
   WATCH_EVERY_MS,
@@ -84,6 +85,7 @@ import type {
   SagaDiscovery,
   SagaReleases,
   SagaWatch,
+  ShownVolume,
   WatchedAuthor,
   WatchedNarrator,
   WatchedSaga,
@@ -452,13 +454,35 @@ export namespace DiscoveryUseCase {
         ? shownVolumeOf(watch, volume)
         : catalogue && catalogueVolumeOf(catalogue, language, number)
     if (!shown) return 'not-found'
-    return ReleaseUseCase.describeShown(
+    const view = await ReleaseUseCase.describeShown(
       userId,
       volumeIdentityOf(shown),
       volumeShownOf(shown, todayOf(now)),
       appLanguage,
       now,
     )
+    if (typeof view === 'string' || 'failed' in view) return view
+    await recordVolumeCover(shown, view)
+    return view
+  }
+
+  /** Write the cover a volume's page draws into its saga's catalogue, when the
+   *  catalogue draws another or none: the series screen and every saga strip
+   *  read the catalogue, not the release, and would keep the stand-in the page
+   *  just replaced (2026-12-12, Mona Lisa disjoncte). Shared, as the catalogue
+   *  is: one reader's opening draws it for every reader of that edition. Costs
+   *  no lookup — the cover was found by the description — and nothing once the
+   *  catalogue holds it. A failed write leaves the page as it was answered. */
+  const recordVolumeCover = async (shown: ShownVolume, view: ReleaseView): Promise<void> => {
+    const coverUrl = volumeCoverFoundOf(shown, view)
+    if (!coverUrl) return
+    try {
+      await SeriesCommand.recordReleases(shown.saga.seriesId, shown.saga.language, [
+        { volume: shown.number, title: shown.title, coverUrl },
+      ])
+    } catch (error) {
+      logger.warn('volume cover not recorded', { error, saga: shown.saga.seriesId })
+    }
   }
 
   /** Describe a book Découvrir shows — a saga's volume, an edition awaited,

@@ -1,7 +1,7 @@
 import { mainLanguageOf } from '~/domain/author/business-rules'
 import { authorKeyOf } from '~/domain/author/primitives'
 import type { AuthorKey, ShelvedAuthor } from '~/domain/author/types'
-import type { Book, BookFormat, BookLanguage, NarratorName } from '~/domain/book/types'
+import type { Book, BookFormat, BookLanguage, CoverUrl, NarratorName } from '~/domain/book/types'
 import type {
   AudibleRecording,
   AuthorWatch,
@@ -25,7 +25,7 @@ import type {
 } from '~/domain/discovery/types'
 import type { NarratorKey, ShelvedNarrator } from '~/domain/narrator/types'
 import { releaseKeyOf } from '~/domain/release/business-rules'
-import type { ReleaseIdentity, ReleaseShown } from '~/domain/release/types'
+import type { ReleaseIdentity, ReleaseShown, ReleaseView } from '~/domain/release/types'
 import type { ScanResult } from '~/domain/scan/types'
 import {
   type FoundVolume as CatalogueVolume,
@@ -601,6 +601,19 @@ export const catalogueVolumeOf = (
     ...(coverUrl ? { coverUrl } : {}),
     saga: { seriesId: catalogue.saga, name: catalogue.name, author: catalogue.author, language },
   }
+}
+
+/** The cover a volume's page draws that its saga's catalogue should draw too:
+ *  the one a reader picked by hand, else the one its description found when the
+ *  catalogue had none. Undefined when the catalogue already draws the page's
+ *  cover, or the page found none. The reader's photo and a cover found
+ *  elsewhere are never the edition's: they stay on the page. */
+export const volumeCoverFoundOf = (
+  shown: ShownVolume,
+  view: Pick<ReleaseView, 'chosenCoverUrl' | 'describedCoverUrl'>,
+): CoverUrl | undefined => {
+  const drawn = view.chosenCoverUrl ?? (shown.coverUrl ? undefined : view.describedCoverUrl)
+  return drawn && drawn !== shown.coverUrl ? drawn : undefined
 }
 
 /** What the server knows of a saga's volume before its description: the

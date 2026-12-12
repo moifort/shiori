@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { UserId } from '~/domain/shared/types'
-import { type FakeFirestore, fakeDb, resetFakeFirestore } from '~/test/fake-firestore'
+import {
+  type FakeFirestore,
+  fakeDb,
+  resetFakeFirestore,
+  startFakeRequest,
+} from '~/test/fake-firestore'
 
 mock.module('~/system/firebase', () => ({ db: fakeDb }))
 // Searches are paid unless a test says otherwise: that is when a lookup spends the reader's
@@ -262,6 +267,55 @@ describe('a saga’s volume announced', () => {
       described: true,
     })
     expect(spent(reader)).toBe(0)
+  })
+
+  test('writes the cover its page found into its catalogue, once, for every reader', async () => {
+    // Mona Lisa disjoncte (2026-12-12): its page found the recording's cover, the series
+    // screen, which reads the catalogue, kept drawing the stand-in.
+    const heard = seriesKeyOf('Dungeon Crawler Carl', 'Matt Dinniman', 'audiobook')
+    fake.seed('series', `${heard}~fr`, {
+      id: `${heard}~fr`,
+      saga: heard,
+      language: 'fr',
+      name: 'Dungeon Crawler Carl',
+      author: 'Matt Dinniman',
+      volumes: [
+        {
+          number: 1,
+          title: 'Carl 1',
+          kind: 'main',
+          covers: { fr: 'https://m.media-amazon.com/carl1.jpg' },
+        },
+        { number: 3, title: 'Carl 3', kind: 'main', releases: { fr: '2022-05-02' } },
+      ],
+      catalogedAt: new Date(),
+    })
+    const opening = { saga: heard, language: 'fr', number: VolumeNumber(3) } as never
+    type Catalogue = { volumes: { number?: number; covers?: Record<string, string> }[] }
+    const coversOf = () =>
+      (fake.data('series', `${heard}~fr`) as Catalogue).volumes.map((entry) => entry.covers?.fr)
+
+    const opened = await DiscoveryUseCase.describeVolume(reader, opening, 'fr')
+
+    expect(opened).toMatchObject({ describedCoverUrl: 'https://m.media-amazon.com/carl4.jpg' })
+    expect(coversOf()).toEqual([
+      'https://m.media-amazon.com/carl1.jpg',
+      'https://m.media-amazon.com/carl4.jpg',
+    ])
+
+    // A second reader of the edition: the page draws the catalogue's cover, nothing is
+    // looked up or written again.
+    startFakeRequest()
+    const [docReads, queryReads, writes] = [fake.docReads, fake.queryReads, fake.docWrites]
+    const again = await DiscoveryUseCase.describeVolume(other, opening, 'fr')
+
+    expect(again).toMatchObject({ coverUrl: 'https://m.media-amazon.com/carl4.jpg' })
+    expect(asked).toHaveLength(1)
+    expect(searchedAudible).toEqual(['Carl 3'])
+    // The watch, the catalogue, the release.
+    expect(fake.docReads - docReads).toBe(3)
+    expect(fake.queryReads - queryReads).toBe(0)
+    expect(fake.docWrites - writes).toBe(0)
   })
 
   test('is not found when neither a watch nor the catalogue holds it', async () => {

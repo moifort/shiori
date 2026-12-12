@@ -339,7 +339,8 @@ struct BookScreen: View {
         .pushesDetail(item: $openSeries) { destination in
             SeriesScreen(seriesId: destination.seriesId, opening: destination.opening)
         }
-        .pushesDetail(item: $openLacking) { lacking in
+        // The row takes back the cover its page may have found.
+        .pushesDetail(item: $openLacking, onClose: { _ in Task { await viewModel.loadSagaVolumes() } }) { lacking in
             AnnouncedVolumeScreen(saga: lacking.saga, volume: lacking.volume)
         }
         .pushesDetail(item: $openVolume) { volume in
