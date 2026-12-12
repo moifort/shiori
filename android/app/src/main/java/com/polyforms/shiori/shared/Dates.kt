@@ -182,17 +182,27 @@ data class MonthSection<Row>(val id: String, val month: ShelfMonth?, val rows: L
         fun <Row> cut(rows: List<Row>, date: (Row) -> Instant?): List<MonthSection<Row>> {
             val sections = mutableListOf<MonthSection<Row>>()
             val runs = mutableMapOf<ShelfMonth?, Int>()
+            var currentId = ""
+            var currentMonth: ShelfMonth? = null
+            var currentRows: MutableList<Row>? = null
             for (row in rows) {
                 val month = date(row)?.let { ShelfMonth.of(it) }
-                val last = sections.lastOrNull()
-                if (last != null && last.month == month) {
-                    sections[sections.size - 1] = last.copy(rows = last.rows + row)
+                if (currentRows != null && currentMonth == month) {
+                    currentRows.add(row)
                 } else {
+                    if (currentRows != null) {
+                        sections += MonthSection(currentId, currentMonth, currentRows)
+                    }
                     val run = runs[month] ?: 0
                     runs[month] = run + 1
                     val name = month?.let { "${it.year}-${it.month}" } ?: "undated"
-                    sections += MonthSection("$name#$run", month, listOf(row))
+                    currentId = "$name#$run"
+                    currentMonth = month
+                    currentRows = mutableListOf(row)
                 }
+            }
+            if (currentRows != null) {
+                sections += MonthSection(currentId, currentMonth, currentRows)
             }
             return sections
         }
