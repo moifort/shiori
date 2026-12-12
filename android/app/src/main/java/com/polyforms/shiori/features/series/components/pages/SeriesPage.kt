@@ -200,26 +200,29 @@ private fun Catalogue(
     // The reader stopped following the saga: said by the slashed bell and in black and white on
     // every cover, with no pill to push the hero down.
     val isSetAside = followsHere && !isFollowed
-    val saturation by animateFloatAsState(if (isSetAside) 0f else 1f, setAsideAnimation(), label = "setAside")
-    val datedUpTo = series.spine.datedUpTo(language, series.catalogedAt)
-    val published = series.spine.filter { it.counts(currentYear, language, datedUpTo) }
-    val read = published.count { v -> owned.any { v.matches(it) && it.status == ReadingStatus.READ } }
-    val heldNumbers = owned.mapNotNull { if (it.series?.kind == VolumeKind.MAIN) it.series.volume else null }.toSet()
+    val saturation = animateFloatAsState(if (isSetAside) 0f else 1f, setAsideAnimation(), label = "setAside")
+    val year = currentYear
+    val datedUpTo = remember(series, language) { series.spine.datedUpTo(language, series.catalogedAt) }
+    val published = remember(series, language, year) { series.spine.filter { it.counts(year, language, datedUpTo) } }
+    val read = remember(published, owned) { published.count { v -> owned.any { v.matches(it) && it.status == ReadingStatus.READ } } }
+    val heldNumbers = remember(owned) { owned.mapNotNull { if (it.series?.kind == VolumeKind.MAIN) it.series.volume else null }.toSet() }
     val colors = Shiori.colors
     Column(Modifier.fillMaxSize().background(colors.groupedBackground).verticalScroll(rememberScrollState())) {
         val authorDestination = owned.flatMap { it.authorDestinations }.firstOrNull { it.name == series.author } ?: owned.firstOrNull()?.authorDestinations?.firstOrNull()
-        val fanVolumes = series.spine.map { volume ->
-            // Dated or not: a volume announced with no date has its cover too.
-            val edition = language?.let { volume.edition(it) }
-            val release = language?.let { volume.release(it) }
-            owned.firstOrNull(volume::matches) ?: Book(
-                id = volume.id,
-                title = release?.title ?: edition?.title ?: volume.title,
-                authors = listOf(series.author),
-                format = if (series.isAudio) BookFormat.AUDIOBOOK else BookFormat.BOOK,
-                coverURL = release?.coverURL ?: edition?.coverURL,
-                status = ReadingStatus.TO_READ,
-            )
+        val fanVolumes = remember(series, owned, language) {
+            series.spine.map { volume ->
+                // Dated or not: a volume announced with no date has its cover too.
+                val edition = language?.let { volume.edition(it) }
+                val release = language?.let { volume.release(it) }
+                owned.firstOrNull(volume::matches) ?: Book(
+                    id = volume.id,
+                    title = release?.title ?: edition?.title ?: volume.title,
+                    authors = listOf(series.author),
+                    format = if (series.isAudio) BookFormat.AUDIOBOOK else BookFormat.BOOK,
+                    coverURL = release?.coverURL ?: edition?.coverURL,
+                    status = ReadingStatus.TO_READ,
+                )
+            }
         }
         SeriesHero(
             series.name,
@@ -253,7 +256,7 @@ private fun Catalogue(
             Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 val next = releases?.next
                 if (friend == null && next != null && next.number !in heldNumbers) {
-                    Box(Modifier.saturation(saturation)) {
+                    Box(Modifier.saturation { saturation.value }) {
                         SeriesReleaseCard(next, series.author, series.isAudio, onOpen = { act(SeriesAction.OpenAnnounced(next)) }, language = language)
                     }
                 }
@@ -262,11 +265,12 @@ private fun Catalogue(
             series.description?.let { BookSynopsisBlock(it) }
             // None is ringed: a saga's page is about the saga, no volume of it is open here. Set
             // aside, every cover of the saga turns black and white, the hero's and the volumes'.
-            Column(Modifier.saturation(saturation), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-                SeriesPosterRail(L("Tomes"), posters(series.spine, owned), { it.id }) { poster ->
+            Column(Modifier.saturation { saturation.value }, verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                val spinePosters = remember(series, owned) { posters(series.spine, owned) }
+                SeriesPosterRail(L("Tomes"), spinePosters, { it.id }) { poster ->
                     PosterView(poster, series, language, friend, addingTitle, releases, takenFormat, datedUpTo, announcedVolume, unownedVolume, act)
                 }
-                val annexes = annexPosters(series.relatedWorks, owned)
+                val annexes = remember(series, owned) { annexPosters(series.relatedWorks, owned) }
                 if (annexes.isNotEmpty()) {
                     SeriesPosterRail(L("Hors-série"), annexes, { it.id }) { poster ->
                         PosterView(poster, series, language, friend, addingTitle, releases, takenFormat, datedUpTo, announcedVolume, unownedVolume, act)
@@ -291,7 +295,9 @@ private fun posters(volumes: List<Volume>, owned: List<Book>): List<Poster> = vo
     if (books.isEmpty()) listOf(Poster("missing-${volume.id}", volume, null)) else books.map { Poster(it.id, volume, it) }
 }
 
-private fun folded(title: String) = Normalizer.normalize(title.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+private val combiningMarks = Regex("\\p{M}+")
+
+private fun folded(title: String) = Normalizer.normalize(title.lowercase(), Normalizer.Form.NFD).replace(combiningMarks, "")
 
 private fun annexPosters(volumes: List<Volume>, owned: List<Book>): List<Poster> {
     val annexes = owned.filter { it.series?.isAnnex == true }
