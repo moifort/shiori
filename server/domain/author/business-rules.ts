@@ -434,7 +434,7 @@ export const withCorrection = (author: Author, correction: AuthorCorrection): Au
 
 // How long a refresh at a reader's request waits after the model was last asked about an
 // author: one grounded call per author and per day, however often the button is pressed.
-export const RECATALOGUE_COOLDOWN_MS = 24 * 60 * 60 * 1000
+const RECATALOGUE_COOLDOWN_MS = 24 * 60 * 60 * 1000
 
 // Whether a reader's refresh may ask the model again: never asked, or asked — built or
 // missed — a day ago or more.

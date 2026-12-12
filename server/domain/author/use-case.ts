@@ -259,11 +259,8 @@ export namespace AuthorUseCase {
     shelved: ShelvedAuthor<Book>,
     language: Language,
   ): Promise<Author | undefined> => {
-    const known = await AuthorQuery.byKey(shelved.key)
-    if (known)
-      return isPortraitWorthSeeking(known, new Date()) ? AuthorCommand.seekPortrait(known) : known
-    if (await AuthorQuery.lastMiss(shelved.key)) return undefined
-    return askTheWeb(shelved, language)
+    const stored = await storedCatalogueOf(shelved)
+    return stored === 'unasked' ? askTheWeb(shelved, language) : stored
   }
 
   /** The stored catalogue, as `catalogueOf` reads it, without asking the
