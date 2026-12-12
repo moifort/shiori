@@ -1,4 +1,3 @@
-import type { WriteBatch } from 'firebase-admin/firestore'
 import { AnalyticsUseCase } from '~/domain/analytics/use-case'
 import { BookCommand } from '~/domain/book/command'
 import { BookQuery } from '~/domain/book/query'
@@ -6,23 +5,26 @@ import type { BookLanguage, ShelfBook, StarRating } from '~/domain/book/types'
 import type { SagaKey, VolumeNumber } from '~/domain/series/types'
 import { volumesRatedByHeart } from '~/domain/series-opinion/business-rules'
 import { SeriesOpinionCommand } from '~/domain/series-opinion/command'
-import type { SeriesOpinion } from '~/domain/series-opinion/types'
 import type { UserId } from '~/domain/shared/types'
 
 /** What a reader says about a saga, kept in step with the analytics view: the
  *  dashboard counts the hearts, so a heart given or taken back must reach it
- *  the way a book write does. The GraphQL layer writes opinions through here,
- *  never through `SeriesOpinionCommand` directly. */
+ *  the way a book write does. The opinion and the view's stale flag land in one
+ *  batch, as a book and its flag do: the view can never look fresh while a heart
+ *  it does not count is already stored. The GraphQL layer writes opinions
+ *  through here, never through `SeriesOpinionCommand` directly. */
 export namespace SeriesOpinionUseCase {
   export const rate = (userId: UserId, saga: SagaKey, rating: StarRating | undefined) =>
-    withAnalytics(userId, (batch) => SeriesOpinionCommand.rate(userId, saga, rating, batch))
+    AnalyticsUseCase.afterWrite(userId, (batch) =>
+      SeriesOpinionCommand.rate(userId, saga, rating, batch),
+    )
 
   /** A heart given to a saga rates, with the saga's stars, the volumes the
    *  reader finished and left unrated, in the same batch. Taking it back
    *  leaves those stars, as on a book. */
   export const setFavorite = async (userId: UserId, saga: SagaKey, favorite: boolean) => {
     const rated = favorite ? volumesRatedByHeart(await BookQuery.bySaga(userId, saga)) : []
-    return withAnalytics(userId, async (batch) => {
+    return AnalyticsUseCase.afterWrite(userId, async (batch) => {
       const opinion = await SeriesOpinionCommand.setFavorite(userId, saga, favorite, batch)
       const { rating } = opinion
       if (rating !== undefined)
@@ -44,7 +46,7 @@ export namespace SeriesOpinionUseCase {
   ) => {
     const heldLanguages =
       language === undefined ? [] : heldLanguagesOf(await BookQuery.shelf(userId), saga)
-    return withAnalytics(userId, (batch) =>
+    return AnalyticsUseCase.afterWrite(userId, (batch) =>
       SeriesOpinionCommand.setFollowed(userId, saga, followed, language, heldLanguages, batch),
     )
   }
@@ -52,18 +54,10 @@ export namespace SeriesOpinionUseCase {
   /** The dashboard measures a saga against this count when nobody has
    *  catalogued it, so the count reaches the view as a heart does. */
   export const declareVolumeCount = (userId: UserId, saga: SagaKey, volumeCount: VolumeNumber) =>
-    withAnalytics(userId, (batch) =>
+    AnalyticsUseCase.afterWrite(userId, (batch) =>
       SeriesOpinionCommand.declareVolumeCount(userId, saga, volumeCount, batch),
     )
 }
-
-// The opinion and the view's stale flag land in one batch, as a book and its
-// flag do: the view can never look fresh while a heart it does not count is
-// already stored.
-const withAnalytics = (
-  userId: UserId,
-  write: (batch: WriteBatch) => Promise<SeriesOpinion>,
-): Promise<SeriesOpinion> => AnalyticsUseCase.afterWrite(userId, write)
 
 const heldLanguagesOf = (books: readonly ShelfBook[], sagaKey: SagaKey): BookLanguage[] => [
   ...new Set(
