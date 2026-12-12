@@ -88,7 +88,7 @@ export type Series = {
 /** What a reader may correct of an edition's catalogue. The volume list is
  *  not among them: it is the release watch's and the model's. */
 export const SERIES_CORRECTABLE_FIELDS = ['name', 'description'] as const
-export type SeriesCorrectableField = (typeof SERIES_CORRECTABLE_FIELDS)[number]
+type SeriesCorrectableField = (typeof SERIES_CORRECTABLE_FIELDS)[number]
 
 /** A reader's correction of an edition's catalogue: a field absent is left
  *  alone, a description set to undefined is cleared. */

@@ -25,11 +25,11 @@ import { slugify } from '~/utils/slug'
  *  language, the earliest announcement of any edition stands in; without a
  *  day, today. `datedUpTo` is the highest volume that edition has a date for,
  *  as `editionOf` reads it off the catalogue. */
-export type Edition = { language?: BookLanguage; today?: string; datedUpTo?: number }
+type Edition = { language?: BookLanguage; today?: string; datedUpTo?: number }
 
 /** When the catalogues began listing only the volumes out in their edition's
  *  language: the deploy of one catalogue per edition. */
-export const EDITION_CATALOGUES_SINCE = new Date('2026-10-01T11:00:00Z')
+const EDITION_CATALOGUES_SINCE = new Date('2026-10-01T11:00:00Z')
 
 /** The edition as the saga's catalogue knows it: how far its release watch
  *  dated it. A translation comes out in order, so a volume past that point is
@@ -472,7 +472,7 @@ export const withoutDuplicateVolumes = (volumes: readonly Volume[]): Volume[] =>
 
 /** Catalogue order for a whole saga. */
 export const inCatalogueOrder = (volumes: readonly Volume[]): Volume[] =>
-  [...volumes].sort(compareVolumes)
+  [...volumes].sort(compareWithinSeries)
 
 const KIND_RANK: Record<VolumeKind, number> = {
   main: 0,
@@ -500,8 +500,6 @@ export const compareWithinSeries = (
   if (right.number !== undefined) return 1
   return left.title.localeCompare(right.title)
 }
-
-const compareVolumes = (left: Volume, right: Volume): number => compareWithinSeries(left, right)
 
 /** Main volumes and everything else, which is how the series screen lays them out:
  *  the spine in order, then a "Related works" block underneath. */

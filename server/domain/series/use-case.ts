@@ -179,7 +179,7 @@ export namespace SeriesUseCase {
    *  the tab asks again once the reader has changed that saga, rather than a
    *  page of every saga to find it in. Only its own catalogue is read.
    *
-   *  Null when the reader no longer holds a volume of that edition. */
+   *  Undefined when the reader no longer holds a volume of that edition. */
   export const followedOne = async (
     userId: UserId,
     saga: SagaKey,
@@ -189,7 +189,7 @@ export namespace SeriesUseCase {
     const held = shelf.sagas.find((row) => row.saga === saga && row.language === language)
     if (!held) return undefined
     const [row] = await described(shelf, [held], { withReleases: true })
-    return row ?? null
+    return row
   }
 
   /** The rows of the sagas given, every edition of each, as the Series tab
@@ -643,7 +643,7 @@ const editionOpened = (
 
 /** A saga the reader holds nothing of, as whoever offered it names it: what
  *  its catalogue is asked for with, since no volume of theirs can say. */
-export type ProposedSaga = { name: SeriesName; author: AuthorName }
+type ProposedSaga = { name: SeriesName; author: AuthorName }
 
 /** Whether a proposed name and author fold into this saga's key, in its format. */
 const namesSaga = (proposed: ProposedSaga, saga: SagaKey): boolean =>
