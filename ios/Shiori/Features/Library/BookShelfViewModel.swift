@@ -22,6 +22,8 @@ final class BookShelfViewModel {
         query = ShelfQuery(view: view, status: status, favorite: favorite)
         self.formats = formats
         if let snapshot = Self.cache(for: query, caching: caching)?.read() { show(snapshot) }
+        // `didSet` does not run for assignments in `init`, so build `sections` explicitly.
+        rebuildSections()
     }
 
     private let client: LibraryClient

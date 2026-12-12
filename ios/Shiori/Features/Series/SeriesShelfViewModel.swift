@@ -13,6 +13,8 @@ final class SeriesShelfViewModel {
         cache = caching ? SnapshotCache("series-shelf", version: 1) : nil
         self.filter = filter
         series = cache?.read() ?? []
+        // `didSet` does not run in `init`, so build the derived lists from the snapshot explicitly.
+        rebuildFromSeries()
     }
 
     private let client: SeriesClient
@@ -41,7 +43,15 @@ final class SeriesShelfViewModel {
     /// The volumes announced, as the saga screen announces each, the nearest
     /// first; one announced for a date nobody found comes last. Only the
     /// nearest few: a reader following thirty sagas gets a rail, not a wall.
-    private(set) var releases: [(series: FollowedSeries, volume: DiscoveredVolume)] = []
+    var releases: [(series: FollowedSeries, volume: DiscoveredVolume)] {
+        Array(
+            followed
+                .compactMap { saga in saga.announced.map { (saga, $0) } }
+                .filter { $0.volume.date.map { ReleaseDateText.isUpcoming($0) } ?? true }
+                .sorted { lastDay(of: $0.volume) < lastDay(of: $1.volume) }
+                .prefix(Self.releaseLimit)
+        )
+    }
 
     static let releaseLimit = 5
 
@@ -55,16 +65,11 @@ final class SeriesShelfViewModel {
 
     private(set) var setAside: [FollowedSeries] = []
 
+    private var followed: [FollowedSeries] = []
+
     private func rebuildFromSeries() {
-        let followed = series.filter { !$0.isSetAside }
+        followed = series.filter { !$0.isSetAside }
         upNext = followed.upNext
-        releases = Array(
-            followed
-                .compactMap { saga in saga.announced.map { (saga, $0) } }
-                .filter { $0.volume.date.map { ReleaseDateText.isUpcoming($0) } ?? true }
-                .sorted { lastDay(of: $0.volume) < lastDay(of: $1.volume) }
-                .prefix(Self.releaseLimit)
-        )
         filters = SeriesShelfFilter.offered(for: series)
         filtered = series.filter(filter.keeps)
         setAside = series.filter(\.isSetAside)
