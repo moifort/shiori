@@ -7,6 +7,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -186,7 +187,8 @@ fun BoxScope.ScrollAwayBar(
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val alpha by animateFloatAsState(if (state.isCalled) 1f else 0f, tween(250), label = "scrollAway")
-    val ground by animateFloatAsState(if (state.coversPage) 1f else 0f, tween(250), label = "scrollAwayGround")
+    val ground = animateFloatAsState(if (state.coversPage) 1f else 0f, tween(250), label = "scrollAwayGround")
+    val showsGround by remember(ground) { derivedStateOf { ground.value > 0f } }
     val page = Shiori.colors.background
     Box(
         Modifier
@@ -194,17 +196,17 @@ fun BoxScope.ScrollAwayBar(
             .fillMaxWidth()
             .statusBarsPadding()
             .height(72.dp)
-            .graphicsLayer { this.alpha = ground }
+            .graphicsLayer { this.alpha = ground.value }
             .background(Brush.verticalGradient(0f to page, 0.7f to page.copy(alpha = 0.85f), 1f to Color.Transparent)),
     )
-    if (ground > 0f) {
+    if (showsGround) {
         // The status bar's strip too, so the page does not show above the ground.
         Box(
             Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
-                .graphicsLayer { this.alpha = ground }
+                .graphicsLayer { this.alpha = ground.value }
                 .background(page),
         )
     }

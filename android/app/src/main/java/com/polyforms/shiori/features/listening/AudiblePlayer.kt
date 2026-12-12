@@ -334,6 +334,7 @@ class AudiblePlayer(
             sleepTimer = null
             lastSleepMinutes = null
             setVolume(1f)
+            stopListeningForShakes()
             return
         }
         startSleepTimer(minutes)
@@ -362,6 +363,9 @@ class AudiblePlayer(
             pause()
             // The next listening starts at its usual volume.
             setVolume(1f)
+            // Keep the accelerometer only while a shake can still restart the timer.
+            delay(SLEEP_RESTART_WINDOW * 1000)
+            stopListeningForShakes()
         }
     }
 

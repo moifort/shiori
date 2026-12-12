@@ -74,7 +74,15 @@ class StatisticsViewModel(private val client: HomeClient, private val scope: Cor
         val context = AppContext.get()
         val loader = SingletonImageLoader.get(context)
         urls.forEach { url ->
-            loader.enqueue(ImageRequest.Builder(context).data(url).diskCacheKey(CoverImages.key(url)).size(120).build())
+            val key = CoverImages.key(url)
+            loader.enqueue(
+                ImageRequest.Builder(context)
+                    .data(url)
+                    .memoryCacheKey("$key@120")
+                    .diskCacheKey(key)
+                    .size(120)
+                    .build(),
+            )
         }
     }
 }
