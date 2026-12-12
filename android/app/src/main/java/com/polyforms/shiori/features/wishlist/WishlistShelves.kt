@@ -103,6 +103,7 @@ fun WishlistEntry.foot(rail: WishlistRail, now: Instant = Instant.now()): Wishli
     val listedDay = listedAt?.let { DateText.dayMonthShort(DateText.local(it)) } ?: ""
     val text = when (rail) {
         WishlistRail.Recent -> addedAt?.let { PosterLabel.added(it, now) } ?: listedDay
+        WishlistRail.Available -> (this as? WishlistEntry.OfEdition)?.edition?.availableSince?.let { PosterLabel.since(it, now) } ?: listedDay
         is WishlistRail.Source -> when (rail.source) {
             WishlistSource.FRIEND -> friendName?.let(PileSection::firstName) ?: listedDay
             WishlistSource.AWARD -> awardName ?: listedDay
@@ -198,6 +199,9 @@ val AwaitedEdition.wishlistCaption: String?
 sealed interface WishlistRail {
     /** "Récemment ajoutés". */
     data object Recent : WishlistRail
+
+    /** "Récemment disponibles". */
+    data object Available : WishlistRail
 
     /** One way in's rail. */
     data class Source(val source: WishlistSource) : WishlistRail

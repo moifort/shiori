@@ -127,6 +127,13 @@ data class PosterLabel(
             is Span.Years -> if (span.n == 1) L("Il y a 1 an") else L("Il y a %lld ans", span.n)
         }
 
+        /** How long ago something happened, said bare: "Aujourd'hui", "Hier", "Il y a 3j", "Il y a 2 sem.". */
+        fun since(date: Instant, now: Instant): String = when (Span.of(date, now)) {
+            Span.Today -> L("Aujourd'hui")
+            Span.Yesterday -> L("Hier")
+            else -> added(date, now)
+        }
+
         fun open(date: Instant, now: Instant): String = when (val span = Span.of(date, now)) {
             Span.Today -> L("Commencé")
             Span.Yesterday -> L("depuis hier")

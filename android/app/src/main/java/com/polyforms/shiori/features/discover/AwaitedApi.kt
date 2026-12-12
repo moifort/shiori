@@ -94,6 +94,12 @@ data class AwaitedEdition(
      */
     @Serializable(InstantSerializer::class) val seenAt: Instant? = null,
     /**
+     * Once out, when it became one the reader could have — the latest of the day it was awaited,
+     * its release and the alert that told them — as the server decides it: what "Récemment
+     * disponibles" orders it by.
+     */
+    @Serializable(InstantSerializer::class) val availableSince: Instant? = null,
+    /**
      * Where it was awaited from, as a wish names it: a friend's shelf, Découvrir, an award, an
      * author, a scan. Null for one awaited from the reader's own shelf, or from no shelf before the
      * server kept it.
@@ -229,6 +235,7 @@ val AwaitedEditionFields.asDomain: AwaitedEdition
         ownerId = ownerId,
         recommendedBy = recommendedBy,
         seenAt = seenAt?.let(::parseISO8601),
+        availableSince = availableSince?.let(::parseISO8601),
         origin = origin?.let { kept -> Wish.Origin.entries.firstOrNull { it.name == kept.rawValue } },
         favoriteAuthor = favoriteAuthor,
     )
