@@ -781,6 +781,8 @@ const signedOpinionsOf = async (copies: readonly ShelfBook[]): Promise<FriendOpi
     .sort((left, right) => left.saidAt.getTime() - right.saidAt.getTime())
 }
 
+/** Whether `viewerId` may read `ownerId`'s shelf: a friend's, or their own,
+ *  previewed as their friends see it. */
 const canRead = async (viewerId: UserId, ownerId: UserId): Promise<boolean> =>
   viewerId === ownerId || (await FriendshipQuery.areFriends(viewerId, ownerId))
 
