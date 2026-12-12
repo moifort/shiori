@@ -318,18 +318,12 @@ export type GenreInsights = {
   shares: GenreShare[]
   /** The formats of the finished books, the most read first. */
   formats: FormatShare[]
-  /** The genres with enough rated books to be placed on the taste map.
-   *  Superseded by `tasteMap`; kept for the builds that still ask for it. */
-  tastes: GenreTaste[]
   /** The taste map, ten places at most: the six most read subgenres with
    *  enough rated books of their own placed apart, every other book in its
    *  genre. */
   tasteMap: GenreTaste[]
   /** The average of every rated finished book: what splits the taste map. */
   averageRating?: number
-  /** The genre read little and liked well above the reader's average, among
-   *  `tastes`. Superseded by `gem`. */
-  hiddenGem?: Genre
   /** The entry of `tasteMap` read little and liked well above the reader's
    *  average: a genre or a subgenre. */
   gem?: GenreTaste
