@@ -123,7 +123,7 @@ fun PileBooksPage(
                         onOpen = { send(PileBooksAction.OpenBook(entry.book)) },
                         onAction = { send(PileBooksAction.Menu(entry.book, it)) },
                         modifier = Modifier.semantics(mergeDescendants = true) {
-                            contentDescription = listOf(entry.book.title, entry.originCaption).filter { it.isNotEmpty() }.joinToString(", ")
+                            contentDescription = listOf(entry.book.title, entry.footCaption).filter { it.isNotEmpty() }.joinToString(", ")
                         },
                     ) { PileMosaicCell(entry) }
                 }
@@ -163,7 +163,7 @@ private fun PileMosaicCell(entry: PileShelfEntry) {
     val density = LocalDensity.current
     Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clipToBounds().onSizeChanged { width = with(density) { it.width.toDp() } }) {
         if (width > 0.dp) BookCover(entry.book, width, showsFormatBadge = false, cornerRadius = 0.dp)
-        val caption = entry.originCaption
+        val caption = entry.footCaption
         if (caption.isNotEmpty()) {
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()

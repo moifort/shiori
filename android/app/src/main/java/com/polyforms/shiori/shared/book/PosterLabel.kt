@@ -83,9 +83,9 @@ data class PosterLabel(
             ReadingStatus.TO_READ ->
                 if (since == null) PosterLabel(L("Ajouté")) else PosterLabel(added(since, now))
             ReadingStatus.READING -> {
-                val progress = book.listeningProgress
+                val progress = book.progressUnderWay
                 when {
-                    progress != null -> PosterLabel("$progress%", marksReading = true, progress = progress)
+                    progress != null -> PosterLabel("$progress%", marksReading = true, progress = book.listeningProgress)
                     since == null -> PosterLabel(L("Commencé"), marksReading = true)
                     else -> PosterLabel(open(since, now), marksReading = true)
                 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.polyforms.shiori.features.library.BookShelf
 import com.polyforms.shiori.features.library.shelfLabel
 import com.polyforms.shiori.shared.Book
@@ -257,13 +258,29 @@ private fun MosaicCover(book: Book, isDimmed: Boolean, ownedByReader: ((Book) ->
 }
 
 /**
- * A cover's rating at its foot, in white on a blur of the cover: always five stars, the ones not
- * given as outlines, or a single heart for a favourite. Nothing on a book not rated yet.
+ * What a cover's foot says in the mosaic: how far a book under way has got, "60%", even one read
+ * before and rated; else a white heart for a favourite, else its stars. Nothing on a book not rated
+ * yet, nor on one under way whose progress nobody knows: never a "0%" that is not true.
  */
+sealed interface LibraryMosaicFoot {
+    data class Progress(val label: String) : LibraryMosaicFoot
+    data object Favorite : LibraryMosaicFoot
+    data class Stars(val rating: Double) : LibraryMosaicFoot
+
+    companion object {
+        fun of(book: Book): LibraryMosaicFoot? {
+            book.progressUnderWayLabel?.let { return Progress(it) }
+            if (book.status == com.polyforms.shiori.shared.ReadingStatus.READING) return null
+            if (book.favorite) return Favorite
+            return book.shownRating?.let { Stars(it) }
+        }
+    }
+}
+
+/** A cover's foot, in white on a blur of the cover. */
 @Composable
 private fun MosaicRating(book: Book, modifier: Modifier = Modifier) {
-    val rating = book.shownRating
-    if (!book.favorite && rating == null) return
+    val foot = LibraryMosaicFoot.of(book) ?: return
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val url = book.coverURL
         if (url != null) {
@@ -276,10 +293,18 @@ private fun MosaicRating(book: Book, modifier: Modifier = Modifier) {
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)))))
         }
         Box(Modifier.padding(top = 10.dp, bottom = 4.dp)) {
-            if (book.favorite) {
-                Icon(Symbol("heart.fill"), L("Coup de cœur"), Modifier.size(10.dp), tint = Color.White)
-            } else if (rating != null) {
-                RatingStars(rating, size = 8.dp, monochrome = true, tint = Color.White)
+            when (foot) {
+                is LibraryMosaicFoot.Progress -> Text(
+                    foot.label,
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
+                )
+                LibraryMosaicFoot.Favorite ->
+                    Icon(Symbol("heart.fill"), L("Coup de cœur"), Modifier.size(10.dp), tint = Color.White)
+                is LibraryMosaicFoot.Stars ->
+                    RatingStars(foot.rating, size = 8.dp, monochrome = true, tint = Color.White)
             }
         }
     }
