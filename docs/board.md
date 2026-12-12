@@ -230,6 +230,25 @@ must exist. A ticket with no trace goes back to its child, and the user hears of
 A child that sends "Réserve libérée" with a ticket untouched is not cleared until that ticket is
 handled.
 
+**The parent checks that no session is stuck** (CLAUDE.md, Workflow rule 6; user's word,
+2026-12-12). An idle session is not a finished one, and a child's « j'attends » is a claim to
+check, never progress to relay. After each child turn, on each of the user's messages and
+whenever a child says it waits, the parent goes over every open ticket:
+
+- **what the child waits on is alive**: the process exists (`ps` on the Mac; `ssh pi6` and
+  `docker exec` for a run there) and its log or report was written in the last minutes. A
+  process gone, or a log that stopped, is told to the child at once, which relaunches it;
+- **nothing waits on the child**: pull requests open and green on its theme (`gh pr list`), a
+  routine's `state.md` that reads « awaiting BN », a run finished with no report, a question
+  from the user left in its session. An idle child with work waiting is woken with what waits,
+  in a message that names it (the pull requests, the file, the run);
+- **the listing itself**: `list_sessions` (`linked: true`) for a child `failed`, or
+  `needs_input` on a ticket the user has not seen.
+
+The user hears of each wake-up in one line. On 2026-12-12 Neon's seven iOS pull requests were
+green and its `state.md` read « awaiting B9 » while B9 sat idle: the session on pi6 that drives
+Neon cannot wake a standby on the Mac, so only the parent's check does.
+
 **The parent answers for the board matching production** (CLAUDE.md, Workflow rule 6; user's
 word, 2026-12-07).
 

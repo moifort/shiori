@@ -139,6 +139,15 @@ Runtime: always `bun` / `bunx`, never `npm` / `npx`.
    parent checks every open ticket against the child's transcript, the thread and the commits.
    A resolved thread alone proves nothing. An untouched ticket goes back to its child, and the
    parent tells the user in one line ([docs/board.md](docs/board.md)).
+   **The parent checks that no session is stuck** (user's word, 2026-12-12). An idle session is
+   not a finished one. After each child turn, on each of the user's messages and whenever a
+   child says it waits, the parent looks behind every open ticket for two things: a live
+   process for what the child waits on (`ps` on the Mac, `ssh pi6` for a run there, a log still
+   being written), and work waiting on a child nobody woke (pull requests open and green, a
+   `state.md` that reads « awaiting BN », a run finished with no report). A child idle with
+   nothing running, or with work waiting, is woken at once with what waits, and the user hears
+   of it in one line. On 2026-12-12 Neon's seven iOS pull requests were green and
+   « awaiting B9 » while B9 sat idle, untold.
 7. **Every child session ends with the user's validation, asked in the child.** A child session
    that finishes its work asks the user to validate it in its own wrap-up (a question with a
    "Valider" button), never leaving that to the parent. Each comment it handles, its own thread
