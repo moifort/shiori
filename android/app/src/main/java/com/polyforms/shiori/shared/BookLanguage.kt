@@ -3,29 +3,30 @@ package com.polyforms.shiori.shared
 import kotlinx.serialization.Serializable
 import java.util.Locale
 
-/** The language an edition is printed or recorded in — never the language of the app. */
+/**
+ * The language an edition is printed or recorded in — never the language of the app. Every ISO
+ * 639-1 code, as the server's `BOOK_LANGUAGES` lists them: a closed list of sixteen made the model
+ * pick a wrong one for a Serbian shelf, tagged Spanish and French (2026-12-11). Each is named by the
+ * system in the app's language and tagged with its code. An edition whose language is unknown keeps
+ * none.
+ */
 @Serializable
 enum class BookLanguage {
-    FR, EN, ES, DE, IT, PT, NL, SV, PL, RU, UK, TR, AR, JA, ZH, KO;
+    FR, EN, ES, DE, IT, PT, NL, SV, PL, RU, UK, TR, AR, JA, ZH, KO, AA, AB, AE, AF, AK, AM, AN, AS,
+    AV, AY, AZ, BA, BE, BG, BI, BM, BN, BO, BR, BS, CA, CE, CH, CO, CR, CS, CU, CV, CY, DA, DV, DZ,
+    EE, EL, EO, ET, EU, FA, FF, FI, FJ, FO, FY, GA, GD, GL, GN, GU, GV, HA, HE, HI, HO, HR, HT, HU,
+    HY, HZ, IA, ID, IE, IG, II, IK, IO, IS, IU, JV, KA, KG, KI, KJ, KK, KL, KM, KN, KR, KS, KU, KV,
+    KW, KY, LA, LB, LG, LI, LN, LO, LT, LU, LV, MG, MH, MI, MK, ML, MN, MR, MS, MT, MY, NA, NB, ND,
+    NE, NG, NN, NO, NR, NV, NY, OC, OJ, OM, OR, OS, PA, PI, PS, QU, RM, RN, RO, RW, SA, SC, SD, SE,
+    SG, SI, SK, SL, SM, SN, SO, SQ, SR, SS, ST, SU, SW, TA, TE, TG, TH, TI, TK, TL, TN, TO, TS, TT,
+    TW, TY, UG, UR, UZ, VE, VI, VO, WA, WO, XH, YI, YO, ZA, ZU;
 
+    /** The language's name in the app's language, as the system spells it: « Serbe », "Serbian". */
     val label: String
-        get() = when (this) {
-            FR -> L("Français")
-            EN -> L("Anglais")
-            ES -> L("Espagnol")
-            DE -> L("Allemand")
-            IT -> L("Italien")
-            PT -> L("Portugais")
-            NL -> L("Néerlandais")
-            SV -> L("Suédois")
-            PL -> L("Polonais")
-            RU -> L("Russe")
-            UK -> L("Ukrainien")
-            TR -> L("Turc")
-            AR -> L("Arabe")
-            JA -> L("Japonais")
-            ZH -> L("Chinois")
-            KO -> L("Coréen")
+        get() {
+            val locale = Locale.forLanguageTag(Strings.appLanguage)
+            val name = Locale.forLanguageTag(name.lowercase()).getDisplayLanguage(locale).ifEmpty { code }
+            return name.replaceFirstChar { it.titlecase(locale) }
         }
 
     /** Whether a language tag is worth drawing: the edition is not in the phone's language. */
@@ -35,6 +36,13 @@ enum class BookLanguage {
     val code: String get() = name
 
     companion object {
+        /** Every language, in the order its name sorts in the app's language: the list a picker offers. */
+        val byName: List<BookLanguage>
+            get() {
+                val collator = java.text.Collator.getInstance(Locale.forLanguageTag(Strings.appLanguage))
+                return entries.sortedWith { a, b -> collator.compare(a.label, b.label) }
+            }
+
         fun of(code: String?): BookLanguage? = code?.let { c -> entries.firstOrNull { it.name.equals(c, true) } }
 
         val device: BookLanguage? get() = of(Locale.getDefault().language)
