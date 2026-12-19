@@ -826,6 +826,19 @@ describe('building the view', () => {
     expect(dashboard.hasAudiobooks).toBe(false)
     expect(dashboard.hasPrintedBooks).toBe(true)
     expect(dashboard.droppedCount).toBe(0)
+    expect(dashboard.libraryIsEmpty).toBe(true)
+  })
+
+  test('does not treat a library holding only dropped books as empty', () => {
+    const view = analyticsViewOf({
+      userId: reader,
+      timeZone: paris,
+      now: new Date('2026-09-15T10:00:00.000Z'),
+      catalogues: [],
+      books: [book('put-down', { status: 'dropped' })],
+    })
+
+    expect(dashboardOf(view, day('2026-09-15')).libraryIsEmpty).toBe(false)
   })
 
   // A saga rated as a whole rates each of its volumes the reader left unrated:
@@ -1074,6 +1087,55 @@ describe('the genre insights', () => {
     ])
 
     expect(insights.averageRating).toBe(4.6)
+  })
+
+  test('lends a rated saga’s stars to its unrated finished volumes on the taste map and average', () => {
+    const saga = 'stormlight--brandon-sanderson' as SagaKey
+    const inSaga = (volume: number, rating?: number) =>
+      book({
+        genre: 'fantasy',
+        rating: rating === undefined ? undefined : StarRating(rating),
+        series: {
+          id: seriesIdOf(saga),
+          saga,
+          name: SeriesName('Les Archives de Roshar'),
+          volume: VolumeNumber(volume),
+          kind: 'main',
+        },
+      })
+    const insights = genreInsightsOf(
+      [
+        inSaga(1),
+        inSaga(2),
+        // The volume's own rating wins over the saga's.
+        inSaga(3, 3),
+        // An unread volume of the rated saga does not count.
+        book({
+          genre: 'fantasy',
+          status: 'to-read',
+          series: {
+            id: seriesIdOf(saga),
+            saga,
+            name: SeriesName('Les Archives de Roshar'),
+            volume: VolumeNumber(4),
+            kind: 'main',
+          },
+        }),
+        ...rated('crime', [3, 3, 3, 3]),
+        ...rated('thriller', [3, 3, 3, 3, 3]),
+      ],
+      [{ userId: 'reader-1' as UserId, seriesId: saga, rating: StarRating(5) }],
+    )
+
+    // Fantasy: (5 + 5 + 3) / 3 = 4.3; overall: (5 + 5 + 3 + 3*4 + 3*5) / 12 = 40 / 12 = 3.3
+    expect(insights.averageRating).toBe(3.3)
+    expect(insights.tasteMap).toContainEqual({
+      genre: 'fantasy',
+      subgenre: undefined,
+      readCount: 3,
+      averageRating: 4.3,
+    })
+    expect(insights.gem?.genre).toBe('fantasy')
   })
 
   test('points out no gem rated too close to the average, or among too few genres', () => {

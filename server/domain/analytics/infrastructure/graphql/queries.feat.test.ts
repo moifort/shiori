@@ -207,8 +207,8 @@ describe('the genre insights through the API', () => {
     })
   })
 
-  // Nothing stored: the page reads the library once, whatever its size.
-  test('reads the library in one query and writes nothing', async () => {
+  // Nothing stored: the page reads the library and saga opinions in two queries, whatever its size.
+  test('reads the library and saga opinions in two queries and writes nothing', async () => {
     await addBook('title: "Fondation", status: READ, genre: SCIENCE_FICTION')
     const writes = fake.batches.length
     const queries = fake.queryReads
@@ -216,8 +216,32 @@ describe('the genre insights through the API', () => {
     const result = await execute('{ genreInsights { readCount } }')
 
     expect(result.errors).toBeUndefined()
-    expect(fake.queryReads - queries).toBe(1)
+    expect(fake.queryReads - queries).toBe(2)
     expect(fake.batches.length).toBe(writes)
+  })
+
+  test('counts a rated saga’s unrated finished volumes in the taste map and average rating', async () => {
+    for (const volume of [1, 2, 3]) {
+      await addBook(
+        `title: "La Voie des rois ${volume}", authors: ["Brandon Sanderson"], status: READ, genre: FANTASY, series: { id: "les-archives-de-roshar--brandon-sanderson", name: "Les Archives de Roshar", volume: ${volume}, kind: MAIN }`,
+      )
+    }
+    await execute(
+      'mutation { rateSeries(seriesId: "les-archives-de-roshar--brandon-sanderson", rating: 5) { rating } }',
+    )
+
+    const result = await execute(`{
+      genreInsights {
+        averageRating
+        tasteMap { genre readCount averageRating }
+      }
+    }`)
+
+    expect(result.errors).toBeUndefined()
+    expect(result.data?.genreInsights).toEqual({
+      averageRating: 5,
+      tasteMap: [{ genre: 'FANTASY', readCount: 3, averageRating: 5 }],
+    })
   })
 })
 

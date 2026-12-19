@@ -438,7 +438,11 @@ export const dashboardOf = (
     hasAudiobooks: (view.audiobookCount ?? 0) > 0,
     hasPrintedBooks: view.printedBookCount === undefined || view.printedBookCount > 0,
     droppedCount: view.droppedCount ?? 0,
-    libraryIsEmpty: finishes.length === 0 && view.reading.length === 0 && view.toRead.length === 0,
+    libraryIsEmpty:
+      finishes.length === 0 &&
+      view.reading.length === 0 &&
+      view.toRead.length === 0 &&
+      (view.droppedCount ?? 0) === 0,
   }
 }
 
@@ -596,14 +600,19 @@ const MAP_PLACES = 10
 /** What the reader's books say about their tastes, genre by genre. Read books
  *  for every figure but two: the dropped record counts every book started, and
  *  the unexplored genres count the pile. */
-export const genreInsightsOf = (books: readonly Book[]): GenreInsights => {
+export const genreInsightsOf = (
+  books: readonly Book[],
+  opinions: readonly SeriesOpinion[] = [],
+): GenreInsights => {
   const read = books.filter(({ status }) => status === 'read')
   const readByGenre = byGenre(read)
   const shares = [...readByGenre]
     .map(([genre, shelf]) => ({ genre, count: shelf.length }))
     .sort(mostFirst)
-  const averageRating = meanOf(read.flatMap(ratingOf))
-  const tasteMap = tasteMapOf(read)
+  const seriesRatings = seriesRatingsOf(opinions)
+  const ratingFor = (book: Book) => shownRatingOf(book, seriesRatings)
+  const averageRating = meanOf(read.flatMap((book) => ratingOf({ rating: ratingFor(book) })))
+  const tasteMap = tasteMapOf(read, ratingFor)
   const gem = hiddenGemOf(tasteMap, averageRating)
   return {
     readCount: read.length,
@@ -644,7 +653,10 @@ const formatSharesOf = (read: readonly Book[]): FormatShare[] => {
  *  reads as genres only; a large one brings out the subgenres that weigh.
  *  Labels meet whatever their case or hyphens ("Space-opera", "space opera");
  *  across languages they do not. */
-const tasteMapOf = (read: readonly Book[]): GenreTaste[] => {
+const tasteMapOf = (
+  read: readonly Book[],
+  ratingFor: (book: Book) => StarRating | undefined,
+): GenreTaste[] => {
   const bySubgenre = new Map<string, { genre: Genre; subgenre: Subgenre; books: Book[] }>()
   for (const book of read) {
     const [head] = book.subgenres
@@ -655,7 +667,7 @@ const tasteMapOf = (read: readonly Book[]): GenreTaste[] => {
     bySubgenre.set(key, { ...entry, books: [...entry.books, book] })
   }
   const subgenreTastes = [...bySubgenre.values()]
-    .flatMap(({ genre, subgenre, books }) => tasteOf(genre, books, subgenre))
+    .flatMap(({ genre, subgenre, books }) => tasteOf(genre, books, ratingFor, subgenre))
     .sort(mostReadFirst)
     .slice(0, MAP_SUBGENRES)
   const claimed = new Set(
@@ -666,7 +678,7 @@ const tasteMapOf = (read: readonly Book[]): GenreTaste[] => {
       .flatMap(({ books }) => books.map(({ id }) => id)),
   )
   const genreTastes = [...byGenre(read.filter(({ id }) => !claimed.has(id)))].flatMap(
-    ([genre, shelf]) => tasteOf(genre, shelf),
+    ([genre, shelf]) => tasteOf(genre, shelf, ratingFor),
   )
   return [...subgenreTastes, ...genreTastes].sort(mostReadFirst)
 }
@@ -719,8 +731,13 @@ export const subgenreKeyOf = (label: string): string =>
     .trim()
 
 /** A place on the map for these books, when enough of them are rated. */
-const tasteOf = (genre: Genre, books: readonly Book[], subgenre?: Subgenre): GenreTaste[] => {
-  const ratings = books.flatMap(ratingOf)
+const tasteOf = (
+  genre: Genre,
+  books: readonly Book[],
+  ratingFor: (book: Book) => StarRating | undefined,
+  subgenre?: Subgenre,
+): GenreTaste[] => {
+  const ratings = books.flatMap((book) => ratingOf({ rating: ratingFor(book) }))
   return ratings.length < ENOUGH_BOOKS
     ? []
     : [{ genre, subgenre, readCount: books.length, averageRating: meanOf(ratings) ?? 0 }]

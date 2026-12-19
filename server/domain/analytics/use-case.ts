@@ -61,11 +61,16 @@ export namespace AnalyticsUseCase {
     return withCovers(dashboardOf(view, localDateOf(now, timeZone)))
   }
 
-  /** What the reader's genres say about their tastes. One read of the library,
-   *  nothing stored: the page is opened rarely, and a stored copy would be
-   *  marked stale by every write for nobody to read. */
-  export const genreInsights = async (userId: UserId): Promise<GenreInsights> =>
-    genreInsightsOf(await BookQuery.shelf(userId))
+  /** What the reader's genres say about their tastes. Two queries (library and
+   *  saga opinions), nothing stored: the page is opened rarely, and a stored
+   *  copy would be marked stale by every write for nobody to read. */
+  export const genreInsights = async (userId: UserId): Promise<GenreInsights> => {
+    const [books, opinions] = await Promise.all([
+      BookQuery.shelf(userId),
+      SeriesOpinionQuery.all(userId),
+    ])
+    return genreInsightsOf(books, opinions)
+  }
 
   /** The years of reading the statistics page draws, a cover per book. One
    *  read of the library, nothing stored, as the genres: the page is opened
