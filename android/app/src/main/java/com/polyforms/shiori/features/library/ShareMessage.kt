@@ -88,7 +88,7 @@ data class ShareMessage(
             val lines = listOf(L("Mes coups de cœur 📚")) + entries.body { it.line }
             return ShareMessage(
                 (lines + footer(L("Télécharge Boukin pour suivre tes lectures :"))).joinToString("\n"),
-                books.size,
+                maxOf(books.size, entries.count),
             )
         }
 

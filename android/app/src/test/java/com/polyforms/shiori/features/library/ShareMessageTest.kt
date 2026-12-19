@@ -3,10 +3,14 @@ package com.polyforms.shiori.features.library
 import com.polyforms.shiori.features.wishlist.Wishlist
 import com.polyforms.shiori.shared.Book
 import com.polyforms.shiori.shared.BookGenre
+import com.polyforms.shiori.shared.BookLanguage
+import com.polyforms.shiori.shared.FollowedSeries
 import com.polyforms.shiori.shared.ReadingStatus
 import com.polyforms.shiori.shared.SeriesMembership
+import com.polyforms.shiori.shared.SeriesState
 import com.polyforms.shiori.shared.VolumeKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -58,6 +62,28 @@ class ShareMessageTest {
     @Test
     fun `one book ends with the site link, like the lists`() {
         assertEquals("Hyperion — Dan Simmons$footer", ShareMessage.book(book("Hyperion")).text)
+    }
+
+    @Test
+    fun `a hearted saga alone is not an empty list`() {
+        val message = ShareMessage.loved(
+            emptyList(),
+            listOf(
+                FollowedSeries(
+                    seriesId = "stormlight",
+                    name = "Les Archives de Roshar",
+                    author = "Brandon Sanderson",
+                    language = BookLanguage.FR,
+                    state = SeriesState.IN_PROGRESS,
+                    genre = BookGenre.FANTASY,
+                    ownedCount = 4,
+                ),
+            ),
+        )
+
+        assertFalse(message.isEmpty)
+        assertEquals(1, message.bookCount)
+        assertEquals("Mes coups de cœur 📚\n\n*${BookGenre.FANTASY.label}*\n• Les Archives de Roshar (série) — Brandon Sanderson$footer", message.text)
     }
 
     @Test

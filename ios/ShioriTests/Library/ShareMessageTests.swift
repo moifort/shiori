@@ -161,6 +161,27 @@ struct ShareMessageTests {
         #expect(message.text.hasSuffix("\n\nTélécharge Boukin :\nhttps://boukin.polyforms.co"))
     }
 
+    @Test func aHeartedSagaAloneIsNotAnEmptyList() {
+        let message = ShareMessage.loved(
+            books: [],
+            series: [
+                FollowedSeries(
+                    seriesId: "stormlight", name: "Les Archives de Roshar", author: "Brandon Sanderson",
+                    language: .fr, state: .inProgress, genre: .fantasy, ownedCount: 4
+                ),
+            ]
+        )
+
+        #expect(!message.isEmpty)
+        #expect(message.bookCount == 1)
+        #expect(message.text == """
+        Mes coups de cœur 📚
+
+        *Fantastique*
+        • Les Archives de Roshar (série) — Brandon Sanderson
+        """ + footer)
+    }
+
     @Test func anEmptyListSaysSo() {
         #expect(ShareMessage.loved(books: [], series: []).isEmpty)
         #expect(ShareMessage.wishlist(Wishlist()).isEmpty)

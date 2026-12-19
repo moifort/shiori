@@ -41,7 +41,7 @@ struct ShareMessage: Equatable, Sendable {
         let lines = [String(localized: "Mes coups de cœur 📚")] + entries.body(showing: { $0.line })
         return ShareMessage(
             text: (lines + footer(String(localized: "Télécharge Boukin pour suivre tes lectures :"))).joined(separator: "\n"),
-            bookCount: books.count
+            bookCount: max(books.count, entries.count)
         )
     }
 
